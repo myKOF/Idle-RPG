@@ -46,54 +46,64 @@ STRICT ANATOMY LOCK: Strictly ONE armored right hand with exactly FIVE fingers p
 
 ---
 
-## Clip 10｜第四鏡之二：單膝半跪蓄力（`00:08.0 – 00:16.0`）`[v2 修正版：鎖死方向與單劍]`
+## Clip 10｜第四鏡之二：單膝半跪撐地、伸手握柄起劍（`00:08.0 – 00:16.0`）`[v3 修正版：劍柄朝右手前＋1秒落沙]`
 
 - **參考圖 1（原片構圖基準）**：`orig_10_82s50.png`（`opening_animation/cinematic_part3_pack/refs/orig_10_82s50.png`）
 - **參考圖 2（電影風格基準）**：`ref_kneel.png`（`opening_animation/cinematic_part3_pack/refs/ref_kneel.png`）
-- **修正重點**：**全程嚴格鎖死角色朝向（面朝右）與固定側面機位**，禁止身體突然轉向或鏡頭繞背翻轉；僅做極緩慢的直線微推；畫面中只允許右前景沙面有一把長劍（禁止背景冒出第二把巨劍）。
+- **v3 動作流程**：
+  1. 人物單膝半跪、右手掌重重撐地（面朝右、固定側面機位，絕不轉向）。
+  2. **長劍方向反過來**：劍柄與護手正好朝左位於人物右手正前方、劍尖指向右下方遠處。
+  3. 右手向前伸出，自然握住劍柄。
+  4. 緩慢將長劍從沙中拿起，殘沙自然滑落 **約 1 秒後完全結束**（之後劍刃保持潔淨，不再持續冒沙）。
 
 | 參考圖 1：原片構圖基準 (`orig_10_82s50.png`) | 參考圖 2：電影風格基準 (`ref_kneel.png`) |
 |---|---|
 | ![Clip 10 原片構圖基準](./cinematic_part3_pack/refs/orig_10_82s50.png) | ![Clip 10 電影風格基準](./cinematic_part3_pack/refs/ref_kneel.png) |
 
-### 給 Gemini 的生成指令（Clip 10 v2 — 請直接依此段 Prompt 生成）
+### 給 Gemini 的生成指令（Clip 10 v3 — 請另開全新對話，附上述 2 張圖並貼上）
 ```text
-Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken medium shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_10_82s50.png (first image) as the exact kneeling composition and pose, and transform it completely into the photorealistic 3D CGI film quality, cracked ivory-silver metallic armor, billowing tattered cloth, and twilight desert lighting of ref_kneel.png (second reference image).
+Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken medium shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_10_82s50.png (first image) for the kneeling character pose and framing, and transform it completely into the photorealistic 3D CGI film quality, cracked ivory-silver metallic armor, billowing tattered cloth, and twilight desert lighting of ref_kneel.png (second reference image).
 
-STRICT CAMERA & ORIENTATION LOCK: Keep the exact same side-profile camera angle and body orientation facing right throughout the entire clip. DO NOT turn, flip, or rotate the character's torso or facing direction at any point, and DO NOT orbit the camera around the character. Only a very slow, gentle straight push-in is allowed.
-STRICT ANATOMY & PROP LOCK: Strictly TWO arms and TWO legs with natural human proportions (no extra limbs). Strictly ONE ornate longsword lying on the sand in the lower-right foreground (NO second sword in the background).
+STRICT CAMERA, ORIENTATION & SWORD LAYOUT LOCK:
+- Keep the exact same side-profile camera angle and body orientation facing right throughout the entire clip. DO NOT turn or flip the character's facing direction, and DO NOT orbit the camera. Only a very slow, gentle straight push-in is allowed.
+- REVERSED SWORD ORIENTATION: Strictly ONE ornate longsword lies on the desert sand directly in front of the archangel's right hand, with the SWORD HILT AND CROSSGUARD pointing LEFT directly in front of the right gauntlet (within easy reach) and the BLADE TIP pointing away to the lower-right. NO second sword anywhere.
+- STRICT ANATOMY LOCK: Strictly TWO arms and TWO legs with natural human proportions (no extra hands or limbs).
 
-[0-4s] Steady medium side-profile shot of the hooded archangel kneeling on one knee facing right in the windswept desert sand: right armored hand pressed firmly into the sand beside the single fallen longsword on the lower right, left armored hand resting on the cracked chestplate, face hidden in pitch-black shadow inside the tattered ivory hood. Fierce desert wind whips the torn ivory cloak and waist cloth continuously to the left as subtle golden-white dust motes drift upward.
-[4-8s] Maintaining the exact same facing direction and kneeling silhouette without turning, the archangel takes a deep resolute breath, shoulders rising slightly and right armored fingers tightening into the sand as windblown sand sweeps across the dunes and the camera performs a very slow, steady straight push-in.
+[0-2.5s] The hooded archangel kneels on one knee facing right in the windswept desert sand, right armored palm pressing firmly into the sand for support, left armored hand resting on the cracked chestplate, torn ivory cloak whipping to the left in the desert wind. The single longsword rests on the sand right in front of the right hand with its hilt facing the hand.
+[2.5-5.0s] Gathering resolve, the archangel lifts the right armored hand from the sand, reaches smoothly forward toward the hilt directly ahead, and wraps the five armored fingers firmly around the sword grip.
+[5.0-8.0s] The archangel slowly lifts the longsword up off the desert floor. Loose sand clinging to the blade slides off naturally for ONLY about 1 second (5.0s-6.2s) and finishes falling completely—after 6.2s the blade is clean and dry with ZERO falling sand for the rest of the clip as subtle golden light motes drift upward in the wind.
 ```
 
 ---
 
-## Clip 11｜第四鏡之三：站起握劍、砂落劍刃與白光升騰（`00:16.0 – 00:24.0`）`[v2 修正版：1秒落砂收淨＋禁止多手]`
+## Clip 11｜第四鏡之三：人物站立持劍與史詩鏡頭環景（`00:16.0 – 00:24.0`）`[v3 修正版：站立環景＋無多手＋無落沙]`
 
 - **參考圖 1（原片構圖基準）**：`orig_11_88s50.png`（`opening_animation/cinematic_part3_pack/refs/orig_11_88s50.png`）
 - **參考圖 2（電影風格基準）**：`ref_rise_sword.png`（`opening_animation/cinematic_part3_pack/refs/ref_rise_sword.png`）
-- **修正重點**：
-  1. **自然落砂（僅前 1 秒）**：一開場（0.0s）劍刃上已殘留剛從沙地拔起時流下一半的黃沙，並在 **1 秒內全部滑落乾淨**，1.2s 之後劍刃保持潔淨，絕不憑空持續冒沙。
-  2. **徹底根治胸前多手**：取消環繞運鏡改為固定四分之三側面微推，並嚴格鎖定「總共只有兩條手臂：右手持劍、左手自然垂於左側身旁，**胸甲上絕不能出現任何手掌**」。
+- **v3 修正重點**：
+  1. **務必另開全新對話生成**（避免承接 Clip 10 半跪姿勢導致站立環景消失）。
+  2. **人物已穩健站立持劍 ＋ 史詩慢速鏡頭環景（Orbit）**：雙腳穩立荒漠、右手握潔淨長劍斜指右下，鏡頭從前側面平滑環繞展現大氣荒漠全景、狂舞披風與升騰白金光粒，銜接終章背影。
+  3. **零多手 ＋ 零落沙**：嚴格鎖定「總共兩條手臂：右手持劍、左手自然垂放左側身旁，**胸甲完全淨空無手**」，且劍刃已潔淨**全程絕不落沙**。
 
 | 參考圖 1：原片構圖基準 (`orig_11_88s50.png`) | 參考圖 2：電影風格基準 (`ref_rise_sword.png`) |
 |---|---|
 | ![Clip 11 原片構圖基準](./cinematic_part3_pack/refs/orig_11_88s50.png) | ![Clip 11 電影風格基準](./cinematic_part3_pack/refs/ref_rise_sword.png) |
 
-### 給 Gemini 的生成指令（Clip 11 v2 — 請直接依此段 Prompt 生成）
+### 給 Gemini 的生成指令（Clip 11 v3 — 請務必另開全新對話，附上述 2 張圖並貼上）
 ```text
-Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken heroic shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_11_88s50.png (first image) as the exact standing combat stance and framing, and transform it completely into the photorealistic 3D CGI film quality, weathered silver-and-gold armor reflections, windblown desert atmosphere, and epic sunset lighting of ref_rise_sword.png (second reference image).
+Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken heroic shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_11_88s50.png (first image) as the exact standing hero composition, and transform it completely into the photorealistic 3D CGI film quality, weathered silver-and-gold armor reflections, vast windswept desert vista, and epic twilight lighting of ref_rise_sword.png (second reference image).
 
-STRICT ANATOMY & CAMERA LOCK: Strictly TWO arms total and TWO legs total. The right arm extends downward gripping ONE ornate longsword; the left arm hangs naturally down at the left side away from the torso—the chestplate is completely bare and unobstructed with NO hand touching the chest and NO extra hand or third arm anywhere. Keep a steady, locked three-quarter side camera angle with only a slow straight push-in (DO NOT orbit or spin the camera around the character).
+STRICT ANATOMY & CLEAN BLADE LOCK:
+- Strictly TWO arms total and TWO legs total. The right arm extends downward gripping ONE clean steel longsword angled toward the lower-right; the left arm hangs naturally down at the left side slightly away from the body—the chestplate is 100% BARE AND UNOBSTRUCTED with ZERO hands touching the chest and NO extra hand or third arm anywhere throughout the entire camera orbit.
+- CLEAN SWORD: The sword blade is already completely clean and dry—ZERO sand falling or spawning from the blade at any point in this clip.
 
-[0-1.2s] Opening immediately in motion right after lifting the sword from the desert floor: the final remaining half-stream of loose sand already clinging to the steel blade quickly slides off and finishes falling within the first 1 second. By 1.2 seconds, the sword blade is completely clean and dry, and NO more sand ever falls or spawns from the sword for the rest of the video.
-[1.2-8s] The hooded archangel stands firmly in the heroic three-quarter profile stance with the clean steel longsword gripped tightly in the right hand as fierce desert wind whips the tattered ivory cloak dramatically to the left. Luminous pure-white and pale-gold light particles gradually awaken and swirl upward around the archangel's armor and blade as the camera holds the steady side angle with a slow, heroic push-in against the stormy purple-and-amber sky.
+[0-4s] Heroic full-body shot of the hooded archangel standing tall and resolute on the windswept desert ridge, holding the clean ornate longsword in the right hand while fierce desert wind whips the tattered ivory cloak dramatically to the left. The camera begins a smooth, sweeping low-angle cinematic orbit around the standing hero, revealing the epic scale of the desert mountains and stormy purple-and-amber sky sweeping past in the background.
+[4-8s] Continuing the steady, majestic 120-degree cinematic orbit smoothly around the standing archangel toward a dramatic three-quarter rear angle, luminous pure-white and pale-gold light particles awaken and swirl upward around the armor and blade as the tattered cloak billows heroically in the gale, building epic momentum into the final battle.
 ```
 
 ---
 
-## Clip 12｜第五鏡終章：荒漠孤身迎戰古石拱門與聖劍白光（`00:24.0 – 00:34.0`）`[v2 修正版：平滑漸進充能]`
+## Clip 12｜第五鏡終章：荒漠孤身迎戰古石拱門與聖劍白光（`00:24.0 – 00:34.0`）`[✅ 已驗收通過，無需重做]`
 
 - **參考圖 1（原片構圖基準）**：`orig_12_105s00.png`（`opening_animation/cinematic_part3_pack/refs/orig_12_105s00.png`）
 - **參考圖 2（電影風格基準）**：`ref_finale_arch.png`（`opening_animation/cinematic_part3_pack/refs/ref_finale_arch.png`）

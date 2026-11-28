@@ -1,5 +1,14 @@
 # PATCH.md
 
+## 序章第三部終章還原站立環景並更新 Clip 10/11 v3 分鏡（Antigravity 2026-11-28）
+
+- **還原站立環景分鏡並重剪 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)**：
+  - 自 Commit `769e2dfd` 還原人物站立環景版 `clip_11_shot4c.mp4` 並搭配已驗收通過的 Clip 09、Clip 10（v2）與 Clip 12（v2）重新合成 34.0 秒成片，先補齊遺漏的站立環景鏡頭。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10、Clip 11 升級為 v3 版）**：
+  - **Clip 10（v3）**：改寫為完整 4 步連貫動作——① 單膝半跪手掌撐地 → ② 長劍方向反轉（劍柄與護手朝左正好位於右手前方）→ ③ 右手伸出握住劍柄 → ④ 緩慢拿起長劍、落沙約 1 秒結束。
+  - **Clip 11（v3）**：獨立全新對話生成之「人物站立持劍＋史詩 120° 鏡頭環景」，嚴格鎖定總共兩臂、胸甲淨空無多手、且劍刃潔淨不落沙。
+
+
 ## 序章第三部終章 v2 重新剪接完成與四項瑕疵驗收通過（Antigravity 2026-11-28）
 
 - **重新剪接並驗收 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)（v2 修正版）**：
