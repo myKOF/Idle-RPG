@@ -1,5 +1,11 @@
 # PATCH.md
 
+## 《神力之巔》電影級序章全片含旁白字幕版完成（93.5 秒）（Antigravity 2026-11-28）
+
+- **新增旁白燒錄腳本 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與含旁白成片 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：
+  - 完整收錄 [`opening_animation/旁白.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/旁白.md) 共 11 句正式繁體中文旁白，精準重校對齊 93.5 秒電影級全片每個分鏡節拍點，採電影級象牙暖白排版、字距調整與毫秒級柔化淡入淡出（音軌無損直通），已抽幀視覺驗收無亂碼。
+
+
 ## 《神力之巔》電影級序章全片補齊羽毛飄散完整尾段（93.5 秒 / 2805 幀）（Antigravity 2026-11-28）
 
 - **更新 [`opening_animation/cinematic_30s_pack/assemble_30s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_30s_pack/assemble_30s.mjs) 與 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs)**：
