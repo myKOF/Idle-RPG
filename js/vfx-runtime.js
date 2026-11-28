@@ -892,7 +892,8 @@ var VFXRuntime = (function () {
     function attackFacing(spec, presetId, targetId) {
       // 敵身爆發與垂直落雷保留作者方向；不套用近戰的正右方面敵基準。
       if (spec.variant === 'gale-burst' || spec.variant === 'gale-moon' || spec.variant === 'gale-chidori' ||
-          spec.variant === 'thunder-strike' || spec.variant === 'rock-pillar') return 0;
+          spec.variant === 'thunder-strike' || spec.variant === 'rock-pillar' ||
+          spec.variant === 'starfall-burst' || spec.variant === 'starfall-impact') return 0;
       if (planePresets[presetId] && isNum(spec._planeAngle)) return spec._planeAngle;
       if (isNum(spec.angle)) return spec.angle;
       var from = spec.sourceId ? footOf(spec.sourceId)
@@ -1133,8 +1134,8 @@ var VFXRuntime = (function () {
 
     /* 飛行物：逐幀 setTransform 從起點移到目標，朝飛行方向旋轉 */
     function playProjectile(rt, presetId, spec) {
-      rt = spec.cat === 'enemy' && spec.fxKind === 'enemy-attack' ? rtEnemyAir
-        : thunderOrbBodyEvent(spec) ? rtBillboard : rtAir;
+      rt = billboardPresets[presetId] || thunderOrbBodyEvent(spec) ? rtBillboard
+        : spec.cat === 'enemy' && spec.fxKind === 'enemy-attack' ? rtEnemyAir : rtAir;
       var ids = Array.isArray(spec.targets) ? spec.targets : [];
       /* 天降永遠不是連鎖段。少了後半這個條件，一顆同時打到兩個以上敵人的
          隕石會被當成雷鏈：起點取 ids[0] 的位置、終點取 ids[1]，於是
@@ -2575,7 +2576,7 @@ var VFXRuntime = (function () {
      的 ?v= 管到的程式。改了資料卻沒換這個版號，測試者的瀏覽器會繼續吃快取裡的
      舊 preset——回報的現象會與 repo 裡的內容完全對不起來，而且查不出原因。
      ⚠️ 動到 vfx/presets 或 shipped-assets.json 時，這一行要一起改。 */
-  var DATA_VERSION = '20261120-integrated-v1';
+  var DATA_VERSION = '20261128-tornado-starfall-billboard-v1';
 
   function loadPresets(ids, base) {
     var prefix = (base || 'vfx/presets') + '/';

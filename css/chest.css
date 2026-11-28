@@ -233,17 +233,26 @@
   align-items: center;
   gap: clamp(8px, calc(2.5 * var(--ui-vh, 1vh)), 20px);
   width: 100%;
+  height: 100%;
   max-height: 100%;
   min-height: 0;
 }
 .nfc-res-art {
-  position: relative;
+  position: absolute;
   isolation: isolate;
   flex: none;
   height: clamp(44px, calc(18 * var(--ui-vh, 1vh)), 130px);
   aspect-ratio: 1.4;
-  margin-top: clamp(12px, calc(4 * var(--ui-vh, 1vh)), 32px);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(2.2);
+  transition: top var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1),
+    transform var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1);
   pointer-events: none;
+}
+.has-opening-fx .nfc-res-art {
+  top: clamp(48px, calc(12 * var(--ui-vh, 1vh)), 100px);
+  transform: translate(-50%, -50%) scale(1);
 }
 .nfc-res-chest { position: relative; width: 100%; height: 100%; }
 .nfc-res-fallback { display: none; position: absolute; inset: 0; }
@@ -313,24 +322,24 @@
 .has-opening-fx .nfc-res-rays { animation: nfc-light-spin 18s linear infinite reverse; }
 @keyframes nfc-chest-charge {
   0.000000%, 100% { transform: translate(0, 0) rotate(0); filter: brightness(1); }
-  5.333333% { transform: translate(-2.71px, 0px) rotate(-1.43deg); filter: brightness(1.036); }
-  10.666667% { transform: translate(2.82px, 0px) rotate(1.56deg); filter: brightness(1.042); }
-  16.000000% { transform: translate(-2.93px, -0.7px) rotate(-1.69deg); filter: brightness(1.048); }
-  21.333334% { transform: translate(3.04px, 0px) rotate(1.82deg); filter: brightness(1.054); }
-  26.666666% { transform: translate(-3.15px, 0px) rotate(-1.95deg); filter: brightness(1.060); }
-  32.000000% { transform: translate(3.26px, -0.7px) rotate(2.08deg); filter: brightness(1.066); }
-  37.333333% { transform: translate(-3.37px, 0px) rotate(-2.21deg); filter: brightness(1.072); }
-  42.666667% { transform: translate(3.48px, 0px) rotate(2.34deg); filter: brightness(1.078); }
-  48.000000% { transform: translate(-3.59px, -0.7px) rotate(-2.47deg); filter: brightness(1.084); }
-  53.333333% { transform: translate(3.7px, 0px) rotate(2.6deg); filter: brightness(1.090); }
-  58.666667% { transform: translate(-3.81px, 0px) rotate(-2.73deg); filter: brightness(1.096); }
-  64.000000% { transform: translate(3.92px, -0.7px) rotate(2.86deg); filter: brightness(1.102); }
-  69.333334% { transform: translate(-4.03px, 0px) rotate(-2.99deg); filter: brightness(1.108); }
-  74.666666% { transform: translate(4.14px, 0px) rotate(3.12deg); filter: brightness(1.114); }
-  80.000000% { transform: translate(-4.25px, -0.7px) rotate(-3.25deg); filter: brightness(1.120); }
-  85.333333% { transform: translate(4.36px, 0px) rotate(3.38deg); filter: brightness(1.126); }
-  90.666667% { transform: translate(-4.47px, 0px) rotate(-3.51deg); filter: brightness(1.132); }
-  96.000000% { transform: translate(-2px, 0) rotate(-1.2deg); filter: brightness(1.16); }
+  5.333333% { transform: translate(-8.13px, 0.00px) rotate(-4.29deg); filter: brightness(1.036); }
+  10.666667% { transform: translate(8.46px, 0.00px) rotate(4.68deg); filter: brightness(1.042); }
+  16.000000% { transform: translate(-8.79px, -2.10px) rotate(-5.07deg); filter: brightness(1.048); }
+  21.333334% { transform: translate(9.12px, 0.00px) rotate(5.46deg); filter: brightness(1.054); }
+  26.666666% { transform: translate(-9.45px, 0.00px) rotate(-5.85deg); filter: brightness(1.060); }
+  32.000000% { transform: translate(9.78px, -2.10px) rotate(6.24deg); filter: brightness(1.066); }
+  37.333333% { transform: translate(-10.11px, 0.00px) rotate(-6.63deg); filter: brightness(1.072); }
+  42.666667% { transform: translate(10.44px, 0.00px) rotate(7.02deg); filter: brightness(1.078); }
+  48.000000% { transform: translate(-10.77px, -2.10px) rotate(-7.41deg); filter: brightness(1.084); }
+  53.333333% { transform: translate(11.10px, 0.00px) rotate(7.80deg); filter: brightness(1.090); }
+  58.666667% { transform: translate(-11.43px, 0.00px) rotate(-8.19deg); filter: brightness(1.096); }
+  64.000000% { transform: translate(11.76px, -2.10px) rotate(8.58deg); filter: brightness(1.102); }
+  69.333334% { transform: translate(-12.09px, 0.00px) rotate(-8.97deg); filter: brightness(1.108); }
+  74.666666% { transform: translate(12.42px, 0.00px) rotate(9.36deg); filter: brightness(1.114); }
+  80.000000% { transform: translate(-12.75px, -2.10px) rotate(-9.75deg); filter: brightness(1.120); }
+  85.333333% { transform: translate(13.08px, 0.00px) rotate(10.14deg); filter: brightness(1.126); }
+  90.666667% { transform: translate(-13.41px, 0.00px) rotate(-10.53deg); filter: brightness(1.132); }
+  96.000000% { transform: translate(-2px, 0) rotate(-3.60deg); filter: brightness(1.16); }
 }
 @keyframes nfc-open-sheet {
   0.000000% { transform: translate(0, 0); }
@@ -368,6 +377,9 @@
   align-items: center;
   gap: inherit;
   width: 100%;
+  padding-top: calc(clamp(48px, calc(12 * var(--ui-vh, 1vh)), 100px) +
+    clamp(44px, calc(18 * var(--ui-vh, 1vh)), 130px) / 2 +
+    clamp(8px, calc(2.5 * var(--ui-vh, 1vh)), 20px));
   min-height: 0;
   visibility: hidden;
   pointer-events: none;
@@ -377,9 +389,11 @@
 .nfc-result .nfc-res-confirm[hidden] { display: flex !important; visibility: hidden; }
 .nfc-res-scroll {
   --nfc-columns: min(16, var(--nfc-count, 1));
-  width: min(100%, calc(var(--nfc-columns) * (var(--nfc-slot) + var(--nfc-gap)) - var(--nfc-gap)));
-  max-height: calc(6 * var(--nfc-slot) + 5 * var(--nfc-gap));
+  --nfc-glow-gutter: 6px;
+  width: min(100%, calc(var(--nfc-columns) * (var(--nfc-slot) + var(--nfc-gap)) - var(--nfc-gap) + 2 * var(--nfc-glow-gutter)));
+  max-height: calc(6 * var(--nfc-slot) + 5 * var(--nfc-gap) + 2 * var(--nfc-glow-gutter));
   min-height: 0;
+  padding: var(--nfc-glow-gutter);
   overflow: hidden auto;
   overflow-anchor: none;
   overscroll-behavior: contain;
@@ -388,7 +402,7 @@
 .nfc-res-scroll::-webkit-scrollbar { display: none; }
 .nfc-res-scroll.is-scrollable { cursor: grab; }
 .nfc-res-scroll.is-dragging { cursor: grabbing; }
-.nfc-res-track { position: relative; overflow: clip; }
+.nfc-res-track { position: relative; }
 .nfc-res-list {
   position: absolute;
   inset-inline: 0;
@@ -401,12 +415,41 @@
 }
 .nfc-res-slot {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   border: 2px solid var(--nfc-rarity, #796f60);
   border-radius: 8px;
   background: #111317;
 }
+/* 獨立圖層保留神話／創世／混沌原外框；轉動的是框邊的光，不旋轉圖示。 */
+.nfc-res-quality-fx {
+  position: absolute;
+  z-index: 2;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--nfc-rarity) 65%, transparent),
+    inset 0 0 5px color-mix(in srgb, var(--nfc-rarity) 45%, transparent);
+  pointer-events: none;
+}
+.nfc-res-quality-fx i {
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--nfc-rarity) 25%, transparent);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.nfc-res-quality-fx i::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(transparent 0deg, var(--nfc-rarity) 55deg, #fff 72deg,
+    transparent 90deg 180deg, var(--nfc-rarity) 235deg, #fff 252deg, transparent 270deg);
+  animation: nfc-light-spin 3.2s linear infinite;
+}
+.nfc-res-slot.is-pending .nfc-res-quality-fx i::before { animation-play-state: paused; }
 .nfc-res-ico {
   display: grid;
   place-items: center;
@@ -417,7 +460,7 @@
   pointer-events: none;
 }
 .nfc-res-ico img { width: 100%; height: 100%; object-fit: contain; }
-.nfc-res-slot.is-relic { border: 0; background: none; }
+.nfc-res-slot.is-relic { border: 0; border-radius: 50%; background: none; }
 .nfc-res-slot.is-relic :is(.nfc-res-ico, .rl-icon) { width: 100%; height: 100%; }
 .nfc-res-slot.is-relic .rl-icon { border-width: 2px; }
 .nfc-res-badges { position: absolute; inset: 0; pointer-events: none; }
@@ -464,5 +507,6 @@
 @media (prefers-reduced-motion: reduce) {
   .nfc-result .nfc-res-chest, .nfc-result .nfc-res-sheet, .nfc-result .nfc-res-inner,
   .nfc-result .nfc-res-halo, .nfc-result .nfc-res-rays, .nfc-result .nfc-res-slot { animation: none; }
-  .nfc-result .nfc-res-fx { transition: none; }
+  .nfc-result .nfc-res-fx, .nfc-result .nfc-res-art { transition: none; }
+  .nfc-result .nfc-res-quality-fx i::before { animation: none; }
 }

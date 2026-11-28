@@ -227,8 +227,9 @@ pillar-light 的 ring {0.18, 0.066}），往上（−y）是高度。以前完�
 是靠 `presetId === 'pillar-earth'` 走 billboard 層，現在那份 Preset 的每一層都標了 `perspective: false`，
 行為相同但下一份特效不必再改程式。**幫這類特效加新圖層時，新的那層也要標**，否則整份會掉回場景層。
 
-飛行物那條路（`rtAir`）本來就只投影錨點、等比縮放，不經過網格，所以 `perspective` 在那裡沒有作用；
-`followDirection` 則與走哪一層無關，一律由 Core 處理。
+飛行物預設走 `rtAir`，各圖層分別投影位置及遠近；整份 drawable 都標了 `perspective: false` 時改走
+`rtBillboard`，整份共用根錨點的遠近倍率，避免大型彈體的核心、外暈與拖尾分別縮放而變形。
+敵方普攻也遵守這項資料旗標，其餘仍走 `rtEnemyAir`；`followDirection` 一律由 Core 處理。
 
 **落雷（2026-09-24）**：`bolt-sky-lightning`、`bolt-sky-purple`、`bolt-thunderstrike-bluewhite`
 三份都整份標了 `perspective: false`——使用者要求雷永遠筆直落下，而這三份都是變形圖層（沿路徑彎折），
@@ -687,3 +688,10 @@ Core 將每顆球的中心放入各節點的 `sortY`；球體、光暈與電弧�
 elite-ground的elite-chain場域沿用既有targets陣列帶兩端floatSel；area仍是模擬層地面幾何與續命依據。Runtime逐幀讀取兩端目前補間後的footOf，同步中心／長度／世界平面角，移除第二次位置／尺寸／角度平滑；無targets的歷史事件維持原快照外推，無footOf的測試或舊Adapter亦退回快照。死亡或顯示錨點失效立即收掉，不讀取玩家備援位置。高度固定2米，不依NPC圖像縮放改變，也不改傷害。
 
 Core內部play／setTransform可帶elevation（非負有限世界單位，預設0），sprite／child／particle每次輸出都重設該欄，避免共用scratch洩漏。Renderer對有高度的billboard以各節鏈環當前y加回高度作地面錨點，投影後再扣高度×當地遠近倍率；sortY仍保留原深度排序。一般光柱保留整張錨點語意，不改Preset／Editor資料格式或Worker Protocol。
+
+
+### 2026-11-28：追獵龍捲與地爆天星保形
+
+敵方追獵龍捲沿用Skills2的en-ground-tornado-wind，改為十層上寬下窄的煙塵漏斗；各層先以outerScale壓成水平橢圓，再以rotationSpeed連續旋轉煙塵及風帶，跨循環不歸零。全部drawable標perspective:false，場域由既有billboard路由只投影腳點，保留權威半徑與追擊快照。32層中10個為空父物件，沒有新增素材或Core圖層類型。
+
+地爆天星的proj-starfall及burst-fire／burst-fire-shockwave全部標perspective:false，前者補上彈體路由對完整保形旗標的支援；環狀starfall-burst／starfall-impact保留作者方向，不面向任一敵人。地面黑影ground-starfall-shadow仍留在地板，爆炸原有的橢圓圖層投影保持，沒有額外場景扭曲。這些共用爆炸Preset的其他使用者也會保持作者外觀；傷害半徑、落點、時序、數量及解鎖不變。

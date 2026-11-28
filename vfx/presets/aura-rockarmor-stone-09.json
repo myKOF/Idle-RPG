@@ -9,9 +9,10 @@
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -354,17 +355,17 @@
           1,
           -7.050030133657464e-15
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-0-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -707,17 +708,17 @@
           1,
           -7.050030133657464e-15
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-0-rune",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -1060,17 +1061,17 @@
           1,
           -7.050030133657464e-15
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-1-plate",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -1413,17 +1414,17 @@
           1,
           24.92761667055372
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-1-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -1766,17 +1767,17 @@
           1,
           24.92761667055372
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-1-rune",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -2119,17 +2120,17 @@
           1,
           24.92761667055372
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-2-plate",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -2472,17 +2473,17 @@
           1,
           24.927616670553746
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-2-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -2825,17 +2826,17 @@
           1,
           24.927616670553746
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-2-rune",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -3178,17 +3179,17 @@
           1,
           24.927616670553746
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-3-plate",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -3531,17 +3532,17 @@
           1,
           1.0575045200486195e-14
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-3-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -3884,17 +3885,17 @@
           1,
           1.0575045200486195e-14
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-3-rune",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -4237,17 +4238,17 @@
           1,
           1.0575045200486195e-14
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-4-plate",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -4590,17 +4591,17 @@
           1,
           -24.92761667055371
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-4-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -4943,17 +4944,17 @@
           1,
           -24.92761667055371
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-4-rune",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -5296,17 +5297,17 @@
           1,
           -24.92761667055371
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-5-plate",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/plate.png",
       "zIndex": 1000,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -5649,17 +5650,17 @@
           1,
           -24.927616670553718
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-5-glow",
       "type": "sprite",
       "assetId": "codex-authored/rockarmor-objects/glow.png",
       "zIndex": 1000.001,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -6002,8 +6003,7 @@
           1,
           -24.927616670553718
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "stone-5-rune",
@@ -6011,9 +6011,10 @@
       "enabled": true,
       "assetId": "codex-authored/rockarmor-objects/rune.png",
       "zIndex": 1000.002,
+      "sortByY": true,
       "position": {
         "x": 1.2048,
-        "y": -69.9309
+        "y": -90.9309
       },
       "scale": {
         "x": 0.6355,
@@ -6356,8 +6357,7 @@
           1,
           -24.927616670553718
         ]
-      ],
-      "sortByY": true
+      ]
     },
     {
       "id": "earth-shadow",

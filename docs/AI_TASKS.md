@@ -8,6 +8,21 @@
 - ??? `npm.cmd test` ???????? HEAD ???????????????????????????????????? `logs/*.tap` ? `logs/*.log`?
 - `npm.cmd run build` ?? 779 ??`git diff HEAD --check` ????????????????????
 
+## CHEST-CENTER-REVEAL-20261129 — 中央大寶箱與獎勵品質旋轉光暈
+
+- Owner：Codex；Done，單人處理。使用者要求參考Steam影片約35秒：中央大箱強烈抖動、開蓋瞬間移至上方、物品逐件出現；金幣、各材料、遺物及神話以上裝備的獲得圖示加入對應品質的外框旋轉光暈。
+- 前置：既有權威開箱結算、25幀自製箱圖、虛擬獎勵格及可清理時間軸；fetch與逐檔預檢已執行。develop的任務紀錄與本案插入段不同，三方試跑乾淨，無語意相依；保留本副本NPC.xlsx與四份岩甲Preset未提交內容。
+- 允許：js/ui-chest.js、css/chest.css、index.html必要快取、tests/chest-opening.test.cjs、docs/CHEST_SYSTEM.md、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段。禁止改掉落／發獎／品質／數值／表格／存檔／Worker協議、既有美術與其他任務；不合併／推送develop或main。
+- 驗收：中心／大幅抖動／開蓋上移與逐件揭示的邊界、品質顏色與獨立旋轉層、低階裝備不新增光暈、圓形遺物／大量虛擬格／縮放與窄屏／減少動態、冷圖與外部關閉／Esc清理；相關回歸、Build、字串及VFX清單、隔離靜音瀏覽器目視與自我Review後Commit。無新增獨立素材；後續使用者整合與重載。
+
+- 完成／修改8檔：ui-chest新增資源／寶石／符文／裝備品質配色與獨立光框；chest.css改為中央2.2倍大箱、三倍抖動幅度、開蓋150ms同時縮小上移、外框3.2秒旋轉及光暈留白；index兩支快取更新；chest-opening回歸、CHEST_SYSTEM／LV／VFX用途與本段同步。原25幀自製圖、1.5秒蓄力／0.15秒開蓋、每25ms逐件揭示／六行虛擬格及關閉清理沿用，權威發獎不變。神話以上R6～R11六品質保留原外框，較低品質不新增光暈；圓形遺物不變形、未揭示格暫停旋轉。
+- 回歸指令：`node --test tests/chest-opening.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/task-chest-relic.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/upgrade-feedback.test.cjs`，實際103/103；另`node --test tests/rarity-colors.test.cjs`1/1。新增兩項涵蓋全部資源、十階寶石／33符文、十二裝備品質／排序／數量及原資料不變，更新大箱抖動與上移契約；既有冷圖、延遲ready、空獎勵、十萬物品及提前關閉回歸通過。首輪舊測試仍釘前版抖動幅度，依本次新需求更新；未降低獎勵或清理正確性。曾多帶不存在的equipment-rarity-visuals檔名，Node未收集該路徑；上述103項為真正執行者，另以正式rarity-colors補驗。
+- 檢查：`npm.cmd run build`782檔通過；`build_string_csv.cjs --check`仍寫死0、`apply_strings.cjs --check`2568條／c0900690同步，Git差異檢查通過。沒有新玩家字串、Excel／CSV／Worker／協議／存檔／解鎖或獨立素材變更；素材庫無本案修改，不建立空Commit。
+- 參考／瀏覽器：Steam app5553460官方影片約35秒只用來觀察大箱蓄力／掀蓋節奏，沒有複製圖片／影片至產品；全部視覺沿自製箱圖及自製CSS。內建IAB無後端，按Browser／Cloud桌面指引改用launchHeadless隔離profile／靜音／看門狗。正式全CSS、ui-scale、原ui-chest及原品質配色函式驗1400×900、700×500、1400×400、390×844；中心誤差<1px，箱圖291.96→132.71px，上移後不擋物品；12012件維持視區112～128格、未揭示處捲動仍隱藏，確認／真實Esc清除計時。原生時間軸另驗光效1499.9ms、獎勵1659.3ms，實際抖動與外框旋轉矩陣改變，真實滑鼠確認後dialog及動畫0；錯誤0／缺圖0。先前系統偏好為減少動態，已明確切正常動畫驗證並重製GIF，再分開驗減少動態靜態框／直接切換位置。一次額外原生驗證遇CDP等待逾時，finally已收尾，加定位後完整重跑通過，無產品改動。
+- 預覽／清理：正式DOM動畫定格輸出30張、1120×720、3.8秒GIF，包含抖動／上移／開蓋／逐件揭示與品質光框；逐幀解碼與總長核對通過，最終GIF及獎勵PNG放在本機Codex-Artifacts/chest-center-reveal-20261129供本聊天查看，不提交產品。finally已關閉瀏覽器／CDP／HTTP，kill-test-browsers無殘留；沒有桌面擷取session。自動核准審查以「blocked by policy」拒絕刪除本輪`tmp/chest-reveal-20261129`（參考影格／QA／套件／日誌）；已停止清理、不重試或換工具，目錄保留且不提交，先前其他任務拒刪暫存未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、chest權威結算／chest_data與來源表、data品質與神鑄映射、ui品質／寶石色表、item寶石圖示、runeword_data符文色、ui-relic與relic.css、ui-scale、既有相關回歸及Build／字串／headless／素材庫定位工具。原NPC.xlsx與四份岩甲Preset修改完整保留，不納入本案。自我Review確認圖示不旋轉、品質造型及數字可讀、所有新增光框沿虛擬格與原清理流程；開啟VFX編輯器不受本案檔案影響。
+- 交付：本段所在`[Codex] feat: 調整中央開箱演出與獎勵品質光暈`提交（SHA見交付）；本案實作無未完成、可供使用者審閱合併，未合併或推送develop／main。未跑全庫／使用者真實存檔完整遊玩／實體行動裝置／桌面安裝包；這次驗證為原顯示流程的隔離瀏覽器與權威結算回歸。下一步使用者整合至實際啟動工作區後重新載入遊戲。
+
 ## FORGE-CHEST-BADGE-20261127 — 熔爐圖示顯示未開啟寶箱總數
 
 - Owner：Codex；Done，單人處理。使用者要求熔爐icon右上角顯示未開寶箱總數、文字清楚、1000個起顯示999+。前置：header已投影player.chests，chestEntry與CHESTS為數量權威，開箱已dirty header；工作區乾淨，fetch逐檔預檢無外部來源，String獨占可用。
@@ -18218,3 +18233,18 @@ Worker 存活且頁面正常完成載入。
 - 四項失敗皆在未修改的 Claude 來源分支獨立重現：sim-evaluator 裝等／品質增幅假設（3.45／2.50）、sim-farm-park 掉落樓層預期20而實際11、sim-luck-target 要求無幸運目標但策略仍有、task-chest-upgrade 固定預期存檔版本4但既有 skillZeroLevelV1 已升至5。未修改玩法／表格或降低測試斷言；保留來源既有問題。驗證記錄在 `logs/merge-20261128/`（sim-tests.tap、integration-tests.tap、source-sim-baseline.tap、source-task-baseline.tap、build.log）。本輪未跑全庫、未重新實機驗收畫面或長時間模擬。
 - 檢查但未改：共通規範／Workflow／Codex、各工作區與來源提交、同步工具、Task／資料／存檔、素材庫。僅追加本段整合紀錄，無新增玩法／素材；整合提交即本段所在 `[Codex] merge: 整合Claude真人推關策略並同步所有AI`。將使用正常 BAT（-NoAutoResolve）完成素材庫、所有可同步 AI 來源核對、develop推送與三個固定工作區回同步；最終結果／SHA見本次同步報告及交付。
 - 明確隔離保持：`codex/background-catchup`（`08013b4db0e3f03f336810a128cd801547f89f6d`）、`codex/boss8-animation-preview`（`86326b984b40c086844b28608de739bea9d01db6`）。不發布 main。剩餘上述四項既有測試問題供後續依來源規格確認，本輪合併可繼續，來源內容無遺漏。
+
+
+## TORNADO-STARFALL-PERSPECTIVE-20261128 — 追獵龍捲旋轉造型與地爆天星保形
+
+- Owner：Codex；Done，單人處理。使用者要求敵方追獵龍捲改為真正旋轉的漏斗龍捲，不隨場景透視傾斜；大型紅色地爆天星光暈同樣保形。前置：既有Preset／Core父子層級及billboard後端；fetch後逐檔預檢無外部衝突。
+- 允許：en-ground-tornado-wind Preset及layout；proj-starfall、burst-fire／burst-fire-shockwave保形旗標；vfx-runtime的彈體路由／必要快取與index／編輯器快取；專項回歸、VFX文件、LV及本段；必要可編輯來源保存至解析的素材庫並先提交素材庫。禁止改技能數值／判定／時序／解鎖／Excel／存檔／協議、其他未提交NPC與岩甲素材，不合併推送develop／main。
+- 驗收：灰綠上寬下窄風柱、橢圓風帶與煙塵持續繞軸轉動，7秒追蹤與5.8m傷害半徑保持；整份特效按腳點等比投影，不進場景網格；地爆天星巨型彈體及爆炸走保形後端，普通飛行物／地板預警保持原路徑。執行Core／Runtime／透視／技能回歸、Build、目視預覽與Git差異檢查；自我Review後雙倉庫Commit，交使用者整合。提醒舊VFX編輯器先備份未存內容，再重載，禁止舊頁覆寫新版。
+
+- 完成／修改12檔：四份Preset、追獵龍捲layout、vfx-runtime彈體路由／環狀方向／DATA_VERSION、主頁及編輯器快取、專項回歸、VFX文件、LV與本段。龍捲使用10層煙塵及風帶繞軸旋轉，32層中10空父物件、22可繪層，遵守原Core硬上限；無新圖層類型或獨立美術。三份地爆天星紅色素材逐一移除perspective欄後與HEAD深比完全相同，只有保形旗標變更；目前只有proj-starfall符合新的完整保形彈體路由，普通飛刀及敵方普攻沿舊路徑。共用burst-fire其他使用者也保持作者外觀。
+- 回歸：`node --test tests/tornado-starfall-perspective.test.cjs` 5/5；`node --test --test-reporter=tap tests/vfx-editor-guard.test.cjs tests/tornado-starfall-perspective.test.cjs tests/vfx-editor-cache-versions.test.cjs` 20/20。實際Core／Adapter驗證風帶跨循環連續、權威速度／半徑與租期回收、巨型彈體／全場及逐目標爆炸進billboard、普通飛刀與地板黑影維持舊路徑；原Renderer投影在FOV1／0.82／0.62、左右及遠近保持直立、寬高比及作者旋轉。初次測試fixture把7秒整段壽命誤作每拍續播租期、把節點池當成必增節點，已依真正事件語意修正；未改產品壽命或放寬判定。
+- 擴大回歸：Runtime／透視／地面／Core／父子層級／成本／用途／技能用途／敵人引擎／地爆天星／快取12份410項400過10失敗；另敵方攻擊兩份9項8過1失敗。以git show HEAD的原Runtime及四份Preset只在測試記憶體替換，原405項395過同10個失敗名稱；敵方9項同1失敗，沒有新增失敗。既有項為ELITE-ENGINE20飛彈兩段與22塔BOSS體型、地爆天星vfxBase及無有效終極的排程、變形矩陣fakePixi、THUNDERFALL衝擊、FIELD後端期待、CATALOG3紫雷layout兩群組、CHAIN舊金色素材期待、STARFALL-TAIL舊拖尾期待、敵方出手事件靜態斷言；本案不改無關配置或降低舊斷言。
+- Build／素材：`npm.cmd run build`782檔通過，`node tools/vfx/export-assets.cjs --check`202個引用素材已是最新，不必重匯出；全部新引用原已在正式shipped索引。可編輯4份Preset與layout保存至解析素材庫codex-authored/tornado-starfall-20261128，source.json逐檔SHA256與遊戲來源核對一致。素材庫Commit `31c7a385`（6檔）；遊戲Commit為本段所在`[Codex] fix: 重製追獵龍捲並修正地爆天星透視`，SHA見Git log／交付。沒有新增外部素材或複製參考庫素材。
+- 目視：內建IAB無可用後端，按Browser／Cloud桌面指引改用專案launchHeadless（隔離profile、靜音、看門狗）及實際Pixi／Core／Adapter／原Renderer投影函式的隔離預覽。FOV0.62左中右風柱皆直立，18張動畫影格確認旋轉；巨型隕石紅暈及落地爆炸保形，頁面例外0、缺素材0。初次新節點貼圖在非同步載入後未重畫使隕石預覽空白，補等動畫幀及重畫後已目視核對成像；無產品修改。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留；沒有桌面擷取session。預覽PNG／GIF保留在本聊天visualizations，暫存腳本／TAP／日誌／逐張影格的清理被自動核准審查以blocked by policy拒絕，全部保留於該聊天visualizations，沒有重試或改用其他工具刪除，且不納入專案Commit。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex及VFX工程規範、Skills2 CSV／skills2事件與數值／elite場域、Core／Pixi backend／battle-renderer及其投影、shipped素材索引／匯出與素材庫定位工具、原生headless及Build。工作區原有NPC.xlsx與四份岩甲Preset、素材庫BOSS9四份QA未提交檔完整保留，不納入本案；無Excel／字串／Worker／協議／存檔／解鎖變更。
+- 交接：本案實作無未完成；可供使用者審閱合併，未合併或推送develop／main。未跑全庫、使用者存檔完整遊玩或實體裝置；上述11項既有測試失敗保留。下一步整合至啟動工作區後重載遊戲；VFX編輯器仍開啟時先備份／另存未存內容再重載，既有版本／檔案基準防覆寫測試通過，不用舊頁儲存覆蓋新版。
