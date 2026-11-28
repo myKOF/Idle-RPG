@@ -1,5 +1,13 @@
 # PATCH.md
 
+## 《神力之巔》電影級序章終極全片合體母帶完成（Part 1 + Part 2 + Part 3，90.5 秒）（Antigravity 2026-11-28）
+
+- **新增終極母帶合體腳本 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs) 與最終成片 [`opening_animation/opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4)**：
+  - 無縫串接三部驗收通過之電影級成片（Part 1 `30.0s` ＋ Part 2 `26.0s` ＋ Part 3 `36.0s`）：於 `29.2s` 以 `0.8s fadeblack` 銜接深淵墜落與薩爾維恩大陸，於 `54.5s` 以 `0.7s fadewhite` 銜接胸口希望金光爆發與荒漠撐地起身。
+  - **母帶連續音軌**：`audio/zones/desert-ascendant.mp3` 從 `00:00.000` 一刀不斷貫穿整支 `90.500` 秒全片（無跨部音量凹陷或跳拍）；原片 `shots-01-05-replay-sfx.mp3` 依三部對應段落精準對齊並以 `acrossfade` 與畫面轉場 1:1 交疊；尾段 5.0 秒（`85.5s–90.5s`）畫面與雙音軌同步緩慢淡黑靜音。
+  - **輸出規格**：`1920×1080`、30 fps、精準 **2715 幀（`01:30.500`）**、H.264 High CRF 17 + AAC 256 kbps / 48 kHz 立體聲（`+faststart`）。
+
+
 ## 序章第三部終章 v3.1 無胸手終極成片完成（36.0 秒＋5 秒緩慢漸隱）（Antigravity 2026-11-28）
 
 - **重新合成並驗收 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)（v3.1 終極版）**：
