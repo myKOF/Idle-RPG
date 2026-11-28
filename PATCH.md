@@ -1,5 +1,11 @@
 # PATCH.md
 
+## 電影級序章旁白腳本改為即時讀取 旁白.md 並同步最新文案（Antigravity 2026-11-28）
+
+- **更新 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：
+  - 改為每次執行即時解析 [`opening_animation/旁白.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/旁白.md) 最新文案與淡入淡出毫秒數（不再寫死舊文案），已同步第 4 句最新旁白「天使們墜入了深淵」並重新渲染 93.5 秒含旁白成片。
+
+
 ## 《神力之巔》電影級序章全片含旁白字幕版完成（93.5 秒）（Antigravity 2026-11-28）
 
 - **新增旁白燒錄腳本 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與含旁白成片 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：
