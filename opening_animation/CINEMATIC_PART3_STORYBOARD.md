@@ -46,32 +46,28 @@ STRICT ANATOMY LOCK: Strictly ONE armored right hand with exactly FIVE fingers p
 
 ---
 
-## Clip 10｜第四鏡之二：單膝半跪撐地、伸手握柄起劍（`00:08.0 – 00:16.0`）`[v3 修正版：劍柄朝右手前＋1秒落沙]`
+## Clip 10｜第四鏡之二：單膝半跪撐地、伸手握柄起劍（`00:08.0 – 00:16.0`）`[v3.1 修正版：單圖鎖定反轉劍柄]`
 
-- **參考圖 1（原片構圖基準）**：`orig_10_82s50.png`（`opening_animation/cinematic_part3_pack/refs/orig_10_82s50.png`）
-- **參考圖 2（電影風格基準）**：`ref_kneel.png`（`opening_animation/cinematic_part3_pack/refs/ref_kneel.png`）
-- **v3 動作流程**：
-  1. 人物單膝半跪、右手掌重重撐地（面朝右、固定側面機位，絕不轉向）。
-  2. **長劍方向反過來**：劍柄與護手正好朝左位於人物右手正前方、劍尖指向右下方遠處。
-  3. 右手向前伸出，自然握住劍柄。
-  4. 緩慢將長劍從沙中拿起，殘沙自然滑落 **約 1 秒後完全結束**（之後劍刃保持潔淨，不再持續冒沙）。
+- **僅附這 1 張參考圖（首幀）**：`ref_kneel_sword_reversed.png`（`opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png`）
+  - ⚠️ **切勿再附舊的 `orig_10_82s50.png` 或 `ref_kneel.png`**（舊圖劍柄在最右邊會誘發劍 180° 瞬移翻轉；新圖已將劍柄精修至右手正前方）。
+- **v3.1 動作流程**：
+  1. 開場直接沿用 `ref_kneel_sword_reversed.png` 構圖：人物單膝半跪、右手掌撐地、劍柄正好就在右手前方。
+  2. 右手抬起微伸，自然握住面前的劍柄（劍身方向完全不動）。
+  3. 緩慢將長劍從沙中拿起，殘沙滑落 **約 1 秒後完全結束**，之後劍刃潔淨不冒沙。
 
-| 參考圖 1：原片構圖基準 (`orig_10_82s50.png`) | 參考圖 2：電影風格基準 (`ref_kneel.png`) |
-|---|---|
-| ![Clip 10 原片構圖基準](./cinematic_part3_pack/refs/orig_10_82s50.png) | ![Clip 10 電影風格基準](./cinematic_part3_pack/refs/ref_kneel.png) |
+![Clip 10 劍柄反轉版首幀基準](./cinematic_part3_pack/refs/ref_kneel_sword_reversed.png)
 
-### 給 Gemini 的生成指令（Clip 10 v3 — 請另開全新對話，附上述 2 張圖並貼上）
+### 給 Gemini 的生成指令（Clip 10 v3.1 — 請另開全新對話，只附 `ref_kneel_sword_reversed.png` 單張圖並貼上）
 ```text
-Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken medium shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_10_82s50.png (first image) for the kneeling character pose and framing, and transform it completely into the photorealistic 3D CGI film quality, cracked ivory-silver metallic armor, billowing tattered cloth, and twilight desert lighting of ref_kneel.png (second reference image).
+Animate this exact image as the starting frame into an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken medium shot (no scene cuts, no text, no subtitles, no black letterbox bars).
 
-STRICT CAMERA, ORIENTATION & SWORD LAYOUT LOCK:
-- Keep the exact same side-profile camera angle and body orientation facing right throughout the entire clip. DO NOT turn or flip the character's facing direction, and DO NOT orbit the camera. Only a very slow, gentle straight push-in is allowed.
-- REVERSED SWORD ORIENTATION: Strictly ONE ornate longsword lies on the desert sand directly in front of the archangel's right hand, with the SWORD HILT AND CROSSGUARD pointing LEFT directly in front of the right gauntlet (within easy reach) and the BLADE TIP pointing away to the lower-right. NO second sword anywhere.
-- STRICT ANATOMY LOCK: Strictly TWO arms and TWO legs with natural human proportions (no extra hands or limbs).
+STRICT LOCKS:
+- Keep the exact same side-profile camera angle, kneeling orientation facing right, and the exact sword orientation shown in the starting frame (hilt on the left directly in front of the right hand, blade pointing right). DO NOT flip, spin, or teleport the sword, DO NOT turn the character's body, and DO NOT orbit the camera (only a very slow, gentle straight push-in).
+- Strictly TWO arms, TWO legs, and ONE single longsword.
 
-[0-2.5s] The hooded archangel kneels on one knee facing right in the windswept desert sand, right armored palm pressing firmly into the sand for support, left armored hand resting on the cracked chestplate, torn ivory cloak whipping to the left in the desert wind. The single longsword rests on the sand right in front of the right hand with its hilt facing the hand.
-[2.5-5.0s] Gathering resolve, the archangel lifts the right armored hand from the sand, reaches smoothly forward toward the hilt directly ahead, and wraps the five armored fingers firmly around the sword grip.
-[5.0-8.0s] The archangel slowly lifts the longsword up off the desert floor. Loose sand clinging to the blade slides off naturally for ONLY about 1 second (5.0s-6.2s) and finishes falling completely—after 6.2s the blade is clean and dry with ZERO falling sand for the rest of the clip as subtle golden light motes drift upward in the wind.
+[0-2.5s] Starting directly from the exact image: the hooded archangel kneels on one knee facing right with the right armored palm pressing firmly into the desert sand and the left hand resting on the cracked chestplate, while fierce desert wind whips the tattered ivory cloak to the left. The sword hilt rests motionless on the sand right beside the right fingertips.
+[2.5-5.0s] Gathering resolve, the archangel smoothly lifts the right armored hand off the sand, shifts it naturally onto the leather sword grip directly in front of the fingers, and closes all five armored fingers firmly around the hilt without rotating or flipping the sword.
+[5.0-8.0s] Keeping the exact same grip, the archangel slowly lifts the longsword straight up off the desert floor. Loose sand clinging to the steel blade slides off naturally for ONLY about 1 second (5.0s-6.2s) and finishes falling completely—after 6.2s the blade is completely clean and dry with ZERO falling sand for the rest of the clip as subtle golden light motes drift upward in the wind.
 ```
 
 ---

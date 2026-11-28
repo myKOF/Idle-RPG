@@ -1,5 +1,13 @@
 # PATCH.md
 
+## 序章第三部 Clip 10 新增劍柄反轉首幀參考圖（根治長劍 180° 瞬移翻轉）（Antigravity 2026-11-28）
+
+- **新增 [`opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png)**：
+  - 完整保留 `ref_kneel.png` 角色、鎧甲、荒漠與光影，僅將右下角長劍原地調轉 180°，使劍柄與護手位於大天使右手正前方、劍尖指向右方。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10 v3.1）**：
+  - 改為單圖首幀驅動（僅附 `ref_kneel_sword_reversed.png`，不再附劍柄朝右的舊參考圖），從根源消除 Gemini 影片生成時長劍 180° 瞬移翻轉問題。
+
+
 ## 序章第三部終章還原站立環景並更新 Clip 10/11 v3 分鏡（Antigravity 2026-11-28）
 
 - **還原站立環景分鏡並重剪 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)**：
