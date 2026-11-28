@@ -8,6 +8,21 @@
 - ??? `npm.cmd test` ???????? HEAD ???????????????????????????????????? `logs/*.tap` ? `logs/*.log`?
 - `npm.cmd run build` ?? 779 ??`git diff HEAD --check` ????????????????????
 
+## CHEST-CENTER-REVEAL-20261129 — 中央大寶箱與獎勵品質旋轉光暈
+
+- Owner：Codex；Done，單人處理。使用者要求參考Steam影片約35秒：中央大箱強烈抖動、開蓋瞬間移至上方、物品逐件出現；金幣、各材料、遺物及神話以上裝備的獲得圖示加入對應品質的外框旋轉光暈。
+- 前置：既有權威開箱結算、25幀自製箱圖、虛擬獎勵格及可清理時間軸；fetch與逐檔預檢已執行。develop的任務紀錄與本案插入段不同，三方試跑乾淨，無語意相依；保留本副本NPC.xlsx與四份岩甲Preset未提交內容。
+- 允許：js/ui-chest.js、css/chest.css、index.html必要快取、tests/chest-opening.test.cjs、docs/CHEST_SYSTEM.md、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段。禁止改掉落／發獎／品質／數值／表格／存檔／Worker協議、既有美術與其他任務；不合併／推送develop或main。
+- 驗收：中心／大幅抖動／開蓋上移與逐件揭示的邊界、品質顏色與獨立旋轉層、低階裝備不新增光暈、圓形遺物／大量虛擬格／縮放與窄屏／減少動態、冷圖與外部關閉／Esc清理；相關回歸、Build、字串及VFX清單、隔離靜音瀏覽器目視與自我Review後Commit。無新增獨立素材；後續使用者整合與重載。
+
+- 完成／修改8檔：ui-chest新增資源／寶石／符文／裝備品質配色與獨立光框；chest.css改為中央2.2倍大箱、三倍抖動幅度、開蓋150ms同時縮小上移、外框3.2秒旋轉及光暈留白；index兩支快取更新；chest-opening回歸、CHEST_SYSTEM／LV／VFX用途與本段同步。原25幀自製圖、1.5秒蓄力／0.15秒開蓋、每25ms逐件揭示／六行虛擬格及關閉清理沿用，權威發獎不變。神話以上R6～R11六品質保留原外框，較低品質不新增光暈；圓形遺物不變形、未揭示格暫停旋轉。
+- 回歸指令：`node --test tests/chest-opening.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/task-chest-relic.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/upgrade-feedback.test.cjs`，實際103/103；另`node --test tests/rarity-colors.test.cjs`1/1。新增兩項涵蓋全部資源、十階寶石／33符文、十二裝備品質／排序／數量及原資料不變，更新大箱抖動與上移契約；既有冷圖、延遲ready、空獎勵、十萬物品及提前關閉回歸通過。首輪舊測試仍釘前版抖動幅度，依本次新需求更新；未降低獎勵或清理正確性。曾多帶不存在的equipment-rarity-visuals檔名，Node未收集該路徑；上述103項為真正執行者，另以正式rarity-colors補驗。
+- 檢查：`npm.cmd run build`782檔通過；`build_string_csv.cjs --check`仍寫死0、`apply_strings.cjs --check`2568條／c0900690同步，Git差異檢查通過。沒有新玩家字串、Excel／CSV／Worker／協議／存檔／解鎖或獨立素材變更；素材庫無本案修改，不建立空Commit。
+- 參考／瀏覽器：Steam app5553460官方影片約35秒只用來觀察大箱蓄力／掀蓋節奏，沒有複製圖片／影片至產品；全部視覺沿自製箱圖及自製CSS。內建IAB無後端，按Browser／Cloud桌面指引改用launchHeadless隔離profile／靜音／看門狗。正式全CSS、ui-scale、原ui-chest及原品質配色函式驗1400×900、700×500、1400×400、390×844；中心誤差<1px，箱圖291.96→132.71px，上移後不擋物品；12012件維持視區112～128格、未揭示處捲動仍隱藏，確認／真實Esc清除計時。原生時間軸另驗光效1499.9ms、獎勵1659.3ms，實際抖動與外框旋轉矩陣改變，真實滑鼠確認後dialog及動畫0；錯誤0／缺圖0。先前系統偏好為減少動態，已明確切正常動畫驗證並重製GIF，再分開驗減少動態靜態框／直接切換位置。一次額外原生驗證遇CDP等待逾時，finally已收尾，加定位後完整重跑通過，無產品改動。
+- 預覽／清理：正式DOM動畫定格輸出30張、1120×720、3.8秒GIF，包含抖動／上移／開蓋／逐件揭示與品質光框；逐幀解碼與總長核對通過，最終GIF及獎勵PNG放在本機Codex-Artifacts/chest-center-reveal-20261129供本聊天查看，不提交產品。finally已關閉瀏覽器／CDP／HTTP，kill-test-browsers無殘留；沒有桌面擷取session。自動核准審查以「blocked by policy」拒絕刪除本輪`tmp/chest-reveal-20261129`（參考影格／QA／套件／日誌）；已停止清理、不重試或換工具，目錄保留且不提交，先前其他任務拒刪暫存未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、chest權威結算／chest_data與來源表、data品質與神鑄映射、ui品質／寶石色表、item寶石圖示、runeword_data符文色、ui-relic與relic.css、ui-scale、既有相關回歸及Build／字串／headless／素材庫定位工具。原NPC.xlsx與四份岩甲Preset修改完整保留，不納入本案。自我Review確認圖示不旋轉、品質造型及數字可讀、所有新增光框沿虛擬格與原清理流程；開啟VFX編輯器不受本案檔案影響。
+- 交付：本段所在`[Codex] feat: 調整中央開箱演出與獎勵品質光暈`提交（SHA見交付）；本案實作無未完成、可供使用者審閱合併，未合併或推送develop／main。未跑全庫／使用者真實存檔完整遊玩／實體行動裝置／桌面安裝包；這次驗證為原顯示流程的隔離瀏覽器與權威結算回歸。下一步使用者整合至實際啟動工作區後重新載入遊戲。
+
 ## FORGE-CHEST-BADGE-20261127 — 熔爐圖示顯示未開啟寶箱總數
 
 - Owner：Codex；Done，單人處理。使用者要求熔爐icon右上角顯示未開寶箱總數、文字清楚、1000個起顯示999+。前置：header已投影player.chests，chestEntry與CHESTS為數量權威，開箱已dirty header；工作區乾淨，fetch逐檔預檢無外部來源，String獨占可用。

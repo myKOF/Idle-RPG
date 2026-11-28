@@ -192,6 +192,19 @@ function chestEquipmentBadgesHTML(item) {
   return '<span class="nfc-res-badges" aria-hidden="true">' + stars + '<span class="ic-lv">' + item.level + '</span></span>';
 }
 
+// 沒有裝備品質的資源沿用各自識別色；寶石／符文／裝備由既有品質資料決定。
+var CHEST_RESOURCE_FRAME_COLORS = {
+  gold: '#ffd700', scrap: '#9aa5b1', essence: '#c084fc', ancientEssence: '#f5c542',
+  dust: '#78bfff', soulOrigin: '#ff6bcb', invitation: '#c7a65c',
+  skillXp: '#38bdf8', xp: '#4ade80', relic: '#c7a65c'
+};
+function chestRewardFrameColor(rw) {
+  if (rw.k === 'equip') return itemFrameColor(rw.r);
+  if (rw.k === 'gem') return GEM_TIER_COLORS[rw.lv];
+  if (rw.k === 'rune') return RUNE_BY_ID[rw.id] && RUNE_BY_ID[rw.id].color;
+  return CHEST_RESOURCE_FRAME_COLORS[rw.k];
+}
+
 function chestResultSlots(rewards) {
   var sorted = rewards.slice().sort(function (a, b) {
     var diff = (CHEST_RESULT_PRIORITY[a.k] ?? 2) - (CHEST_RESULT_PRIORITY[b.k] ?? 2);
@@ -199,10 +212,11 @@ function chestResultSlots(rewards) {
   });
   var slots = [], end = 0;
   function add(rw, item) {
-    var rarity = rw.k === 'gem' ? RARITIES[rw.lv - 1] : null;
-    var frameColor = rw.k === 'equip' ? itemFrameColor(rw.r) : rarity && rarity.color;
+    var frameColor = chestRewardFrameColor(rw);
     var color = frameColor ? ' style="--nfc-rarity:' + frameColor + '"' : '';
     var cls = 'nfc-res-slot' + (rw.k === 'relic' ? ' is-relic' : '');
+    var glow = frameColor && (rw.k !== 'equip' || rw.r >= 6)
+      ? '<span class="nfc-res-quality-fx" aria-hidden="true"><i></i></span>' : '';
     if (rw.k === 'equip') cls += itemRarityEffectClass(rw.r);
     var label = chestRewardName(rw), icon, badge = '';
     if (item) {
@@ -216,7 +230,7 @@ function chestResultSlots(rewards) {
     }
     end += item ? item.n : 1;
     slots.push({ end: end, html: '<li class="' + cls + '"' + color + ' aria-label="' + chestUiEsc(label) + '">' +
-      '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>' });
+      glow + '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>' });
   }
   sorted.forEach(function (rw) {
     if (rw.k === 'equip') rw.items.forEach(function (item) { add(rw, item); });
@@ -357,7 +371,7 @@ function chestShowResult(res) {
   el.showModal();
   var viewport = el.querySelector('.nfc-res-scroll');
   viewport.hidden = !rewards.total;
-  // 先以隱藏內容量好完整版面，獎勵出現時箱體不會因整組重新置中而向上跳。
+  // 先量好獎勵區；箱體獨立置中，開蓋光效開始時才縮小上移到預留區。
   var observer = rewards.total ? chestBindResultGrid(viewport, rewards, true) : null;
   var openingTimer = null, effectTimer = null, ready = false, dismissed = false;
   var confirm = el.querySelector('.nfc-res-confirm');

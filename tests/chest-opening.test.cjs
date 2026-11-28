@@ -90,9 +90,17 @@ function harness() {
   };
   c.window = c;
   vm.createContext(c);
-  for (const file of ['util', 'strings_data', 'strings', 'data', 'chest_data', 'chest', 'ui-chest']) {
+  for (const file of ['util', 'strings_data', 'strings', 'data', 'runeword_data', 'chest_data', 'chest', 'ui-chest']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), c, { filename: file });
   }
+  const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
+  vm.runInContext(ui.match(/var GEM_TIER_COLORS = \{[\s\S]*?\n\};/)[0], c);
+  for (const name of ['itemFrameColor', 'itemRarityEffectClass']) {
+    vm.runInContext(ui.match(new RegExp('function ' + name + '\\([^]*?\\n\\}'))[0], c);
+  }
+  c.gemIconHTML = () => '<img src="gem.png">';
+  c.runeStoneSrc = () => 'rune.png';
+  c.relicIconHTML = () => '<span class="rl-icon"><img src="relic.png"></span>';
   return {
     c, timers, observers, gridNodes, current: () => current,
     columns(n) { columns = n; observers.filter(o => o.active).forEach(o => o.fn()); },
@@ -358,7 +366,7 @@ test('五品質使用25幀透明立體開箱圖集，保留首幀、末幀及相
   assert.doesNotMatch(css, /nfc-res-lid|rotateX\(/);
 });
 
-test('抖動維持1.5秒且幅度加倍，歸位後延遲播放0.15秒開蓋', () => {
+test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮小上移', () => {
   const h=harness();
   const css=fs.readFileSync(path.join(root,'css/chest.css'),'utf8');
   assert.equal(h.c.CHEST_SHAKE_MS,1500);
@@ -377,10 +385,54 @@ test('抖動維持1.5秒且幅度加倍，歸位後延遲播放0.15秒開蓋', (
   const rotations=[...shake.matchAll(/rotate\((-?[\d.]+)deg\)/g)].map(m=>Math.abs(Number(m[1])));
   const moves=[...shake.matchAll(/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/g)];
   assert.ok(rotations.length>=16);
-  assert.equal(Math.max(...rotations),3.51);
-  assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[1])))),4.47);
-  assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[2])))),.7);
+  assert.equal(Math.max(...rotations),10.53);
+  assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[1])))),13.41);
+  assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[2])))),2.1);
+  const art=css.slice(css.indexOf('.nfc-res-art {'),css.indexOf('.nfc-res-chest {'));
+  assert.match(art,/left: 50%;[\s\S]*top: 50%/);
+  assert.match(art,/translate\(-50%, -50%\) scale\(2\.2\)/);
+  assert.match(art,/transition: top var\(--nfc-lid-open-time\)/);
+  assert.match(art,/\.has-opening-fx \.nfc-res-art \{[\s\S]*top: clamp[\s\S]*scale\(1\)/);
   assert.match(css,/\.has-opening-fx \.nfc-res-fx \{ opacity: 1; \}/);
+});
+
+test('每種資源與遺物都有獨立旋轉光框，寶石和符文沿用自身階級色', () => {
+  const {c}=harness();
+  for (const k of ['gold','scrap','essence','ancientEssence','dust','soulOrigin','invitation','skillXp','xp','relic']) {
+    const reward={k,n:5,id:1};
+    const rows=c.chestResultSlots([reward]);
+    assert.equal(rows.total,1);
+    assert.match(rows.slots[0].html,/nfc-res-quality-fx/);
+    assert.match(rows.slots[0].html,/×5/);
+    assert.ok(rows.slots[0].html.includes('--nfc-rarity:'+c.CHEST_RESOURCE_FRAME_COLORS[k]));
+    if(k==='relic')assert.match(rows.slots[0].html,/is-relic[\s\S]*rl-icon/);
+  }
+  for (let lv=1;lv<=10;lv++) {
+    const html=c.chestResultSlots([{k:'gem',lv,type:'ruby',n:1}]).slots[0].html;
+    assert.ok(html.includes('--nfc-rarity:'+c.GEM_TIER_COLORS[lv]));
+    assert.match(html,/nfc-res-quality-fx/);
+  }
+  for (const rune of c.RUNES) {
+    const html=c.chestResultSlots([{k:'rune',id:rune.id,n:1}]).slots[0].html;
+    assert.ok(html.includes('--nfc-rarity:'+rune.color));
+    assert.match(html,/nfc-res-quality-fx/);
+  }
+});
+
+test('神話以上六種裝備品質加光框且保留原造型，低階裝備不新增光暈，排序與物品數量保持', () => {
+  const {c}=harness();
+  const rewards=c.RARITIES.map((r,i)=>({k:'equip',r:i,n:2,items:[{n:2,level:12,ancientCount:1,icon:'equipment/icon_chest.png'}]}));
+  const before=JSON.stringify(rewards), result=c.chestResultSlots(rewards);
+  assert.equal(result.total,24);
+  result.slots.forEach((slot,i)=>{
+    const rarity=11-i, html=slot.html;
+    assert.equal(html.includes('nfc-res-quality-fx'),rarity>=6);
+    assert.ok(html.includes('--nfc-rarity:'+c.itemFrameColor(rarity)));
+    assert.ok(html.includes(c.itemRarityEffectClass(rarity)));
+    assert.match(html,/nfc-res-badges/);
+    assert.equal(slot.end,(i+1)*2);
+  });
+  assert.equal(JSON.stringify(rewards),before);
 });
 
 for (const ms of [1499,1500,1575]) {
