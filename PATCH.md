@@ -1,5 +1,13 @@
 # PATCH.md
 
+## 序章第三部終章 v2 重新剪接完成與四項瑕疵驗收通過（Antigravity 2026-11-28）
+
+- **重新剪接並驗收 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)（v2 修正版）**：
+  - 納入重製的新版 `clip_10_shot4b.mp4`（10s）、`clip_11_shot4c.mp4`（20s 延長版）、`clip_12_shot5.mp4`（30s 延長版）。
+  - 擴充 [`assemble_part3.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/assemble_part3.mjs) 為通用自動延長段偵測（`>25s` 自動自 `20.200s` 裁取最後段、`>15s` 自動自 `10.200s` 裁取第二段），精準對齊 1920×1080、30 fps、34.000 秒（1020 幀）與原片雙音軌。
+  - 逐秒檢視成片確認 4 項問題全數解決：Clip 10 全程鎖死朝向無轉向且為單劍；Clip 11 落沙於 1 秒內收淨且無胸前多手；Clip 12 劍身白光自劍柄平滑連續流淌充能至劍尖，零閃切斷層。
+
+
 ## 序章第三部終章分鏡 Prompt v2 修正（Clip 10/11/12 視覺瑕疵根治）（Antigravity 2026-11-27）
 
 - **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10、Clip 11、Clip 12 升級為 v2 修正版）**：
