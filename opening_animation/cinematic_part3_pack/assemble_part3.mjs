@@ -73,6 +73,19 @@ function probeDuration(filePath) {
   return null;
 }
 
+function getAutoTrimPrefix(filePath, label, durationSec) {
+  const dur = probeDuration(filePath);
+  if (dur !== null && dur > 25) {
+    console.log(`[資訊] 偵測到 ${label} 長度為 ${dur.toFixed(2)}s（30s 延長版），自動自 20.200s 裁切最後一段。`);
+    return `trim=start=20.200:duration=${durationSec.toFixed(3)},setpts=PTS-STARTPTS,`;
+  }
+  if (dur !== null && dur > 15) {
+    console.log(`[資訊] 偵測到 ${label} 長度為 ${dur.toFixed(2)}s（20s 延長版），自動自 10.200s 裁切第二段。`);
+    return `trim=start=10.200:duration=${durationSec.toFixed(3)},setpts=PTS-STARTPTS,`;
+  }
+  return '';
+}
+
 function main() {
   checkPrerequisites();
 
@@ -80,32 +93,26 @@ function main() {
   const normFilter =
     'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,format=yuv420p,setsar=1';
 
-  // 若 clip_10_shot4b.mp4 為 >15s 的延長版（前 10.17s 重複 Clip 09），自動從 10.200s 裁切；否則為獨立單段自 0s 起播
-  const clip10Dur = probeDuration(inputs[1]);
-  const clip10Trim =
-    clip10Dur !== null && clip10Dur > 15
-      ? `trim=start=10.200:duration=8.500,setpts=PTS-STARTPTS,`
-      : '';
-  if (clip10Trim) {
-    console.log(`[資訊] 偵測到 clip_10_shot4b.mp4 長度為 ${clip10Dur.toFixed(2)}s（延長版），自動自 10.200s 裁切單膝半跪段。`);
-  }
+  const clip10Trim = getAutoTrimPrefix(inputs[1], REQUIRED_CLIPS[1], 8.5);
+  const clip11Trim = getAutoTrimPrefix(inputs[2], REQUIRED_CLIPS[2], 8.5);
+  const clip12Trim = getAutoTrimPrefix(inputs[3], REQUIRED_CLIPS[3], 10.0);
 
-  // 時間軸（全長 34.000s / 1020 幀 @ 30fps）：
+  // 時間軸（全長 36.000s / 1080 幀 @ 30fps）：
   // v0 (Clip 09): 8.500s（0.5s 白金柔光淡入，銜接 Part 2 結尾金光）
   // v1 (Clip 10): 8.500s（於 8.000s 處 0.500s 跨溶解 -> 累計 16.500s）
   // v2 (Clip 11): 8.500s（於 16.000s 處 0.500s 跨溶解 -> 累計 24.500s）
-  // v3 (Clip 12): 10.000s（於 24.000s 處 0.500s 跨溶解 -> 累計 34.000s，最後 3.0s 淡出至全黑）
+  // v3 (Clip 12): 12.000s（以 1.22x 電影微慢動作自然拉長 2 秒不留定格；於 24.000s 處 0.500s 跨溶解 -> 累計 36.000s，最後 5.0s 緩慢漸隱至全黑）
   const filterComplex = [
     `[0:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=8.500,setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.5:color=white,settb=1/30[v0]`,
     `[1:v]${normFilter},${clip10Trim}tpad=stop_mode=clone:stop_duration=2,trim=duration=8.500,setpts=PTS-STARTPTS,settb=1/30[v1]`,
-    `[2:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=8.500,setpts=PTS-STARTPTS,settb=1/30[v2]`,
-    `[3:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=10.000,setpts=PTS-STARTPTS,settb=1/30[v3]`,
+    `[2:v]${normFilter},${clip11Trim}tpad=stop_mode=clone:stop_duration=2,trim=duration=8.500,setpts=PTS-STARTPTS,settb=1/30[v2]`,
+    `[3:v]${normFilter},${clip12Trim}setpts=1.22*PTS,fps=30,tpad=stop_mode=clone:stop_duration=2,trim=duration=12.000,setpts=PTS-STARTPTS,settb=1/30[v3]`,
     `[v0][v1]xfade=transition=fade:duration=0.500:offset=8.000,fps=30,settb=1/30[v01]`,
     `[v01][v2]xfade=transition=fade:duration=0.500:offset=16.000,fps=30,settb=1/30[v012]`,
-    `[v012][v3]xfade=transition=fade:duration=0.500:offset=24.000,fps=30,trim=duration=34.000,setpts=PTS-STARTPTS,fade=t=out:st=31.0:d=3.0[vout]`,
-    `[4:a]aresample=48000,atrim=start=70.500:duration=34.000,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
-    `[5:a]aresample=48000,atrim=start=70.500:duration=34.000,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
-    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=in:st=0:d=0.3,afade=t=out:st=31.0:d=3.0[aout]`,
+    `[v012][v3]xfade=transition=fade:duration=0.500:offset=24.000,fps=30,trim=duration=36.000,setpts=PTS-STARTPTS,fade=t=out:st=31.0:d=5.0[vout]`,
+    `[4:a]aresample=48000,atrim=start=70.500:duration=36.000,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
+    `[5:a]aresample=48000,atrim=start=70.500:duration=36.000,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
+    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=in:st=0:d=0.3,afade=t=out:st=31.0:d=5.0[aout]`,
   ].join(';');
 
   const args = [

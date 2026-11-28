@@ -1,5 +1,79 @@
 # PATCH.md
 
+## 電影級序章旁白腳本改為即時讀取 旁白.md 並同步最新文案（Antigravity 2026-11-28）
+
+- **更新 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：
+  - 改為每次執行即時解析 [`opening_animation/旁白.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/旁白.md) 最新文案與淡入淡出毫秒數（不再寫死舊文案），已同步第 4 句最新旁白「天使們墜入了深淵」並重新渲染 93.5 秒含旁白成片。
+
+
+## 《神力之巔》電影級序章全片含旁白字幕版完成（93.5 秒）（Antigravity 2026-11-28）
+
+- **新增旁白燒錄腳本 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與含旁白成片 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：
+  - 完整收錄 [`opening_animation/旁白.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/旁白.md) 共 11 句正式繁體中文旁白，精準重校對齊 93.5 秒電影級全片每個分鏡節拍點，採電影級象牙暖白排版、字距調整與毫秒級柔化淡入淡出（音軌無損直通），已抽幀視覺驗收無亂碼。
+
+
+## 《神力之巔》電影級序章全片補齊羽毛飄散完整尾段（93.5 秒 / 2805 幀）（Antigravity 2026-11-28）
+
+- **更新 [`opening_animation/cinematic_30s_pack/assemble_30s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_30s_pack/assemble_30s.mjs) 與 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs)**：
+  - 保留 `clip_04_shot2b.mp4` 完整 10.0 秒（不再於 7.0s 截斷），讓灼焦白羽完整飛出畫面外並沉入深淵雲海閃電後，才於 `32.2s` 優雅 `fadeblack` 轉場進入 Part 2。
+  - Part 1 成片 [`output_30s_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_30s_pack/output_30s_cinematic.mp4) 調整為 `33.000s`（990 幀），終極全片 [`opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4) 調整為 **`93.500 秒`（`01:33.5` / 2805 幀 @ 30fps）**，雙音軌（連續 `desert-ascendant.mp3` + 精準對齊 SFX）與尾段 5 秒緩慢淡黑同步對齊。
+
+
+## 《神力之巔》電影級序章終極全片合體母帶完成（Part 1 + Part 2 + Part 3，90.5 秒）（Antigravity 2026-11-28）
+
+- **新增終極母帶合體腳本 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs) 與最終成片 [`opening_animation/opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4)**：
+  - 無縫串接三部驗收通過之電影級成片（Part 1 `30.0s` ＋ Part 2 `26.0s` ＋ Part 3 `36.0s`）：於 `29.2s` 以 `0.8s fadeblack` 銜接深淵墜落與薩爾維恩大陸，於 `54.5s` 以 `0.7s fadewhite` 銜接胸口希望金光爆發與荒漠撐地起身。
+  - **母帶連續音軌**：`audio/zones/desert-ascendant.mp3` 從 `00:00.000` 一刀不斷貫穿整支 `90.500` 秒全片（無跨部音量凹陷或跳拍）；原片 `shots-01-05-replay-sfx.mp3` 依三部對應段落精準對齊並以 `acrossfade` 與畫面轉場 1:1 交疊；尾段 5.0 秒（`85.5s–90.5s`）畫面與雙音軌同步緩慢淡黑靜音。
+  - **輸出規格**：`1920×1080`、30 fps、精準 **2715 幀（`01:30.500`）**、H.264 High CRF 17 + AAC 256 kbps / 48 kHz 立體聲（`+faststart`）。
+
+
+## 序章第三部終章 v3.1 無胸手終極成片完成（36.0 秒＋5 秒緩慢漸隱）（Antigravity 2026-11-28）
+
+- **重新合成並驗收 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)（v3.1 終極版）**：
+  - 納入以 `ref_rise_sword_clean.png` 生成之最終版 `clip_11_shot4c.mp4`：主角挺身站直全程兩臂自然（徹底消除胸前多手）、零落沙、120° 史詩環景繞至背側並高舉聖劍綻放星芒，無縫銜接 24s 終章背影。
+  - 全長維持 1920×1080、30 fps、精準 36.000 秒（1080 幀），尾段 5 秒（`31.0s–36.0s`）畫面與雙音軌同步緩慢淡黑靜音。
+
+
+## 序章第三部 Clip 11 新增無胸手乾淨首幀參考圖（根治環景三隻手）（Antigravity 2026-11-28）
+
+- **新增 [`opening_animation/cinematic_part3_pack/refs/ref_rise_sword_clean.png`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/refs/ref_rise_sword_clean.png)**：
+  - 完整保留 `ref_rise_sword.png` 角色、鎧甲、披風與荒漠光影，徹底移除胸甲上的按胸手掌、劍身落沙與起始光帶。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 11 v3.1）**：
+  - 改為單圖首幀驅動（僅附 `ref_rise_sword_clean.png`），從根源消除環景過程同時出現按胸手與垂下左手的三隻手問題。
+
+
+## 序章第三部終章 v3 終極成片完成（36.0 秒＋5 秒緩慢漸隱）（Antigravity 2026-11-28）
+
+- **完成第三部終章 36.0 秒電影級終極成片（[`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)）**：
+  - 納入最終 v3 版 `clip_10_shot4b.mp4`（反轉劍柄自然握起、落沙約 1 秒收淨、零 180° 翻轉）與 `clip_11_shot4c.mp4`（人物站立持劍 120° 史詩鏡頭環景、零多手、零落沙）。
+  - 更新 [`assemble_part3.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/assemble_part3.mjs)：將終章 Clip 12 以 1.22× 電影微慢動作自然拉長 2 秒（10s → 12s，無定格感），全長 36.000 秒（1080 幀 @ 30 fps），尾段漸隱放慢為 5.0 秒（`31.0s–36.0s`）畫面與雙音軌同步淡黑靜音，已逐秒檢視驗收零瑕疵。
+
+
+## 序章第三部 Clip 10 新增劍柄反轉首幀參考圖（根治長劍 180° 瞬移翻轉）（Antigravity 2026-11-28）
+
+- **新增 [`opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png)**：
+  - 完整保留 `ref_kneel.png` 角色、鎧甲、荒漠與光影，僅將右下角長劍原地調轉 180°，使劍柄與護手位於大天使右手正前方、劍尖指向右方。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10 v3.1）**：
+  - 改為單圖首幀驅動（僅附 `ref_kneel_sword_reversed.png`，不再附劍柄朝右的舊參考圖），從根源消除 Gemini 影片生成時長劍 180° 瞬移翻轉問題。
+
+
+## 序章第三部終章還原站立環景並更新 Clip 10/11 v3 分鏡（Antigravity 2026-11-28）
+
+- **還原站立環景分鏡並重剪 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)**：
+  - 自 Commit `769e2dfd` 還原人物站立環景版 `clip_11_shot4c.mp4` 並搭配已驗收通過的 Clip 09、Clip 10（v2）與 Clip 12（v2）重新合成 34.0 秒成片，先補齊遺漏的站立環景鏡頭。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10、Clip 11 升級為 v3 版）**：
+  - **Clip 10（v3）**：改寫為完整 4 步連貫動作——① 單膝半跪手掌撐地 → ② 長劍方向反轉（劍柄與護手朝左正好位於右手前方）→ ③ 右手伸出握住劍柄 → ④ 緩慢拿起長劍、落沙約 1 秒結束。
+  - **Clip 11（v3）**：獨立全新對話生成之「人物站立持劍＋史詩 120° 鏡頭環景」，嚴格鎖定總共兩臂、胸甲淨空無多手、且劍刃潔淨不落沙。
+
+
+## 序章第三部終章 v2 重新剪接完成與四項瑕疵驗收通過（Antigravity 2026-11-28）
+
+- **重新剪接並驗收 [`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)（v2 修正版）**：
+  - 納入重製的新版 `clip_10_shot4b.mp4`（10s）、`clip_11_shot4c.mp4`（20s 延長版）、`clip_12_shot5.mp4`（30s 延長版）。
+  - 擴充 [`assemble_part3.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/assemble_part3.mjs) 為通用自動延長段偵測（`>25s` 自動自 `20.200s` 裁取最後段、`>15s` 自動自 `10.200s` 裁取第二段），精準對齊 1920×1080、30 fps、34.000 秒（1020 幀）與原片雙音軌。
+  - 逐秒檢視成片確認 4 項問題全數解決：Clip 10 全程鎖死朝向無轉向且為單劍；Clip 11 落沙於 1 秒內收淨且無胸前多手；Clip 12 劍身白光自劍柄平滑連續流淌充能至劍尖，零閃切斷層。
+
+
 ## 序章第三部終章分鏡 Prompt v2 修正（Clip 10/11/12 視覺瑕疵根治）（Antigravity 2026-11-27）
 
 - **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 10、Clip 11、Clip 12 升級為 v2 修正版）**：
