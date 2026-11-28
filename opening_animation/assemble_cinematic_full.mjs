@@ -55,25 +55,25 @@ function main() {
     'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,format=yuv420p,setsar=1,settb=1/30';
 
   const filterComplex = [
-    // 視訊：三部標準化 + 電影級無縫轉場（fadeblack 0.8s @ 29.2s；fadewhite 0.7s @ 54.5s）
-    `[0:v]${normVideo},trim=duration=30.000,setpts=PTS-STARTPTS[p1]`,
+    // 視訊：三部標準化 + 電影級無縫轉場（Part 1 完整 33.0s 含羽毛完整飛出畫面；fadeblack 0.8s @ 32.2s；fadewhite 0.7s @ 57.5s）
+    `[0:v]${normVideo},trim=duration=33.000,setpts=PTS-STARTPTS[p1]`,
     `[1:v]${normVideo},trim=duration=26.000,setpts=PTS-STARTPTS[p2]`,
     `[2:v]${normVideo},trim=duration=36.000,setpts=PTS-STARTPTS[p3]`,
-    `[p1][p2]xfade=transition=fadeblack:duration=0.800:offset=29.200,fps=30,settb=1/30[p12]`,
-    `[p12][p3]xfade=transition=fadewhite:duration=0.700:offset=54.500,fps=30,trim=duration=90.500,setpts=PTS-STARTPTS[vout]`,
+    `[p1][p2]xfade=transition=fadeblack:duration=0.800:offset=32.200,fps=30,settb=1/30[p12]`,
+    `[p12][p3]xfade=transition=fadewhite:duration=0.700:offset=57.500,fps=30,trim=duration=93.500,setpts=PTS-STARTPTS[vout]`,
 
     // 音效軌：依三部對應的原片演出音效精準拼接（交疊長度與畫面轉場 1:1 完全一致）
-    `[3:a]aresample=48000,atrim=start=0.000:duration=30.000,asetpts=PTS-STARTPTS[sfx1]`,
+    `[3:a]aresample=48000,atrim=start=0.000:duration=33.000,asetpts=PTS-STARTPTS[sfx1]`,
     `[3:a]aresample=48000,atrim=start=34.000:duration=26.000,asetpts=PTS-STARTPTS[sfx2]`,
     `[3:a]aresample=48000,atrim=start=70.500:duration=36.000,asetpts=PTS-STARTPTS[sfx3]`,
     `[sfx1][sfx2]acrossfade=d=0.800:c1=tri:c2=tri[sfx12]`,
-    `[sfx12][sfx3]acrossfade=d=0.700:c1=tri:c2=tri,atrim=duration=90.500,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
+    `[sfx12][sfx3]acrossfade=d=0.700:c1=tri:c2=tri,atrim=duration=93.500,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
 
-    // 配樂軌：Desert Ascendant 從 00:00.000 一刀不斷貫穿整支 90.500s 全片
-    `[4:a]aresample=48000,atrim=start=0.000:duration=90.500,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
+    // 配樂軌：Desert Ascendant 從 00:00.000 一刀不斷貫穿整支 93.500s 全片
+    `[4:a]aresample=48000,atrim=start=0.000:duration=93.500,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
 
     // 終極雙音軌混音 + 尾段 5.0 秒與畫面同步緩慢淡出靜音
-    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=out:st=85.500:d=5.000[aout]`,
+    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=out:st=88.500:d=5.000[aout]`,
   ].join(';');
 
   const args = [

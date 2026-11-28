@@ -1,5 +1,12 @@
 # PATCH.md
 
+## 《神力之巔》電影級序章全片補齊羽毛飄散完整尾段（93.5 秒 / 2805 幀）（Antigravity 2026-11-28）
+
+- **更新 [`opening_animation/cinematic_30s_pack/assemble_30s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_30s_pack/assemble_30s.mjs) 與 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs)**：
+  - 保留 `clip_04_shot2b.mp4` 完整 10.0 秒（不再於 7.0s 截斷），讓灼焦白羽完整飛出畫面外並沉入深淵雲海閃電後，才於 `32.2s` 優雅 `fadeblack` 轉場進入 Part 2。
+  - Part 1 成片 [`output_30s_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_30s_pack/output_30s_cinematic.mp4) 調整為 `33.000s`（990 幀），終極全片 [`opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4) 調整為 **`93.500 秒`（`01:33.5` / 2805 幀 @ 30fps）**，雙音軌（連續 `desert-ascendant.mp3` + 精準對齊 SFX）與尾段 5 秒緩慢淡黑同步對齊。
+
+
 ## 《神力之巔》電影級序章終極全片合體母帶完成（Part 1 + Part 2 + Part 3，90.5 秒）（Antigravity 2026-11-28）
 
 - **新增終極母帶合體腳本 [`opening_animation/assemble_cinematic_full.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/assemble_cinematic_full.mjs) 與最終成片 [`opening_animation/opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4)**：

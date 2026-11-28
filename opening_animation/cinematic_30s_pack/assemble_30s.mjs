@@ -76,13 +76,13 @@ function main() {
     `[0:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=8.400,setpts=PTS-STARTPTS,settb=1/30[v0]`,
     `[1:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=${clip2Dur},setpts=PTS-STARTPTS,settb=1/30[v1]`,
     `[2:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=7.500,setpts=PTS-STARTPTS,settb=1/30[v2]`,
-    `[3:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=7.000,setpts=PTS-STARTPTS,settb=1/30[v3]`,
+    `[3:v]${normFilter},tpad=stop_mode=clone:stop_duration=2,trim=duration=10.000,setpts=PTS-STARTPTS,settb=1/30[v3]`,
     `[v0][v1]xfade=transition=fade:duration=0.800:offset=7.600,fps=30,settb=1/30[v01]`,
     `[v01][v2]xfade=transition=fade:duration=${xfadeShot2}:offset=16.000,fps=30,settb=1/30[v012]`,
-    `[v012][v3]xfade=transition=fade:duration=0.500:offset=23.000,fps=30,trim=duration=30.000,setpts=PTS-STARTPTS[vout]`,
-    `[4:a]aresample=48000,atrim=duration=30.000,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
-    `[5:a]aresample=48000,atrim=duration=30.000,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
-    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=out:st=29.5:d=0.5[aout]`,
+    `[v012][v3]xfade=transition=fade:duration=0.500:offset=23.000,fps=30,trim=duration=33.000,setpts=PTS-STARTPTS[vout]`,
+    `[4:a]aresample=48000,atrim=duration=33.000,asetpts=PTS-STARTPTS,volume=1.0[asfx]`,
+    `[5:a]aresample=48000,atrim=duration=33.000,asetpts=PTS-STARTPTS,volume=0.75[abgm]`,
+    `[asfx][abgm]amix=inputs=2:duration=shortest:normalize=0,afade=t=out:st=32.5:d=0.5[aout]`,
   ].join(';');
 
   const args = [
