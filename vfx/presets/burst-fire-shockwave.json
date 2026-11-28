@@ -52,7 +52,8 @@
           1,
           1.1
         ]
-      ]
+      ],
+      "perspective": false
     },
     {
       "id": "ball",
@@ -112,7 +113,8 @@
           1,
           1.88496
         ]
-      ]
+      ],
+      "perspective": false
     },
     {
       "id": "wave-a",
@@ -166,7 +168,8 @@
       "projection": {
         "x": 1,
         "y": 0.5
-      }
+      },
+      "perspective": false
     },
     {
       "id": "wave-b",
@@ -221,7 +224,8 @@
       "projection": {
         "x": 1,
         "y": 0.5
-      }
+      },
+      "perspective": false
     },
     {
       "id": "wave-c",
@@ -276,7 +280,8 @@
       "projection": {
         "x": 1,
         "y": 0.5
-      }
+      },
+      "perspective": false
     },
     {
       "id": "flash",
@@ -326,7 +331,8 @@
           1,
           1.2
         ]
-      ]
+      ],
+      "perspective": false
     },
     {
       "id": "tongues",
@@ -403,7 +409,8 @@
           1,
           0.5
         ]
-      ]
+      ],
+      "perspective": false
     },
     {
       "id": "smoke",
@@ -489,7 +496,8 @@
           1,
           1.3
         ]
-      ]
+      ],
+      "perspective": false
     }
   ],
   "sizing": {
