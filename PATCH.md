@@ -1,5 +1,12 @@
 # PATCH.md
 
+## 序章第三部終章 v3 終極成片完成（36.0 秒＋5 秒緩慢漸隱）（Antigravity 2026-11-28）
+
+- **完成第三部終章 36.0 秒電影級終極成片（[`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)）**：
+  - 納入最終 v3 版 `clip_10_shot4b.mp4`（反轉劍柄自然握起、落沙約 1 秒收淨、零 180° 翻轉）與 `clip_11_shot4c.mp4`（人物站立持劍 120° 史詩鏡頭環景、零多手、零落沙）。
+  - 更新 [`assemble_part3.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/assemble_part3.mjs)：將終章 Clip 12 以 1.22× 電影微慢動作自然拉長 2 秒（10s → 12s，無定格感），全長 36.000 秒（1080 幀 @ 30 fps），尾段漸隱放慢為 5.0 秒（`31.0s–36.0s`）畫面與雙音軌同步淡黑靜音，已逐秒檢視驗收零瑕疵。
+
+
 ## 序章第三部 Clip 10 新增劍柄反轉首幀參考圖（根治長劍 180° 瞬移翻轉）（Antigravity 2026-11-28）
 
 - **新增 [`opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/refs/ref_kneel_sword_reversed.png)**：
