@@ -72,29 +72,23 @@ STRICT LOCKS:
 
 ---
 
-## Clip 11｜第四鏡之三：人物站立持劍與史詩鏡頭環景（`00:16.0 – 00:24.0`）`[v3 修正版：站立環景＋無多手＋無落沙]`
+## Clip 11｜第四鏡之三：人物站立持劍與史詩鏡頭環景（`00:16.0 – 00:24.0`）`[v3.1 修正版：單圖鎖定無胸手＋120°環景]`
 
-- **參考圖 1（原片構圖基準）**：`orig_11_88s50.png`（`opening_animation/cinematic_part3_pack/refs/orig_11_88s50.png`）
-- **參考圖 2（電影風格基準）**：`ref_rise_sword.png`（`opening_animation/cinematic_part3_pack/refs/ref_rise_sword.png`）
-- **v3 修正重點**：
-  1. **務必另開全新對話生成**（避免承接 Clip 10 半跪姿勢導致站立環景消失）。
-  2. **人物已穩健站立持劍 ＋ 史詩慢速鏡頭環景（Orbit）**：雙腳穩立荒漠、右手握潔淨長劍斜指右下，鏡頭從前側面平滑環繞展現大氣荒漠全景、狂舞披風與升騰白金光粒，銜接終章背影。
-  3. **零多手 ＋ 零落沙**：嚴格鎖定「總共兩條手臂：右手持劍、左手自然垂放左側身旁，**胸甲完全淨空無手**」，且劍刃已潔淨**全程絕不落沙**。
+- **僅附這 1 張參考圖（首幀）**：`ref_rise_sword_clean.png`（`opening_animation/cinematic_part3_pack/refs/ref_rise_sword_clean.png`）
+  - ⚠️ **切勿再附舊的 `orig_11_88s50.png` 或 `ref_rise_sword.png`**（舊圖胸口有按胸手掌，環繞時會誘發三隻手；新圖已將胸甲徹底淨空、劍刃清淨無沙）。
 
-| 參考圖 1：原片構圖基準 (`orig_11_88s50.png`) | 參考圖 2：電影風格基準 (`ref_rise_sword.png`) |
-|---|---|
-| ![Clip 11 原片構圖基準](./cinematic_part3_pack/refs/orig_11_88s50.png) | ![Clip 11 電影風格基準](./cinematic_part3_pack/refs/ref_rise_sword.png) |
+![Clip 11 乾淨單圖首幀基準](./cinematic_part3_pack/refs/ref_rise_sword_clean.png)
 
-### 給 Gemini 的生成指令（Clip 11 v3 — 請務必另開全新對話，附上述 2 張圖並貼上）
+### 給 Gemini 的生成指令（Clip 11 v3.1 — 請另開全新對話，只附 `ref_rise_sword_clean.png` 單張圖並貼上）
 ```text
-Create an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken heroic shot (no scene cuts, no text, no subtitles, no black letterbox bars). Use orig_11_88s50.png (first image) as the exact standing hero composition, and transform it completely into the photorealistic 3D CGI film quality, weathered silver-and-gold armor reflections, vast windswept desert vista, and epic twilight lighting of ref_rise_sword.png (second reference image).
+Animate this exact image as the starting frame into an ultra-realistic AAA dark fantasy 3D CGI cinematic 16:9 video in a single continuous unbroken heroic shot (no scene cuts, no text, no subtitles, no black letterbox bars).
 
 STRICT ANATOMY & CLEAN BLADE LOCK:
-- Strictly TWO arms total and TWO legs total. The right arm extends downward gripping ONE clean steel longsword angled toward the lower-right; the left arm hangs naturally down at the left side slightly away from the body—the chestplate is 100% BARE AND UNOBSTRUCTED with ZERO hands touching the chest and NO extra hand or third arm anywhere throughout the entire camera orbit.
-- CLEAN SWORD: The sword blade is already completely clean and dry—ZERO sand falling or spawning from the blade at any point in this clip.
+- Strictly TWO arms total and TWO legs total throughout the entire camera orbit: the right arm grips the clean steel longsword angled downward to the lower-right; the left arm hangs naturally down at the far left side of the body. The chestplate MUST remain 100% bare and unobstructed with ZERO hands ever touching or appearing on the chest.
+- CLEAN SWORD: Keep the steel blade completely clean and dry—ZERO sand falling or spawning from the sword at any point.
 
-[0-4s] Heroic full-body shot of the hooded archangel standing tall and resolute on the windswept desert ridge, holding the clean ornate longsword in the right hand while fierce desert wind whips the tattered ivory cloak dramatically to the left. The camera begins a smooth, sweeping low-angle cinematic orbit around the standing hero, revealing the epic scale of the desert mountains and stormy purple-and-amber sky sweeping past in the background.
-[4-8s] Continuing the steady, majestic 120-degree cinematic orbit smoothly around the standing archangel toward a dramatic three-quarter rear angle, luminous pure-white and pale-gold light particles awaken and swirl upward around the armor and blade as the tattered cloak billows heroically in the gale, building epic momentum into the final battle.
+[0-4s] Starting directly from the exact image: the hooded archangel stands tall and resolute on the windswept desert ridge, holding the clean ornate longsword in the right hand while fierce desert wind whips the tattered ivory cloak dramatically to the left. The camera begins a smooth, sweeping low-angle cinematic orbit around the standing hero, revealing the epic desert mountains and stormy twilight sky sweeping past in the background.
+[4-8s] Continuing the steady, majestic 120-degree cinematic orbit smoothly around the standing archangel toward a dramatic three-quarter rear view, luminous pure-white and pale-gold light ribbons and glowing starlight particles awaken and swirl upward around the armor and blade as the tattered cloak billows heroically in the gale, building epic momentum into the final battle.
 ```
 
 ---

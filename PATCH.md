@@ -1,5 +1,13 @@
 # PATCH.md
 
+## 序章第三部 Clip 11 新增無胸手乾淨首幀參考圖（根治環景三隻手）（Antigravity 2026-11-28）
+
+- **新增 [`opening_animation/cinematic_part3_pack/refs/ref_rise_sword_clean.png`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/refs/ref_rise_sword_clean.png)**：
+  - 完整保留 `ref_rise_sword.png` 角色、鎧甲、披風與荒漠光影，徹底移除胸甲上的按胸手掌、劍身落沙與起始光帶。
+- **更新 [`opening_animation/CINEMATIC_PART3_STORYBOARD.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/CINEMATIC_PART3_STORYBOARD.md)（Clip 11 v3.1）**：
+  - 改為單圖首幀驅動（僅附 `ref_rise_sword_clean.png`），從根源消除環景過程同時出現按胸手與垂下左手的三隻手問題。
+
+
 ## 序章第三部終章 v3 終極成片完成（36.0 秒＋5 秒緩慢漸隱）（Antigravity 2026-11-28）
 
 - **完成第三部終章 36.0 秒電影級終極成片（[`opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/cinematic_part3_pack/output_part3_cinematic.mp4)）**：
