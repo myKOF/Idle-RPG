@@ -593,9 +593,11 @@ test('每份策略都有場景刷裝與封魔塔刷裝規則，且通關換圖�
     }
     const sz = byId['switch-zone-when-cleared'];
     assert.ok(sz && JSON.stringify(sz.if || []).includes('ctx.farmZone'), f + ' 的通關換圖規則沒有在刷裝時讓位');
+    /* 使用者 2026-11-29：刷塔期間也要照樣試推新樓層（原本讓位，實測停在第 11 層刷 2,365 次、塔最高 12 層），
+       而且推塔排在刷塔前面——同一輪都到期時先送的 tower.start 會開塔，後送的被遊戲拒絕。 */
     const ta = byId['tower-auto'];
-    assert.ok(ta && JSON.stringify(ta.if || []).includes('ctx.towerFarmFloor'), f + ' 的 tower-auto 沒有在刷裝時讓位');
+    assert.ok(ta && !JSON.stringify(ta.if || []).includes('ctx.towerFarmFloor'), f + ' 的 tower-auto 不該在刷塔時讓位');
     const order = p.rules.map((r) => r.id);
-    assert.ok(order.indexOf('tower-farm') < order.indexOf('tower-auto'), f + '：tower-farm 要排在 tower-auto 前面');
+    assert.ok(order.indexOf('tower-auto') < order.indexOf('tower-farm'), f + '：tower-auto 要排在 tower-farm 前面');
   }
 });

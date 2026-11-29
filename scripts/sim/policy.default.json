@@ -2829,6 +2829,34 @@
       "why": "商人開著時依序買：遺物 → 符文 → 寶石（同類先買高階），裝備不在規則內；實際售價（含遺物折扣）與能不能買由遊戲算好放在 panels.merchantPlan，同一輪扣掉已花的錢；買完關閉"
     },
     {
+      "id": "tower-auto",
+      "everySec": 600,
+      "cmd": "tower.start",
+      "args": {
+        "floor": {
+          "$add": [
+            {
+              "$path": "panels.tower.tower.highest"
+            },
+            1
+          ]
+        }
+      },
+      "if": [
+        [
+          "panels.tower.tower.active",
+          "falsy"
+        ],
+        [
+          "ctx.towerHitOk",
+          "truthy"
+        ]
+      ],
+      "why": "BOSS 高塔策略：每隔一段時間嘗試一次，打到失敗即停止。用 tower.start（吃自動推進）而不是 tower.startAuto",
+      "刷塔期間也推_依據": "使用者 2026-11-29：刷塔期間也照樣每隔一段時間試推新樓層。原本「有刷塔樓層就不推」，實測 seed 468 停在第 11 層刷了 2,365 次、塔最高只到 12 層，永遠到不了掉 100 級裝的第 20 層。刷塔時自動推進是關的（tower-farm-hold），這裡指定 highest+1，一次只試一層",
+      "排序_依據": "排在 tower-farm 前面：兩條同一輪到期時先送的 tower.start 會開塔、後送的被遊戲拒絕；推塔 20 分鐘才一次，刷塔每分鐘都有，讓推塔先"
+    },
+    {
       "id": "tower-farm",
       "everySec": 60,
       "cmd": "tower.start",
@@ -2890,36 +2918,6 @@
         ]
       ],
       "why": "沒有刷裝樓層時恢復自動推進（打到失敗為止的原本玩法）"
-    },
-    {
-      "id": "tower-auto",
-      "everySec": 600,
-      "cmd": "tower.start",
-      "args": {
-        "floor": {
-          "$add": [
-            {
-              "$path": "panels.tower.tower.highest"
-            },
-            1
-          ]
-        }
-      },
-      "if": [
-        [
-          "panels.tower.tower.active",
-          "falsy"
-        ],
-        [
-          "ctx.towerFarmFloor",
-          "falsy"
-        ],
-        [
-          "ctx.towerHitOk",
-          "truthy"
-        ]
-      ],
-      "why": "BOSS 高塔策略：每隔一段時間嘗試一次，打到失敗即停止。用 tower.start（吃自動推進）而不是 tower.startAuto"
     },
     {
       "id": "tower-confirm",
@@ -3235,6 +3233,8 @@
       "煞車_依據": "打不贏的樓層不要一直送：連續失敗 3 次就暫停 60 分鐘（再失敗加倍、上限 8 倍），贏一場歸零。實測 3 小時 23 次挑戰只贏 2 場"
     },
     "說明": "player_strategy.md §9：每張地圖的關卡各自從 1 重數，掉落裝等又是分段的（關卡 100~149 掉 100 級），所以在新地圖推不動時，退回已通關場景的最高關卡把該分段的裝備刷滿再回去推",
-    "依據": "stallMin（30 分鐘沒有新的最高關卡）與 ancientWaitMin（裝等與品質達標後最多再等 60 分鐘看太古）是初版數字，文檔沒有給"
+    "依據": "stallMin（30 分鐘沒有新的最高關卡）與 ancientWaitMin（裝等與品質達標後最多再等 60 分鐘看太古）是初版數字，文檔沒有給",
+    "maxFarmMin": 120,
+    "maxFarmMin_依據": "使用者 2026-11-29：退回已通關場景刷裝最多 120 分鐘就回去推新地圖。刷滿標準（全身該分段裝等＋史詩）在換裝依實際強度決定時可能永遠達不到（50 級傳說比 100 級史詩強的部位會一直留著），實測 96 小時 × 5 seed 有 4 個 seed 在荒漠刷了 85 小時。推不動會再被判定卡住、再回來刷一輪"
   }
 }

@@ -651,13 +651,14 @@ function updateGearContext(state, policy, memo) {
 
   /* ---- 身上裝備 ---- */
   var eq = peekPath(state, cfg.equipment || 'panels.inv.equipment') || {};
-  var filled = 0, minLv = Infinity, minRar = Infinity, ancientAll = true;
+  var filled = 0, minLv = Infinity, maxLv = 0, minRar = Infinity, ancientAll = true;
   var perItem = (typeof cfg.ancientPerItem === 'number') ? cfg.ancientPerItem : 1;
   for (var k in eq) {
     var it = eq[k];
     if (!it || !it.id) continue;
     filled++;
     minLv = Math.min(minLv, Number(it.level) || 0);
+    maxLv = Math.max(maxLv, Number(it.level) || 0);
     minRar = Math.min(minRar, Number(it.rarity) || 0);
     var anc = 0;
     for (var ai = 0; it.affixes && ai < it.affixes.length; ai++) if (it.affixes[ai] && it.affixes[ai].ancient) anc++;
@@ -700,7 +701,13 @@ function updateGearContext(state, policy, memo) {
       var waitSec = ((typeof cfg.ancientWaitMin === 'number') ? cfg.ancientWaitMin : 60) * 60;
       var done = ready && (ancientAll || (now - gf.readySince) >= waitSec);
 
-      if (gf.active && done) {
+      /* 刷裝時限（cfg.maxFarmMin）：刷滿標準要全身都到該分段裝等，但換裝依實際強度決定，
+         「50 級傳說比 100 級史詩強」的部位會一直留著 50 級，標準可能永遠達不到。
+         實測 96 小時 × 5 seed，4 個 seed 退回荒漠後再也沒離開（85 小時）。
+         時間到就回去推，推不動會再被判定卡住、再回來刷一輪。 */
+      var maxFarmSec = (typeof cfg.maxFarmMin === 'number') ? cfg.maxFarmMin * 60 : Infinity;
+      var timedOut = gf.active && gf.since !== undefined && (now - gf.since) >= maxFarmSec;
+      if (gf.active && (done || timedOut)) {
         gf.active = false; gf.zone = null;
         /* 刷完回去推：卡住計時重算，不然剛出發又被判定「推不動」。 */
         for (var kk in gf.best) gf.best[kk].at = now;
@@ -708,7 +715,7 @@ function updateGearContext(state, policy, memo) {
       if (!gf.active && cur && !cur.cleared && !ready && cur.tierAtBest < tStar) {
         var stallSec = ((typeof cfg.stallMin === 'number') ? cfg.stallMin : 30) * 60;
         var r0 = gf.best[cur.key];
-        if (r0 && (now - r0.at) >= stallSec) { gf.active = true; gf.zone = fz.key; }
+        if (r0 && (now - r0.at) >= stallSec) { gf.active = true; gf.zone = fz.key; gf.since = now; }
       }
       if (gf.active) {
         c.farmZone = gf.zone;
@@ -743,11 +750,15 @@ function updateGearContext(state, policy, memo) {
   }
   var tp = cfg.tower ? peekPath(state, cfg.tower.plan || 'panels.towerFarm') : null;
   if (tp && Array.isArray(tp.itemTier) && filled >= minFilled && minRar >= needRar && now >= tg.pauseUntil) {
-    /* 「能掉出下一階」要有實際的機率：minRate（每場 %，預設 10）以下的不算（掉落表由企劃調整，數字不寫死）。 */
+    /* 「能掉出下一階」要有實際的機率：minRate（每場 %，預設 10）以下的不算（掉落表由企劃調整，數字不寫死）。
+       掉落裝等要**不低於身上裝等最高的那件**，不是最低那件（使用者 2026-11-29）：身上混著 50 級傳說與
+       100 級史詩時，以最低裝等 50 為準會停在第 11 層刷 50 級傳說——實測 seed 468 在那裡打了 2,365 次，
+       掉的全是比身上 100 級史詩還弱的東西，塔也因為一直在刷而沒有再往上推（最高 12 層）。
+       改看最高裝等後要第 20 層（100 級）以上；還沒通關到那裡就不刷，交給推塔規則往上打。 */
     var minRate = (typeof cfg.tower.minRate === 'number') ? cfg.tower.minRate : 10;
     for (var f = 1; f <= tp.highest; f++) {
       var fr = tp.rates[f - 1] || [];
-      if (tp.itemTier[f - 1] >= minLv && (Number(fr[minRar + 1]) || 0) >= minRate) { c.towerFarmFloor = f; break; }
+      if (tp.itemTier[f - 1] >= maxLv && (Number(fr[minRar + 1]) || 0) >= minRate) { c.towerFarmFloor = f; break; }
     }
   }
   tg.farming = !!c.towerFarmFloor;

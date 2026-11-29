@@ -901,6 +901,32 @@ test('封魔塔刷裝：全身 50 級史詩 → 第 11 層就掉 50 級傳說，
   assert.deepEqual(tf.map((c) => c.args.floor), [11]);
 });
 
+test('封魔塔刷裝：掉落裝等要不低於身上「最高」裝等——混著 50 級傳說與 100 級史詩時不去第 11 層', () => {
+  /* 實測 seed 468：身上 50 級傳說＋100 級史詩，以最低裝等 50 為準停在第 11 層刷了 2,365 次 50 級傳說。 */
+  const mixed = (towerTop) => {
+    const s = gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 50, 5, false, TF(towerTop));
+    s.panels.inv.equipment.chest = gitem(100, 4, false);
+    return gearPolicy().decide(s).filter((c) => c.name === 'tower.start').map((c) => c.args.floor);
+  };
+  assert.deepEqual(mixed(15), [], '第 20 層還沒通關：不刷，交給推塔規則往上打');
+  assert.deepEqual(mixed(25), [20], '通關到 20 層：刷第 20 層（100 級傳說）');
+});
+
+test('退回刷裝的時限（maxFarmMin）：刷滿標準達不到時，時間到就回去推', () => {
+  const p = createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    gearFarm: { zones: 'panels.gearTier', equipment: 'panels.inv.equipment', minRarity: 4, minFilled: 3, stallMin: 30, maxFarmMin: 120 },
+    rules: [{ id: 'ret', cmd: 'stage.switchZone', args: { zoneKey: { $path: 'ctx.farmZone' } }, if: [['ctx.farmZoneAway', 'truthy']] }]
+  });
+  const ret = (t, cur) => p.decide(gearState(t, Z(75, 75, cur), cur, 50, 5, false)).length;
+  ret(0, 'Icefield');
+  assert.equal(ret(1900, 'Icefield'), 1, '卡 30 分鐘：退回荒漠刷裝');
+  assert.equal(ret(1900 + 7000, 'Icefield'), 1, '刷了 117 分鐘、裝等沒到：人在冰原還是被拉回去');
+  assert.equal(ret(1900 + 7300, 'Icefield'), 0, '刷滿 120 分鐘：放行回去推');
+  assert.equal(ret(1900 + 7300 + 1500, 'Icefield'), 0, '回來後重新計時，25 分鐘還不算卡');
+  assert.equal(ret(1900 + 7300 + 1900, 'Icefield'), 1, '又卡 30 分鐘：再回去刷一輪');
+});
+
 test('封魔塔刷裝：還沒通關到那一層、或裝備不到史詩 → 不啟用（照舊推進）', () => {
   assert.equal(gearPolicy().decide(gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 100, 4, false, TF(15))).filter((c) => c.name === 'tower.start').length, 0, '只通關到 15 層，第 20 層還沒解鎖');
   assert.equal(gearPolicy().decide(gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 100, 3, false, TF(25))).filter((c) => c.name === 'tower.start').length, 0, '稀有裝不到史詩');
