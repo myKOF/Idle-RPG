@@ -85,7 +85,7 @@ var GameMenu = (function () {
       put('set-mute', gs.get('mute'));
       put('set-ally-sfx', gs.get('allyAttackSfx'));
       put('set-enemy-sfx', gs.get('enemyAttackSfx'));
-      [['set-music-volume', 'musicVolume'], ['set-sfx-volume', 'sfxVolume']].forEach(function (pair) {
+      [['set-music-volume', 'musicVolume'], ['set-sfx-volume', 'sfxVolume'], ['set-ui-sfx-volume', 'uiSfxVolume']].forEach(function (pair) {
         var slider = el(pair[0]), value = gs.get(pair[1]);
         if (slider) slider.value = value;
         var out = el(pair[0] + '-value'); if (out) out.textContent = value + '%';
@@ -155,7 +155,7 @@ var GameMenu = (function () {
       onChange('set-mute', function (box) { gs.set('mute', box.checked); syncAudioGroupState(); });
       onChange('set-ally-sfx', function (box) { gs.set('allyAttackSfx', box.checked); });
       onChange('set-enemy-sfx', function (box) { gs.set('enemyAttackSfx', box.checked); });
-      [['set-music-volume', 'musicVolume'], ['set-sfx-volume', 'sfxVolume']].forEach(function (pair) {
+      [['set-music-volume', 'musicVolume'], ['set-sfx-volume', 'sfxVolume'], ['set-ui-sfx-volume', 'uiSfxVolume']].forEach(function (pair) {
         var slider = el(pair[0]);
         if (!slider) return;
         slider.addEventListener('input', function () {

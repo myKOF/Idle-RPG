@@ -11,7 +11,7 @@ const settle = async () => { for (let i = 0; i < 15; i++) await Promise.resolve(
 
 function mount(options = {}) {
   const handlers = {}, requests = [], played = [], voices = [], music = [];
-  const preferences = { mute: false, sfxVolume: 50, musicVolume: 50 };
+  const preferences = { mute: false, sfxVolume: 50, uiSfxVolume: 50, musicVolume: 50 };
   const listeners = [];
   let allowed = !options.blockAutoplay;
   let clock = 1000, created = 0;
@@ -21,7 +21,7 @@ function mount(options = {}) {
     decodeAudioData(bytes) { return Promise.resolve({ url: bytes.url }); }
     createGain() { return { gain: { value: 1 }, connect() {}, disconnect() {} }; }
     createBufferSource() {
-      const voice = { connect() {}, disconnect() {}, stop() { this.stopped = true; }, start() { played.push(this.buffer.url); } };
+      const voice = { connect(gain) { this.gain = gain; }, disconnect() {}, stop() { this.stopped = true; }, start() { played.push(this.buffer.url); } };
       voices.push(voice); return voice;
     }
   }
@@ -42,7 +42,8 @@ function mount(options = {}) {
     GameSettings: {
       get: key => preferences[key],
       subscribe: fn => listeners.push(fn),
-      sfxGain: () => preferences.mute ? 0 : preferences.sfxVolume / 50
+      sfxGain: () => preferences.mute ? 0 : preferences.sfxVolume / 50,
+      uiSfxGain: () => preferences.mute ? 0 : preferences.uiSfxVolume / 50
     },
     fetch: async url => { requests.push(url); if (options.fail) throw new Error('unavailable'); return { ok: true, arrayBuffer: async () => ({ url }) }; }
   };
@@ -351,8 +352,30 @@ test('遺物成功音效共用核准成功音與音效音量／靜音', async ()
   assert.equal(s.played.length,1);assert.match(s.played[0],/05-success.wav/);
   s.advance(1000);s.setPreference('mute',true);s.c.UISound.relicUpgraded();await settle();
   assert.equal(s.played.length,1);
-  s.setPreference('mute',false);s.setPreference('sfxVolume',0);s.c.UISound.relicUpgraded();await settle();
+  s.setPreference('mute',false);s.setPreference('uiSfxVolume',0);s.c.UISound.relicUpgraded();await settle();
   assert.equal(s.played.length,1);
+});
+
+test('界面音效獨立於戰鬥及背景音樂音量，調整時更新現有音效、歸零立即停止', async () => {
+  const s = mount();
+  s.fire('pointerdown'); await settle();
+  s.setPreference('sfxVolume', 0); s.setPreference('musicVolume', 0);
+  s.c.UISound.relicUpgraded(); await settle();
+  assert.equal(s.played.length, 1);
+  assert.equal(s.voices[0].gain.gain.value, .65);
+  s.setPreference('uiSfxVolume', 25);
+  assert.equal(s.voices[0].gain.gain.value, .325);
+  s.setPreference('sfxVolume', 100);
+  assert.equal(s.voices[0].gain.gain.value, .325);
+  s.setPreference('uiSfxVolume', 0);
+  assert.equal(s.voices[0].stopped, true);
+  s.advance(1000); s.fire('click'); s.c.UISound.achievementUnlocked(); await settle();
+  assert.equal(s.played.length, 1);
+  s.setPreference('uiSfxVolume', 100);
+  assert.equal(s.played.length, 1, '恢復音量不補播');
+  s.fire('click'); await settle(); assert.equal(s.played.length, 2);
+  assert.equal(s.voices[1].gain.gain.value, 1.3);
+  s.setPreference('mute', true); assert.equal(s.voices[1].stopped, true);
 });
 
 test('runtime loads only approved immutable originals and the versioned sound module precedes UI', () => {

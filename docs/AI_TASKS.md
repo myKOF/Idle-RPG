@@ -18248,3 +18248,20 @@ Worker 存活且頁面正常完成載入。
 - 目視：內建IAB無可用後端，按Browser／Cloud桌面指引改用專案launchHeadless（隔離profile、靜音、看門狗）及實際Pixi／Core／Adapter／原Renderer投影函式的隔離預覽。FOV0.62左中右風柱皆直立，18張動畫影格確認旋轉；巨型隕石紅暈及落地爆炸保形，頁面例外0、缺素材0。初次新節點貼圖在非同步載入後未重畫使隕石預覽空白，補等動畫幀及重畫後已目視核對成像；無產品修改。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留；沒有桌面擷取session。預覽PNG／GIF保留在本聊天visualizations，暫存腳本／TAP／日誌／逐張影格的清理被自動核准審查以blocked by policy拒絕，全部保留於該聊天visualizations，沒有重試或改用其他工具刪除，且不納入專案Commit。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex及VFX工程規範、Skills2 CSV／skills2事件與數值／elite場域、Core／Pixi backend／battle-renderer及其投影、shipped素材索引／匯出與素材庫定位工具、原生headless及Build。工作區原有NPC.xlsx與四份岩甲Preset、素材庫BOSS9四份QA未提交檔完整保留，不納入本案；無Excel／字串／Worker／協議／存檔／解鎖變更。
 - 交接：本案實作無未完成；可供使用者審閱合併，未合併或推送develop／main。未跑全庫、使用者存檔完整遊玩或實體裝置；上述11項既有測試失敗保留。下一步整合至啟動工作區後重載遊戲；VFX編輯器仍開啟時先備份／另存未存內容再重載，既有版本／檔案基準防覆寫測試通過，不用舊頁儲存覆蓋新版。
+
+
+## AUDIO-CHANNELS-20261129 — 背景音樂、戰鬥音效與界面音效獨立設定
+
+- Owner：Codex；Done，單人處理。使用者要求音訊前兩項改名背景音樂／戰鬥音效，新增界面音效，將攻擊／受擊／技能與界面聲音分開。前置為既有本機GameSettings、Sfx及UISound；fetch及逐檔衝突預檢已執行。
+- 允許：game-settings／game-menu／ui-sound／sfx、index必要音訊DOM與快取、String.xlsx原生Excel及CSV／strings_data與編輯器共用字串快取、settings-tabs／ui-sound／ui-achievement-sound音訊回歸、BATTLE_SOUND／LV與本段。禁止改戰鬥計算／技能配置／素材／存檔／Worker協議及其他任務，不合併或推送develop／main。
+- 方案：既有sfxVolume保留為戰鬥音量，新增uiSfxVolume及獨立增益；舊偏好缺欄位時沿原sfxVolume初始化，後續各自保存。點擊／選單／成功／成就／升級提示走界面，普攻／受擊／技能與序章演出音效沿戰鬥音量，全體靜音仍控制三類。
+- 驗收：三滑桿標籤／百分比／儲存／重開／全靜音、舊偏好含0音量相容、兩音效通道互不影響與播放中UI調音、相關回歸／Build／字串同步、Excel正常重開／全格及格式差異／目視、自我Review與隔離瀏覽器互動後Commit。無素材變更；後續使用者整合及重載。
+
+- 完成／修改15檔：js/game-settings.js、js/game-menu.js、js/ui-sound.js、js/sfx.js、index.html、config/Excel/String.xlsx、config/CSV/String.csv、js/strings_data.js、tools/vfx/editor/index.html、tests/settings-tabs.test.cjs、tests/ui-sound.test.cjs、tests/ui-achievement-sound.test.cjs、docs/BATTLE_SOUND.md、LV_upgrade_system.md及本段。背景音樂／戰鬥音效改名，新增界面音效；共用原增益尺度，舊音量含0相容；升級提示也分入界面，UISound播放中即時調整／歸零停止並取消待播，主頁及共用字串快取同步。
+- 測試指令：`node --test --test-reporter=tap tests/settings-tabs.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/skill-sfx.test.cjs tests/intro-audio.test.cjs tests/intro-game-audio.test.cjs tests/game-menu.test.cjs tests/string-table.test.cjs tests/xlsx-string-escapes.test.cjs tests/vfx-editor-cache-versions.test.cjs`，74/74通過；新增舊偏好／獨立保存與限幅、真實Sfx普攻與升級／施法合成輸出增益、UI音量即時變更／靜音及不補播驗證。`npm.cmd run build`783檔通過，四支音訊JS語法及Git差異檢查通過；build_string_csv --check寫死0、apply_strings --check2569條／3fdf63ff同步。
+- 擴大驗證：另加battle-toolbar共78項76過2失敗，為AUTO缺zoneMaxStage與失敗復原狀態；以唯讀preload從HEAD讀原始產品程式，在記憶體替換後重現同兩個名稱／錯誤，未改推關或放寬測試。最終74項專項排除此兩個既有失敗；未跑全庫、使用者真實存檔長時遊玩／跨瀏覽器或實體裝置。
+- Excel：先取得來源獨占確認，使用tools/excel-update-sheets.ps1原生API寫兩個標籤及新增2585，正常重開兩輪、繪圖0個保持。artifact-tool僅來源匯入／前後預覽，不匯出覆蓋；唯讀openpyxl逐格／型別核對既有內容只E2326／E2327改名及新增2570列。正常儲存使7列高度依顯示環境重算，已用Excel原生API回填原高度並正常重開；最終所有既有格格式／列高／合併／凍結／styles.xml與繪圖清單保持。四組欄寬由原生Excel量化，各差<0.04字元，前後目視正常；沒有手改封裝XML。
+- 瀏覽器：IAB後端不可用，依Browser／Cloud桌面指引使用專案launchHeadless隔離profile／預設靜音／看門狗，正式設定DOM、全部主題CSS、strings／GameSettings／GameMenu／UISound。真實滑鼠與Home／End操作三滑桿，值0／0／100各自保存且重載一致，全體靜音停用三滑桿及兩陣營核取；1400×900、700×600、390×844三尺寸音訊控制完整可見，頁面例外／警告0。未載入使用者存檔或完整遊戲；finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留，未建立桌面擷取session。初次QA漏await啟動器已中止清理再修正，後一輪favicon假頁404以空回應消除，無產品變更。
+- 同檔協作：Claude d7f3f8d6只動index的bridge快取；同副本CHEST-ANIMATION-REPAIR只動開箱CSS／ui-chest快取、LV開箱段及AI_TASKS前段，本案音訊DOM／音訊與字串快取、LV音訊段與任務末段各不同。候選與三方merge-file試跑乾淨、無語意相依，分段暫存；其他任務的程式／素材／文件完整保留不提交。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、intro-audio／intro-player、battle-renderer與VFX音效入口、sfx-synth與Skills2配置、ui升級提示入口、Worker協議／save、原生Excel／字串／headless／Build工具及battle-toolbar測試。無本案素材修改，不需素材庫Commit；本案無未完成實作，可供審閱合併，未合併或推送develop／main。Commit為本段所在`[Codex] feat: 分離戰鬥與界面音效設定`，SHA見Git與交付。後續使用者整合至啟動工作區後重載；VFX編輯器若開著，先備份未存內容再重載共用字串，勿直接儲存舊頁覆蓋。
+- 清理例外：自動核准審查以「blocked by policy」拒絕刪除本輪tmp/audio-settings-20261129（來源備份／更新JSON／預覽PNG／QA與驗證腳本／TAP與Build日誌／依賴junction）；已停止清理，不重試或換工具，維持原位且不提交，先前其他任務暫存未動。

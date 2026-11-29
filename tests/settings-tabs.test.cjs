@@ -16,11 +16,32 @@ function loadSettings(stored) {
   return { gs: c.GameSettings, store };
 }
 
-test('GameSettings 預設值：輪廓／鏡頭鎖定／我方敵方音效開，靜音關，兩條音量 50%', () => {
+test('GameSettings 預設值：輪廓／鏡頭鎖定／我方敵方音效開，靜音關，三條音量 50%', () => {
   const { gs } = loadSettings();
   assert.deepEqual(JSON.parse(JSON.stringify(gs.defaults())), { outline: true, cameraLock: true, displayResolution: '1920x1080',
-    renderScale: 100, fpsLimit: 60, mute: false, musicVolume: 50, sfxVolume: 50, allyAttackSfx: true, enemyAttackSfx: true });
+    renderScale: 100, fpsLimit: 60, mute: false, musicVolume: 50, sfxVolume: 50, uiSfxVolume: 50, allyAttackSfx: true, enemyAttackSfx: true });
   assert.equal(gs.sfxGain(), 1, '音效 50% ＝ 原本調好的音量');
+  assert.equal(gs.uiSfxGain(), 1);
+});
+
+test('音效拆分相容舊偏好（含0），後續獨立持久化、限幅與全體靜音', () => {
+  for (const previous of [0, 20, 100, 200, 'invalid']) {
+    const { gs, store } = loadSettings({ sfxVolume: previous });
+    const expected = previous === 'invalid' ? 50 : Math.min(100, previous);
+    assert.equal(gs.get('uiSfxVolume'), expected);
+    gs.set('uiSfxVolume', 71);
+    assert.equal(gs.get('sfxVolume'), expected);
+    const restored = loadSettings(JSON.parse(store.get('idle-rpg.gameSettings.v1'))).gs;
+    assert.equal(restored.get('uiSfxVolume'), 71);
+    assert.equal(restored.get('sfxVolume'), expected);
+  }
+  const { gs } = loadSettings({ sfxVolume: 80, uiSfxVolume: 0 });
+  assert.equal(gs.uiSfxGain(), 0);
+  assert.equal(gs.sfxGain(), 1.6);
+  gs.set('uiSfxVolume', 300); assert.equal(gs.uiSfxGain(), 2);
+  gs.set('uiSfxVolume', -4); assert.equal(gs.uiSfxGain(), 0);
+  gs.set('uiSfxVolume', 'bad'); assert.equal(gs.get('uiSfxVolume'), 50);
+  gs.set('mute', true); assert.equal(gs.sfxGain(), 0); assert.equal(gs.uiSfxGain(), 0);
 });
 
 test('GameSettings 存取：持久化、數值夾在 0～100、壞資料退回預設、靜音讓增益歸零', () => {
@@ -52,24 +73,34 @@ function loadSfx(gs) {
       constructor() { this.state = 'running'; this.destination = {}; }
       decodeAudioData(ab, ok) { ok({}); }
       createGain() { const g = { gain: { value: 1 }, connect() {} }; gains.push(g); return g; }
-      createBufferSource() { return { connect() {}, start() { played.push(1); } }; }
+      createBufferSource() { return { connect(gain) { this.gainNode = gain; }, start() { played.push(this); } }; }
     } } };
   vm.createContext(c); vm.runInContext(read('js/sfx.js') + '\nthis.Sfx = Sfx;', c);
   return { sfx: c.Sfx, played, gains, c };
 }
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
-test('Sfx：音量依音效音量縮放、全體靜音不發聲、我方／敵方攻擊音效各自可關', async () => {
+test('Sfx：升級走界面、命中走戰鬥，兩通道獨立且全體靜音及陣營開關仍有效', async () => {
   const { gs } = loadSettings();
   const s = loadSfx(gs);
   s.sfx.preload(); s.sfx.play('levelUp'); await flush();
   s.sfx.preload(); await flush();
   assert.equal(s.sfx.play('levelUp'), true);
   assert.ok(Math.abs(s.gains[s.gains.length - 1].gain.value - 0.52) < 1e-9, '50% ＝ 原音量 0.52');
-  gs.set('sfxVolume', 100); s.sfx.play('levelUp');
+  gs.set('uiSfxVolume', 100); s.sfx.play('levelUp');
   assert.ok(Math.abs(s.gains[s.gains.length - 1].gain.value - 1.04) < 1e-9);
+  gs.set('sfxVolume', 0);
+  assert.equal(s.sfx.play('levelUp'), true);
+  assert.equal(s.sfx.playGroup('basicHit', 0, 'enemy'), false);
+  gs.set('sfxVolume', 100); gs.set('uiSfxVolume', 0);
+  assert.equal(s.sfx.play('levelUp'), false);
+  assert.equal(s.sfx.playGroup('basicHit', 0, 'enemy'), true);
+  assert.ok(Math.abs(s.gains[s.gains.length - 1].gain.value - .78) < 1e-9);
+  s.c.performance.now = () => 1.5e6;
+  gs.set('uiSfxVolume', 50);
   const before = s.played.length;
   gs.set('mute', true); assert.equal(s.sfx.play('levelUp'), false); assert.equal(s.played.length, before);
+  assert.equal(s.sfx.playGroup('basicHit', 0, 'enemy'), false);
   gs.set('mute', false);
   gs.set('allyAttackSfx', false);
   assert.equal(s.sfx.playGroup('basicHit', 0, 'ally'), false);
@@ -78,6 +109,28 @@ test('Sfx：音量依音效音量縮放、全體靜音不發聲、我方／敵�
   s.c.performance.now = () => 2e6;
   assert.equal(s.sfx.playGroup('basicHit', 0, 'enemy'), false);
   assert.equal(s.sfx.playGroup('basicHit', 0, 'ally'), true);
+});
+
+test('施法與技能合成音只使用戰鬥音量，關閉界面音效仍能施放、命中，關閉戰鬥音效拒絕', async () => {
+  const { gs } = loadSettings({ sfxVolume: 25, uiSfxVolume: 0 });
+  const s = loadSfx(gs);
+  s.c.window.OfflineAudioContext = class {};
+  s.c.window.AudioContext.prototype.createDynamicsCompressor = () => ({
+    threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, connect() {}
+  });
+  s.c.window.AudioContext.prototype.currentTime = 10;
+  s.c.SfxSynth = { def: id => id === 'channel-test' ? {kind:'oneshot',level:1,minGap:0,maxVoices:8} : null,
+    render: async () => ({}) };
+  s.sfx.preloadSynth(['channel-test']); await flush();
+  assert.equal(s.sfx.playCast('channel-test', 0), true);
+  assert.equal(s.played[s.played.length - 1].gainNode.gain.value, .4);
+  s.c.performance.now = () => 2e6;
+  assert.equal(s.sfx.playSynth('channel-test', {side:'ally'}), true);
+  assert.equal(s.played[s.played.length - 1].gainNode.gain.value, .4);
+  gs.set('uiSfxVolume', 100); gs.set('sfxVolume', 0);
+  s.c.performance.now = () => 3e6;
+  assert.equal(s.sfx.playCast('channel-test', 0), false);
+  assert.equal(s.sfx.playSynth('channel-test', {side:'ally'}), false);
 });
 
 test('顯示頁在遊戲設定後，有完整解析度清單和原有降低特效開關', () => {
@@ -100,7 +153,8 @@ test('顯示頁在遊戲設定後，有完整解析度清單和原有降低特�
     assert.equal(checked(gamePane, id), on, id + ' 預設勾選');
   }
   for (const [id, on] of [['set-mute', false], ['set-ally-sfx', true], ['set-enemy-sfx', true]]) assert.equal(checked(audioPane, id), on, id);
-  for (const id of ['set-music-volume', 'set-sfx-volume']) assert.match(audioPane, new RegExp('id="' + id + '" min="0" max="100" step="1" value="50"'));
+  for (const id of ['set-music-volume', 'set-sfx-volume', 'set-ui-sfx-volume']) assert.match(audioPane, new RegExp('id="' + id + '" min="0" max="100" step="1" value="50"'));
+  assert.deepEqual([...audioPane.matchAll(/<label for="set-(?:music|sfx|ui-sfx)-volume"[^>]*>(.*?)<\/label>/g)].map(m => m[1]), ['背景音樂', '戰鬥音效', '界面音效']);
   for (const tip of ['使人物更清晰', '降低特效以提升性能', '取消此選項可提升性能', '取消此選項可用中鍵調整鏡頭距離',
     '打開此選項時若有空的裝備欄位將自動穿上', '打開此選項以比對身上與背包的裝備數值', '勾選此選項將遊戲設為靜音']) assert.ok(html.includes(tip), tip);
   assert.match(html, /id="tab-settings" class="system-settings-content settings-pane"[^>]*hidden/, '存檔頁籤預設隱藏，內容維持原本的存檔界面');
@@ -129,8 +183,8 @@ function loadMenu(initial) {
     'settings-tab-game', 'settings-tab-display', 'settings-tab-audio', 'settings-tab-save', 'settings-tab-help',
     'settings-pane-game', 'settings-pane-display', 'settings-pane-audio', 'tab-settings', 'settings-pane-help',
     'set-outline', 'set-reduce-fx', 'set-damage-numbers', 'set-camera-lock', 'set-auto-equip', 'set-compare-equip', 'set-mute', 'set-ally-sfx', 'set-enemy-sfx',
-    'set-music-volume', 'set-sfx-volume', 'set-music-volume-value', 'set-sfx-volume-value', 'toggle-autoequip', 'toggle-compare'].forEach(id => mk(id));
-  const group = mk('settings-audio-group', { classes: new Set(), inputs: [nodes['set-music-volume'], nodes['set-sfx-volume'], nodes['set-ally-sfx'], nodes['set-enemy-sfx']] });
+    'set-music-volume', 'set-sfx-volume', 'set-ui-sfx-volume', 'set-music-volume-value', 'set-sfx-volume-value', 'set-ui-sfx-volume-value', 'toggle-autoequip', 'toggle-compare'].forEach(id => mk(id));
+  const group = mk('settings-audio-group', { classes: new Set(), inputs: [nodes['set-music-volume'], nodes['set-sfx-volume'], nodes['set-ui-sfx-volume'], nodes['set-ally-sfx'], nodes['set-enemy-sfx']] });
   group.classList = { toggle(n, on) { on ? group.classes.add(n) : group.classes.delete(n); } };
   group.querySelectorAll = () => group.inputs;
   nodes['settings-modal'].style.display = 'none'; nodes['game-menu'].style.display = 'none';
@@ -188,6 +242,7 @@ test('開啟設置時勾選狀態從來源重讀：裝備頁的開關與已存�
   assert.equal(m.nodes['set-outline'].checked, false); assert.equal(m.nodes['set-auto-equip'].checked, true); assert.equal(m.nodes['set-compare-equip'].checked, false);
   assert.equal(m.nodes['set-damage-numbers'].checked, true); assert.equal(m.nodes['set-reduce-fx'].checked, false);
   assert.equal(m.nodes['set-mute'].checked, true); assert.equal(m.nodes['set-sfx-volume'].value, 80); assert.equal(m.nodes['set-sfx-volume-value'].textContent, '80%');
+  assert.equal(m.nodes['set-ui-sfx-volume'].value, 80); assert.equal(m.nodes['set-ui-sfx-volume-value'].textContent, '80%');
 });
 
 test('全體靜音勾選後，音樂／音效音量與兩個攻擊音效變灰不可用；取消後恢復', () => {
@@ -201,4 +256,8 @@ test('全體靜音勾選後，音樂／音效音量與兩個攻擊音效變灰�
   m.fire('set-sfx-volume', 'input', { value: '75' });
   assert.equal(m.gs.get('sfxVolume'), 75); assert.equal(m.nodes['set-sfx-volume-value'].textContent, '75%');
   m.fire('set-music-volume', 'input', { value: '10' }); assert.equal(m.gs.get('musicVolume'), 10);
+  m.fire('set-ui-sfx-volume', 'input', { value: '23' });
+  assert.equal(m.gs.get('uiSfxVolume'), 23); assert.equal(m.nodes['set-ui-sfx-volume-value'].textContent, '23%');
+  assert.equal(m.gs.get('sfxVolume'), 75); assert.equal(m.gs.get('musicVolume'), 10);
+  m.ctx.GameMenu.openSettings('audio'); assert.equal(m.nodes['set-ui-sfx-volume'].value, 23);
 });
