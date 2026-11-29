@@ -2643,6 +2643,21 @@
       "上限依據": "拿少數幾個詞條格去換命中率，不是全身都洗成命中率——其餘部位仍照原本的攻防清單洗"
     },
     {
+      "id": "jewelEnhance",
+      "kind": "affixCount",
+      "affixKey": "enhanceSuccess",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "amulet",
+        "ring",
+        "ring2"
+      ],
+      "atLeast": 1,
+      "說明": "§1.1-2：項鏈、戒指三個部位合計至少 1 條強化成功率",
+      "maxTriesPerSlot": 300,
+      "主動洗_依據": "使用者 2026-11-29：讓策略主動去洗強化成功率（強化門檻：+15 起要有這條）。排在所有詞條目標最前面，一件裝備一拍只服務一個目標，排前面才搶得到首飾。每洗一次中的機率只有約 1%（戒指 3/271、項鍊 3/336），原本每件試 40 次就放棄＝只有 3 成機會；300 次約 96%"
+    },
+    {
       "id": "manaStealGear",
       "kind": "affixCount",
       "affixKey": "manaSteal",
@@ -2692,19 +2707,6 @@
       "說明": "法力上限不夠時全身合計至少 2 條智力",
       "keepOnSwap": false,
       "keepOnSwap_依據": "智力／吸魔到處都洗得到，不能因此擋住換更高品質的裝備（keepInvested 會讓帶這條詞條的裝備要高 2 階才換得掉）"
-    },
-    {
-      "id": "jewelEnhance",
-      "kind": "affixCount",
-      "affixKey": "enhanceSuccess",
-      "equipment": "panels.inv.equipment",
-      "slots": [
-        "amulet",
-        "ring",
-        "ring2"
-      ],
-      "atLeast": 1,
-      "說明": "§1.1-2：項鏈、戒指三個部位合計至少 1 條強化成功率"
     },
     {
       "id": "jewelXpBonus",

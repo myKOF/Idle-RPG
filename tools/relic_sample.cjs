@@ -71,18 +71,6 @@ both('F3 符文拆解：每次產量', (r) => {
   for (let i = 0; i < N; i++) if (!c.dismantleRune(id).err) ok++;
   return { baseYield: c.RUNE_DISMANTLE_YIELD, avgYield: +((c.runeCount(lower) - l0) / ok).toFixed(3) };
 });
-both('F4 符文抹除：退回率', (r) => {
-  const c = ctx(); if (r) setMax(c, 'runeEraseKeep');
-  const id = c.RUNES[3].id; let kept = 0, ok = 0;
-  for (let i = 0; i < 5000; i++) {
-    const it = { runes: [id], rarity: 5, level: 100 };
-    const r0 = c.runeCount(id);
-    const err = c.eraseRune(it, 0);
-    if (err === null) { ok++; if (c.runeCount(id) > r0) kept++; }
-    else if (i === 0) return { err };
-  }
-  return { ok, keepRate: +(kept / ok * 100).toFixed(2) + '%' };
-});
 
 /* G：強化／洗煉費用、強化槌、精煉神石、神賜之戒 */
 both('G1/G2 費用', (r) => {

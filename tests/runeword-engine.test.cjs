@@ -108,7 +108,7 @@ test('符文孔放滿：放不下的被拒；孔數隨稀有度（RARITIES.runeS
   assert.ok(ordered.every((r,i)=>!i||r.n>=ordered[i-1].n),'同家族的品質越高孔數不減（神鑄神話依神話家族）');
 });
 
-test('eraseRune 抹除符文：扣碎片與精華、符文不退還、孔恢復為空、資源不足被擋；分解裝備時鑲著的符文自動取回；寶石鑲孔的操作不碰符文', () => {
+test('eraseRune 抹除符文：扣碎片與精華、符文退回符文庫、孔恢復為空、資源不足被擋；分解裝備時鑲著的符文自動取回；寶石鑲孔的操作不碰符文', () => {
   const c = loadRuneEnv();
   const it = makeItem(c, { rarity: 5 });
   c.addRune('r05', 1);
@@ -123,10 +123,9 @@ test('eraseRune 抹除符文：扣碎片與精華、符文不退還、孔恢復�
   assert.equal(c.eraseRune(it, 0), null);
   assert.equal(c.G.player.scrap, 5);
   assert.equal(c.G.player.essence, 0);
-  assert.equal(c.runeCount('r05'), 0, '符文不退還');
+  assert.equal(c.runeCount('r05'), 1, '符文退回符文庫');
   assert.equal(it.runes[0], null, '孔恢復為空');
   assert.match(c.eraseRune(it, 0), /沒有符文/, '空孔不能抹除');
-  c.addRune('r05', 1);
   c.socketRune(it, 'r05');
   assert.equal(c.unsocketGem(it, 0), false, 'unsocketGem 只管寶石鑲孔');
   assert.equal(c.runeCount('r05'), 0);

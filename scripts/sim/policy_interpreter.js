@@ -1656,6 +1656,23 @@ function enhanceGateOk(info, currentUpgrade) {
   return true;
 }
 
+/* 主力技能這一步要升哪一階（使用者 2026-11-29：先進化到第 7 階）。
+   ① 有「還沒學（Lv.0）、已開放、前一階已學」的階：先學最前面那一階的第 1 級——遊戲只要求前一階 ≥ Lv.1，
+      不必先升滿。實測飛刀第 6 階最後一級要 6,920 萬，第 7 階「神速飛刀」第 1 級只要 300 萬，
+      卻因為「先升滿前一階」卡在第 6 階。
+   ② 每一階都學了：升已開放、還沒滿的階裡下一級最便宜的。
+   回傳 { index, tier } 或 null（全滿或都卡在等級門檻）。 */
+function focusNextTier(grp, skip) {
+  var cheapest = null;
+  for (var i = 0; i < grp.tiers.length; i++) {
+    var t = grp.tiers[i];
+    if (t.maxed || !t.unlocked || !t.prevOk || (skip && skip[i])) continue;
+    if (!(t.lv > 0)) return { index: i, tier: t };
+    if (t.cost !== null && (!cheapest || t.cost < cheapest.tier.cost)) cheapest = { index: i, tier: t };
+  }
+  return cheapest;
+}
+
 /* 這個群組離「7 階全滿＝可進超神進化」還差幾級。 */
 function skillRemaining(grp) {
   var n = 0;
@@ -1785,17 +1802,17 @@ function planSkills(state, policy, memo, ruleId) {
        實測 96 小時：飛刀停在 [10,10,10,9,0,0,0]，零錢被拿去把岩甲術、大地守護等第 1 階升到 7 級。 */
     var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
     var fg = focus && desired.indexOf(focus) >= 0 ? P.groups[focus] : null;
-    var fNext = null;
-    if (fg && skillRemaining(fg) > 0) {
-      for (var fti = 0; fti < fg.tiers.length; fti++) if (!fg.tiers[fti].maxed) { fNext = fg.tiers[fti]; break; }
-    }
-    if (fNext && fNext.unlocked && fNext.prevOk) ranked = [focus];
-    skillSavePlan(state, cfg, memo, (fNext && fNext.unlocked && fNext.prevOk && points >= 1) ? fNext.cost : null, gold);
+    var fPick = (fg && skillRemaining(fg) > 0) ? focusNextTier(fg) : null;
+    if (fPick) ranked = [focus];
+    skillSavePlan(state, cfg, memo, (fPick && points >= 1) ? fPick.tier.cost : null, gold);
     for (var ri = 0; ri < ranked.length && learns < maxLearns; ri++) {
       var gid = ranked[ri], grp = P.groups[gid];
       /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
          第 8 階耗魔極高（使用者 2026-11-29）：法力撐不住時不點、也不繼續升（cfg.ultRequires，條件全成立才放行）。 */
-      if (grp.ult && grp.ult.unlocked) {
+      /* 7 階全滿才輪到第 8 階。⚠️ 面板的 ult.unlocked 只看等級與封魔塔層數，不看前 7 階滿了沒；
+         少了 skillRemaining 這道，第 8 階一解鎖（例：等級 250＋塔 19 層）規劃器就跳進這裡、再被法力條件擋掉，
+         前 7 階從此不升——96 小時批次飛刀停在 [9,3,1,1,1,1,1]，手上 950 萬金幣、93 技能點。 */
+      if (grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0) {
         var ultOk = true;
         for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
           if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
@@ -1812,6 +1829,18 @@ function planSkills(state, policy, memo, ruleId) {
         } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
           gold -= grp.ult.nextCost; points--; learns++;
           out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
+        }
+        continue;
+      }
+      /* 主力技能：照 focusNextTier 挑這一步（先把每一階學起來，再升最便宜的）。 */
+      if (fPick && gid === focus) {
+        /* 同一輪可以升好幾個不同的階，每一階一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
+        var fDone = {}, fp = fPick;
+        while (fp && learns < maxLearns && points >= 1 && fp.tier.cost !== null && fp.tier.cost <= gold) {
+          gold -= fp.tier.cost; points--; learns++;
+          out.push({ name: 'skill2.learn', args: { group: gid, tier: fp.index }, ruleId: ruleId });
+          fDone[fp.index] = true;
+          fp = focusNextTier(grp, fDone);
         }
         continue;
       }
@@ -3719,6 +3748,40 @@ function decide(state, policy, memo) {
       var swapCmd = uoCfg.replaceWith;
       var quota = (typeof uoCfg.maxPerDecision === 'number') ? uoCfg.maxPerDecision : 2;
 
+      /* ---- mix 的比例平衡（使用者 2026-11-29 的後期分段：吸血／吸魔／爆傷三種平均）----
+         mix 只決定「空孔先鑲哪一種」，而上面的條件只換掉不在分段裡的寶石——哪一種先有庫存就先鑲滿，
+         之後存到的其他種類永遠換不進去。實測 96 小時：黑曜石 19 顆、石榴石 0 顆，庫存卻有兩顆 9 級石榴石。
+         所以分段是 mix 時，各組的鑲嵌數要接近平均：某組比平均多超過 1 顆、另一組比平均少而且有庫存，
+         就把多的那組換一顆成少的那組。拆寶石免費無損，這只是重新配置；換完差距縮小，條件自然收斂。 */
+      /* 同樣的組在 mix 裡出現兩次（早期分段 [紅寶石],[紅寶石],…）＝那一種佔兩份：先合併、依份數加權，
+         否則會算出「紅寶石的第二組永遠是 0 顆」而把紅寶石換成紅寶石，每輪來回。 */
+      var mixKeys = [], mixTypes = [], mixWeight = [], mixCount = null, mixTotal = 0;
+      var mixGroupOf = function (t) {
+        for (var gi = 0; gi < mixTypes.length; gi++) if (mixTypes[gi].indexOf(t) >= 0) return gi;
+        return -1;
+      };
+      var mixShareOf = function (gi) { return mixTotal * mixWeight[gi] / uBand.groups.length; };
+      if (uBand.spread && uBand.groups.length > 1 && swapCmd) {
+        for (var mgi = 0; mgi < uBand.groups.length; mgi++) {
+          var mkey = (uBand.groups[mgi] || []).slice().sort().join('|');
+          var mpos = mixKeys.indexOf(mkey);
+          if (mpos < 0) { mixKeys.push(mkey); mixTypes.push(uBand.groups[mgi] || []); mixWeight.push(1); }
+          else mixWeight[mpos]++;
+        }
+        if (mixKeys.length > 1) {
+          mixCount = mixKeys.map(function () { return 0; });
+          for (var mk in uoEquip) {
+            var mItem = uoEquip[mk];
+            if (!mItem || !mItem.sockets) continue;
+            for (var ms = 0; ms < mItem.sockets.length; ms++) {
+              var msg = mItem.sockets[ms];
+              var mg = msg && !msg.fused && msg.type ? mixGroupOf(msg.type) : -1;
+              if (mg >= 0) { mixCount[mg]++; mixTotal++; }
+            }
+          }
+        }
+      }
+
       for (var uk in uoEquip) {
         if (quota <= 0) break;
         var uItem = uoEquip[uk];
@@ -3731,12 +3794,33 @@ function decide(state, policy, memo) {
           /* socketGem 鑲的是庫存最高階那顆，所以「身上這顆比庫存最高階低」
              就代表重鑲會拿到更好的。這個條件會自然收斂：換上最高階之後就不再成立。 */
           var lowerThanStock = (uoStock.maxLvOf[sg.type] || 0) > (sg.level || 0);
-          if (!offPriority && !lowerThanStock) continue;      // 符合偏好又已是最高階：不動
+          /* 比例平衡：這顆所屬的組太多，換成最缺而且有庫存的那一組 */
+          var balanceTo = null, fromGroup = -1;
+          if (mixCount && !offPriority) {
+            fromGroup = mixGroupOf(sg.type);
+            if (fromGroup >= 0 && mixCount[fromGroup] > mixShareOf(fromGroup) + 1) {
+              var bestG = -1;
+              for (var bg = 0; bg < mixTypes.length; bg++) {
+                if (bg === fromGroup || !(mixCount[bg] < mixShareOf(bg))) continue;
+                var hasStock = mixTypes[bg].some(function (t) { return uoStock.stockOf[t] > 0; });
+                if (hasStock && (bestG < 0 || mixCount[bg] - mixShareOf(bg) < mixCount[bestG] - mixShareOf(bestG))) bestG = bg;
+              }
+              if (bestG >= 0) {
+                var bl = mixTypes[bestG];
+                for (var bt = 0; bt < bl.length; bt++) if (uoStock.stockOf[bl[bt]] > 0) { balanceTo = bl[bt]; break; }
+              }
+            }
+          }
+          if (!offPriority && !lowerThanStock && !balanceTo) continue;      // 符合偏好、比例沒失衡、又已是最高階：不動
 
           /* 補什麼：階級升級的情況補回同一種（才拿得到高階那顆）；
              換掉雜牌的情況照偏好序挑，且不吃「任何有貨的」退路。 */
           var repl = null;
-          if (!offPriority) {
+          if (balanceTo) {
+            repl = balanceTo;
+            mixCount[fromGroup]--;
+            mixCount[mixGroupOf(balanceTo)]++;
+          } else if (!offPriority) {
             repl = sg.type;
           } else {
             repl = pickGemType(uBand.groups, uTurn, uCursor, uBand.spread, uoStock.stockOf, uoStock.available, false);
@@ -4147,10 +4231,76 @@ function decide(state, policy, memo) {
            把第一條的成果搬走，等於白花一個決策額度。
            舊的 bestPerSlot 規則本來就有這道 used 去重，換成評估器時漏掉了。 */
         var epUsed = {};
+        /* ---- 保住關鍵詞條（epCfg.keepAffixes）----
+           評估器的增幅只算輸出與存活，算不到「強化成功率」這種不影響戰力、卻決定能不能強化的詞條。
+           身上的這類詞條若會因為換裝而少於下限，就不換那個部位。
+           實測 96 小時批次：有 seed 一度強化到 +30（代表洗出過強化成功率），後來換了「更強」的戒指，詞條跟著沒了，
+           強化門檻（+15 起要有這條）從此擋住全身。 */
+        var epKeep = epCfg.keepAffixes || [];
+        var epEquip = epKeep.length ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
+        var epHave = {};
+        var epCountOn = function (it, key) {
+          var n = 0;
+          for (var ai = 0; it && it.affixes && ai < it.affixes.length; ai++) if (it.affixes[ai] && it.affixes[ai].key === key) n++;
+          return n;
+        };
+        for (var eki = 0; eki < epKeep.length; eki++) {
+          var ekk = epKeep[eki].key; epHave[ekk] = 0;
+          for (var eqs in epEquip) epHave[ekk] += epCountOn(epEquip[eqs], ekk);
+        }
+        var epKeepBlocks = function (slotKey) {
+          var cur = epEquip[slotKey];
+          for (var kb = 0; kb < epKeep.length; kb++) {
+            var kk = epKeep[kb].key, n = epCountOn(cur, kk);
+            if (n > 0 && epHave[kk] - n < (Number(epKeep[kb].min) || 1)) return true;
+          }
+          return false;
+        };
+        /* ---- 首飾品質優先（epCfg.jewelRarity，使用者 2026-11-29）----
+           「項鍊及戒指因為傳說品質有更優秀的詞條，即便等級較低也可以考慮先換」：強化成功率、寶石鑲嵌率等
+           關鍵詞條只出在傳說以上的首飾，首飾不是傳說就連洗都洗不出來。評估器只算當下的輸出與存活，
+           100 級史詩首飾會一直擋住 50 級傳說——實測 seed 467 三件首飾都是史詩，強化成功率洗不出來，
+           全身卡在強化門檻 +14。
+           ① 身上首飾低於 minRarity、背包有 ≥ minRarity 的：先換上（裝等最高、同裝等取品質高者）。
+           ② 身上已經 ≥ minRarity：評估器提議換成低於 minRarity 的首飾就不採納（否則兩條規則來回翻）。 */
+        var jr = epCfg.jewelRarity || null;
+        var jrSlotOf = { ring: 'ring', ring2: 'ring', amulet: 'amulet' };
+        var jrEquip = jr ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
+        if (jr) {
+          /* 候選來自評估器面板的 jewelCands（{ ring:[…], amulet:[…] }，已依裝等排好），不讀整份背包清單。 */
+          var jrC = pathVal(state, jr.candidates || 'panels.eval.jewelCands') || {};
+          var jrBag = [].concat(jrC.ring || [], jrC.amulet || []);
+          var jrMin = Number(jr.minRarity) || 5;
+          var jrSlots = ['ring', 'ring2', 'amulet'];
+          for (var jsi = 0; jsi < jrSlots.length && epQuota > 0; jsi++) {
+            var jsk = jrSlots[jsi], jcur = jrEquip[jsk];
+            if (jcur && (Number(jcur.rarity) || 0) >= jrMin) continue;
+            if (epKeep.length && epKeepBlocks(jsk)) continue;
+            var jbest = null;
+            for (var jbi = 0; jbi < jrBag.length; jbi++) {
+              var jc = jrBag[jbi];
+              if (!jc || !jc.id || epUsed[jc.id] || jc.slot !== jrSlotOf[jsk]) continue;
+              if ((Number(jc.rarity) || 0) < jrMin) continue;
+              if (!jbest || jc.level > jbest.level || (jc.level === jbest.level && jc.rarity > jbest.rarity)
+                || (jc.level === jbest.level && jc.rarity === jbest.rarity && jc.id < jbest.id)) jbest = jc;
+            }
+            if (!jbest) continue;
+            epQuota--;
+            epUsed[jbest.id] = true;
+            out.push({ name: r.cmd, args: { itemId: jbest.id, slotKey: jsk }, ruleId: r.id });
+          }
+        }
         for (var epi = 0; epi < epSlots.length && epQuota > 0; epi++) {
           var ep = epTable[epSlots[epi]];
           if (!ep || !ep.itemId || !ep.worth) continue;
           if (epUsed[ep.itemId]) continue;
+          if (epKeep.length && epKeepBlocks(epSlots[epi])) continue;
+          if (jr && jrSlotOf[epSlots[epi]]) {
+            var jcur2 = jrEquip[epSlots[epi]];
+            if (out.some(function (c) { return c.ruleId === r.id && c.args && c.args.slotKey === epSlots[epi]; })) continue;
+            if (jcur2 && (Number(jcur2.rarity) || 0) >= (Number(jr.minRarity) || 5)
+              && (Number(ep.candRarity) || 0) < (Number(jr.minRarity) || 5)) continue;
+          }
           /* 額外的最低增幅門檻。評估器的 worth 已經扣掉插槽與強化成本，
              這裡是策略自己再加一道——換裝會讓寶石與附魔重來一輪，
              增幅太小的話換來換去的間接成本大於帳面收益。

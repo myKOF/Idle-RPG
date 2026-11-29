@@ -222,7 +222,7 @@ function runeEraseAffordable(player, cost) {
   return !!player && (player.gold || 0) >= cost.gold && (player.scrap || 0) >= cost.scrap && (player.essence || 0) >= cost.essence;
 }
 
-/* 抹除指定符文孔的符文：扣設定的幣種（預設裝備碎片與附魔精華），符文直接消失（不退還），孔恢復為空。成功回 null，失敗回錯誤字串。 */
+/* 抹除指定符文孔的符文：扣設定的幣種（預設裝備碎片與附魔精華），符文退回符文庫，孔恢復為空。成功回 null，失敗回錯誤字串。 */
 function eraseRune(it, idx) {
   if (!it || !Array.isArray(it.runes) || !Number.isInteger(idx) || !it.runes[idx]) return STR(1664);
   var cost = runeEraseCost(it, it.runes[idx]);
@@ -231,12 +231,7 @@ function eraseRune(it, idx) {
   P.gold -= cost.gold;
   P.scrap -= cost.scrap;
   P.essence -= cost.essence;
-  // 遺物「符文精工鑽」：有機率符文不消失，退回符文庫
-  var keptRune = it.runes[idx];
-  if (typeof relicRoll === 'function' && relicRoll('runeEraseKeep')) {
-    addRune(keptRune, 1);
-    if (typeof blog === 'function') blog(STR(2470, runeLabel(keptRune)), 'good');
-  }
+  addRune(it.runes[idx], 1);   // 抹除的符文一律退回符文庫
   it.runes[idx] = null;
   if (typeof markStatsDirty === 'function') markStatsDirty();
   if (typeof UI !== 'undefined' && UI.dirty) { UI.dirty.equip = true; UI.dirty.inv = true; UI.dirty.header = true; }

@@ -34,7 +34,7 @@ test('寶石權重表與價格符合 Store 的20級配置，總和不限定100',
   // CSV: config/CSV/Store.csv。
   assert.equal(context.gemShopPrice(1), 10000);
   assert.equal(context.gemShopPrice(6), 10000000);
-  assert.equal(context.gemShopPrice(10), 10000000000);
+  assert.equal(context.gemShopPrice(10), 2400000000);
 });
 
 /* 期望值＝目前設定算出來的實際值（js/formula.js gemShopUpgradeCost）。

@@ -314,7 +314,20 @@
         "source": "panels.eval.slotUpgrades",
         "minGainPct": 1,
         "minGainPct_依據": "評估器的 worth 已扣掉插槽與強化重建成本；這裡再加一道，避免為了 <1% 的增幅換裝——換裝會讓寶石與附魔重來一輪",
-        "maxPerDecision": 4
+        "maxPerDecision": 4,
+        "keepAffixes": [
+          {
+            "key": "enhanceSuccess",
+            "min": 1
+          }
+        ],
+        "equipment": "panels.inv.equipment",
+        "keepAffixes_依據": "評估器只算輸出與存活，算不到強化成功率。身上這條詞條會因換裝而少於 1 條時不換那個部位（強化門檻 +15 起要有它）",
+        "jewelRarity": {
+          "minRarity": 5,
+          "依據": "使用者 2026-11-29：項鍊及戒指的傳說品質有更優秀的詞條（強化成功率、寶石鑲嵌率等只出在傳說以上），即便等級較低也先換。實測 seed 467 三件首飾都是史詩 100 級，強化成功率洗不出來，全身卡在強化門檻 +14",
+          "candidates": "panels.eval.jewelCands"
+        }
       }
     },
     {
@@ -2675,6 +2688,21 @@
       "依據": "使用者指定 40~50 隻。實測健康狀態場上敵人 p50＝20、p90＝39、p99＝57、最多 75；2 分鐘平均超過 50 屬於罕見尖峰以外的持續過載"
     },
     {
+      "id": "jewelEnhance",
+      "kind": "affixCount",
+      "affixKey": "enhanceSuccess",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "amulet",
+        "ring",
+        "ring2"
+      ],
+      "atLeast": 1,
+      "說明": "§1.1-2：項鏈、戒指三個部位合計至少 1 條強化成功率",
+      "maxTriesPerSlot": 300,
+      "主動洗_依據": "使用者 2026-11-29：讓策略主動去洗強化成功率（強化門檻：+15 起要有這條）。排在所有詞條目標最前面，一件裝備一拍只服務一個目標，排前面才搶得到首飾。每洗一次中的機率只有約 1%（戒指 3/271、項鍊 3/336），原本每件試 40 次就放棄＝只有 3 成機會；300 次約 96%"
+    },
+    {
       "id": "manaStealGear",
       "kind": "affixCount",
       "affixKey": "manaSteal",
@@ -2724,19 +2752,6 @@
       "說明": "法力上限不夠時全身合計至少 2 條智力",
       "keepOnSwap": false,
       "keepOnSwap_依據": "智力／吸魔到處都洗得到，不能因此擋住換更高品質的裝備（keepInvested 會讓帶這條詞條的裝備要高 2 階才換得掉）"
-    },
-    {
-      "id": "jewelEnhance",
-      "kind": "affixCount",
-      "affixKey": "enhanceSuccess",
-      "equipment": "panels.inv.equipment",
-      "slots": [
-        "amulet",
-        "ring",
-        "ring2"
-      ],
-      "atLeast": 1,
-      "說明": "§1.1-2：項鏈、戒指三個部位合計至少 1 條強化成功率"
     },
     {
       "id": "jewelXpBonus",

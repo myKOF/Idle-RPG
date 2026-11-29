@@ -1350,6 +1350,8 @@ function buildEvalPanel(params) {
       deadStock: params.deadStock
         ? { items: [], total: 0, truncated: 0, bagCount: 0, keepPerSlot: 0 }
         : null,
+      /* 首飾候選與對手無關，照常算（沒有對手時一樣可以換首飾）。 */
+      jewelCands: evalJewelCandidates(params.jewelCands),
       model: MODEL_NOTES
     };
   }
@@ -1429,8 +1431,32 @@ function buildEvalPanel(params) {
        ⚠️ 這份清單的年齡與規劃相同（planAgeSec）——已經被拆掉的 id 會在
        下一次刷新前留在清單上，重送只會被遊戲回「該裝備不在背包中」，無害。 */
     deadStock: evalPlanCache.deadStock,
+    jewelCands: evalJewelCandidates(params.jewelCands),
     model: MODEL_NOTES
   };
+}
+
+/* 背包裡品質夠高的首飾（策略的「首飾品質優先」用，使用者 2026-11-29）。
+   每種（ring／amulet）依裝等高→品質高→id 排序取前 3 件，只帶 id／品質／裝等／部位。
+   放在這裡而不是要策略讀 panels.inv.items：那份清單要對每一件跑 itemScore，深局佔模擬 16% 的 CPU，
+   ROI 策略特地宣告不建它；這裡只做一次線性掃描、不算分數。鎖定的不列（與 evalBagSweep 同一條保護）。 */
+function evalJewelCandidates(cfg) {
+  var minR = (cfg && typeof cfg.minRarity === 'number') ? cfg.minRarity : 5;
+  var inv = (typeof G !== 'undefined' && G && Array.isArray(G.inventory)) ? G.inventory : [];
+  var out = { ring: [], amulet: [] };
+  for (var i = 0; i < inv.length; i++) {
+    var it = inv[i];
+    if (!it || it.locked || it.kind !== 'equip' || !out[it.slot]) continue;
+    if ((Number(it.rarity) || 0) < minR) continue;
+    out[it.slot].push({ id: it.id, slot: it.slot, rarity: Number(it.rarity) || 0, level: Number(it.level) || 0 });
+  }
+  for (var k in out) {
+    out[k].sort(function (a, b) {
+      return (b.level - a.level) || (b.rarity - a.rarity) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0));
+    });
+    out[k] = out[k].slice(0, 3);
+  }
+  return out;
 }
 
 /* ============ 符文決策面板（harness 專用，player_strategy.md §5） ============

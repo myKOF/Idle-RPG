@@ -18248,3 +18248,10 @@ Worker 存活且頁面正常完成載入。
 - 目視：內建IAB無可用後端，按Browser／Cloud桌面指引改用專案launchHeadless（隔離profile、靜音、看門狗）及實際Pixi／Core／Adapter／原Renderer投影函式的隔離預覽。FOV0.62左中右風柱皆直立，18張動畫影格確認旋轉；巨型隕石紅暈及落地爆炸保形，頁面例外0、缺素材0。初次新節點貼圖在非同步載入後未重畫使隕石預覽空白，補等動畫幀及重畫後已目視核對成像；無產品修改。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留；沒有桌面擷取session。預覽PNG／GIF保留在本聊天visualizations，暫存腳本／TAP／日誌／逐張影格的清理被自動核准審查以blocked by policy拒絕，全部保留於該聊天visualizations，沒有重試或改用其他工具刪除，且不納入專案Commit。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex及VFX工程規範、Skills2 CSV／skills2事件與數值／elite場域、Core／Pixi backend／battle-renderer及其投影、shipped素材索引／匯出與素材庫定位工具、原生headless及Build。工作區原有NPC.xlsx與四份岩甲Preset、素材庫BOSS9四份QA未提交檔完整保留，不納入本案；無Excel／字串／Worker／協議／存檔／解鎖變更。
 - 交接：本案實作無未完成；可供使用者審閱合併，未合併或推送develop／main。未跑全庫、使用者存檔完整遊玩或實體裝置；上述11項既有測試失敗保留。下一步整合至啟動工作區後重載遊戲；VFX編輯器仍開啟時先備份／另存未存內容再重載，既有版本／檔案基準防覆寫測試通過，不用舊頁儲存覆蓋新版。
+
+## RELIC-KEY-ICONS-20261129 — 五把鑰匙遺物圖標
+
+- Owner：Codex；Pending（使用者指定交由 Codex）。前置：Claude 已完成遺物改版（commit `d1e7f244`），編號重排為 1～35，`images/relics/relic-01～30.webp` 已依新編號改名。
+- 內容：繪製 `relic-31.webp`～`relic-35.webp`（青銅／精良／史詩／傳說／神話之鑰），規格、色系與素材庫同步要求見 `docs/assets/RELIC_ICONS_KEYS_PROMPT.md`。
+- 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號、本段。
+- 驗收：`node --test tests/relic-ui.test.cjs` 全過（「35件均有獨立圖標」），五張風格與現有 30 張一致。

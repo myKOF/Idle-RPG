@@ -21,7 +21,7 @@
 
 | 遺物 | 效果 | 接線 |
 |---|---|---|
-| 幸運寶箱 `chestSpeed` | 鍛造經驗 ×(1＋數值%) | `chestGainSalvageXp` |
+| 青銅／精良／史詩／傳說／神話之鑰 `chestXpBronze／Fine／Epic／Legend／Mythic` | 該品質寶箱的鍛造經驗 ×(1＋數值%)，只加成同品質寶箱 | `chestGainSalvageXp` → `relicChestXpMult(品質)` |
 | 幸運符 `chestRelicChance` | 遺物格機率 ×(1＋數值%) | `chestDropPairs`（開啟與提示機率同一支） |
 | 雙開戒 `chestDouble` | 每開 1 個寶箱有數值% 機率獎勵加倍 | `chestOpen` |
 

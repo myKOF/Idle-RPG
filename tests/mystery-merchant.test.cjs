@@ -187,13 +187,17 @@ test('商人太古數依獨立機率表；零／三／四及超額截斷，不�
   assert.equal(JSON.stringify(c.ANCIENT_COUNT_WEIGHTS),fieldWeights);
 });
 
-test('遺物正權重參與商品保底與補位，零權重關閉；全類別關閉不扣邀請券',()=>{
+test('遺物不佔保底格、只依權重補位，零權重關閉；全類別關閉不扣邀請券',()=>{
   const e=game(),c=e.ctx,p=e.state().player;
   c.MERCHANT_CATEGORY_TABLE[0]=[['gem',40],['equipment',30],['rune',10],['relic',20]];
+  c.GEM_SHOP_COUNT_TABLE[0]=[[5,1]];
+  c.Math.random=()=>0.999;
   c.addMerchantInvitations(2);success(e,'merchant.open');
-  assert.ok(c.gemShop().items.some(it=>it.kind==='relic'));
-  assert.deepEqual(Array.from(c.gemShop().items.slice(0,4),it=>it.kind),['gem','equipment','rune','relic']);
+  assert.deepEqual(Array.from(c.gemShop().items,it=>it.kind),['gem','equipment','rune','relic','relic'],'保底只給寶石／裝備／符文，補位抽到權重尾端的遺物');
   success(e,'merchant.close');
+  c.Math.random=()=>0;
+  assert.equal(c.rollGemShop(),true);
+  assert.ok(c.gemShop().items.every(it=>it.kind!=='relic'),'遺物正權重但補位沒抽中時不再必出');
   c.MERCHANT_CATEGORY_TABLE[0]=[['gem',40],['equipment',30],['rune',10],['relic',0]];
   assert.equal(c.rollGemShop(),true);
   assert.ok(c.gemShop().items.every(it=>it.kind!=='relic'));
@@ -235,7 +239,7 @@ test('商品刷出數量決定整批總數，包含各類保底且受40件上限
   for(const [size,want] of [[10,10],[99,40],[2,2]]) {
     c.GEM_SHOP_COUNT_TABLE[0]=[[size,1]];
     assert.equal(c.rollGemShop(),true);assert.equal(c.gemShop().items.length,want);
-    assert.deepEqual(Array.from(c.gemShop().items.slice(0,Math.min(size,4)),it=>it.kind),['gem','equipment','rune','relic'].slice(0,size));
+    assert.deepEqual(Array.from(c.gemShop().items.slice(0,Math.min(size,3)),it=>it.kind),['gem','equipment','rune'].slice(0,size));
   }
   c.GEM_SHOP_COUNT_TABLE[0]=[[5,1],[9,3]];
   for(const [random,want] of [[0.1,5],[0.5,9]]) {

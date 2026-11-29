@@ -10,7 +10,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
      離線期間熔爐佇列已滿而折算碎片的裝備，在 save.js 同樣呼叫 chestGainSalvageXp（視同已拆解）。
      開啟（chest.open）：每個寶箱擲「開啟掉落數」輪（可寫 a~b 隨機輪數）；每一輪裡每個掉落格各自獨立擲骰，
        格上的數字＝該格這一輪的掉落機率（%，上限 100），沒有互相排擠；遺物三件寶箱效果在此套用：
-       幸運寶箱 relicChestSpeedMult（經驗倍率）、幸運符 relicChestRelicChanceMult（遺物格機率倍率）、
+       五把鑰匙 relicChestXpMult(品質)（該品質寶箱的鍛造經驗倍率）、幸運符 relicChestRelicChanceMult（遺物格機率倍率）、
        雙開戒 relicChestDoubleChance（每開一個寶箱有機率獎勵加倍）。
      升級（chest.upgrade）：金幣 chestUpgradeCost ＝ a ＋ b^目前等級。
    兩端共載：主執行緒沒有 G，只用 chestEntry／chestUpgradeCost／chestDropOdds／chestRewardLabel 這些純函式讀面板快照；
@@ -157,12 +157,12 @@ function chestGainSalvageXp(rarity, count) {
   if (typeof CHESTS === 'undefined' || typeof G === 'undefined' || !G || !G.player) return;
   count = count === undefined ? 1 : Number(count);
   if (!(count > 0)) return;
-  var mult = typeof relicChestSpeedMult === 'function' ? relicChestSpeedMult() : 1;
-  mult *= demoMult(DEMO_CHEST_FORGE_XP_MULT);   // demo 版鍛造經驗倍率（js/data.js）
+  var mult = demoMult(DEMO_CHEST_FORGE_XP_MULT);   // demo 版鍛造經驗倍率（js/data.js）
   var changed = false, countChanged = false;
   for (var i = 0; i < CHESTS.length; i++) {
     var def = CHESTS[i], st = chestState(def.id), row = chestLevelDef(def, st.lv);
-    var gain = row ? (Number(row.xp[rarity]) || 0) * count * mult : 0;
+    var keyMult = typeof relicChestXpMult === 'function' ? relicChestXpMult(def.quality) : 1;   // 五把鑰匙遺物：只加成同品質寶箱
+    var gain = row ? (Number(row.xp[rarity]) || 0) * count * mult * keyMult : 0;
     if (!(gain > 0)) continue;
     if (!st.on) { st.on = true; chestLog(STR(2490, def.name), 'good'); }
     var previousCount = st.n;

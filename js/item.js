@@ -309,6 +309,8 @@ var MYSTERY_MERCHANT_PROVIDERS = {
     grant: function (it) { addRune(it.runeId, 1); }
   },
   relic: {
+    // 遺物不佔保底格，完全照類別權重抽（2026-11-29：保底讓低權重遺物每批必出）
+    reserveSlot: false,
     available: function (level) { return typeof relicGrant === 'function' && merchantRelicPairs(level).length > 0; },
     roll: function (level) {
       var relic = wpick(merchantRelicPairs(level));
@@ -405,9 +407,11 @@ function rollGemShop(level) {
   if (!pairs.length) return false;
   var countPairs = GEM_SHOP_COUNT_TABLE[level - 1] || GEM_SHOP_COUNT_TABLE[0];
   var size = Math.min(MYSTERY_MERCHANT_SLOTS, wpick(countPairs));
+  // 保底：有貨且正權重的類別依列內順序各先放一格；reserveSlot:false 的類別（遺物）只參與權重補位。
+  var reserved = pairs.filter(function (pair) { return MYSTERY_MERCHANT_PROVIDERS[pair[0]].reserveSlot !== false; });
   var items = [];
   for (var i = 0; i < size; i++) {
-    var kind = i < pairs.length ? pairs[i][0] : wpick(pairs);
+    var kind = i < reserved.length ? reserved[i][0] : wpick(pairs);
     items.push(MYSTERY_MERCHANT_PROVIDERS[kind].roll(level));
   }
   if (!items.length) return false;
@@ -844,7 +848,7 @@ function runeStoneHTML(id, cls) {
 
 /* 符文孔區塊（取代原本附魔欄位的位置；符文與符文真言 → js/runeword.js）。
    純函式（不讀 G、不改 it）。mode＝符文鑲嵌頁（與 itemSocketHTML 的 mode 同形，{ selIdx, pending, draft }）：
-   每孔變成可選取的列（data-socket-pick）；已刻印的符文右側是「抹除」（data-rune-erase，提示列出費用，符文不退還）；
+   每孔變成可選取的列（data-socket-pick）；已刻印的符文右側是「抹除」（data-rune-erase，提示列出費用，符文退回符文庫）；
    draft＝{ 孔索引: 符文id }，還沒刻印的暫放符文，列上是「取消」（data-rune-undraft），按下方「刻印」才真的鑲上；省略 mode 時只是唯讀顯示。
    構成目前符文真言的那幾顆，圖示底下有旋轉光暈（.rs-halo）。
    符文真言成形時列出名稱與全部效果；未成形時不給任何提示（不說差哪幾顆，讓玩家自己探索）。

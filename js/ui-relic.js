@@ -11,7 +11,7 @@ function relicUiPending(id) {
   return !!_relicUiBusy[id] || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
 }
 function relicUiEsc(s) { return esc(String(s)); }
-function relicIconPath(id) { return 'images/relics/relic-' + String(id).padStart(2, '0') + '.webp?v=20261109-v1'; }
+function relicIconPath(id) { return 'images/relics/relic-' + String(id).padStart(2, '0') + '.webp?v=20261129-v2'; }
 function relicIconHTML(relic) {
   return '<span class="rl-icon"><img src="' + relicIconPath(relic.id) + '" alt="" width="256" height="256" draggable="false"></span>';
 }

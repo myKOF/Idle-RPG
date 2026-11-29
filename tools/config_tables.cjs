@@ -2695,10 +2695,11 @@ const RELIC_EFFECT_KEYS = ['offlineHours', 'offlineXp', 'offlineEquipDrop', 'ret
   'salvageScrap', 'salvageEssence', 'salvageXp', 'salvageGold', 'synthBuffer', 'salvageGemChance',
   'inventoryMax', 'inventoryExpandDiscount',
   'merchantDiscount', 'merchantHighGem', 'merchantHighEquip', 'merchantHighRune', 'merchantTicketDrop',
-  'gemComposeSave', 'runeComposeSave', 'runeDismantleBonus', 'runeEraseKeep',
+  'gemComposeSave', 'runeComposeSave', 'runeDismantleBonus',
   'rerollEssenceDiscount', 'upgradeScrapDiscount', 'upgradeDouble', 'forgeDustRefund', 'imprintLegendary',
   'towerAutoSpeed', 'towerBossTime',
-  'chestSpeed', 'chestRelicChance', 'chestDouble'];
+  'chestRelicChance', 'chestDouble',
+  'chestXpBronze', 'chestXpFine', 'chestXpEpic', 'chestXpLegend', 'chestXpMythic'];
 SCHEMAS.Relics = {
   name: 'Relics', jsFile: 'relic', sheet: 'Relics', vars: ['RELICS'], noXlsxGen: true,
   header: ['編號', '名稱', '分類', '效果鍵', '等級', '升級數量', '數值強度', '效果說明'],
