@@ -1263,6 +1263,15 @@ var COMMAND_IMPL = {
     var eq = targetEquipment(a.setIndex);
     var idx = G.inventory.indexOf(it);
     if (idx >= 0) G.inventory.splice(idx, 1);
+    /* 裝到「另一套」時，這件若正穿在使用中那套（resolveItem 會從那裡找到它），要先拿下來：
+       裝到別套的語意是移動，不是複製。少了這段，同一件會同時在兩套裡——存檔寫成兩份、讀回來是
+       兩個共用 id 的物件，之後 resolveItem 一律回「ambiguous」，那件裝備從此不能強化、洗煉、卸下。
+       實測 96 小時模擬：同一輪先把背包的手套穿到第 1 套，再以同一個 id 送「裝到第 3 套」，就在兩套各留一份。 */
+    if (eq !== G.equipment) {
+      for (var ask in G.equipment) {
+        if (G.equipment[ask] === it) { G.equipment[ask] = null; markStatsDirty(); }
+      }
+    }
     var old = equipItem(it, a.slotKey || null, eq);
     if (old) { old.locked = false; addToInventory(old); } // 換下來的解鎖後退回背包
     UI.dirty.inv = true; UI.dirty.equip = true; UI.dirty.header = true;
