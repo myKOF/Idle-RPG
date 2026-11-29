@@ -1607,6 +1607,35 @@ function gearCoverageOk(state, g) {
   return total > 0 && (meet / total) >= (typeof g.coverage === 'number' ? g.coverage : 1);
 }
 
+/* ============ 強化門檻（使用者 2026-11-29，寫死，所有策略都適用）============
+
+   高強化等級成功率很低、失敗還要賠一半材料，沒有成功率加成時只是在燒錢與碎片：
+     ① 要強化到 +15 以上（超過 +14），身上至少要有 1 條「強化成功率」詞條（enhanceSuccess）
+     ② 要強化到 +31 以上（超過 +30），強化成功率的總加成要超過 200%（getStats().enhanceSuccess > 200）
+   「身上」指使用中那一套（item.upgrade 也只解析得到使用中那套）。總加成讀遊戲算好的面板值，
+   所以詞條、符文真言等所有來源都算進去。
+   寫死而不是放進策略 JSON：這是遊戲經濟的硬事實，不是哪一種玩家的偏好，不該被某份策略漏掉。 */
+var ENHANCE_GATE_AFFIX_FROM = 15;          // 目標等級 ≥ 15 要有成功率詞條
+var ENHANCE_GATE_TOTAL_FROM = 31;          // 目標等級 ≥ 31 要總加成 > 200%
+var ENHANCE_GATE_TOTAL_PCT = 200;
+var ENHANCE_SUCCESS_KEY = 'enhanceSuccess';
+function enhanceGateInfo(state, equipment) {
+  var n = 0;
+  for (var k in equipment) {
+    var it = equipment[k];
+    if (!it || !it.affixes) continue;
+    for (var i = 0; i < it.affixes.length; i++) if (it.affixes[i] && it.affixes[i].key === ENHANCE_SUCCESS_KEY) n++;
+  }
+  var total = Number(pathVal(state, 'panels.header.stats.' + ENHANCE_SUCCESS_KEY)) || 0;
+  return { affixes: n, total: total };
+}
+function enhanceGateOk(info, currentUpgrade) {
+  var target = (Number(currentUpgrade) || 0) + 1;
+  if (target >= ENHANCE_GATE_TOTAL_FROM && !(info.total > ENHANCE_GATE_TOTAL_PCT)) return false;
+  if (target >= ENHANCE_GATE_AFFIX_FROM && info.affixes < 1) return false;
+  return true;
+}
+
 /* 這個群組離「7 階全滿＝可進超神進化」還差幾級。 */
 function skillRemaining(grp) {
   var n = 0;
@@ -3931,6 +3960,10 @@ function decide(state, policy, memo) {
         }
         uEligible.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 });
       }
+      /* 強化門檻（見 enhanceGateOk）：過不了的部位這一輪不列入，資源留給其他部位或技能。
+         要在「平均強化」之前濾掉——否則卡在門檻的部位會一直是最低水位，整條階梯跟著停。 */
+      var uGate = enhanceGateInfo(state, uEquip);
+      uEligible = uEligible.filter(function (e) { return enhanceGateOk(uGate, e.lv); });
 
       /* ---- 平均強化（uCfg.even）----
 
@@ -4240,10 +4273,13 @@ function decide(state, policy, memo) {
         urSlots.sort();
 
         var urQuota = (typeof urCfg.maxPerDecision === 'number') ? urCfg.maxPerDecision : 4;
+        var urGate = enhanceGateInfo(state, urEquip);
         for (var uri = 0; uri < urSlots.length && urQuota > 0; uri++) {
           var urSlot = urSlots[uri];
           var urItem = urEquip[urSlot];
           if (!urItem || !urItem.id) continue;
+          /* 強化門檻（見 enhanceGateOk）：+15 起要有成功率詞條、+31 起要總加成 > 200%。 */
+          if (!enhanceGateOk(urGate, urItem.upgrade || 0)) continue;
 
           /* 這一格現在付得起嗎。付不起就跳過**這一格**，不是停掉整條規則。 */
           if (urSlotAfford && urSlotAfford[urSlot] === false) continue;
