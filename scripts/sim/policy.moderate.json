@@ -393,130 +393,23 @@
           {
             "when": [
               [
-                "ctx.skillMode",
-                "==",
-                "phys"
-              ],
-              [
                 "ctx.stageMax",
                 ">=",
                 100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
               ]
             ],
             "mix": [
               [
-                "ruby"
-              ],
-              [
                 "garnet"
               ],
               [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
+                "onyx"
               ],
               [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
+                "manastone"
               ]
             ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
-          },
-          {
-            "when": [
-              [
-                "ctx.skillMode",
-                "==",
-                "magic"
-              ],
-              [
-                "ctx.stageMax",
-                ">=",
-                100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
-              ]
-            ],
-            "mix": [
-              [
-                "sapphire"
-              ],
-              [
-                "garnet"
-              ],
-              [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
-              ],
-              [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
-              ]
-            ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
+            "依據": "使用者 2026-11-29：後期寶石以吸血（黑曜石）、吸魔（魔晶石）、爆傷（石榴石）為主，不再放物攻／魔攻。7 級紅寶石只加 200 物攻，面板物攻已 7.8 萬時 19 顆合計約 5%，幾乎沒用；實測 96 小時存檔 26 個孔 19 顆紅寶石、石榴石 0 顆。不分物理／魔法（三種都不是攻擊屬性），也不再要求暴擊率 50%／法力 50%（魔晶石本身就在補法力）。生存瓶頸的分段排在前面，照樣優先"
           },
           {
             "when": [
@@ -890,130 +783,23 @@
           {
             "when": [
               [
-                "ctx.skillMode",
-                "==",
-                "phys"
-              ],
-              [
                 "ctx.stageMax",
                 ">=",
                 100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
               ]
             ],
             "mix": [
               [
-                "ruby"
-              ],
-              [
                 "garnet"
               ],
               [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
+                "onyx"
               ],
               [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
+                "manastone"
               ]
             ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
-          },
-          {
-            "when": [
-              [
-                "ctx.skillMode",
-                "==",
-                "magic"
-              ],
-              [
-                "ctx.stageMax",
-                ">=",
-                100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
-              ]
-            ],
-            "mix": [
-              [
-                "sapphire"
-              ],
-              [
-                "garnet"
-              ],
-              [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
-              ],
-              [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
-              ]
-            ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
+            "依據": "使用者 2026-11-29：後期寶石以吸血（黑曜石）、吸魔（魔晶石）、爆傷（石榴石）為主，不再放物攻／魔攻。7 級紅寶石只加 200 物攻，面板物攻已 7.8 萬時 19 顆合計約 5%，幾乎沒用；實測 96 小時存檔 26 個孔 19 顆紅寶石、石榴石 0 顆。不分物理／魔法（三種都不是攻擊屬性），也不再要求暴擊率 50%／法力 50%（魔晶石本身就在補法力）。生存瓶頸的分段排在前面，照樣優先"
           },
           {
             "when": [
@@ -1362,130 +1148,23 @@
           {
             "when": [
               [
-                "ctx.skillMode",
-                "==",
-                "phys"
-              ],
-              [
                 "ctx.stageMax",
                 ">=",
                 100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
               ]
             ],
             "mix": [
               [
-                "ruby"
-              ],
-              [
                 "garnet"
               ],
               [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
+                "onyx"
               ],
               [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
+                "manastone"
               ]
             ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
-          },
-          {
-            "when": [
-              [
-                "ctx.skillMode",
-                "==",
-                "magic"
-              ],
-              [
-                "ctx.stageMax",
-                ">=",
-                100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
-              ]
-            ],
-            "mix": [
-              [
-                "sapphire"
-              ],
-              [
-                "garnet"
-              ],
-              [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
-              ],
-              [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
-              ]
-            ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
+            "依據": "使用者 2026-11-29：後期寶石以吸血（黑曜石）、吸魔（魔晶石）、爆傷（石榴石）為主，不再放物攻／魔攻。7 級紅寶石只加 200 物攻，面板物攻已 7.8 萬時 19 顆合計約 5%，幾乎沒用；實測 96 小時存檔 26 個孔 19 顆紅寶石、石榴石 0 顆。不分物理／魔法（三種都不是攻擊屬性），也不再要求暴擊率 50%／法力 50%（魔晶石本身就在補法力）。生存瓶頸的分段排在前面，照樣優先"
           },
           {
             "when": [
@@ -1832,130 +1511,23 @@
           {
             "when": [
               [
-                "ctx.skillMode",
-                "==",
-                "phys"
-              ],
-              [
                 "ctx.stageMax",
                 ">=",
                 100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
               ]
             ],
             "mix": [
               [
-                "ruby"
-              ],
-              [
                 "garnet"
               ],
               [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
+                "onyx"
               ],
               [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
+                "manastone"
               ]
             ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
-          },
-          {
-            "when": [
-              [
-                "ctx.skillMode",
-                "==",
-                "magic"
-              ],
-              [
-                "ctx.stageMax",
-                ">=",
-                100
-              ],
-              [
-                "panels.header.stats.critRate",
-                ">=",
-                50
-              ],
-              [
-                "view.mp",
-                ">=",
-                {
-                  "$mul": [
-                    {
-                      "$path": "view.mpMax"
-                    },
-                    0.5
-                  ]
-                }
-              ],
-              [
-                "ctx.desperate",
-                "falsy"
-              ]
-            ],
-            "mix": [
-              [
-                "sapphire"
-              ],
-              [
-                "garnet"
-              ],
-              [
-                "spinel",
-                "aquamarine",
-                "amazonite",
-                "peridot",
-                "citrine",
-                "tourmaline",
-                "tigerEye",
-                "moldavite"
-              ],
-              [
-                "coreFire",
-                "coreIce",
-                "coreLightning",
-                "corePoison",
-                "coreLight",
-                "coreDark",
-                "coreEarth",
-                "coreWind"
-              ]
-            ],
-            "依據": "player_strategy.md §1.2-3：100 級關卡以後加上敵種增傷與屬性增傷寶石（爆率過 50%、回魔與生存足夠才換）"
+            "依據": "使用者 2026-11-29：後期寶石以吸血（黑曜石）、吸魔（魔晶石）、爆傷（石榴石）為主，不再放物攻／魔攻。7 級紅寶石只加 200 物攻，面板物攻已 7.8 萬時 19 顆合計約 5%，幾乎沒用；實測 96 小時存檔 26 個孔 19 顆紅寶石、石榴石 0 顆。不分物理／魔法（三種都不是攻擊屬性），也不再要求暴擊率 50%／法力 50%（魔晶石本身就在補法力）。生存瓶頸的分段排在前面，照樣優先"
           },
           {
             "when": [
@@ -3118,9 +2690,10 @@
     "required_依據": "使用者指定：技能初始至少要選飛刀（物理系）；其餘任意，初期最好物理系。所以必選飛刀排最前面，組合預設全物理（magicChance 0）",
     "focus_說明": "主力群組（未設 focus 時取 required 的第一個＝飛刀）：7 階沒滿且下一階開放時只升它，卡在等級門檻才讓其他群組升（使用者 2026-11-29：在解鎖允許的情況下，某個技能應先進化至第 7 階為優先）",
     "save": {
-      "windowMin": 30,
+      "windowMin": 60,
       "goldEarned": "panels.battle.lootStats.gold",
-      "依據": "使用者 2026-11-29：主力技能的下一級在 windowMin 分鐘的收入內存得到時先存錢，強化暫停；存不到就不存，強化照常（錢要看花在哪划算）。實測 96 小時賺 18.7 億、結束只剩 39 萬，強化每 15 秒先把錢花光，飛刀停在第 4 階"
+      "依據": "使用者 2026-11-29：主力技能的下一級在 windowMin 分鐘的收入內存得到時先存錢，強化暫停；存不到就不存，強化照常（錢要看花在哪划算）。實測 96 小時賺 18.7 億、結束只剩 39 萬，強化每 15 秒先把錢花光，飛刀停在第 4 階",
+      "windowMin_依據": "60 而不是 30：實測 96 小時存檔在荒漠 100 關每 30 分鐘收入約 480 萬，飛刀第 4 階最後一級要 769 萬，30 分鐘窗口永遠存不到；60 分鐘約 970 萬。強化門檻（+15 起要成功率詞條）本來就擋掉大部分高等強化，暫停強化的代價小"
     },
     "ultRequires": [
       [
