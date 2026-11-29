@@ -433,6 +433,13 @@
   border-radius: 8px;
   background: #111317;
 }
+/* 與背包共用已點陣化的神話底圖；獨立旋轉光框、圖示與標記仍即時呈現。 */
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic {
+  background: var(--inventory-mythic-skin) center / 100% 100% no-repeat !important;
+  isolation: auto;
+}
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic::before,
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic::after { display: none; }
 /* 獨立圖層保留神話／創世／混沌原外框；轉動的是框邊的光，不旋轉圖示。 */
 .nfc-res-quality-fx {
   position: absolute;
@@ -461,6 +468,11 @@
   animation: nfc-light-spin 3.2s linear infinite;
 }
 .nfc-res-slot.is-pending .nfc-res-quality-fx i::before { animation-play-state: paused; }
+/* 捲動期間保留靜態外光暈，略過遮罩繪製；停下後從原相位續播。 */
+.nfc-res-scroll.is-scrolling .nfc-res-quality-fx i { visibility: hidden; }
+.nfc-res-scroll.is-scrolling .nfc-res-quality-fx i::before,
+.nfc-res-scroll.is-scrolling .nfc-res-slot::before,
+.nfc-res-scroll.is-scrolling .nfc-res-slot::after { animation-play-state: paused; }
 .nfc-res-ico {
   display: grid;
   place-items: center;
@@ -480,19 +492,43 @@
   color: #bcb4a4;
   font-size: 10px;
 }
-.nfc-res-slot .ancient-star-badge { max-width: calc(100% - 12px); }
-.nfc-res-slot .ancient-star { font-size: 16px; }
-.nfc-res-slot .ancient-star::after { inset: -2px; }
+.nfc-res-slot .ancient-star-badge {
+  inset: 3px auto auto 4px;
+  transform: none;
+  display: flex;
+  justify-content: flex-start;
+  max-width: calc(100% - 8px);
+  height: 9px;
+  padding: 0;
+  overflow: hidden;
+}
+.nfc-res-slot .ancient-star {
+  width: 9px;
+  min-width: 0;
+  height: 9px;
+  margin: 0;
+  font-size: 0;
+}
+.nfc-res-slot .ancient-star-badge > .ancient-star:last-child { flex-shrink: 0; }
+.nfc-res-slot .ancient-star-badge .ancient-star { margin: 0; }
+.nfc-res-slot .ancient-star::after {
+  inset: 1.5px auto auto 1.5px;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--nfc-rarity);
+  background: none;
+  transform: rotate(45deg);
+}
 .nfc-res-ancient-count {
   position: absolute;
-  top: 1px;
-  left: 0;
-  right: 0;
+  top: 3px;
+  left: 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px;
-  color: var(--dialog-gold);
+  color: var(--nfc-rarity);
   font-size: 10px;
   line-height: 1;
 }

@@ -8,11 +8,12 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/ui-inventory-skin.js'), 'utf8');
 
 function mount() {
-  const frames = [], images = [], canvases = [], classes = new Set(), properties = new Map();
+  const frames = [], images = [], canvases = [], classes = new Set(), properties = new Map(), selectors = [];
   const sample = { width: 62.5 };
   const box = {
     isConnected: true,
     querySelector: selector => {
+      selectors.push(selector);
       if (sample.dimmed && selector.includes(':not(.dimmed)')) return null;
       return sample;
     },
@@ -41,7 +42,7 @@ function mount() {
     } }
   };
   c.window = c; vm.createContext(c); vm.runInContext(source, c);
-  return { c, box, sample, frames, images, canvases, classes, properties,
+  return { c, box, sample, frames, images, canvases, classes, properties, selectors,
     flush: () => frames.shift()(), reads: () => reads, fail: on => { failRaster = on; } };
 }
 
@@ -61,6 +62,20 @@ test('大量同格背景只量測／點陣化一次，成功前沿用原CSS，DP
   assert.ok(m.classes.has('inventory-mythic-skin-ready'));
   for (let i = 0; i < 100; i++) m.c.InventorySkin.prepare(m.box, 1080);
   assert.equal(m.frames.length, 0); assert.equal(m.reads(), 3); assert.equal(m.canvases.length, 1);
+});
+
+test('開箱可指定神話樣本共用同一快取，選擇器變更合併為最新請求且背包預設保持', () => {
+  const m = mount();
+  m.c.InventorySkin.prepare(m.box, 1080);
+  m.c.InventorySkin.prepare(m.box, 1080, '.nfc-res-slot.eff-mythic');
+  assert.equal(m.frames.length, 1);
+  m.flush(); assert.equal(m.selectors.at(-1), '.nfc-res-slot.eff-mythic');
+  m.images[0].onload();
+  m.c.InventorySkin.prepare(m.box, 1080, '.nfc-res-slot.eff-mythic');
+  assert.equal(m.frames.length, 0);
+  m.c.InventorySkin.prepare(m.box, 1080);
+  m.flush(); assert.equal(m.selectors.at(-1), '.item-cell.eff-mythic');
+  m.images[1].onload(); assert.ok(m.classes.has('inventory-mythic-skin-ready'));
 });
 
 test('Resize及DPR變更重建；舊非同步結果與A→B→A不覆蓋目前快取', () => {

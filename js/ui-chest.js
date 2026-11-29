@@ -13,6 +13,9 @@ var CHEST_SHAKE_MS = 1500;
 var CHEST_LID_OPEN_MS = 150;
 var CHEST_OPENING_MS = CHEST_SHAKE_MS + CHEST_LID_OPEN_MS;
 var CHEST_REVEAL_STEP_MS = 25;
+var CHEST_DRAG_INERTIA_MS = 260;
+var CHEST_DRAG_INERTIA_MIN_SPEED = .02;
+var CHEST_DRAG_INERTIA_MAX_SPEED = 12;
 
 var CHEST_ART_FILES = {
   common: 'bronze',
@@ -247,41 +250,66 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
   var columns = 1, stride = 1, first = -1, last = -1;
   var revealed = 0, revealTimer = null, stopped = false;
   var started = 0, revealing = false;
+  var renderFrame = null, skinWidth = 0;
+  var scrollTimer = null, scrolling = false;
+  var inertiaFrame = null, maxScroll = 0;
   viewport.style.setProperty('--nfc-count', Math.max(1, total));
 
-  function updateRevealed(animate) {
-    Array.from(grid.children).forEach(function (node) {
-      var pending = Number(node.getAttribute('data-nfc-index')) >= revealed;
-      var entering = !pending && node.classList.contains('is-pending');
-      node.classList.toggle('is-pending', pending);
-      node.setAttribute('aria-hidden', pending ? 'true' : 'false');
-      if (entering && animate) node.classList.add('is-entering');
-    });
+  function updateRevealed(from, animate) {
+    for (var i = Math.max(from, first); i < Math.min(revealed, last); i++) {
+      var node = grid.children[i - first];
+      node.classList.remove('is-pending');
+      node.setAttribute('aria-hidden', 'false');
+      if (animate) node.classList.add('is-entering');
+    }
   }
 
-  function render() {
-    var startRow = Math.max(0, Math.floor(viewport.scrollTop / stride) - 1);
-    var start = startRow * columns;
-    var end = Math.min(total, Math.ceil((viewport.scrollTop + viewport.clientHeight) / stride + 1) * columns);
-    if (start === first && end === last) return;
-    first = start;
-    last = end;
+  function rangeHTML(start, end) {
+    // 分組只存累計結束位置；深處跳捲直接二分定位，不從第一組重新掃描。
+    var low = 0, high = slots.length;
+    while (low < high) {
+      var mid = (low + high) >>> 1;
+      if (slots[mid].end <= start) low = mid + 1;
+      else high = mid;
+    }
     var html = '';
-    for (var i = 0; i < slots.length && start < end; i++) {
+    for (var i = low; i < slots.length && start < end; i++) {
       var slot = slots[i];
       var count = Math.min(end, slot.end) - start;
-      if (count <= 0) continue;
       for (var j = 0; j < count; j++) {
-        html += slot.html.replace('<li ', '<li data-nfc-index="' + (start + j) + '" ');
+        var index = start + j, pending = index >= revealed;
+        var cell = slot.html.replace('<li ', '<li data-nfc-index="' + index + '" aria-hidden="' + pending + '" ');
+        html += pending ? cell.replace('class="', 'class="is-pending ') : cell;
       }
       start += count;
     }
+    return html;
+  }
+
+  function render() {
+    if (stopped) return;
+    var top = viewport.scrollTop, height = viewport.clientHeight;
+    var startRow = Math.max(0, Math.floor(top / stride) - 1);
+    var start = startRow * columns;
+    var end = Math.min(total, Math.ceil((top + height) / stride + 1) * columns);
+    if (start === first && end === last) return;
+    if (first < 0 || start >= last || end <= first) {
+      grid.innerHTML = rangeHTML(start, end);
+    } else {
+      // 保留重疊格，避免每捲一列就重建整窗及重啟所有旋轉光暈。
+      while (first < start) { grid.firstElementChild.remove(); first++; }
+      while (last > end) { grid.lastElementChild.remove(); last--; }
+      if (start < first) grid.insertAdjacentHTML('afterbegin', rangeHTML(start, first));
+      if (end > last) grid.insertAdjacentHTML('beforeend', rangeHTML(last, end));
+    }
+    first = start;
+    last = end;
     grid.style.top = (startRow * stride) + 'px';
-    grid.innerHTML = html;
-    updateRevealed(false);
+    if (typeof InventorySkin !== 'undefined') InventorySkin.prepare(viewport, skinWidth, '.nfc-res-slot.eff-mythic');
   }
 
   function resize() {
+    if (stopped) return;
     var style = getComputedStyle(grid);
     var gap = parseFloat(style.rowGap);
     var nextStride = parseFloat(style.gridAutoRows) + gap;
@@ -289,38 +317,119 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
     if (stride !== nextStride || columns !== nextColumns) first = -1;
     stride = nextStride;
     columns = nextColumns;
+    skinWidth = viewport.clientWidth;
     track.style.height = Math.max(0, Math.ceil(total / columns) * stride - gap) + 'px';
-    viewport.classList.toggle('is-scrollable', viewport.scrollHeight > viewport.clientHeight);
+    maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+    viewport.classList.toggle('is-scrollable', maxScroll > 0);
     render();
+  }
+
+  function showAll() {
+    if (stopped || !revealing || revealed >= total) return;
+    var from = revealed;
+    revealed = total;
+    clearTimeout(revealTimer);
+    revealTimer = null;
+    updateRevealed(from, false);
+  }
+
+  function stopInertia() {
+    if (inertiaFrame !== null) cancelAnimationFrame(inertiaFrame);
+    inertiaFrame = null;
+  }
+  function coast(speed) {
+    stopInertia();
+    if (stopped || Math.abs(speed) < CHEST_DRAG_INERTIA_MIN_SPEED) return;
+    var velocity = Math.max(-CHEST_DRAG_INERTIA_MAX_SPEED, Math.min(CHEST_DRAG_INERTIA_MAX_SPEED, speed));
+    var position = viewport.scrollTop, lastTime = performance.now();
+    function step() {
+      inertiaFrame = null;
+      if (stopped || drag) return;
+      var now = performance.now(), elapsed = now - lastTime;
+      if (elapsed > 250) return; // 長時間切離分頁後，不恢復過期的慣性。
+      var dt = Math.min(64, Math.max(0, elapsed));
+      var decay = Math.exp(-dt / CHEST_DRAG_INERTIA_MS);
+      position = Math.max(0, Math.min(maxScroll, position + velocity * CHEST_DRAG_INERTIA_MS * (1 - decay)));
+      viewport.scrollTop = position;
+      velocity *= decay;
+      lastTime = now;
+      if (position <= 0 || position >= maxScroll || Math.abs(velocity) < CHEST_DRAG_INERTIA_MIN_SPEED) return;
+      inertiaFrame = requestAnimationFrame(step);
+    }
+    inertiaFrame = requestAnimationFrame(step);
   }
 
   var drag = null;
   viewport.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 1) || viewport.scrollHeight <= viewport.clientHeight) return;
+    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 1)) return;
+    stopInertia();
+    if (stopped || maxScroll <= 0) return;
     e.preventDefault();
-    drag = { id: e.pointerId, y: e.clientY, top: viewport.scrollTop };
+    drag = { id: e.pointerId, y: e.clientY, top: viewport.scrollTop,
+      lastY: e.clientY, lastAt: performance.now(), velocity: 0, moved: false };
     viewport.setPointerCapture(e.pointerId);
     viewport.classList.add('is-dragging');
   });
   viewport.addEventListener('pointermove', function (e) {
     if (drag && e.pointerId === drag.id) {
+      if (drag.y !== e.clientY) showAll();
       var scale = window.UiCanvas ? window.UiCanvas.scale : 1;
-      viewport.scrollTop = drag.top + (drag.y - e.clientY) / scale;
+      var now = performance.now(), dt = now - drag.lastAt;
+      if (dt > 0) {
+        var speed = (drag.lastY - e.clientY) / scale / dt;
+        drag.velocity = !drag.moved || speed * drag.velocity < 0 ? speed : .3 * drag.velocity + .7 * speed;
+        drag.moved = true;
+      }
+      drag.lastY = e.clientY;
+      drag.lastAt = now;
+      viewport.scrollTop = Math.max(0, Math.min(maxScroll, drag.top + (drag.y - e.clientY) / scale));
     }
+  });
+  viewport.addEventListener('pointerup', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var released = drag;
+    drag = null;
+    viewport.classList.remove('is-dragging');
+    if (viewport.hasPointerCapture(released.id)) viewport.releasePointerCapture(released.id);
+    // 停住後才放開不滑動；只取最近的手勢速度，並換算為設計像素。
+    if (performance.now() - released.lastAt < 80) coast(released.velocity);
+  });
+  viewport.addEventListener('pointercancel', function () {
+    stopInertia();
+    var cancelled = drag;
+    drag = null;
+    viewport.classList.remove('is-dragging');
+    if (cancelled && viewport.hasPointerCapture(cancelled.id)) viewport.releasePointerCapture(cancelled.id);
   });
   viewport.addEventListener('lostpointercapture', function () {
     drag = null;
     viewport.classList.remove('is-dragging');
   });
   viewport.addEventListener('scroll', function () {
-    render();
+    if (stopped) return;
+    if (!scrolling) { scrolling = true; viewport.classList.add('is-scrolling'); }
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function () {
+      scrollTimer = null;
+      scrolling = false;
+      viewport.classList.remove('is-scrolling');
+    }, 120);
+    if (renderFrame !== null) return;
+    renderFrame = requestAnimationFrame(function () { renderFrame = null; render(); });
   }, { passive: true });
+  viewport.addEventListener('wheel', function (e) { if (e.deltaY) { stopInertia(); showAll(); } }, { passive: true });
+  viewport.addEventListener('touchstart', stopInertia, { passive: true });
+  viewport.addEventListener('touchmove', showAll, { passive: true });
+  viewport.addEventListener('keydown', function (e) {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) { stopInertia(); showAll(); }
+  });
   resize();
   function reveal() {
-    if (stopped) return;
+    if (stopped || revealed >= total) return;
     var elapsed = performance.now() - started;
+    var from = revealed;
     revealed = Math.min(total, 1 + Math.floor(elapsed / CHEST_REVEAL_STEP_MS));
-    updateRevealed(true);
+    updateRevealed(from, true);
     if (revealed < total) revealTimer = setTimeout(reveal, revealed * CHEST_REVEAL_STEP_MS - elapsed);
     else revealTimer = null;
   }
@@ -335,7 +444,10 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
   observer.observe(viewport);
   return { start: start, disconnect: function () {
     stopped = true;
+    stopInertia();
     clearTimeout(revealTimer);
+    clearTimeout(scrollTimer);
+    if (renderFrame !== null) cancelAnimationFrame(renderFrame);
     observer.disconnect();
     if (drag && viewport.hasPointerCapture(drag.id)) viewport.releasePointerCapture(drag.id);
   } };

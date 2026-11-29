@@ -1,3 +1,15 @@
+## CHEST-SCROLL-DIAMONDS-20261129 — 開箱菱形太古標記、順暢捲動與拖曳慣性
+
+- Owner：Codex；Done，單人處理。使用者要求開箱太古標記與背包相同的簡單菱形、修正下拉卡頓；追加初始每秒40件只用於演出，手動拖動後立即全顯示；確認捲動相當順暢後，再要求左鍵放開依拖動速度產生慣性、越快滑越遠。前置：既有十行虛擬格、25ms揭示、背包InventorySkin快取及rAF捲動。
+- 範圍／10檔：js/ui-chest.js、css/chest.css、js/ui-inventory-skin.js、index.html；tests/chest-opening.test.cjs／inventory-mythic-skin.test.cjs；docs/CHEST_SYSTEM.md、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段。初始乾淨，fetch逐檔預檢；index只與Claude d7f3f8d6的bridge快取不同區段，三方試跑乾淨c697a4f4，無語意相依。未改來源表／數量／掉落／結算／存檔／Worker協議、素材或背包既有操作，不合併推送develop／main。
+- 完成：CSS改為與背包相同的品質色1px空心菱形（6px圖形、9px佔位、窄格可重疊），0～7及超過7的菱形乘實際數量均保持；不再讀舊星圖。虛擬清單以rAF合併捲動、只移除離屏／新增入屏格，保留重疊DOM與動畫；累計分組二分定位、揭示只更新新可見格。InventorySkin加可選樣本選擇器，預設背包與重試／過期防護保持，開箱共用同套神話底圖。快速捲動保留靜態外暈、暫停且略過遮罩繪製，停下120ms後從原相位續播。首頁兩JS及CSS快取同步，十行／下移一行／排序／箱體演出保持。
+- 手動／慣性：初始仍每25ms揭示一件；實際拖曳／垂直滾輪／觸控滑動／捲動鍵後立即顯示全部物品，清除揭示計時，程式跳捲與resize不略過，開箱前操作不提前顯示。左鍵及既有中鍵放開採最近手勢速度、UI縮放換算及260ms指數減速，速度越快慣性越遠；停住80ms再放開不滑，重新按下／滾輪／觸控／捲動鍵／取消／關閉即停，碰頂底停止、長時間切離不恢復過期慣性。逐幀只用已快取捲動邊界，不重讀scrollHeight／clientHeight；關閉清除揭示／靜止計時、兩種rAF、Observer與捕捉。
+- 回歸指令：`node --test tests/chest-opening.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/ancient-forge-limit.test.cjs tests/inventory-visible-rows.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，119/119通過。新增DOM身分保持／同幀合併／十萬獨立分組查找<100次、四種手動全顯示與計時停止、初始／程式捲動不略過、慣性速度／減速／縮放／頂底／靜止／取消／打斷／關閉，以及共用快取選擇器切換與背包預設保護。`npm.cmd run build`783檔通過；字串稽核仍寫死0、Git差異及自我Review通過。沒有新增字串或獨立素材；素材庫乾淨，不建立空素材提交。
+- 效能／瀏覽器：IAB無後端，依Browser／Cloud桌面指引使用launchHeadless隔離profile／靜音／看門狗，正式全CSS／原UI函式與合成一萬件神話裝備、同一40步深處捲動。原911e988a新增／移除各8112格，修後各624格（少92.3%），只保留208格，區段4352～4559連續，scrollHeight始終40006；測量總時長23.33秒降至1.71秒、幀中位633.6ms降至36.3ms，其他修後同機重跑20.6ms；主執行緒7.83秒降至2.28秒。這是高負載隔離瀏覽器量測，會隨主機負載波動，不宣稱安裝包固定FPS。菱形原背景PNG改為none、邊1px／寬6px／品質色，停止後光框矩陣持續變動、快取ready、缺圖及頁面例外0。使用者已確認目前捲動相當順暢。
+- 實際手勢：同一瀏覽器以真滑鼠事件驗慢／快拖曳，放開後再滑33px／196px，分段位置持續增加並減速；快拖距離較遠、再次按下保持位置不動。程式深處跳捲時可見已揭示0，拖曳後視區pending=0、往後新格亦全顯示；Esc關閉後dialog及動畫0。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留，無桌面擷取session。保留修前後PNG、scroll-before／scroll-after／drag-inertia JSON及回歸／Build日誌於本聊天visualizations；本輪一次性QA腳本與未採用的SVG／sprite診斷JSON已清理，先前被拒清理的其他任務路徑未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、ui.js的背包虛擬捲動／標記／品質與InventorySkin掛點、style.css菱形及神話背景／全主題樣式、item／data太古數量與精鑄、chest權威結算／來源表、headless與build工具及相關舊回歸。未跑全庫、使用者存檔完整長時或桌面安裝包；無本案功能待辦，原背包API與顯示保持。
+- 交接：本段所在`[Codex] fix: 統一開箱太古標記並改善捲動與拖曳慣性`提交位於ai/codex（SHA見交付），可審閱合併，未合併／推送develop或main。整合至實際啟動工作區並重載後使用；本案不改VFX編輯器／Preset或素材。
+
 ## CHEST-ANIMATION-REPAIR-20261129 — 修復開箱動畫、旋轉光暈與十行獎勵
 
 - Owner：Codex；Done，單人處理。使用者要求先在正中央大幅抖動，再飛至上方開始物品演示；修復停住的外框光暈及飛行裁切，並追加移除多品質箱體中央橫線。最終規格取代十二行：最多十行、整個物品區下移一行（格高＋列距），盡量避開光暈。前置為既有1.5秒蓄力／0.15秒開蓋、25ms揭示、虛擬格及正式UI縮放。

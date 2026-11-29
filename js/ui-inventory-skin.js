@@ -1,4 +1,4 @@
-/* 背包共用靜態底圖；不包含裝備圖示、星等或互動狀態。 */
+/* 背包與開箱共用靜態底圖；不包含裝備圖示、星等或互動狀態。 */
 'use strict';
 
 var InventorySkin = (function () {
@@ -20,10 +20,11 @@ var InventorySkin = (function () {
     }).join(';');
   }
 
-  function prepare(box, width) {
+  function prepare(box, width, selector) {
     if (!box || !(width > 0)) return;
     var dpr = Math.min(3, Math.max(1, Number(window.devicePixelRatio) || 1));
-    var key = width + ':' + dpr;
+    var sampleSelector = selector || '.item-cell.eff-mythic';
+    var key = width + ':' + dpr + ':' + sampleSelector;
     var state = states.get(box);
     if (!state) {
       state = { revision: 0, frame: 0 };
@@ -31,6 +32,7 @@ var InventorySkin = (function () {
     }
     if (state.requestedKey !== key) {
       state.requestedKey = key;
+      state.sampleSelector = sampleSelector;
       state.pendingKey = null;
       state.failedKey = null;
       state.attempts = 0;
@@ -47,7 +49,7 @@ var InventorySkin = (function () {
       var revision = state.revision;
       if (!requestedKey) return;
       // 置灰只改父格的 opacity/filter，底圖相同；即使目前全部置灰仍能建立共用快取。
-      var sample = box.querySelector('.item-cell.eff-mythic');
+      var sample = box.querySelector(state.sampleSelector);
       if (!sample || !box.isConnected) { state.pendingKey = null; return; }
 
       function failed() {
