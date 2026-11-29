@@ -593,9 +593,29 @@ test('每份策略都有場景刷裝與封魔塔刷裝規則，且通關換圖�
     }
     const sz = byId['switch-zone-when-cleared'];
     assert.ok(sz && JSON.stringify(sz.if || []).includes('ctx.farmZone'), f + ' 的通關換圖規則沒有在刷裝時讓位');
+    /* 使用者 2026-11-29：刷塔期間也要照樣試推新樓層（原本讓位，實測停在第 11 層刷 2,365 次、塔最高 12 層），
+       而且推塔排在刷塔前面——同一輪都到期時先送的 tower.start 會開塔，後送的被遊戲拒絕。 */
     const ta = byId['tower-auto'];
-    assert.ok(ta && JSON.stringify(ta.if || []).includes('ctx.towerFarmFloor'), f + ' 的 tower-auto 沒有在刷裝時讓位');
+    assert.ok(ta && !JSON.stringify(ta.if || []).includes('ctx.towerFarmFloor'), f + ' 的 tower-auto 不該在刷塔時讓位');
     const order = p.rules.map((r) => r.id);
-    assert.ok(order.indexOf('tower-farm') < order.indexOf('tower-auto'), f + '：tower-farm 要排在 tower-auto 前面');
+    assert.ok(order.indexOf('tower-auto') < order.indexOf('tower-farm'), f + '：tower-auto 要排在 tower-farm 前面');
+  }
+});
+
+test('最高關卡 100 以後的寶石分段：以吸血、吸魔、爆傷為主，不放物攻／魔攻寶石（使用者 2026-11-29）', () => {
+  const ATK = ['ruby', 'sapphire'];
+  for (const f of POLICY_FILES) {
+    const p = loadPolicy(f);
+    const bands = [];
+    const walk = (o) => { if (!o || typeof o !== 'object') return; for (const k of Object.keys(o)) {
+      if (k === 'preferByLevel' && Array.isArray(o[k])) bands.push(...o[k]); else walk(o[k]); } };
+    p.rules.forEach(walk);
+    const late = bands.filter((b) => JSON.stringify(b.when || null).includes('"ctx.stageMax",">=",100'));
+    assert.ok(late.length > 0, f + ' 沒有 100 關以後的寶石分段');
+    for (const b of late) {
+      const types = b.mix.flat();
+      for (const t of ['garnet', 'onyx', 'manastone']) assert.ok(types.includes(t), f + ' 的後期分段缺 ' + t);
+      for (const t of ATK) assert.ok(!types.includes(t), f + ' 的後期分段還有攻擊寶石 ' + t);
+    }
   }
 });

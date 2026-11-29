@@ -836,6 +836,15 @@ test('退回刷裝：新地圖卡住 30 分鐘、掉落裝等比已通關場景�
   assert.deepEqual(there.map((c) => c.name), ['stage.goMax']);
 });
 
+test('退回刷裝：推不動的計時從「抵達那張地圖」才開始，不是從它出現在清單上（開局）', () => {
+  /* 實測 96 小時 × 5 seed：2 個 seed 一到冰原 5 秒就被判定卡了 30 分鐘、退回荒漠，冰原最高關卡停在 1。 */
+  const p = gearPolicy();
+  p.decide(gearState(0, Z(1, 1, 'desert'), 'desert', 50, 4, false));                    // 開局：冰原已在清單上、最高 1
+  assert.equal(p.decide(gearState(20000, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 0, '剛抵達冰原不算卡住');
+  assert.equal(p.decide(gearState(20000 + 1500, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 0, '抵達後 25 分鐘還沒滿 30');
+  assert.equal(p.decide(gearState(20000 + 1900, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 1, '抵達後滿 30 分鐘沒進步才退');
+});
+
 test('退回刷裝：最高關卡有進步就重新計時；已到 100 關（掉 100 級裝）也不退', () => {
   const p = gearPolicy();
   p.decide(gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 50, 4, false));
@@ -890,6 +899,32 @@ test('封魔塔刷裝：全身 100 級史詩 → 要刷傳說得第 20 層以上
 test('封魔塔刷裝：全身 50 級史詩 → 第 11 層就掉 50 級傳說，不再往上', () => {
   const tf = gearPolicy().decide(gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 50, 4, false, TF(25))).filter((c) => c.name === 'tower.start');
   assert.deepEqual(tf.map((c) => c.args.floor), [11]);
+});
+
+test('封魔塔刷裝：掉落裝等要不低於身上「最高」裝等——混著 50 級傳說與 100 級史詩時不去第 11 層', () => {
+  /* 實測 seed 468：身上 50 級傳說＋100 級史詩，以最低裝等 50 為準停在第 11 層刷了 2,365 次 50 級傳說。 */
+  const mixed = (towerTop) => {
+    const s = gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 50, 5, false, TF(towerTop));
+    s.panels.inv.equipment.chest = gitem(100, 4, false);
+    return gearPolicy().decide(s).filter((c) => c.name === 'tower.start').map((c) => c.args.floor);
+  };
+  assert.deepEqual(mixed(15), [], '第 20 層還沒通關：不刷，交給推塔規則往上打');
+  assert.deepEqual(mixed(25), [20], '通關到 20 層：刷第 20 層（100 級傳說）');
+});
+
+test('退回刷裝的時限（maxFarmMin）：刷滿標準達不到時，時間到就回去推', () => {
+  const p = createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    gearFarm: { zones: 'panels.gearTier', equipment: 'panels.inv.equipment', minRarity: 4, minFilled: 3, stallMin: 30, maxFarmMin: 120 },
+    rules: [{ id: 'ret', cmd: 'stage.switchZone', args: { zoneKey: { $path: 'ctx.farmZone' } }, if: [['ctx.farmZoneAway', 'truthy']] }]
+  });
+  const ret = (t, cur) => p.decide(gearState(t, Z(75, 75, cur), cur, 50, 5, false)).length;
+  ret(0, 'Icefield');
+  assert.equal(ret(1900, 'Icefield'), 1, '卡 30 分鐘：退回荒漠刷裝');
+  assert.equal(ret(1900 + 7000, 'Icefield'), 1, '刷了 117 分鐘、裝等沒到：人在冰原還是被拉回去');
+  assert.equal(ret(1900 + 7300, 'Icefield'), 0, '刷滿 120 分鐘：放行回去推');
+  assert.equal(ret(1900 + 7300 + 1500, 'Icefield'), 0, '回來後重新計時，25 分鐘還不算卡');
+  assert.equal(ret(1900 + 7300 + 1900, 'Icefield'), 1, '又卡 30 分鐘：再回去刷一輪');
 });
 
 test('封魔塔刷裝：還沒通關到那一層、或裝備不到史詩 → 不啟用（照舊推進）', () => {
@@ -951,4 +986,70 @@ test('封魔塔刷裝煞車：連續失敗 3 次就暫停 60 分鐘，再失敗�
   farming(st(12100, 1, 7)); farming(st(12200, 1, 8));
   assert.ok(!farming(st(12300, 1, 9)), '重新累計 3 次才暫停');
   assert.ok(farming(st(12300 + 3700, 1, 9)), '暫停回到 60 分鐘（不是 240）');
+});
+
+/* ---- 使用者 2026-11-29：主力技能優先升到第 7 階、存錢、第 8 階看法力 ---- */
+
+test('主力技能（required 第一個）7 階沒滿且下一階開放：只升它，不升其他群組', () => {
+  const groups = { knife: group('phys', null, SEVEN(1)), thrust: group('phys', null, SEVEN(1)) };
+  const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual([...new Set(names(cmds, 'skill2.learn'))], ['knife']);
+});
+
+test('主力技能卡在等級門檻（下一階未開放）：其他群組照原本的順序升', () => {
+  const k = SEVEN(10).map((t, i) => (i < 4 ? Object.assign(t, { lv: 10, maxed: true, cost: null }) : t));
+  k[4].unlocked = false;                                       // 迴旋飛刀要 30 級
+  const groups = { knife: group('phys', null, k), thrust: group('phys', null, SEVEN(1)) };
+  const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.ok(names(cmds, 'skill2.learn').includes('thrust'));
+  assert.ok(!names(cmds, 'skill2.learn').includes('knife'));
+});
+
+function savePolicy() {
+  return createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    skills: Object.assign({}, SKILLS_CFG, { mode: 'phys', required: ['knife'], save: { windowMin: 30, goldEarned: 'panels.battle.lootStats.gold' } }),
+    rules: [
+      { id: 'up', cmd: 'item.upgrade', upgradePriority: { equippedRarities: 'panels.inv.equipmentRarities', equipment: 'panels.inv.equipment', capByRarity: [99, 99, 99, 99, 99, 99] } },
+      { id: 'sp', cmd: 'skill2.learn', skillPlan: true }
+    ]
+  });
+}
+function saveState(t, gold, earned, cost) {
+  const k = SEVEN(1); k[0].cost = cost;
+  const s = state({ knife: group('phys', null, k) }, { t, gold, loadout: ['sg:knife'] });
+  s.panels.battle = { lootStats: { gold: earned } };
+  s.panels.inv.equipment = { weapon: { id: 'w', upgrade: 3, affixes: [] } };
+  s.panels.inv.equipmentRarities = { weapon: 5 };
+  return s;
+}
+const ups = (cmds) => cmds.filter((c) => c.name === 'item.upgrade').length;
+
+test('存錢：主力下一級在 30 分鐘收入內存得到 → 強化暫停；買到之後恢復', () => {
+  const p = savePolicy();
+  /* 收入每秒 1,000 金幣；下一級 100 萬、手上 10 萬：差 90 萬 ≤ 30 分鐘收入 180 萬 → 存 */
+  assert.equal(ups(p.decide(saveState(0, 1e5, 0, 1e6))), 1, '第一輪收入還量不準，不存');
+  assert.equal(ups(p.decide(saveState(1000, 1e5, 1e6, 1e6))), 1, '量了 1000 秒（不到半個窗口）還不存');
+  p.decide(saveState(1000 + 900, 1e5, 1.9e6, 1e6));             // skill-plan 這輪決定存錢
+  assert.equal(ups(p.decide(saveState(1000 + 905, 2e5, 1.905e6, 1e6))), 0, '存錢中：不強化');
+  /* 存到了：同一輪 skill-plan 學下一級，下一級太貴（1 億）存不到 → 不再存，強化恢復 */
+  p.decide(saveState(1000 + 1000, 1.1e6, 2e6, 1e6));
+  assert.equal(ups(p.decide(saveState(1000 + 1100, 1e5, 2.1e6, 1e8))), 1);
+});
+
+test('存錢：窗口內存不到（太貴或收入太低）就不存，強化照常', () => {
+  const p = savePolicy();
+  p.decide(saveState(0, 0, 0, 1e9));
+  p.decide(saveState(1000, 0, 1e6, 1e9));
+  assert.equal(ups(p.decide(saveState(2000, 0, 2e6, 1e9))), 1, '10 億遠超過 30 分鐘收入');
+});
+
+test('第 8 階：ultRequires 不成立（法力跟不上）就不點、不升', () => {
+  const full = SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null }));
+  const ult = { options: 3, unlocked: true, pick: -1, lv: 0, nextCost: null, optCosts: [500, 500, 500] };
+  const pol = policy({ mode: 'phys', ultRequires: [['ctx.manaOk', 'truthy']] });
+  const pick = (ok) => pol.decide(state({ thrust: group('phys', null, full, { ult }) }, { gold: 1e6, ctx: { manaOk: ok } }))
+    .filter((c) => c.name === 'skill2.ultPick').length;
+  assert.equal(pick(false), 0);
+  assert.equal(pick(true), 1);
 });
