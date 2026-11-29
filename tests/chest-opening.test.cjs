@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 
 function harness() {
   let now = 0, seq = 0, current = null, columns = 10;
-  const timers = new Map(), observers = [];
+  const timers = new Map(), observers = [], frames = new Map();
   class Node {
     constructor() {
       this.listeners = {};
@@ -31,13 +31,28 @@ function harness() {
       (this.listeners[k] || []).forEach(f => f(e));
       return e;
     }
-    set innerHTML(html) {
-      this.html = html;
-      this.children = Array.from(html.matchAll(/<li data-nfc-index="(\d+)"/g), m => {
-        const n = new Node(); n.setAttribute('data-nfc-index', m[1]); return n;
+    parse(html) {
+      return Array.from(html.matchAll(/<li data-nfc-index="(\d+)"([^>]*)>/g), m => {
+        const n = new Node(); n.parentNode = this; n.setAttribute('data-nfc-index', m[1]);
+        n.setAttribute('aria-hidden', m[2].match(/aria-hidden="([^"]+)"/)[1]);
+        n.classList.add(...m[2].match(/class="([^"]+)"/)[1].split(' '));
+        return n;
       });
     }
+    set innerHTML(html) {
+      this.html = html;
+      this.writes = (this.writes || 0) + 1;
+      this.children = this.parse(html);
+    }
     get innerHTML() { return this.html; }
+    get firstElementChild() { return this.children[0]; }
+    get lastElementChild() { return this.children.at(-1); }
+    remove() { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); }
+    insertAdjacentHTML(position, html) {
+      const nodes = this.parse(html);
+      if (position === 'afterbegin') this.children.unshift(...nodes);
+      else this.children.push(...nodes);
+    }
     focus() { this.focused = true; }
     setPointerCapture(id) { this.capture = id; }
     hasPointerCapture(id) { return this.capture === id; }
@@ -57,6 +72,8 @@ function harness() {
     console, window: {}, performance: { now: () => now },
     setTimeout(f, delay) { const id = ++seq; timers.set(id, { f, at: now + Math.max(0, delay) }); return id; },
     clearTimeout(id) { timers.delete(id); },
+    requestAnimationFrame(fn) { const id = ++seq; frames.set(id, fn); return id; },
+    cancelAnimationFrame(id) { frames.delete(id); },
     getComputedStyle: () => ({ rowGap: '6', gridAutoRows: '50', gridTemplateColumns: Array(columns).fill('50px').join(' ') }),
     ResizeObserver: class {
       constructor(fn) { this.fn = fn; this.active = true; observers.push(this); }
@@ -102,7 +119,8 @@ function harness() {
   c.runeStoneSrc = () => 'rune.png';
   c.relicIconHTML = () => '<span class="rl-icon"><img src="relic.png"></span>';
   return {
-    c, timers, observers, gridNodes, current: () => current,
+    c, timers, observers, frames, gridNodes, current: () => current,
+    paint() { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); },
     columns(n) { columns = n; observers.filter(o => o.active).forEach(o => o.fn()); },
     async flush() { for (let i = 0; i < 16; i++) await Promise.resolve(); },
     advance(ms) {
@@ -188,11 +206,11 @@ test('虛擬格捲動或縮放不會提前顯示尚未揭示的物品，離屏�
   const h = harness(), { viewport, grid } = h.gridNodes();
   const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] });
   assert.ok(grid.children.length <= 40);
-  viewport.scrollTop = 5600; viewport.emit('scroll');
+  viewport.scrollTop = 5600; viewport.emit('scroll'); h.paint();
   assert.deepEqual(visible(grid), []);
   h.advance(250); assert.deepEqual(visible(grid), []);
   h.columns(5); assert.deepEqual(visible(grid), []);
-  viewport.scrollTop = 0; viewport.emit('scroll');
+  viewport.scrollTop = 0; viewport.emit('scroll'); h.paint();
   assert.deepEqual(visible(grid), Array.from({ length: 11 }, (_, i) => i));
   assert.equal(grid.children[11].getAttribute('aria-hidden'), 'true');
   viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 7, clientY: 50 });
@@ -223,6 +241,127 @@ for (const event of ['click', 'cancel', 'keydown', 'close']) {
     h.advance(1650); assert.deepEqual(visible(h.current().nodes.grid), [0]);
   });
 }
+
+test('同一幀捲動合併一次，只替換進出視區的列並保留重疊格；關閉取消待繪影格', () => {
+  const h = harness(), { viewport, grid } = h.gridNodes();
+  const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] }, true);
+  const keep = grid.children[15], writes = grid.writes;
+  for (const top of [56, 80, 112]) { viewport.scrollTop = top; viewport.emit('scroll'); }
+  assert.equal(h.frames.size, 1);
+  assert.equal(grid.children[15], keep);
+  h.paint();
+  assert.equal(grid.writes, writes);
+  assert.equal(grid.children[5], keep);
+  assert.equal(grid.children[0].getAttribute('data-nfc-index'), '10');
+  assert.equal(grid.children.at(-1).getAttribute('data-nfc-index'), '49');
+  viewport.scrollTop = 0; viewport.emit('scroll'); h.paint();
+  assert.equal(grid.children[15], keep);
+  assert.equal(grid.writes, writes);
+  viewport.scrollTop = 200; viewport.emit('scroll');
+  ctrl.disconnect();
+  assert.equal(h.frames.size, 0);
+  h.paint(); assert.equal(grid.children[15], keep);
+});
+
+test('十萬個獨立獎勵分組深處跳捲只讀視區及二分搜尋，沒有線性掃過全部分組', () => {
+  const h = harness(), { viewport, grid } = h.gridNodes();
+  let reads = 0;
+  const slots = Array.from({ length: 100000 }, (_, i) => ({
+    get end() { reads++; return i + 1; }, html: '<li class="nfc-res-slot">item</li>'
+  }));
+  const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots }, true);
+  reads = 0; viewport.scrollTop = 9000 * 56; viewport.emit('scroll'); h.paint();
+  assert.ok(reads < 100, '分組查找不得隨捲動深度增加：' + reads);
+  assert.equal(grid.children[0].getAttribute('data-nfc-index'), '89990');
+  assert.equal(grid.children.at(-1).getAttribute('data-nfc-index'), '90029');
+  ctrl.disconnect();
+});
+
+for (const input of ['drag', 'wheel', 'touch', 'key']) {
+  test(`玩家${input}略過逐件演出，全部物品立即可見；程式捲動與開箱前操作不提前揭示`, () => {
+    const h = harness(), { viewport, grid } = h.gridNodes();
+    const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] }, true);
+    viewport.emit('wheel', { deltaY: 100 }); assert.deepEqual(visible(grid), []);
+    ctrl.start(); h.advance(50); assert.deepEqual(visible(grid), [0, 1, 2]);
+    viewport.emit('wheel', { deltaY: 0 }); assert.equal(h.timers.size, 1);
+    viewport.scrollTop = 5600; viewport.emit('scroll'); h.paint();
+    assert.deepEqual(visible(grid), []);
+    if (input === 'drag') {
+      viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 1, clientY: 100 });
+      viewport.emit('pointermove', { pointerId: 1, clientY: 90 });
+    } else if (input === 'wheel') viewport.emit('wheel', { deltaY: 100 });
+    else if (input === 'touch') viewport.emit('touchmove');
+    else viewport.emit('keydown', { key: 'PageDown' });
+    assert.ok(visible(grid).length > 0);
+    assert.equal(visible(grid).length, grid.children.length);
+    h.advance(121);
+    assert.equal(viewport.classList.contains('is-scrolling'), false);
+    assert.equal(h.timers.size, 0);
+    h.advance(5000); ctrl.start(); assert.equal(h.timers.size, 0);
+    viewport.scrollTop = 0; viewport.emit('scroll'); h.paint();
+    assert.equal(visible(grid).length, grid.children.length);
+    ctrl.disconnect();
+  });
+}
+
+function fling(h, viewport, distance, scale = 1) {
+  h.c.UiCanvas = { scale };
+  viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 3, clientY: 200 });
+  h.advance(20);
+  viewport.emit('pointermove', { pointerId: 3, clientY: 200 - distance });
+  viewport.emit('pointerup', { pointerId: 3 });
+}
+
+test('左鍵放開後依速度慣性滑動並逐漸減速，快速拖曳距離較遠，UI縮放不改變螢幕手感', () => {
+  function measure(distance, scale) {
+    const h = harness(), { viewport } = h.gridNodes();
+    const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] });
+    viewport.scrollTop = 1000;
+    fling(h, viewport, distance, scale);
+    const released = viewport.scrollTop, deltas = [];
+    let previous = released;
+    for (let i = 0; i < 180 && h.frames.size; i++) {
+      h.advance(16); h.paint();
+      deltas.push(viewport.scrollTop - previous); previous = viewport.scrollTop;
+    }
+    assert.ok(deltas[0] > 0, '放開後繼續滑動');
+    assert.ok(deltas.every((d, i) => i === 0 || d < deltas[i - 1]), '速度持續降低');
+    assert.equal(h.frames.size, 0);
+    assert.equal(viewport.hasPointerCapture(3), false);
+    const travelled = (viewport.scrollTop - released) * scale;
+    ctrl.disconnect(); return travelled;
+  }
+  const slow = measure(10, 1), fast = measure(40, 1), scaled = measure(40, .5);
+  assert.ok(fast > slow * 3);
+  assert.ok(Math.abs(fast - scaled) < 5, '相同螢幕速度的慣性距離保持');
+});
+
+test('慣性遇到頂底停止；靜止再放開、取消拖曳、重新按下、滾輪與關閉不殘留滑動', () => {
+  for (const action of ['top', 'bottom', 'stale', 'cancel', 'press', 'wheel', 'close']) {
+    const h = harness(), { viewport } = h.gridNodes();
+    const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] });
+    viewport.scrollTop = action === 'top' ? 10 : action === 'bottom' ? 55880 : 1000;
+    if (action === 'stale' || action === 'cancel') {
+      viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 3, clientY: 200 });
+      h.advance(20); viewport.emit('pointermove', { pointerId: 3, clientY: 100 });
+      if (action === 'stale') h.advance(100);
+      else viewport.emit('pointercancel');
+      viewport.emit('pointerup', { pointerId: 3 });
+    } else {
+      fling(h, viewport, action === 'top' ? -40 : 40);
+      if (action === 'press') viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 4, clientY: 100 });
+      if (action === 'wheel') viewport.emit('wheel', { deltaY: 100 });
+      if (action === 'close') ctrl.disconnect();
+    }
+    const released = viewport.scrollTop;
+    h.advance(16); h.paint();
+    assert.equal(h.frames.size, 0, action + '停止慣性');
+    if (action === 'top') assert.equal(viewport.scrollTop, 0);
+    else if (action === 'bottom') assert.equal(viewport.scrollTop, 55888);
+    else assert.equal(viewport.scrollTop, released, action + '不再移動');
+    ctrl.disconnect(); assert.equal(h.timers.size, 0);
+  }
+});
 
 test('冷圖解碼前不耗用開箱時長，解碼失敗仍可完成，外部提前關閉不殘留計時', async () => {
   const h = harness(), c = h.c;
@@ -307,7 +446,41 @@ test('五種品質依配置選擇色系與箱圖，空獎勵仍有確認，所�
   assert.equal(h.timers.size, 0);
 });
 
-test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，減少動態保留靜態光效', () => {
+test('CSS上移或開蓋比倒數晚結束時，物品與確認等實際抵達才顯示，等待期間關閉不復活', async () => {
+  for (const kind of ['top', 'scale', 'nfc-open-sheet']) {
+    const h = harness(), c = h.c;
+    c.chestShowResult(result(c)); await h.flush();
+    const el = h.current(), original = el.getAnimations;
+    let finish;
+    const animation = { playState: 'running', finished: new Promise(resolve => { finish = resolve; }),
+      transitionProperty: kind === 'nfc-open-sheet' ? undefined : kind,
+      animationName: kind === 'nfc-open-sheet' ? kind : undefined, cancel() { finish(); } };
+    el.getAnimations = () => [...original(), animation];
+    h.advance(1650);
+    assert.equal(el.classList.contains('is-opened'), false);
+    assert.equal(el.confirm.hidden, true);
+    assert.deepEqual(visible(el.nodes.grid), []);
+    h.advance(100);
+    animation.playState = 'finished'; finish(); await h.flush();
+    assert.ok(el.classList.contains('is-opened'));
+    assert.deepEqual(visible(el.nodes.grid), [0]);
+    h.advance(25); assert.deepEqual(visible(el.nodes.grid), [0, 1]);
+    el.close();
+  }
+  const h = harness(), c = h.c;
+  c.chestShowResult(result(c)); await h.flush();
+  const el = h.current(), original = el.getAnimations;
+  let finish;
+  const arriving = { playState: 'running', transitionProperty: 'top',
+    finished: new Promise(resolve => { finish = resolve; }), cancel() { finish(); } };
+  el.getAnimations = () => [...original(), arriving];
+  h.advance(1650); el.close(); await h.flush();
+  assert.equal(h.current(), null);
+  assert.equal(h.timers.size, 0);
+  assert.ok(h.observers.every(o => !o.active));
+});
+
+test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，系統減少動態只略過物品彈跳', () => {
   const css = fs.readFileSync(path.join(root, 'css/chest.css'), 'utf8');
   for (const quality of ['rare', 'epic', 'legendary', 'mythic']) {
     assert.match(css, new RegExp('\\.nfc-card\\.q-' + quality + ', \\.nfc-result\\.q-' + quality + ' \\{ --q:'));
@@ -315,6 +488,8 @@ test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，減�
   assert.match(css, /\.has-opening-fx \.nfc-res-halo \{ animation: nfc-light-spin 24s linear infinite/);
   assert.match(css, /\.has-opening-fx \.nfc-res-rays \{ animation: nfc-light-spin 18s linear infinite reverse/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.doesNotMatch(reduced, /nfc-res-(?:chest|sheet|inner|halo|rays|fx|art|quality-fx)/);
   assert.match(css, /\.nfc-res-slot\.is-pending \{ visibility: hidden/);
 });
 
@@ -341,6 +516,7 @@ test('五品質使用25幀透明立體開箱圖集，保留首幀、末幀及相
     assert.ok(geometry.exposedRoofPixels>15, name+' outer roof remains in view');
     assert.ok(geometry.capSourceAlphaMin>.95, name+' UVs sample opaque painted pixels');
     assert.equal(geometry.endDegrees, 60);
+    assert.equal(geometry.seamRails, 0, name+' no duplicate rods crossing the painted lock');
     const bytes = fs.readFileSync(path.join(directory, name));
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), sha, name);
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
@@ -366,7 +542,7 @@ test('五品質使用25幀透明立體開箱圖集，保留首幀、末幀及相
   assert.doesNotMatch(css, /nfc-res-lid|rotateX\(/);
 });
 
-test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮小上移', () => {
+test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮小上移，光暈獨立保留完整範圍', () => {
   const h=harness();
   const css=fs.readFileSync(path.join(root,'css/chest.css'),'utf8');
   assert.equal(h.c.CHEST_SHAKE_MS,1500);
@@ -390,9 +566,13 @@ test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮�
   assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[2])))),2.1);
   const art=css.slice(css.indexOf('.nfc-res-art {'),css.indexOf('.nfc-res-chest {'));
   assert.match(art,/left: 50%;[\s\S]*top: 50%/);
-  assert.match(art,/translate\(-50%, -50%\) scale\(2\.2\)/);
+  assert.match(art,/transform: translate\(-50%, -50%\);/);
   assert.match(art,/transition: top var\(--nfc-lid-open-time\)/);
-  assert.match(art,/\.has-opening-fx \.nfc-res-art \{[\s\S]*top: clamp[\s\S]*scale\(1\)/);
+  assert.match(art,/\.has-opening-fx \.nfc-res-art \{[\s\S]*top: var\(--nfc-dock-top\)/);
+  assert.match(css,/\.nfc-res-chest \{[^}]*scale: 2\.2;[^}]*transition: scale var\(--nfc-lid-open-time\)/);
+  assert.match(css,/\.has-opening-fx \.nfc-res-chest \{ scale: var\(--nfc-dock-scale\); \}/);
+  assert.match(css,/--nfc-dock-top: calc\(12px \+ var\(--nfc-fx-size\) \/ 2\)/);
+  assert.match(css,/max-height: calc\(10 \* var\(--nfc-slot\) \+ 9 \* var\(--nfc-gap\)/);
   assert.match(css,/\.has-opening-fx \.nfc-res-fx \{ opacity: 1; \}/);
 });
 

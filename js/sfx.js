@@ -6,7 +6,7 @@
    所以在第一次點擊／按鍵時 resume。任何失敗都靜默略過——音效不能影響遊戲。 */
 var SFX_FILES = {
   /* 2026-11-10 使用者要求遊戲音效整體縮成 65%：levelUp 0.8→0.52、普攻命中 0.6→0.39 */
-  levelUp: { url: 'assets/audio/level-up.wav?v=1', volume: 0.52 },   // 原檔只留前 1.5 秒
+  levelUp: { url: 'assets/audio/level-up.wav?v=1', volume: 0.52, channel: 'ui' },   // 升級提示屬於界面；原檔只留前 1.5 秒
   /* 普攻命中音（自製，tools/audio/hit-slash.cjs 產生）：0.6＝使用者要求比原本降低 40%（檔案本身另已降 30%），再 ×0.65 */
   hitSlashA: { url: 'assets/audio/hit-slash-a.wav?v=1', volume: 0.39 },
   hitSlashB: { url: 'assets/audio/hit-slash-b.wav?v=1', volume: 0.39 },
@@ -100,7 +100,8 @@ var Sfx = (function () {
     var def = SFX_FILES[name];
     var c = context();
     if (!def || !c) return false;
-    var master = (typeof GameSettings !== 'undefined') ? GameSettings.sfxGain() : 1;   // 設置→音訊：全體靜音／音效音量
+    var master = typeof GameSettings === 'undefined' ? 1 :
+      (def.channel === 'ui' ? GameSettings.uiSfxGain() : GameSettings.sfxGain());
     if (master <= 0) return false;
     try {
       if (c.state === 'suspended') c.resume();

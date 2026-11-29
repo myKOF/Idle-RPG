@@ -34,7 +34,7 @@ var UISound = (function () {
     '[data-load-save]', '[data-del-save]', '[data-quest-claim]'
   ].join(', ');
   var context = null, initialized = false, generation = 0, gestureReceived = false;
-  var buffers = {}, loading = {}, sources = {}, lastPlayed = {};
+  var buffers = {}, loading = {}, sources = {}, gains = {}, lastPlayed = {};
   var menuVisible = false, menuEpoch = 0, startScreenActive = false, menuMusic = null;
   var sceneTracks = [], sceneIndex = 0, sceneMusic = null, pageActive = true;
   var sceneReady = false, sceneGapUntil = 0, sceneGapTimer = 0;
@@ -49,6 +49,7 @@ var UISound = (function () {
     if (!sources[kind]) return;
     try { sources[kind].stop(); } catch (_) {}
     delete sources[kind];
+    delete gains[kind];
   }
   function stopAll() {
     generation++;
@@ -67,7 +68,7 @@ var UISound = (function () {
     }
     syncMusic();
   }
-  function sfxGain() { return typeof GameSettings === 'undefined' ? 1 : GameSettings.sfxGain(); }
+  function uiSfxGain() { return typeof GameSettings === 'undefined' ? 1 : GameSettings.uiSfxGain(); }
   function prepareMenuMusic() {
     if (menuMusic) return;
     menuMusic = new window.Audio();
@@ -323,15 +324,15 @@ var UISound = (function () {
   function play(kind, stillCurrent) {
     if (introActive || !ASSETS[kind] || !context || document.hidden) return;
     if (kind !== 'menuHover' && !gestureReceived) return;
-    // 設置→音訊：全體靜音／音效音量（50% ＝ 原音量）。
-    if (sfxGain() <= 0) return;
+    // 設置→音訊：全體靜音／界面音效（50% ＝ 原音量）。
+    if (uiSfxGain() <= 0) return;
     var at = now(), epoch = generation;
     var notification = kind === 'success' || kind === 'achievement';
     if (at - (lastPlayed[kind] === undefined ? -Infinity : lastPlayed[kind]) < (notification ? 120 : 80)) return;
     lastPlayed[kind] = at;
     // 冷載入只等待這一次短期互動，切頁或背景返回不補播過期聲音。
     load(kind).then(function (buffer) {
-      var master = sfxGain();
+      var master = uiSfxGain();
       if (!buffer || document.hidden || generation !== epoch || context.state !== 'running' ||
           master <= 0 || (stillCurrent && !stillCurrent()) || now() - at > (notification ? 900 : 180)) return;
       try {
@@ -343,9 +344,10 @@ var UISound = (function () {
         source.connect(gain); gain.connect(context.destination);
         source.onended = function () {
           source.disconnect(); gain.disconnect();
-          if (sources[kind] === source) delete sources[kind];
+          if (sources[kind] === source) { delete sources[kind]; delete gains[kind]; }
         };
         sources[kind] = source;
+        gains[kind] = gain;
         source.start();
       } catch (_) { /* 播放失敗不回傳至遊戲指令Promise。 */ }
     });
@@ -408,7 +410,13 @@ var UISound = (function () {
     if (typeof GameSettings !== 'undefined') {
       GameSettings.subscribe(function (name) {
         if (name === 'mute' || name === 'musicVolume') syncMusic();
-        if (sfxGain() <= 0) stop('menuHover');
+        if (name === 'mute' || name === 'uiSfxVolume') {
+          var master = uiSfxGain();
+          if (master <= 0) stopAll();
+          else Object.keys(gains).forEach(function (kind) {
+            gains[kind].gain.value = master * (LEVELS[kind] == null ? 1 : LEVELS[kind]);
+          });
+        }
       });
     }
   }

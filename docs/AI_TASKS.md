@@ -1,3 +1,26 @@
+## CHEST-SCROLL-DIAMONDS-20261129 — 開箱菱形太古標記、順暢捲動與拖曳慣性
+
+- Owner：Codex；Done，單人處理。使用者要求開箱太古標記與背包相同的簡單菱形、修正下拉卡頓；追加初始每秒40件只用於演出，手動拖動後立即全顯示；確認捲動相當順暢後，再要求左鍵放開依拖動速度產生慣性、越快滑越遠。前置：既有十行虛擬格、25ms揭示、背包InventorySkin快取及rAF捲動。
+- 範圍／10檔：js/ui-chest.js、css/chest.css、js/ui-inventory-skin.js、index.html；tests/chest-opening.test.cjs／inventory-mythic-skin.test.cjs；docs/CHEST_SYSTEM.md、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段。初始乾淨，fetch逐檔預檢；index只與Claude d7f3f8d6的bridge快取不同區段，三方試跑乾淨c697a4f4，無語意相依。未改來源表／數量／掉落／結算／存檔／Worker協議、素材或背包既有操作，不合併推送develop／main。
+- 完成：CSS改為與背包相同的品質色1px空心菱形（6px圖形、9px佔位、窄格可重疊），0～7及超過7的菱形乘實際數量均保持；不再讀舊星圖。虛擬清單以rAF合併捲動、只移除離屏／新增入屏格，保留重疊DOM與動畫；累計分組二分定位、揭示只更新新可見格。InventorySkin加可選樣本選擇器，預設背包與重試／過期防護保持，開箱共用同套神話底圖。快速捲動保留靜態外暈、暫停且略過遮罩繪製，停下120ms後從原相位續播。首頁兩JS及CSS快取同步，十行／下移一行／排序／箱體演出保持。
+- 手動／慣性：初始仍每25ms揭示一件；實際拖曳／垂直滾輪／觸控滑動／捲動鍵後立即顯示全部物品，清除揭示計時，程式跳捲與resize不略過，開箱前操作不提前顯示。左鍵及既有中鍵放開採最近手勢速度、UI縮放換算及260ms指數減速，速度越快慣性越遠；停住80ms再放開不滑，重新按下／滾輪／觸控／捲動鍵／取消／關閉即停，碰頂底停止、長時間切離不恢復過期慣性。逐幀只用已快取捲動邊界，不重讀scrollHeight／clientHeight；關閉清除揭示／靜止計時、兩種rAF、Observer與捕捉。
+- 回歸指令：`node --test tests/chest-opening.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/ancient-forge-limit.test.cjs tests/inventory-visible-rows.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，119/119通過。新增DOM身分保持／同幀合併／十萬獨立分組查找<100次、四種手動全顯示與計時停止、初始／程式捲動不略過、慣性速度／減速／縮放／頂底／靜止／取消／打斷／關閉，以及共用快取選擇器切換與背包預設保護。`npm.cmd run build`783檔通過；字串稽核仍寫死0、Git差異及自我Review通過。沒有新增字串或獨立素材；素材庫乾淨，不建立空素材提交。
+- 效能／瀏覽器：IAB無後端，依Browser／Cloud桌面指引使用launchHeadless隔離profile／靜音／看門狗，正式全CSS／原UI函式與合成一萬件神話裝備、同一40步深處捲動。原911e988a新增／移除各8112格，修後各624格（少92.3%），只保留208格，區段4352～4559連續，scrollHeight始終40006；測量總時長23.33秒降至1.71秒、幀中位633.6ms降至36.3ms，其他修後同機重跑20.6ms；主執行緒7.83秒降至2.28秒。這是高負載隔離瀏覽器量測，會隨主機負載波動，不宣稱安裝包固定FPS。菱形原背景PNG改為none、邊1px／寬6px／品質色，停止後光框矩陣持續變動、快取ready、缺圖及頁面例外0。使用者已確認目前捲動相當順暢。
+- 實際手勢：同一瀏覽器以真滑鼠事件驗慢／快拖曳，放開後再滑33px／196px，分段位置持續增加並減速；快拖距離較遠、再次按下保持位置不動。程式深處跳捲時可見已揭示0，拖曳後視區pending=0、往後新格亦全顯示；Esc關閉後dialog及動畫0。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留，無桌面擷取session。保留修前後PNG、scroll-before／scroll-after／drag-inertia JSON及回歸／Build日誌於本聊天visualizations；本輪一次性QA腳本與未採用的SVG／sprite診斷JSON已清理，先前被拒清理的其他任務路徑未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、ui.js的背包虛擬捲動／標記／品質與InventorySkin掛點、style.css菱形及神話背景／全主題樣式、item／data太古數量與精鑄、chest權威結算／來源表、headless與build工具及相關舊回歸。未跑全庫、使用者存檔完整長時或桌面安裝包；無本案功能待辦，原背包API與顯示保持。
+- 交接：本段所在`[Codex] fix: 統一開箱太古標記並改善捲動與拖曳慣性`提交位於ai/codex（SHA見交付），可審閱合併，未合併／推送develop或main。整合至實際啟動工作區並重載後使用；本案不改VFX編輯器／Preset或素材。
+
+## CHEST-ANIMATION-REPAIR-20261129 — 修復開箱動畫、旋轉光暈與十行獎勵
+
+- Owner：Codex；Done，單人處理。使用者要求先在正中央大幅抖動，再飛至上方開始物品演示；修復停住的外框光暈及飛行裁切，並追加移除多品質箱體中央橫線。最終規格取代十二行：最多十行、整個物品區下移一行（格高＋列距），盡量避開光暈。前置為既有1.5秒蓄力／0.15秒開蓋、25ms揭示、虛擬格及正式UI縮放。
+- 範圍／17檔：css/chest.css、js/ui-chest.js、index.html、tests/chest-opening.test.cjs；tools/chest-opening/build.py／export.cjs；images/chests/opening下五份WebP、manifest.json與SOURCE.md；docs/CHEST_SYSTEM.md、LV_upgrade_system.md、VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段。另同步素材庫既有可編輯套件140檔。禁止且未改權威結算／掉落／品質數值、原插畫、來源表、存檔／Worker協議及其他任務；不合併推送develop／main。
+- 原因與實作：系統預設prefers-reduced-motion=true，舊CSS關掉整套抖動／位移／光暈，且停靠光暈上緣為-170.40px；現在指定演出正常播放，只略過物品彈跳。箱體縮放與光暈分層，中央箱體維持原圖2.2倍，掀蓋時縮至0.6倍、光暈等尺寸跟隨位移；完整半徑加12px留白計算停靠位置。獎勵區下移64設計像素、上限十行，矮窗依空間捲動、確認保持可見。opened等實際開蓋／top及scale Transition結束才起物品時鐘，取消等待或外部關閉仍完整清理。
+- 橫線／素材：逐一原圖、圖集首幀及Blender隔離圖層比對，確定BodyRim／LidFrame共八根重複金屬桿橫穿原圖鎖飾。以Blender 5.2.3 LTS原生刪除每份來源的八桿，保留SolidMouthRim、四邊厚壁、內襯、原插畫與鉸鏈，重烘五品質各25幀；來源build移除同物件，並支援5.2的EEVEE名稱／分層Action API。manifest增加seamRails=0，其餘既有幾何數值完全保持。原五張source PNG雜湊不變，無外部素材、無修圖遮線。素材庫Commit `e8de42353380014b431e139039e15ed9af2750af`，既有codex-authored/chest-opening-20261126-v5套件、工具及README一致；145個來源雜湊與五張遊戲圖集同步，125個無損tile逐像素驗證通過。Blender從原PNG重新建模的epic首／中／末三幀與已修來源重烘逐像素完全一致，確認可重建。
+- 回歸指令：`node --test tests/chest-opening.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/task-chest-relic.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/upgrade-feedback.test.cjs`，104/104通過。新增延遲top／scale／開蓋完成才揭示與等待期間關閉不復活；既有冷圖、空獎勵、十萬物品虛擬化、順序／品質／數量及取消清理保持。新測試初輪替身漏cancel，補齊動畫API後通過；未放寬產品斷言。`npm.cmd run build`783檔通過；`node tools/chest-opening/export.cjs --check`145來源及五張圖集通過；`node tools/string-table/build_string_csv.cjs --check`寫死0；Git差異檢查與自我Review通過。
+- 瀏覽器：內建IAB無後端，按Browser／Cloud桌面指引改用launchHeadless隔離profile／靜音／看門狗，正式全CSS／ui-scale／原ui-chest與品質函式、合成獎勵。1920×1080、1400×900、1400×400、390×844各驗reduce與no-preference共八組；中央誤差<1px，每組抖動矩陣變化172～187次，寶箱光束與物品光框矩陣持續變動；整段飛行箱體／光暈均在畫面內，上緣保留12設計像素。物品揭示時未完成位移／開蓋數0，十行與下移一行通過；大量獎勵只建視區、捲至未揭示處仍隱藏，真滑鼠確認清空dialog及動畫。頁面例外0、缺圖0；五品質首／中／末姿勢與修前後對照已目視。finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留；無桌面擷取工作階段。
+- 衝突與唯讀：fetch逐檔預檢，index與Claude d7f3f8d6只分別改寶箱與bridge快取、原三方試跑乾淨（4afcb182），無語意相依。同副本音量設定c666b912與index／LV／AI_TASKS不同區段，其已提交內容完整保留；最終僅提交本案。初次字串掃描曾遇對方進行中2585尚未生成，來源完成後104項含字串全通過，本案未改字串。唯讀檢查共通規範／Workflow／Codex、chest／chest_data／Chest來源、品質配色／ui／ui-relic／runeword_data、ui-scale／素材庫解析／pack／headless／build工具及相關既有回歸。
+- 交接：遊戲Commit為本段所在`[Codex] fix: 修復寶箱演出光暈並調整十行獎勵`，SHA見交付；可供使用者審閱合併，本項實作無未完成。尚未測桌面安裝包、使用者存檔完整長時遊玩或全庫回歸；本次為正式顯示程式的隔離瀏覽器驗證與權威結算回歸。後續整合到實際啟動工作區並重載遊戲；本案不修改VFX編輯器／Preset。最終十行版、五品質修前後與開蓋姿勢PNG及baseline／verification JSON留本機Codex-Artifacts/chest-animation-repair-20261129供審閱；清理例外：自動核准審查以blocked by policy拒絕刪除本輪tmp/chest-animation-repair-20261129及同名Codex-Artifacts內診斷圖／舊十二行預覽，整段命令未執行。已停止、不重試或改用其他工具刪除；一次性腳本、重建Blender副本與TAP／Build日誌及舊預覽均保留、不提交，先前任務暫存未動。
+
 ## SYNC-20261127-TASK-GUIDE ? develop ??????
 
 - Owner ? Codex?? `baa4e8cb` ??? HEAD??? `3e87d6bc`?? 23 ?????????????? 3,000 ???? 27?29?30 ????????????? 30 ????? 100 ?????????????
@@ -18255,3 +18278,29 @@ Worker 存活且頁面正常完成載入。
 - 內容：繪製 `relic-31.webp`～`relic-35.webp`（青銅／精良／史詩／傳說／神話之鑰），規格、色系與素材庫同步要求見 `docs/assets/RELIC_ICONS_KEYS_PROMPT.md`。
 - 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號、本段。
 - 驗收：`node --test tests/relic-ui.test.cjs` 全過（「35件均有獨立圖標」），五張風格與現有 30 張一致。
+
+## AUDIO-CHANNELS-20261129 — 背景音樂、戰鬥音效與界面音效獨立設定
+
+- Owner：Codex；Done，單人處理。使用者要求音訊前兩項改名背景音樂／戰鬥音效，新增界面音效，將攻擊／受擊／技能與界面聲音分開。前置為既有本機GameSettings、Sfx及UISound；fetch及逐檔衝突預檢已執行。
+- 允許：game-settings／game-menu／ui-sound／sfx、index必要音訊DOM與快取、String.xlsx原生Excel及CSV／strings_data與編輯器共用字串快取、settings-tabs／ui-sound／ui-achievement-sound音訊回歸、BATTLE_SOUND／LV與本段。禁止改戰鬥計算／技能配置／素材／存檔／Worker協議及其他任務，不合併或推送develop／main。
+- 方案：既有sfxVolume保留為戰鬥音量，新增uiSfxVolume及獨立增益；舊偏好缺欄位時沿原sfxVolume初始化，後續各自保存。點擊／選單／成功／成就／升級提示走界面，普攻／受擊／技能與序章演出音效沿戰鬥音量，全體靜音仍控制三類。
+- 驗收：三滑桿標籤／百分比／儲存／重開／全靜音、舊偏好含0音量相容、兩音效通道互不影響與播放中UI調音、相關回歸／Build／字串同步、Excel正常重開／全格及格式差異／目視、自我Review與隔離瀏覽器互動後Commit。無素材變更；後續使用者整合及重載。
+
+- 完成／修改15檔：js/game-settings.js、js/game-menu.js、js/ui-sound.js、js/sfx.js、index.html、config/Excel/String.xlsx、config/CSV/String.csv、js/strings_data.js、tools/vfx/editor/index.html、tests/settings-tabs.test.cjs、tests/ui-sound.test.cjs、tests/ui-achievement-sound.test.cjs、docs/BATTLE_SOUND.md、LV_upgrade_system.md及本段。背景音樂／戰鬥音效改名，新增界面音效；共用原增益尺度，舊音量含0相容；升級提示也分入界面，UISound播放中即時調整／歸零停止並取消待播，主頁及共用字串快取同步。
+- 測試指令：`node --test --test-reporter=tap tests/settings-tabs.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/skill-sfx.test.cjs tests/intro-audio.test.cjs tests/intro-game-audio.test.cjs tests/game-menu.test.cjs tests/string-table.test.cjs tests/xlsx-string-escapes.test.cjs tests/vfx-editor-cache-versions.test.cjs`，74/74通過；新增舊偏好／獨立保存與限幅、真實Sfx普攻與升級／施法合成輸出增益、UI音量即時變更／靜音及不補播驗證。`npm.cmd run build`783檔通過，四支音訊JS語法及Git差異檢查通過；build_string_csv --check寫死0、apply_strings --check2569條／3fdf63ff同步。
+- 擴大驗證：另加battle-toolbar共78項76過2失敗，為AUTO缺zoneMaxStage與失敗復原狀態；以唯讀preload從HEAD讀原始產品程式，在記憶體替換後重現同兩個名稱／錯誤，未改推關或放寬測試。最終74項專項排除此兩個既有失敗；未跑全庫、使用者真實存檔長時遊玩／跨瀏覽器或實體裝置。
+- Excel：先取得來源獨占確認，使用tools/excel-update-sheets.ps1原生API寫兩個標籤及新增2585，正常重開兩輪、繪圖0個保持。artifact-tool僅來源匯入／前後預覽，不匯出覆蓋；唯讀openpyxl逐格／型別核對既有內容只E2326／E2327改名及新增2570列。正常儲存使7列高度依顯示環境重算，已用Excel原生API回填原高度並正常重開；最終所有既有格格式／列高／合併／凍結／styles.xml與繪圖清單保持。四組欄寬由原生Excel量化，各差<0.04字元，前後目視正常；沒有手改封裝XML。
+- 瀏覽器：IAB後端不可用，依Browser／Cloud桌面指引使用專案launchHeadless隔離profile／預設靜音／看門狗，正式設定DOM、全部主題CSS、strings／GameSettings／GameMenu／UISound。真實滑鼠與Home／End操作三滑桿，值0／0／100各自保存且重載一致，全體靜音停用三滑桿及兩陣營核取；1400×900、700×600、390×844三尺寸音訊控制完整可見，頁面例外／警告0。未載入使用者存檔或完整遊戲；finally關閉CDP／瀏覽器／HTTP，kill-test-browsers無殘留，未建立桌面擷取session。初次QA漏await啟動器已中止清理再修正，後一輪favicon假頁404以空回應消除，無產品變更。
+- 同檔協作：Claude d7f3f8d6只動index的bridge快取；同副本CHEST-ANIMATION-REPAIR只動開箱CSS／ui-chest快取、LV開箱段及AI_TASKS前段，本案音訊DOM／音訊與字串快取、LV音訊段與任務末段各不同。候選與三方merge-file試跑乾淨、無語意相依，分段暫存；其他任務的程式／素材／文件完整保留不提交。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、intro-audio／intro-player、battle-renderer與VFX音效入口、sfx-synth與Skills2配置、ui升級提示入口、Worker協議／save、原生Excel／字串／headless／Build工具及battle-toolbar測試。無本案素材修改，不需素材庫Commit；本案無未完成實作，可供審閱合併，未合併或推送develop／main。Commit為本段所在`[Codex] feat: 分離戰鬥與界面音效設定`，SHA見Git與交付。後續使用者整合至啟動工作區後重載；VFX編輯器若開著，先備份未存內容再重載共用字串，勿直接儲存舊頁覆蓋。
+- 清理例外：自動核准審查以「blocked by policy」拒絕刪除本輪tmp/audio-settings-20261129（來源備份／更新JSON／預覽PNG／QA與驗證腳本／TAP與Build日誌／依賴junction）；已停止清理，不重試或換工具，維持原位且不提交，先前其他任務暫存未動。
+
+## SYNC-20261129-AUDIO-CHEST-RELIC — develop 合併驗證
+
+- Owner：Codex。原 HEAD `c4d79d69`、來源 `7a115996`、共同基點 `77aa53a6`。保留兩側任務紀錄、裝備移動的 Worker 版本、獨立音效設定及開箱動畫與捲動調整。
+- 原生 Excel 正常重開，String 為 2569 列 × 16 欄，SHA-256 與收據一致。以 `node tools/xlsx_to_csv.cjs` 按「套用參數」的逐表設定匯出，再執行 `node tools/string-table/apply_strings.cjs`。CSV 全部 41,104 格與核准的資料計畫一致。保留 HEAD 的 1646、2470 及 2584，合入 2335、2336 和 2585。主頁及 VFX 編輯器使用新字串雜湊 `0e1edab0`，Worker 由主頁傳入同一雜湊。
+- `node tools/string-table/apply_strings.cjs --check` 通過（2568 條）。`node tools/string-table/build_string_csv.cjs --check` 通過（寫死顯示文字 0 條）。`node tools/chest-opening/export.cjs --check` 核對 145 個來源雜湊及五張遊戲圖集，素材庫既有提交為 `e8de4235`。
+- `npm.cmd run build` 通過 786 檔。字串、音效、開箱、裝備移動、符文及 Worker 專項以 `node --test` 執行，共 172 項，169 項通過；三項符文失敗在原 HEAD 的 `node --test tests/runeword-engine.test.cjs` 重現（43/46）。專項與基線 TAP 保留於 `logs/`。
+- 接續驗證：`node --test --test-reporter=tap tests/chest-opening.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/inventory-mythic-skin.test.cjs tests/inventory-visible-rows.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/settings-tabs.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/skill-sfx.test.cjs tests/intro-audio.test.cjs tests/intro-game-audio.test.cjs tests/game-menu.test.cjs tests/string-table.test.cjs tests/xlsx-string-escapes.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/runeword-engine.test.cjs` 共185項、182過、3失敗；三項名稱與錯誤／期望／實際值均和原HEAD基線一致，涉及缺符文配方候選、暫放符文取消按鈕、任務10獎勵數量。未修改產品或測試以消除既有失敗，紀錄為 `logs/sync-resume-20261129-focused.tap`。
+- 再次確認原生Excel重開收據SHA-256與目前String.xlsx完全相同，唯讀核對Excel／CSV／核准計畫共41,104格一致；兩側任務標題全部保留（HEAD 1395段、來源1397段）。字串／寫死文字／開箱匯出檢查及786檔Build再次通過，Build紀錄為 `logs/sync-resume-20261129-build.log`。`codex/steam-trailer-v10` 的 `6ab24f2a` 已在原HEAD歷史內，沒有遺漏該來源。
+- 全庫限制：先前合併版與兩側基線全庫測試都未跑完，不能宣稱全庫通過。已產生的合併版619個失敗中，618個名稱可在至少一側基線找到；另一項desktop-shrink-models為環境缺少electron模組，相關產品檔案未被本次合併修改。測試停在同步工具的隔離驗證，保留所有日誌與快照；前輪被自動核准審查拒絕的暫存清理不重試、不改用其他工具。合併以本輪相關測試、原始基線及資料／匯出／Build檢查驗收；沒有執行使用者存檔長時遊玩或安裝包驗證。

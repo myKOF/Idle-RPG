@@ -209,6 +209,11 @@
   --nfc-slot: var(--inventory-slot-size);
   --nfc-icon: var(--inventory-icon-size);
   --nfc-gap: 6px;
+  --nfc-art-height: clamp(44px, calc(18 * var(--ui-vh, 1vh)), 130px);
+  --nfc-dock-scale: .6;
+  --nfc-dock-height: calc(var(--nfc-art-height) * var(--nfc-dock-scale));
+  --nfc-fx-size: calc(var(--nfc-dock-height) * 1.4 * 2.9);
+  --nfc-dock-top: calc(12px + var(--nfc-fx-size) / 2);
   position: fixed;
   /* showModal() places the dialog in the top layer, outside the shell's transform. */
   inset: 0 auto auto 0;
@@ -241,20 +246,26 @@
   position: absolute;
   isolation: isolate;
   flex: none;
-  height: clamp(44px, calc(18 * var(--ui-vh, 1vh)), 130px);
+  height: var(--nfc-art-height);
   aspect-ratio: 1.4;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%) scale(2.2);
-  transition: top var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1),
-    transform var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1);
+  transform: translate(-50%, -50%);
+  transition: top var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1);
   pointer-events: none;
 }
 .has-opening-fx .nfc-res-art {
-  top: clamp(48px, calc(12 * var(--ui-vh, 1vh)), 100px);
-  transform: translate(-50%, -50%) scale(1);
+  top: var(--nfc-dock-top);
 }
-.nfc-res-chest { position: relative; width: 100%; height: 100%; }
+/* 位移帶著光暈，只有箱體縮放；避免剛開蓋的大光暈在飛行途中超出螢幕。 */
+.nfc-res-chest {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  scale: 2.2;
+  transition: scale var(--nfc-lid-open-time) cubic-bezier(.2, .8, .2, 1);
+}
+.has-opening-fx .nfc-res-chest { scale: var(--nfc-dock-scale); }
 .nfc-res-fallback { display: none; position: absolute; inset: 0; }
 .nfc-res-fallback img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .nfc-res-sprite {
@@ -291,11 +302,11 @@
 .nfc-res-fx {
   position: absolute;
   z-index: -1;
-  width: 290%;
+  width: var(--nfc-fx-size);
   aspect-ratio: 1;
-  left: -95%;
-  top: 45%;
-  transform: translateY(-50%);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   opacity: 0;
 }
 .has-opening-fx .nfc-res-fx { opacity: 1; }
@@ -377,9 +388,9 @@
   align-items: center;
   gap: inherit;
   width: 100%;
-  padding-top: calc(clamp(48px, calc(12 * var(--ui-vh, 1vh)), 100px) +
-    clamp(44px, calc(18 * var(--ui-vh, 1vh)), 130px) / 2 +
-    clamp(8px, calc(2.5 * var(--ui-vh, 1vh)), 20px));
+  max-height: 100%;
+  padding-top: calc(var(--nfc-dock-top) + var(--nfc-dock-height) / 2 - 12px +
+    clamp(8px, calc(2.5 * var(--ui-vh, 1vh)), 20px) + var(--nfc-slot) + var(--nfc-gap));
   min-height: 0;
   visibility: hidden;
   pointer-events: none;
@@ -391,7 +402,7 @@
   --nfc-columns: min(16, var(--nfc-count, 1));
   --nfc-glow-gutter: 6px;
   width: min(100%, calc(var(--nfc-columns) * (var(--nfc-slot) + var(--nfc-gap)) - var(--nfc-gap) + 2 * var(--nfc-glow-gutter)));
-  max-height: calc(6 * var(--nfc-slot) + 5 * var(--nfc-gap) + 2 * var(--nfc-glow-gutter));
+  max-height: calc(10 * var(--nfc-slot) + 9 * var(--nfc-gap) + 2 * var(--nfc-glow-gutter));
   min-height: 0;
   padding: var(--nfc-glow-gutter);
   overflow: hidden auto;
@@ -422,6 +433,13 @@
   border-radius: 8px;
   background: #111317;
 }
+/* 與背包共用已點陣化的神話底圖；獨立旋轉光框、圖示與標記仍即時呈現。 */
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic {
+  background: var(--inventory-mythic-skin) center / 100% 100% no-repeat !important;
+  isolation: auto;
+}
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic::before,
+.nfc-res-scroll.inventory-mythic-skin-ready .nfc-res-slot.eff-mythic::after { display: none; }
 /* 獨立圖層保留神話／創世／混沌原外框；轉動的是框邊的光，不旋轉圖示。 */
 .nfc-res-quality-fx {
   position: absolute;
@@ -450,6 +468,11 @@
   animation: nfc-light-spin 3.2s linear infinite;
 }
 .nfc-res-slot.is-pending .nfc-res-quality-fx i::before { animation-play-state: paused; }
+/* 捲動期間保留靜態外光暈，略過遮罩繪製；停下後從原相位續播。 */
+.nfc-res-scroll.is-scrolling .nfc-res-quality-fx i { visibility: hidden; }
+.nfc-res-scroll.is-scrolling .nfc-res-quality-fx i::before,
+.nfc-res-scroll.is-scrolling .nfc-res-slot::before,
+.nfc-res-scroll.is-scrolling .nfc-res-slot::after { animation-play-state: paused; }
 .nfc-res-ico {
   display: grid;
   place-items: center;
@@ -469,19 +492,43 @@
   color: #bcb4a4;
   font-size: 10px;
 }
-.nfc-res-slot .ancient-star-badge { max-width: calc(100% - 12px); }
-.nfc-res-slot .ancient-star { font-size: 16px; }
-.nfc-res-slot .ancient-star::after { inset: -2px; }
+.nfc-res-slot .ancient-star-badge {
+  inset: 3px auto auto 4px;
+  transform: none;
+  display: flex;
+  justify-content: flex-start;
+  max-width: calc(100% - 8px);
+  height: 9px;
+  padding: 0;
+  overflow: hidden;
+}
+.nfc-res-slot .ancient-star {
+  width: 9px;
+  min-width: 0;
+  height: 9px;
+  margin: 0;
+  font-size: 0;
+}
+.nfc-res-slot .ancient-star-badge > .ancient-star:last-child { flex-shrink: 0; }
+.nfc-res-slot .ancient-star-badge .ancient-star { margin: 0; }
+.nfc-res-slot .ancient-star::after {
+  inset: 1.5px auto auto 1.5px;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--nfc-rarity);
+  background: none;
+  transform: rotate(45deg);
+}
 .nfc-res-ancient-count {
   position: absolute;
-  top: 1px;
-  left: 0;
-  right: 0;
+  top: 3px;
+  left: 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px;
-  color: var(--dialog-gold);
+  color: var(--nfc-rarity);
   font-size: 10px;
   line-height: 1;
 }
@@ -505,8 +552,6 @@
 }
 .nfc-res-scroll:focus-visible { outline: 2px solid var(--dialog-gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .nfc-result .nfc-res-chest, .nfc-result .nfc-res-sheet, .nfc-result .nfc-res-inner,
-  .nfc-result .nfc-res-halo, .nfc-result .nfc-res-rays, .nfc-result .nfc-res-slot { animation: none; }
-  .nfc-result .nfc-res-fx, .nfc-result .nfc-res-art { transition: none; }
-  .nfc-result .nfc-res-quality-fx i::before { animation: none; }
+  /* 開箱與旋轉光暈依指定演出播放；系統減少動態只略過物品入場彈跳。 */
+  .nfc-result .nfc-res-slot { animation: none; }
 }

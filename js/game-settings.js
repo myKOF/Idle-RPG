@@ -17,8 +17,9 @@ var GameSettings = (function () {
     renderScale: 100,
     fpsLimit: 60,
     mute: false,            // 全體靜音
-    musicVolume: 50,        // 0～100；開場與開始選單配樂
-    sfxVolume: 50,          // 0～100；50＝原本調好的音量，100＝兩倍
+    musicVolume: 50,        // 0～100；背景音樂
+    sfxVolume: 50,          // 0～100；戰鬥音效，50＝原音量，100＝兩倍
+    uiSfxVolume: 50,        // 0～100；界面音效，與戰鬥音效獨立
     allyAttackSfx: true,    // 我方攻擊音效
     enemyAttackSfx: true    // 敵方攻擊音效
   };
@@ -43,6 +44,8 @@ var GameSettings = (function () {
       for (var name in DEFAULTS) {
         if (Object.prototype.hasOwnProperty.call(saved, name)) values[name] = sanitize(name, saved[name]);
       }
+      // 舊版只有共用音效音量；首次拆分沿用原值（含0），之後各自保存。
+      if (!Object.prototype.hasOwnProperty.call(saved, 'uiSfxVolume')) values.uiSfxVolume = values.sfxVolume;
     } catch (e) { /* 讀不到就用預設值 */ }
   }
   function save() {
@@ -61,9 +64,10 @@ var GameSettings = (function () {
   }
   function subscribe(fn) { if (typeof fn === 'function') listeners.push(fn); }
 
-  /* 音效增益：0＝靜音，1＝原音量（音效音量 50%），上限 2（音效音量 100%）。 */
+  /* 各音效通道：0＝靜音，50%＝原音量，上限兩倍；全體靜音同時關閉兩類。 */
   function sfxGain() { return values.mute ? 0 : values.sfxVolume / 50; }
+  function uiSfxGain() { return values.mute ? 0 : values.uiSfxVolume / 50; }
 
-  return { get: get, set: set, subscribe: subscribe, sfxGain: sfxGain,
+  return { get: get, set: set, subscribe: subscribe, sfxGain: sfxGain, uiSfxGain: uiSfxGain,
     defaults: function () { var copy = {}; for (var name in DEFAULTS) copy[name] = DEFAULTS[name]; return copy; } };
 })();

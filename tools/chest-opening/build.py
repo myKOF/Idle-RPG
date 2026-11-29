@@ -22,7 +22,8 @@ COLORS = ((.52,.55,.60,1), (.18,.40,.64,1), (.42,.24,.56,1), (.61,.30,.11,1), (.
 scene = bpy.context.scene
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
-scene.render.engine = 'BLENDER_EEVEE_NEXT'
+engines=scene.render.bl_rna.properties['engine'].enum_items.keys()
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in engines else 'BLENDER_EEVEE'
 scene.eevee.taa_render_samples = 16
 scene.render.resolution_x = 320
 scene.render.resolution_y = 320
@@ -305,8 +306,8 @@ for name in chosen:
     for u in (.25,.5,.75):
         for t in (.25,.5,.75):
             engraving(name+'_QuiltDiamond',[(u-.055,t),(u,t-.11),(u+.055,t),(u,t+.11),(u-.055,t)],floor_ink,None,floor_normal,.003,floor[0])
-    for i in range(4):
-        rod(name+'_BodyRim_'+str(i),corners[i],corners[(i+1)%4],.018,trim)
+    # The painted body already includes its seam. Extra rods would cross the
+    # front lock, because the illustrated seam is not a straight projected bar.
     bpy.ops.object.empty_add(type='PLAIN_AXES',location=A)
     hinge = bpy.context.object
     hinge.name = name+'_RearHinge'
@@ -407,8 +408,7 @@ for name in chosen:
             rivet.parent=hinge
             rivet.matrix_parent_inverse=hinge.matrix_world.inverted()
     decorate_lining(name,quality,hinge,normal,highlight,accent)
-    for i in range(4):
-        rod(name+'_LidFrame_'+str(i),corners[i],corners[(i+1)%4],.025,highlight,hinge)
+    # SolidMouthRim closes the lid; a second rod frame duplicates that edge.
     for u in (.12,.88):
         rod(name+'_HingeBarrel',A+W*(u-.035),A+W*(u+.035),.045,highlight)
     hinge.rotation_mode = 'QUATERNION'
@@ -416,7 +416,9 @@ for name in chosen:
     for frame in range(25):
         hinge.rotation_quaternion = Quaternion(axis,-math.radians(OPEN_DEGREES)*frame/24)
         hinge.keyframe_insert('rotation_quaternion',frame=frame+1)
-    for fc in hinge.animation_data.action.fcurves:
+    action=hinge.animation_data.action
+    curves=action.fcurves if hasattr(action,'fcurves') else action.layers[0].strips[0].channelbag(hinge.animation_data.action_slot).fcurves
+    for fc in curves:
         for key in fc.keyframe_points:
             key.interpolation='LINEAR'
     max_hinge_error=0
@@ -451,5 +453,7 @@ for name in chosen:
     thicknesses=[(Vector(vertices[i])-Vector(inner_vertices[i])).length for i in range(len(vertices))]
     recess=abs((lining_point(.5,.5)-(A+W*.5+V*.5)).dot(mouth_normal))
     assert min(thicknesses)>.04 and recess>.3
-    report.append({'name':name,'frames':len(frames),'axis':list(axis),'hingeA':list(A),'hingeB':list(A+W),'endDegrees':OPEN_DEGREES,'maxHingeError':max_hinge_error,'fixedBodySamples':25,'minShellThickness':min(thicknesses),'maxShellThickness':max(thicknesses),'liningRecessDepth':recess,'edgeWalls':4,'innerSurfaceVertices':len(inner_vertices),'opaqueTexturedEndCaps':2,'slopedCavityWalls':4,'mouthWidth':(1-2*MOUTH_SIDE)*W.length,'recessedCenterWidth':(1-2*(INNER_SIDE+INNER_WAIST))*W.length,'mouthRimFaces':4,'cornerHighlights':4,'exposedRoofPixels':exposed_roof,'capSourceAlphaMin':cap_alpha})
+    seam_rails=[obj for obj in scene.objects if '_BodyRim_' in obj.name or '_LidFrame_' in obj.name]
+    assert not seam_rails
+    report.append({'name':name,'frames':len(frames),'axis':list(axis),'hingeA':list(A),'hingeB':list(A+W),'endDegrees':OPEN_DEGREES,'maxHingeError':max_hinge_error,'fixedBodySamples':25,'minShellThickness':min(thicknesses),'maxShellThickness':max(thicknesses),'liningRecessDepth':recess,'edgeWalls':4,'innerSurfaceVertices':len(inner_vertices),'opaqueTexturedEndCaps':2,'slopedCavityWalls':4,'mouthWidth':(1-2*MOUTH_SIDE)*W.length,'recessedCenterWidth':(1-2*(INNER_SIDE+INNER_WAIST))*W.length,'mouthRimFaces':4,'cornerHighlights':4,'exposedRoofPixels':exposed_roof,'capSourceAlphaMin':cap_alpha,'seamRails':len(seam_rails)})
 (output/'build-report.json').write_bytes(json.dumps(report,indent=2).encode('utf-8'))

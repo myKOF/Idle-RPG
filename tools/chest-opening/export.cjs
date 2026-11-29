@@ -35,7 +35,7 @@ if (mode === '--prepare') {
     slopedCavityWalls: row.slopedCavityWalls, mouthWidth: row.mouthWidth,
     recessedCenterWidth: row.recessedCenterWidth, mouthRimFaces: row.mouthRimFaces,
     cornerHighlights: row.cornerHighlights, exposedRoofPixels: row.exposedRoofPixels,
-    capSourceAlphaMin: row.capSourceAlphaMin, endDegrees: row.endDegrees
+    capSourceAlphaMin: row.capSourceAlphaMin, endDegrees: row.endDegrees, seamRails: row.seamRails
   }]));
   const manifest = { version: 3, frameSize: 320, columns: 5, frames: 25, geometry, files: Object.fromEntries(files.sort().map(f => [f, hash(path.join(library, f))])) };
   fs.writeFileSync(path.join(library, 'manifest.json'), JSON.stringify(manifest, null, 2)+'\n');
