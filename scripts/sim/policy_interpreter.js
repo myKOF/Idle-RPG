@@ -1656,6 +1656,23 @@ function enhanceGateOk(info, currentUpgrade) {
   return true;
 }
 
+/* 主力技能這一步要升哪一階（使用者 2026-11-29：先進化到第 7 階）。
+   ① 有「還沒學（Lv.0）、已開放、前一階已學」的階：先學最前面那一階的第 1 級——遊戲只要求前一階 ≥ Lv.1，
+      不必先升滿。實測飛刀第 6 階最後一級要 6,920 萬，第 7 階「神速飛刀」第 1 級只要 300 萬，
+      卻因為「先升滿前一階」卡在第 6 階。
+   ② 每一階都學了：升已開放、還沒滿的階裡下一級最便宜的。
+   回傳 { index, tier } 或 null（全滿或都卡在等級門檻）。 */
+function focusNextTier(grp) {
+  var cheapest = null;
+  for (var i = 0; i < grp.tiers.length; i++) {
+    var t = grp.tiers[i];
+    if (t.maxed || !t.unlocked || !t.prevOk) continue;
+    if (!(t.lv > 0)) return { index: i, tier: t };
+    if (t.cost !== null && (!cheapest || t.cost < cheapest.tier.cost)) cheapest = { index: i, tier: t };
+  }
+  return cheapest;
+}
+
 /* 這個群組離「7 階全滿＝可進超神進化」還差幾級。 */
 function skillRemaining(grp) {
   var n = 0;
@@ -1785,12 +1802,9 @@ function planSkills(state, policy, memo, ruleId) {
        實測 96 小時：飛刀停在 [10,10,10,9,0,0,0]，零錢被拿去把岩甲術、大地守護等第 1 階升到 7 級。 */
     var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
     var fg = focus && desired.indexOf(focus) >= 0 ? P.groups[focus] : null;
-    var fNext = null;
-    if (fg && skillRemaining(fg) > 0) {
-      for (var fti = 0; fti < fg.tiers.length; fti++) if (!fg.tiers[fti].maxed) { fNext = fg.tiers[fti]; break; }
-    }
-    if (fNext && fNext.unlocked && fNext.prevOk) ranked = [focus];
-    skillSavePlan(state, cfg, memo, (fNext && fNext.unlocked && fNext.prevOk && points >= 1) ? fNext.cost : null, gold);
+    var fPick = (fg && skillRemaining(fg) > 0) ? focusNextTier(fg) : null;
+    if (fPick) ranked = [focus];
+    skillSavePlan(state, cfg, memo, (fPick && points >= 1) ? fPick.tier.cost : null, gold);
     for (var ri = 0; ri < ranked.length && learns < maxLearns; ri++) {
       var gid = ranked[ri], grp = P.groups[gid];
       /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
@@ -1812,6 +1826,14 @@ function planSkills(state, policy, memo, ruleId) {
         } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
           gold -= grp.ult.nextCost; points--; learns++;
           out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
+        }
+        continue;
+      }
+      /* 主力技能：照 focusNextTier 挑這一步（先把每一階學起來，再升最便宜的）。 */
+      if (fPick && gid === focus) {
+        if (points >= 1 && fPick.tier.cost !== null && fPick.tier.cost <= gold) {
+          gold -= fPick.tier.cost; points--; learns++;
+          out.push({ name: 'skill2.learn', args: { group: gid, tier: fPick.index }, ruleId: ruleId });
         }
         continue;
       }
