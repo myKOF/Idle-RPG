@@ -18274,10 +18274,17 @@ Worker 存活且頁面正常完成載入。
 
 ## RELIC-KEY-ICONS-20261129 — 五把鑰匙遺物圖標
 
-- Owner：Codex；Pending（使用者指定交由 Codex）。前置：Claude 已完成遺物改版（commit `d1e7f244`），編號重排為 1～35，`images/relics/relic-01～30.webp` 已依新編號改名。
+- Owner：Codex；Done。使用者已審閱五張原創預覽及精良／史詩之鑰修直版，明確授權接入。前置：Claude 已完成遺物改版（commit `d1e7f244`），編號重排為 1～35，`images/relics/relic-01～30.webp` 已依新編號改名；fetch 後逐檔衝突預檢無外部來源。
 - 內容：繪製 `relic-31.webp`～`relic-35.webp`（青銅／精良／史詩／傳說／神話之鑰），規格、色系與素材庫同步要求見 `docs/assets/RELIC_ICONS_KEYS_PROMPT.md`。
-- 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號、本段。
+- 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號與`index.html`相應快取、本段。
 - 驗收：`node --test tests/relic-ui.test.cjs` 全過（「35件均有獨立圖標」），五張風格與現有 30 張一致。
+- 接入計畫：31／34／35採核准初稿，32／33採核准修直版；等比縮圖輸出256×256 WebP quality88，圓框由既有CSS裁切。新增素材庫完整35件編號套件，保留舊32件封存來源，原30張遊戲圖逐位元保持；同步提示詞、來源文件、SHA256 manifest與既有匯出工具，更新ui-relic及首頁相應快取。驗證相關遺物／開箱／快取回歸、素材匯出與Build，實際圓形圖示目視；先提交素材庫，再提交遊戲。禁止改來源表、玩法／數值／存檔／Worker協議或其他任務，不合併／推送develop或main。
+- 完成／修改11檔：五張WebP、ui-relic圖示快取、首頁該JS快取、匯出工具、來源／提示詞與本段。新圖等比縮至232／218／204／204／212px再補黑邊至256px，保留核准造型與筆直幾何，輪廓完整放入104px圓框；未改原30張遊戲圖，前後SHA256一致。沒有玩法／解鎖變動，不需LV／String／Worker／協議更新。
+- 素材庫：新完整套件`codex-authored/relic-icons-20261129`保存35張核准原PNG、35張WebP、32／33兩張必要編修輸入、完整初始及修直提示詞、來源與74項SHA256 manifest。既有32件封存套件不變；新套件明確映射舊編號1～21→1～21、23～29→22～28、31～32→29～30，舊刪除項不再匯出。素材庫先Commit `0bfb7b480e604184c0fdee5c069318c1a95eed1c`，來源／遊戲／Git索引二進位雜湊一致；全為原創image_gen，沒有引入第三方美術。
+- 驗證：`node --test --test-reporter=tap tests/relic-ui.test.cjs tests/relics.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/task-chest-relic.test.cjs tests/vfx-editor-cache-versions.test.cjs`共47／47通過，包含35件圖標與五種同品質寶箱經驗效果；`npm.cmd run build`786檔通過；`node tools/assets/export-relic-icons.cjs --apply`及`--check`74項一致，ui-relic語法與Git差異檢查通過。沒有修改測試或來源配置。
+- 畫面：IAB後端無法連線，依瀏覽器／Cloud桌面指引改用專案launchHeadless，隔離profile／預設靜音／兩分鐘看門狗。正式全部CSS與遺物渲染器配合成已擁有／未解鎖資料，1100與700px驗35張256px圖載入、五把名稱／新版URL、104px圓框及窄屏原有橫向捲動，目視無裁切；頁面例外／Console錯誤／警告／缺圖均0。未啟動Worker、音效或玩家存檔，不冒稱完整遊戲遊玩驗收；finally關閉瀏覽器／HTTP，kill-test-browsers無殘留，沒有桌面擷取工作階段。最終接入截圖保留於本聊天visualizations供審閱。
+- 共用檔：同副本TORNADO-UPRIGHT任務只動首頁vfx-runtime快取與任務檔尾，本案只動ui-relic快取與既有遺物段，無語意相依；以分離候選三方merge-file試跑乾淨、結果與工作檔一致，僅分段提交本案，其他特效改動完整保留。唯讀檢查共通規範／Workflow／Codex、Relics CSV／relic_data、原Relics.xlsx同步回歸、relic邏輯／CSS／既有圖、五品質寶箱、素材庫解析與舊manifest、UI／開箱／快取回歸及build／headless工具。
+- 交付：遊戲Commit為本段所在`[Codex] feat: 接入五把寶箱鑰匙遺物圖標`，SHA見Git與交付；本項無未完成內容或已知新增風險，可供審閱合併。未跑全庫／桌面安裝包／玩家存檔長時遊玩；未合併或推送develop／main。後續整合至實際啟動工作區並重新載入遊戲；本案不改VFX編輯器或Preset。
 
 ## AUDIO-CHANNELS-20261129 — 背景音樂、戰鬥音效與界面音效獨立設定
 

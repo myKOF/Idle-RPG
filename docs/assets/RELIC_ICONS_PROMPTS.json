@@ -5,7 +5,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: THE LONG NIGHT HOURGLASS, an intricate ancient brass hourglass with sculpted crescent moon supports, deep midnight-blue glass, luminous golden sand and tiny stars suspended inside. Exquisite hand-painted game item illustration, realistic dimensional materials, polished brass filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 78 percent of a square image, uncluttered nearly black charcoal vignette background. Composition must fit comfortably in a circular crop. No letters, numbers, text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design.",
     "tool": "built-in image_gen",
     "original": "originals/relic-01.png",
-    "export": "images/relics/relic-01.webp"
+    "export": "images/relics/relic-01.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 1
+    }
   },
   {
     "id": 2,
@@ -13,7 +17,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Nightshift Furnace: a squat richly engraved black-iron and copper smelting furnace, glowing orange coals inside a crescent-shaped opening, tiny indigo-blue night embers. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-02.png",
-    "export": "images/relics/relic-02.webp"
+    "export": "images/relics/relic-02.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 2
+    }
   },
   {
     "id": 3,
@@ -21,7 +29,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Dreamcatcher: an intricate silver and aged gold dreamcatcher with a violet crystal at the center, luminous blue woven silk, layered raven feathers. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-03.png",
-    "export": "images/relics/relic-03.webp"
+    "export": "images/relics/relic-03.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 3
+    }
   },
   {
     "id": 4,
@@ -29,7 +41,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Dawn Bell: a heavy ancient golden temple handbell with a radiant sunrise crystal clapper, carved angel wing motifs and pale ivory enamel. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-04.png",
-    "export": "images/relics/relic-04.webp"
+    "export": "images/relics/relic-04.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 4
+    }
   },
   {
     "id": 5,
@@ -37,7 +53,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Fragmented Star Chart: a curled torn parchment page held by a golden celestial astrolabe clip, painted glowing cyan constellations and a delicate brass compass, no writing. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-05.png",
-    "export": "images/relics/relic-05.webp"
+    "export": "images/relics/relic-05.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 5
+    }
   },
   {
     "id": 6,
@@ -45,7 +65,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Brass Gear: a large ornate solid brass gear with detailed bevels, smaller internal clockwork and an emerald core, a strong manufactured fantasy object. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-06.png",
-    "export": "images/relics/relic-06.webp"
+    "export": "images/relics/relic-06.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 6
+    }
   },
   {
     "id": 7,
@@ -53,7 +77,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Enchanting Seal: an antique gold signet stamp with violet faceted gemstone handle resting on a wax seal, magical purple vapor and engraved metal. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-07.png",
-    "export": "images/relics/relic-07.webp"
+    "export": "images/relics/relic-07.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 7
+    }
   },
   {
     "id": 8,
@@ -61,7 +89,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Wisdom Sorter: a compact ornate brass arcane sorting mechanism with tiny mechanical jaws, azure crystal lens and several sorting trays of glowing fragments. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-08.png",
-    "export": "images/relics/relic-08.webp"
+    "export": "images/relics/relic-08.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 8
+    }
   },
   {
     "id": 9,
@@ -69,7 +101,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Gold Sifting Net: a fine woven bronze gold-panning sieve, detailed wire mesh capturing bright gold nuggets, teal patinated frame and sculpted handle. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-09.png",
-    "export": "images/relics/relic-09.webp"
+    "export": "images/relics/relic-09.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 9
+    }
   },
   {
     "id": 10,
@@ -77,7 +113,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Energy Flask: a round thick glass bottle wrapped in detailed brass ribs, luminous amber energy swirling inside, blue gemstone stopper. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-10.png",
-    "export": "images/relics/relic-10.webp"
+    "export": "images/relics/relic-10.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 10
+    }
   },
   {
     "id": 11,
@@ -85,7 +125,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Gem Recycler: an intricate little copper and steel recycling apparatus with ruby and emerald fragments in a hopper, faceted sapphire glow at its heart. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-11.png",
-    "export": "images/relics/relic-11.webp"
+    "export": "images/relics/relic-11.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 11
+    }
   },
   {
     "id": 12,
@@ -93,7 +137,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Dimensional Satchel: a luxurious deep-violet leather adventurer satchel with gold filigree buckles, a tiny glowing blue dimensional portal emerging from the mouth. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-12.png",
-    "export": "images/relics/relic-12.webp"
+    "export": "images/relics/relic-12.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 12
+    }
   },
   {
     "id": 13,
@@ -101,7 +149,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Gilded Button: a single richly sculpted gold cloak button embossed with a winged lion, dark red enamel inlays and a polished beveled rim. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-13.png",
-    "export": "images/relics/relic-13.webp"
+    "export": "images/relics/relic-13.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 13
+    }
   },
   {
     "id": 14,
@@ -109,7 +161,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Golden Privilege Card: an ornate thick gold merchant privilege card, beveled engraved borders, emerald cabochon center and sculpted laurel flourishes, absolutely no writing. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-14.png",
-    "export": "images/relics/relic-14.webp"
+    "export": "images/relics/relic-14.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 14
+    }
   },
   {
     "id": 15,
@@ -117,7 +173,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Crystal Melting Crucible: an engraved dark bronze alchemical crucible with molten magenta crystal inside and jagged cyan gemstones around the lip. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-15.png",
-    "export": "images/relics/relic-15.webp"
+    "export": "images/relics/relic-15.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 15
+    }
   },
   {
     "id": 16,
@@ -125,7 +185,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Mysterious Equipment Voucher: an aged ivory vellum voucher rolled at two corners, a red wax seal with a tiny embossed silver breastplate and sword emblem, golden edging, no letters. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-16.png",
-    "export": "images/relics/relic-16.webp"
+    "export": "images/relics/relic-16.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 16
+    }
   },
   {
     "id": 17,
@@ -133,7 +197,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Runic Imprint: a heavy angular blue stone tablet carrying a single abstract glowing cyan runic carving in a silver filigree harness, no readable writing. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-17.png",
-    "export": "images/relics/relic-17.webp"
+    "export": "images/relics/relic-17.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 17
+    }
   },
   {
     "id": 18,
@@ -141,15 +209,23 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Mysterious Ticket Fragment: a torn burgundy velvet invitation ticket with elaborate golden scrollwork, a broken crimson wax seal and faint violet sparkle, no writing. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-18.png",
-    "export": "images/relics/relic-18.webp"
+    "export": "images/relics/relic-18.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 18
+    }
   },
   {
     "id": 19,
-    "name": "刻工鑿",
+    "name": "精剛鑽",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Gem Engraving Chisel: an exquisite golden-handled jeweler chisel with a narrow polished steel tip beside a cut emerald and tiny crystal shavings, tool centered diagonally. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-19.png",
-    "export": "images/relics/relic-19.webp"
+    "export": "images/relics/relic-19.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 19
+    }
   },
   {
     "id": 20,
@@ -157,7 +233,11 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Rune Engraving Chisel: an ornate indigo-wrapped silver engraving chisel with a glowing violet crystal tip carving a small dark rune stone, tool centered diagonally. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-20.png",
-    "export": "images/relics/relic-20.webp"
+    "export": "images/relics/relic-20.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 20
+    }
   },
   {
     "id": 21,
@@ -165,94 +245,219 @@
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Stonebreaker Hammer: a compact heavy silver stone hammer with a sculpted bronze handle, engraved stone-textured head with glowing sapphire veins and small broken rock chips. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
     "original": "originals/relic-21.png",
-    "export": "images/relics/relic-21.webp"
+    "export": "images/relics/relic-21.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 21
+    }
   },
   {
     "id": 22,
-    "name": "符文精工鑽",
-    "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Runic Precision Drill: an intricate ornate hand-powered gold and silver jeweler drill with spiraled needle tip, blue crystal power chamber and ruby bearings, diagonal composition. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
-    "tool": "built-in image_gen",
-    "original": "originals/relic-22.png",
-    "export": "images/relics/relic-22.webp"
-  },
-  {
-    "id": 23,
     "name": "節約瓶",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Thrifty Essence Bottle: a small deep emerald-green potion bottle in gold filigree, a delicate droplet held within the glass, faceted stopper and alchemical condensation. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-23.png",
-    "export": "images/relics/relic-23.webp"
+    "original": "originals/relic-22.png",
+    "export": "images/relics/relic-22.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 23
+    }
   },
   {
-    "id": 24,
+    "id": 23,
     "name": "碎片再生爐",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Fragment Regeneration Furnace: an elegant compact dark iron regeneration furnace with silver scraps orbiting a glowing green central crucible and elaborate copper braces. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-24.png",
-    "export": "images/relics/relic-24.webp"
+    "original": "originals/relic-23.png",
+    "export": "images/relics/relic-23.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 24
+    }
   },
   {
-    "id": 25,
+    "id": 24,
     "name": "強化槌",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Enhancement Mallet: a magnificent small forge mallet with a wide engraved golden head, red gemstone inlay, leather-wrapped grip and bright orange magical sparks. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-25.png",
-    "export": "images/relics/relic-25.webp"
+    "original": "originals/relic-24.png",
+    "export": "images/relics/relic-24.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 25
+    }
   },
   {
-    "id": 26,
+    "id": 25,
     "name": "精煉神石",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Divine Refinement Stone: a large luminous ivory-gold divine crystal floating in an ornate dark bronze cradle, delicate gold mineral veins, tiny pearl highlights. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-26.png",
-    "export": "images/relics/relic-26.webp"
+    "original": "originals/relic-25.png",
+    "export": "images/relics/relic-25.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 26
+    }
   },
   {
-    "id": 27,
+    "id": 26,
     "name": "神賜之戒",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Godgiven Ring: a detailed sacred golden signet ring with luminous white opal, tiny sculpted angel wings, engraved band and soft heavenly light. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-27.png",
-    "export": "images/relics/relic-27.webp"
+    "original": "originals/relic-26.png",
+    "export": "images/relics/relic-26.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 27
+    }
   },
   {
-    "id": 28,
+    "id": 27,
     "name": "急行令",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Swift March Order: an elaborate bronze military command medallion shaped as a winged boot and arrow, ruby accents, tiny red silk tassel trailing behind. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-28.png",
-    "export": "images/relics/relic-28.webp"
+    "original": "originals/relic-27.png",
+    "export": "images/relics/relic-27.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 28
+    }
   },
   {
-    "id": 29,
+    "id": 28,
     "name": "封魔令",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Demon Sealing Order: a tall dark jade demon-sealing talisman with intricate gold metalwork, a deep violet crystal at center and two red silk tassels, abstract nonlinguistic engravings. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-29.png",
-    "export": "images/relics/relic-29.webp"
+    "original": "originals/relic-28.png",
+    "export": "images/relics/relic-28.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 29
+    }
   },
   {
-    "id": 30,
-    "name": "幸運寶箱",
-    "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Lucky Treasure Chest: a miniature ornate emerald-enamel treasure chest with gold lion feet, slightly open lid spilling warm gold light and a few jewels. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
-    "tool": "built-in image_gen",
-    "original": "originals/relic-30.png",
-    "export": "images/relics/relic-30.webp"
-  },
-  {
-    "id": 31,
+    "id": 29,
     "name": "幸運符",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Lucky Charm: an exquisite gold four-leaf clover amulet holding an emerald heart, tiny pearl droplets and silk green cord curled underneath. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
-    "original": "originals/relic-31.png",
-    "export": "images/relics/relic-31.webp"
+    "original": "originals/relic-29.png",
+    "export": "images/relics/relic-29.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 31
+    }
   },
   {
-    "id": 32,
+    "id": 30,
     "name": "雙開戒",
     "prompt": "Use case: stylized-concept. Asset type: one premium dark fantasy RPG relic inventory icon. Subject: Twin Opening Ring: a beautiful pair of interlocked golden bands forming one relic, sapphire and ruby gems and mirrored ornate scrollwork, two tiny stars of magical light. Exquisite hand-painted game item illustration, realistic dimensional materials, polished metal filigree with weathered dark recesses, dramatic warm highlights and cool rim light, richly detailed yet exceptionally clear silhouette at 100px. Single isolated object centered, filling 74 percent of a square image, uncluttered nearly black charcoal vignette background. Entire silhouette must fit comfortably inside a circular crop with room around the object. No letters, numbers, readable text, watermark, UI or outer frame. Not flat vector, not simple geometry. Unique original design. Cohesive premium fantasy inventory collection.",
     "tool": "built-in image_gen",
+    "original": "originals/relic-30.png",
+    "export": "images/relics/relic-30.webp",
+    "provenance": {
+      "package": "codex-authored/relic-icons-20261109",
+      "id": 32
+    }
+  },
+  {
+    "id": 31,
+    "name": "青銅之鑰",
+    "prompt": "Use case: stylized-concept. Asset type: a single premium dark fantasy RPG relic inventory icon, square 1024x1024 source for a 256px game icon. Primary request: ONE antique treasure chest key, one complete physical key only. Exquisite hand-painted game item illustration with realistically dimensional metal, fine engraved filigree, worn dark recesses, crisp polished edges and jewel facets, matching a cohesive luxurious fantasy relic collection. Composition: large readable complete key on a diagonal from upper left (bow/head) to lower right (teeth); shaft is straight, clearly connected to the bow and ends in two or three unmistakable traditional key teeth. Entire key centered and contained comfortably within a circle occupying 80 percent of the square; preserve generous black margins at the corners for circular UI cropping. Visually clear silhouette even at 64px. Pure near-black charcoal background with very subtle vignette; no floor, no pedestal, no scene, no frame, no border. Dramatic warm upper-left highlights and cool rim light, rich but controlled materials. No letters, numbers, written runes, text, watermark, logos, interface, extra keys or loose props. Original design; do not imitate an existing franchise. Subject: Bronze Key, the first and simplest member of a five-tier set. Sturdy aged copper-bronze metal, simple broad circular bow with a small embossed diamond crest and a hollow center. Thick subtly twisted bronze shaft, blocky functional key bit with two teeth, restrained concentric engravings and tiny rivets, dark iron inset. Warm antique copper and subdued bronze, brown patina in recesses with a few muted verdigris traces. No gemstones, no wings, no supernatural aura. Modest elegant craftsmanship with strong material depth. Bow must be visibly a key handle with a hollow opening.",
+    "tool": "built-in image_gen",
+    "original": "originals/relic-31.png",
+    "export": "images/relics/relic-31.webp",
+    "exportOptions": {
+      "size": 256,
+      "resize": 232,
+      "padding": 12,
+      "background": "#000000",
+      "format": "webp",
+      "quality": 88
+    },
+    "approved": "2026-11-29"
+  },
+  {
+    "id": 32,
+    "name": "精良之鑰",
+    "prompt": "Use case: stylized-concept. Asset type: a single premium dark fantasy RPG relic inventory icon, square 1024x1024 source for a 256px game icon. Primary request: ONE antique treasure chest key, one complete physical key only. Exquisite hand-painted game item illustration with realistically dimensional metal, fine engraved filigree, worn dark recesses, crisp polished edges and jewel facets, matching a cohesive luxurious fantasy relic collection. Composition: large readable complete key on a diagonal from upper left (bow/head) to lower right (teeth); shaft is straight, clearly connected to the bow and ends in two or three unmistakable traditional key teeth. Entire key centered and contained comfortably within a circle occupying 80 percent of the square; preserve generous black margins at the corners for circular UI cropping. Visually clear silhouette even at 64px. Pure near-black charcoal background with very subtle vignette; no floor, no pedestal, no scene, no frame, no border. Dramatic warm upper-left highlights and cool rim light, rich but controlled materials. No letters, numbers, written runes, text, watermark, logos, interface, extra keys or loose props. Original design; do not imitate an existing franchise. Subject: Fine Key, second tier. Beautiful silver metal with royal-blue enamel, oval hollow key bow ring, a prominent deep sapphire inset at its crown, restrained curling silver scrollwork echoing a blue-enamel silver treasure chest. Slender sturdy silver shaft with dark blue enamel channel, crisp traditional key teeth. Cool polished silver and saturated sapphire blue; a tiny controlled cyan glint from the gem. More refined than bronze yet moderately ornamented. The hollow oval handle, shaft and key teeth must remain unmistakable.",
+    "tool": "built-in image_gen",
     "original": "originals/relic-32.png",
-    "export": "images/relics/relic-32.webp"
+    "export": "images/relics/relic-32.webp",
+    "exportOptions": {
+      "size": 256,
+      "resize": 218,
+      "padding": 19,
+      "background": "#000000",
+      "format": "webp",
+      "quality": 88
+    },
+    "approved": "2026-11-29",
+    "edits": [
+      {
+        "input": "references/relic-32-initial.png",
+        "prompt": "Use case: precise-object-edit. Make a minimal geometry repair to this exact blue-and-silver antique key icon. The lower end is bent at the collar before the teeth: the silver key-bit spine changes direction relative to the long blue shaft. Correct this. Keep the upper oval hollow bow, large sapphire, silver scrollwork, blue enamel and long blue straight shaft exactly as designed, preserving their placement, scale, lighting and materials. Rotate and reposition ONLY the bottom collar and entire terminal silver key-bit/teeth assembly so its longitudinal backbone is a PERFECT STRAIGHT CONTINUATION of the long blue shaft. Imagine extending a ruler along the center of the blue shaft: the center of the lower collar and the spine of the terminal key bit must fall exactly on that same straight diagonal line with NO angle change, kink, bowing or offset. Its structural long edges must be parallel to the blue shaft edges. Keep the bit a conventional solid key shape with two clean teeth projecting at right angles from the continuous straight spine. Preserve original silver metal, polish and small scratches. Single complete rigid key, fully inside square, black background. No new decorations, no redesign, no extra objects, no text, no frame, no added glow. The result must visibly fix the lower bend, not merely reproduce it.",
+        "tool": "built-in image_gen",
+        "purpose": "使用者要求將柄身與尾端接頭修直，已核准本修正版。"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "name": "史詩之鑰",
+    "prompt": "Use case: stylized-concept. Asset type: a single premium dark fantasy RPG relic inventory icon, square 1024x1024 source for a 256px game icon. Primary request: ONE antique treasure chest key, one complete physical key only. Exquisite hand-painted game item illustration with realistically dimensional metal, fine engraved filigree, worn dark recesses, crisp polished edges and jewel facets, matching a cohesive luxurious fantasy relic collection. Composition: large readable complete key on a diagonal from upper left (bow/head) to lower right (teeth); shaft is straight, clearly connected to the bow and ends in two or three unmistakable traditional key teeth. Entire key centered and contained comfortably within a circle occupying 80 percent of the square; preserve generous black margins at the corners for circular UI cropping. Visually clear silhouette even at 64px. Pure near-black charcoal background with very subtle vignette; no floor, no pedestal, no scene, no frame, no border. Dramatic warm upper-left highlights and cool rim light, rich but controlled materials. No letters, numbers, written runes, text, watermark, logos, interface, extra keys or loose props. Original design; do not imitate an existing franchise. Subject: Epic Key, third tier. Intricately engraved dark silver with rich amethyst-purple enamel. An angular pointed gothic hollow key bow, like a quatrefoil arched window, with one faceted violet diamond crystal suspended within the bow and small bat-wing-like metal flourishes integrated into the silhouette; no actual creature. Strong silver-purple shaft with tiny violet insets and a crisp three-tooth key bit. Echo a luxurious purple enamel chest with pointed silver gothic ribs and amethyst jewel clasps. Restrained internal violet magical radiance only, no fog. More elaborate than the silver-blue key, all parts physically connected.",
+    "tool": "built-in image_gen",
+    "original": "originals/relic-33.png",
+    "export": "images/relics/relic-33.webp",
+    "exportOptions": {
+      "size": 256,
+      "resize": 204,
+      "padding": 26,
+      "background": "#000000",
+      "format": "webp",
+      "quality": 88
+    },
+    "approved": "2026-11-29",
+    "edits": [
+      {
+        "input": "references/relic-33-initial.png",
+        "prompt": "Use case: precise-object-edit. Edit this existing purple Epic Key RPG item icon. The user identified the key as bent. Correct its geometry so the COMPLETE KEY IS STRAIGHT AND RIGID. In particular, the bow/head's longitudinal center axis, the short neck, both metal collars, the full long shaft and the terminal key-bit connection MUST all be exactly collinear on a SINGLE uninterrupted straight diagonal axis running upper left to lower right. The shaft must have two straight parallel structural edges and a perfectly straight centerline from neck to the teeth, with no bowing, S-curve, elbow, offset, twisting or kink anywhere. Align the terminal bit squarely to that same shaft; the teeth project at a right angle from the straight shaft. Adjust the positions/rotations of the connected parts as needed to achieve visibly correct mechanical alignment. Preserve the recognizable original design: hollow gothic quatrefoil bow with pointed silver metal and integrated bat-wing flourishes, suspended faceted violet amethyst in the opening, dark silver filigree and purple enamel, two silver collars, purple gem inset along the handle, three clear key teeth. Preserve the black background, overall diagonal composition, detailed realistic fantasy illustration style, lighting, silver-purple palette and clean silhouette. Keep the entire key fully inside the square with safe margins. Do not add objects, text, borders, UI, or background scenery. This is a precise correction of bent geometry, not a redesign.",
+        "tool": "built-in image_gen",
+        "purpose": "使用者要求將柄身與尾端接頭修直，已核准本修正版。"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "name": "傳說之鑰",
+    "prompt": "Use case: stylized-concept. Asset type: a single premium dark fantasy RPG relic inventory icon, square 1024x1024 source for a 256px game icon. Primary request: ONE antique treasure chest key, one complete physical key only. Exquisite hand-painted game item illustration with realistically dimensional metal, fine engraved filigree, worn dark recesses, crisp polished edges and jewel facets, matching a cohesive luxurious fantasy relic collection. Composition: large readable complete key on a diagonal from upper left (bow/head) to lower right (teeth); shaft is straight, clearly connected to the bow and ends in two or three unmistakable traditional key teeth. Entire key centered and contained comfortably within a circle occupying 80 percent of the square; preserve generous black margins at the corners for circular UI cropping. Visually clear silhouette even at 64px. Pure near-black charcoal background with very subtle vignette; no floor, no pedestal, no scene, no frame, no border. Dramatic warm upper-left highlights and cool rim light, rich but controlled materials. No letters, numbers, written runes, text, watermark, logos, interface, extra keys or loose props. Original design; do not imitate an existing franchise. Subject: Legendary Key, fourth tier. Rich sculpted orange-gold metal and deep ember-red enamel, a hollow circular sun-and-flame bow holding one faceted orange garnet in a small central setting, bold swept flame metalwork curling around the handle, elegant engraved golden shaft and three-tooth key bit. Echo a brilliant orange treasure chest with golden rising flames. Warm molten amber-orange reflections with deep red recesses. Highly ornate yet entirely recognizable as one complete solid antique key, not a staff or weapon. Very few tiny warm sparks close to the bow only, black background remains clean.",
+    "tool": "built-in image_gen",
+    "original": "originals/relic-34.png",
+    "export": "images/relics/relic-34.webp",
+    "exportOptions": {
+      "size": 256,
+      "resize": 204,
+      "padding": 26,
+      "background": "#000000",
+      "format": "webp",
+      "quality": 88
+    },
+    "approved": "2026-11-29"
+  },
+  {
+    "id": 35,
+    "name": "神話之鑰",
+    "prompt": "Use case: stylized-concept. Asset type: a single premium dark fantasy RPG relic inventory icon, square 1024x1024 source for a 256px game icon. Primary request: ONE antique treasure chest key, one complete physical key only. Exquisite hand-painted game item illustration with realistically dimensional metal, fine engraved filigree, worn dark recesses, crisp polished edges and jewel facets, matching a cohesive luxurious fantasy relic collection. Composition: large readable complete key on a diagonal from upper left (bow/head) to lower right (teeth); shaft is straight, clearly connected to the bow and ends in two or three unmistakable traditional key teeth. Entire key centered and contained comfortably within a circle occupying 80 percent of the square; preserve generous black margins at the corners for circular UI cropping. Visually clear silhouette even at 64px. Pure near-black charcoal background with very subtle vignette; no floor, no pedestal, no scene, no frame, no border. Dramatic warm upper-left highlights and cool rim light, rich but controlled materials. No letters, numbers, written runes, text, watermark, logos, interface, extra keys or loose props. Original design; do not imitate an existing franchise. Subject: Mythic Key, the ultimate fifth tier, visually most majestic. Dark antique gold and obsidian-black enamel with bright sacred gold highlights. Grand hollow cathedral-arch bow crowned by a radiant faceted pale-gold diamond sun crystal, balanced sculpted angel-wing motifs integrated into the two sides of the key bow, delicate openwork gold tracery. Long substantial dark-gold shaft with precise sacred geometric relief and a beautifully intricate three-tooth key bit. Echo a black-and-gold cathedral treasure chest with divine wing ornaments and a golden sun clasp. A compact controlled soft warm white-gold glow just behind the head, a handful of tiny gold motes; do not create a large aura or cover the metal details. The hollow bow, straight shaft and key teeth remain unmistakable at thumbnail size. Regal divine artifact with the richest craftsmanship of the series.",
+    "tool": "built-in image_gen",
+    "original": "originals/relic-35.png",
+    "export": "images/relics/relic-35.webp",
+    "exportOptions": {
+      "size": 256,
+      "resize": 212,
+      "padding": 22,
+      "background": "#000000",
+      "format": "webp",
+      "quality": 88
+    },
+    "approved": "2026-11-29"
   }
 ]

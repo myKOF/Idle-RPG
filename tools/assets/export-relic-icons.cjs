@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { resolveLibraryRoot } = require('../vfx/vfx-library-root.cjs');
 const project = path.resolve(__dirname, '../..');
-const library = path.join(resolveLibraryRoot().root, 'codex-authored/relic-icons-20261109');
+const library = path.join(resolveLibraryRoot().root, 'codex-authored/relic-icons-20261129');
 const manifest = JSON.parse(fs.readFileSync(path.join(library, 'manifest.json'), 'utf8'));
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const mode = process.argv[2] || '--check';
