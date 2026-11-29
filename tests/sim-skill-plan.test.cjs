@@ -1072,3 +1072,24 @@ test('主力技能：每一階都學了之後，升下一級最便宜的那一�
   const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 1 }).decide(state(groups, { gold: 1e7, loadout: ['sg:knife'] }));
   assert.deepEqual(cmds.filter((c) => c.name === 'skill2.learn').map((c) => c.args.tier), [6]);
 });
+
+test('第 8 階已解鎖（等級與塔層夠）但前 7 階沒滿：照樣升前 7 階，不會卡在第 8 階的分支', () => {
+  /* 96 小時批次：飛刀第 8 階一解鎖（等級 250＋塔 19 層），規劃器就只看第 8 階、又被法力條件擋掉，
+     前 7 階停在 [9,3,1,1,1,1,1]，手上 950 萬金幣、93 技能點。 */
+  const k = SEVEN(1).map((t, i) => Object.assign(t, { lv: i === 0 ? 9 : 1 }));
+  k.forEach((t, i) => { t.cost = 1000 * (i + 1); });
+  const ult = { options: 3, unlocked: true, pick: -1, lv: 0, nextCost: null, optCosts: [500, 500, 500] };
+  const groups = { knife: group('phys', null, k, { ult }) };
+  const cmds = policy({ mode: 'phys', required: ['knife'], ultRequires: [['ctx.manaOk', 'truthy']] })
+    .decide(state(groups, { gold: 1e7, loadout: ['sg:knife'], ctx: { manaOk: false } }));
+  assert.ok(cmds.some((c) => c.name === 'skill2.learn' && c.args.group === 'knife'), '要升前 7 階');
+  assert.ok(!cmds.some((c) => c.name === 'skill2.ultPick'), '前 7 階沒滿不選第 8 階');
+});
+
+test('主力技能：同一輪可以升好幾個不同的階（每階一級），不必每 60 秒只升一級', () => {
+  const k = SEVEN(1).map((t) => Object.assign(t, { lv: 3 }));
+  k.forEach((t, i) => { t.cost = 1000 * (i + 1); });
+  const groups = { knife: group('phys', null, k) };
+  const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 4 }).decide(state(groups, { gold: 1e7, loadout: ['sg:knife'] }));
+  assert.deepEqual(cmds.filter((c) => c.name === 'skill2.learn').map((c) => c.args.tier), [0, 1, 2, 3], '由便宜到貴，各一級，上限 4');
+});

@@ -1662,11 +1662,11 @@ function enhanceGateOk(info, currentUpgrade) {
       卻因為「先升滿前一階」卡在第 6 階。
    ② 每一階都學了：升已開放、還沒滿的階裡下一級最便宜的。
    回傳 { index, tier } 或 null（全滿或都卡在等級門檻）。 */
-function focusNextTier(grp) {
+function focusNextTier(grp, skip) {
   var cheapest = null;
   for (var i = 0; i < grp.tiers.length; i++) {
     var t = grp.tiers[i];
-    if (t.maxed || !t.unlocked || !t.prevOk) continue;
+    if (t.maxed || !t.unlocked || !t.prevOk || (skip && skip[i])) continue;
     if (!(t.lv > 0)) return { index: i, tier: t };
     if (t.cost !== null && (!cheapest || t.cost < cheapest.tier.cost)) cheapest = { index: i, tier: t };
   }
@@ -1809,7 +1809,10 @@ function planSkills(state, policy, memo, ruleId) {
       var gid = ranked[ri], grp = P.groups[gid];
       /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
          第 8 階耗魔極高（使用者 2026-11-29）：法力撐不住時不點、也不繼續升（cfg.ultRequires，條件全成立才放行）。 */
-      if (grp.ult && grp.ult.unlocked) {
+      /* 7 階全滿才輪到第 8 階。⚠️ 面板的 ult.unlocked 只看等級與封魔塔層數，不看前 7 階滿了沒；
+         少了 skillRemaining 這道，第 8 階一解鎖（例：等級 250＋塔 19 層）規劃器就跳進這裡、再被法力條件擋掉，
+         前 7 階從此不升——96 小時批次飛刀停在 [9,3,1,1,1,1,1]，手上 950 萬金幣、93 技能點。 */
+      if (grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0) {
         var ultOk = true;
         for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
           if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
@@ -1831,9 +1834,13 @@ function planSkills(state, policy, memo, ruleId) {
       }
       /* 主力技能：照 focusNextTier 挑這一步（先把每一階學起來，再升最便宜的）。 */
       if (fPick && gid === focus) {
-        if (points >= 1 && fPick.tier.cost !== null && fPick.tier.cost <= gold) {
-          gold -= fPick.tier.cost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: fPick.index }, ruleId: ruleId });
+        /* 同一輪可以升好幾個不同的階，每一階一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
+        var fDone = {}, fp = fPick;
+        while (fp && learns < maxLearns && points >= 1 && fp.tier.cost !== null && fp.tier.cost <= gold) {
+          gold -= fp.tier.cost; points--; learns++;
+          out.push({ name: 'skill2.learn', args: { group: gid, tier: fp.index }, ruleId: ruleId });
+          fDone[fp.index] = true;
+          fp = focusNextTier(grp, fDone);
         }
         continue;
       }
