@@ -987,3 +987,69 @@ test('封魔塔刷裝煞車：連續失敗 3 次就暫停 60 分鐘，再失敗�
   assert.ok(!farming(st(12300, 1, 9)), '重新累計 3 次才暫停');
   assert.ok(farming(st(12300 + 3700, 1, 9)), '暫停回到 60 分鐘（不是 240）');
 });
+
+/* ---- 使用者 2026-11-29：主力技能優先升到第 7 階、存錢、第 8 階看法力 ---- */
+
+test('主力技能（required 第一個）7 階沒滿且下一階開放：只升它，不升其他群組', () => {
+  const groups = { knife: group('phys', null, SEVEN(1)), thrust: group('phys', null, SEVEN(1)) };
+  const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual([...new Set(names(cmds, 'skill2.learn'))], ['knife']);
+});
+
+test('主力技能卡在等級門檻（下一階未開放）：其他群組照原本的順序升', () => {
+  const k = SEVEN(10).map((t, i) => (i < 4 ? Object.assign(t, { lv: 10, maxed: true, cost: null }) : t));
+  k[4].unlocked = false;                                       // 迴旋飛刀要 30 級
+  const groups = { knife: group('phys', null, k), thrust: group('phys', null, SEVEN(1)) };
+  const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.ok(names(cmds, 'skill2.learn').includes('thrust'));
+  assert.ok(!names(cmds, 'skill2.learn').includes('knife'));
+});
+
+function savePolicy() {
+  return createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    skills: Object.assign({}, SKILLS_CFG, { mode: 'phys', required: ['knife'], save: { windowMin: 30, goldEarned: 'panels.battle.lootStats.gold' } }),
+    rules: [
+      { id: 'up', cmd: 'item.upgrade', upgradePriority: { equippedRarities: 'panels.inv.equipmentRarities', equipment: 'panels.inv.equipment', capByRarity: [99, 99, 99, 99, 99, 99] } },
+      { id: 'sp', cmd: 'skill2.learn', skillPlan: true }
+    ]
+  });
+}
+function saveState(t, gold, earned, cost) {
+  const k = SEVEN(1); k[0].cost = cost;
+  const s = state({ knife: group('phys', null, k) }, { t, gold, loadout: ['sg:knife'] });
+  s.panels.battle = { lootStats: { gold: earned } };
+  s.panels.inv.equipment = { weapon: { id: 'w', upgrade: 3, affixes: [] } };
+  s.panels.inv.equipmentRarities = { weapon: 5 };
+  return s;
+}
+const ups = (cmds) => cmds.filter((c) => c.name === 'item.upgrade').length;
+
+test('存錢：主力下一級在 30 分鐘收入內存得到 → 強化暫停；買到之後恢復', () => {
+  const p = savePolicy();
+  /* 收入每秒 1,000 金幣；下一級 100 萬、手上 10 萬：差 90 萬 ≤ 30 分鐘收入 180 萬 → 存 */
+  assert.equal(ups(p.decide(saveState(0, 1e5, 0, 1e6))), 1, '第一輪收入還量不準，不存');
+  assert.equal(ups(p.decide(saveState(1000, 1e5, 1e6, 1e6))), 1, '量了 1000 秒（不到半個窗口）還不存');
+  p.decide(saveState(1000 + 900, 1e5, 1.9e6, 1e6));             // skill-plan 這輪決定存錢
+  assert.equal(ups(p.decide(saveState(1000 + 905, 2e5, 1.905e6, 1e6))), 0, '存錢中：不強化');
+  /* 存到了：同一輪 skill-plan 學下一級，下一級太貴（1 億）存不到 → 不再存，強化恢復 */
+  p.decide(saveState(1000 + 1000, 1.1e6, 2e6, 1e6));
+  assert.equal(ups(p.decide(saveState(1000 + 1100, 1e5, 2.1e6, 1e8))), 1);
+});
+
+test('存錢：窗口內存不到（太貴或收入太低）就不存，強化照常', () => {
+  const p = savePolicy();
+  p.decide(saveState(0, 0, 0, 1e9));
+  p.decide(saveState(1000, 0, 1e6, 1e9));
+  assert.equal(ups(p.decide(saveState(2000, 0, 2e6, 1e9))), 1, '10 億遠超過 30 分鐘收入');
+});
+
+test('第 8 階：ultRequires 不成立（法力跟不上）就不點、不升', () => {
+  const full = SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null }));
+  const ult = { options: 3, unlocked: true, pick: -1, lv: 0, nextCost: null, optCosts: [500, 500, 500] };
+  const pol = policy({ mode: 'phys', ultRequires: [['ctx.manaOk', 'truthy']] });
+  const pick = (ok) => pol.decide(state({ thrust: group('phys', null, full, { ult }) }, { gold: 1e6, ctx: { manaOk: ok } }))
+    .filter((c) => c.name === 'skill2.ultPick').length;
+  assert.equal(pick(false), 0);
+  assert.equal(pick(true), 1);
+});

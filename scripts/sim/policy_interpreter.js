@@ -1545,6 +1545,8 @@ function updateSkillContext(state, policy, memo) {
     }
   }
   var S = memo.skill;
+  /* 主力技能存錢中（planSkills 算的，見 skillSavePlan）：強化規則看到就先停手。 */
+  state.ctx.skillSave = (memo.skillSave && memo.skillSave.cost) || 0;
   if (!S) return;
   state.ctx.skillMode = S.mode;
   /* 沒選到的元素要明確是 false：條件寫成 ['ctx.elem_fire','truthy']，
@@ -1661,6 +1663,37 @@ function skillRemaining(grp) {
   return n;
 }
 
+/* ============ 主力技能存錢（使用者 2026-11-29）============
+
+   主力技能的下一級動輒幾百萬金幣（飛刀第 4 階滿級約 770 萬、神速飛刀起價 300 萬），而強化規則每 15 秒
+   就把手上的金幣花掉，技能規則每 60 秒才分到零頭——實測 96 小時賺了 18.7 億，結束時只剩 39 萬，
+   飛刀永遠升不上去。所以：主力技能的下一級**在合理時間內存得到**時，先存錢，強化暫停（ctx.skillSave）。
+
+   「合理時間」＝依最近 cfg.save.windowMin 分鐘的金幣收入，windowMin 分鐘內存得到。存不到（收入太低、
+   或下一級太貴）就不存，強化照常——錢花在哪要看划不划算，不是一律讓給技能。
+   同一筆存超過 2 倍窗口還沒存到（錢被別的規則花掉，例如背包、熔爐、商人），就放棄一個窗口再試，
+   不會無限期卡住強化。cost＝null 表示主力這一輪沒有要存的（已滿、卡等級門檻、沒有技能點）。 */
+function skillSavePlan(state, cfg, memo, cost, gold) {
+  var sv = cfg.save;
+  if (!sv) { memo.skillSave = null; return; }
+  var now = Number(state.gameTimeSec) || 0;
+  var win = ((typeof sv.windowMin === 'number') ? sv.windowMin : 30) * 60;
+  var cum = Number(pathVal(state, sv.goldEarned || 'panels.battle.lootStats.gold')) || 0;
+  var h = memo.goldHist || (memo.goldHist = []);
+  h.push([now, cum]);
+  while (h.length > 2 && h[1][0] <= now - win) h.shift();
+  var span = now - h[0][0];
+  var rate = span > 0 ? Math.max(0, (cum - h[0][1]) / span) : 0;        // 每遊戲秒的金幣收入
+  var cur = memo.skillSave;
+  if (cost === null || !(cost > gold) || now < (memo.skillSaveCooldown || 0)) { memo.skillSave = null; return; }
+  if (span < win / 2 || (cost - gold) > rate * win) { memo.skillSave = null; return; }   // 收入還量不準，或窗口內存不到
+  if (cur && cur.cost === cost && (now - cur.since) > 2 * win) {
+    memo.skillSave = null; memo.skillSaveCooldown = now + win;          // 存太久沒存到：讓強化跑一個窗口
+    return;
+  }
+  memo.skillSave = (cur && cur.cost === cost) ? cur : { cost: cost, since: now };
+}
+
 function planSkills(state, policy, memo, ruleId) {
   var cfg = policy.skills || {};
   var out = [];
@@ -1745,10 +1778,29 @@ function planSkills(state, policy, memo, ruleId) {
     var ranked = desired.slice().sort(function (a, b) {
       return (skillRemaining(P.groups[a]) - skillRemaining(P.groups[b])) || (a < b ? -1 : 1);
     });
+    /* ---- 主力技能優先（使用者 2026-11-29）----
+       「在解鎖允許的情況下，某個技能應先進化至第 7 階為優先」：主力群組（cfg.focus，預設 required 的第一個＝飛刀）
+       7 階沒滿、而且下一階現在開放時，這一輪只升它，其他群組等它滿了再說。卡在等級門檻（例如神速飛刀要 100 級）
+       時才讓其他群組照原本的順序升。
+       實測 96 小時：飛刀停在 [10,10,10,9,0,0,0]，零錢被拿去把岩甲術、大地守護等第 1 階升到 7 級。 */
+    var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
+    var fg = focus && desired.indexOf(focus) >= 0 ? P.groups[focus] : null;
+    var fNext = null;
+    if (fg && skillRemaining(fg) > 0) {
+      for (var fti = 0; fti < fg.tiers.length; fti++) if (!fg.tiers[fti].maxed) { fNext = fg.tiers[fti]; break; }
+    }
+    if (fNext && fNext.unlocked && fNext.prevOk) ranked = [focus];
+    skillSavePlan(state, cfg, memo, (fNext && fNext.unlocked && fNext.prevOk && points >= 1) ? fNext.cost : null, gold);
     for (var ri = 0; ri < ranked.length && learns < maxLearns; ri++) {
       var gid = ranked[ri], grp = P.groups[gid];
-      /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。 */
+      /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
+         第 8 階耗魔極高（使用者 2026-11-29）：法力撐不住時不點、也不繼續升（cfg.ultRequires，條件全成立才放行）。 */
       if (grp.ult && grp.ult.unlocked) {
+        var ultOk = true;
+        for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
+          if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
+        }
+        if (!ultOk) continue;
         if (grp.ult.pick < 0) {
           var want = skillUltChoice(state, cfg, gid, ctx, grp.ult.optUnlocked);
           if (want < 0) continue;                       // 三個選項都還沒解鎖（封魔塔層數不夠）
@@ -3945,6 +3997,8 @@ function decide(state, policy, memo) {
          policy JSON 調整。身上最高品質不套上限——那是最終會留下的裝備，
          材料本來就該集中在它身上（player_strategy.md 各強度的 +20/+35/+50/+60 目標）。 */
       var uCfg = r.upgradePriority;
+      /* 主力技能存錢中（見 skillSavePlan）：這一輪不強化，把金幣留給技能。 */
+      if (state.ctx && state.ctx.skillSave > 0) continue;
       var uRarities = pathVal(state, uCfg.equippedRarities) || {};
       var uEquip = pathVal(state, uCfg.equipment) || {};
       var capTable = uCfg.capByRarity || [];
@@ -4265,6 +4319,8 @@ function decide(state, policy, memo) {
 
          品質上限表（capByRarity）沿用舊規則的語意，仍然是策略資料。 */
       var urCfg = r.upgradeByRoi;
+      /* 主力技能存錢中（見 skillSavePlan）：這一輪不強化，把金幣留給技能。 */
+      if (state.ctx && state.ctx.skillSave > 0) continue;
       var urAfford = pathVal(state, urCfg.affordPath);
       var urNeed = (typeof urCfg.minAffordable === 'number') ? urCfg.minAffordable : 1;
       /* 逐部位的付款能力。有這張表時整體門檻只當粗閘，實際由每個部位自己決定——

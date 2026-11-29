@@ -3113,7 +3113,20 @@
     "required": [
       "knife"
     ],
-    "required_依據": "使用者指定：技能初始至少要選飛刀（物理系）；其餘任意，初期最好物理系。所以必選飛刀排最前面，組合預設全物理（magicChance 0）"
+    "required_依據": "使用者指定：技能初始至少要選飛刀（物理系）；其餘任意，初期最好物理系。所以必選飛刀排最前面，組合預設全物理（magicChance 0）",
+    "focus_說明": "主力群組（未設 focus 時取 required 的第一個＝飛刀）：7 階沒滿且下一階開放時只升它，卡在等級門檻才讓其他群組升（使用者 2026-11-29：在解鎖允許的情況下，某個技能應先進化至第 7 階為優先）",
+    "save": {
+      "windowMin": 30,
+      "goldEarned": "panels.battle.lootStats.gold",
+      "依據": "使用者 2026-11-29：主力技能的下一級在 windowMin 分鐘的收入內存得到時先存錢，強化暫停；存不到就不存，強化照常（錢要看花在哪划算）。實測 96 小時賺 18.7 億、結束只剩 39 萬，強化每 15 秒先把錢花光，飛刀停在第 4 階"
+    },
+    "ultRequires": [
+      [
+        "ctx.deficit.manaIncome.met",
+        "truthy"
+      ]
+    ],
+    "ultRequires_依據": "使用者 2026-11-29：第 8 階（超神進化）耗魔極高，法力回復／吸魔跟得上（manaIncome 目標達標）才點、才繼續升"
   },
   "equipSets": {
     "panel": "panels.equipSets",
