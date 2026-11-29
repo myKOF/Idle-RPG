@@ -7,6 +7,7 @@
     {
       "id": "halo",
       "type": "sprite",
+      "perspective": false,
       "enabled": true,
       "assetId": "new_materials/beam/lightrays_8.png",
       "zIndex": 0,
@@ -27,6 +28,7 @@
     {
       "id": "spray",
       "type": "particle",
+      "perspective": false,
       "enabled": true,
       "assetId": "particle-pack/png-transparent/spark_01.png",
       "zIndex": 10,
@@ -99,6 +101,7 @@
     {
       "id": "ground-flames",
       "type": "particle",
+      "perspective": false,
       "enabled": true,
       "assetId": "particle-pack/png-black-background/flame_04.png",
       "zIndex": 8,
@@ -169,6 +172,7 @@
     {
       "id": "crown-flame-jets",
       "type": "particle",
+      "perspective": false,
       "enabled": true,
       "assetId": "particle-pack/png-black-background/flame_04.png",
       "zIndex": 7,
@@ -257,6 +261,7 @@
     {
       "id": "baked-fire-column",
       "type": "sprite",
+      "perspective": false,
       "enabled": true,
       "assetId": "codex-authored/tornado/fire-tip-flow.png",
       "zIndex": 1,
@@ -288,6 +293,7 @@
     {
       "id": "crown-flame-jets-copy",
       "type": "particle",
+      "perspective": false,
       "enabled": true,
       "assetId": "particle-pack/png-black-background/flame_04.png",
       "zIndex": 7,
@@ -376,6 +382,7 @@
     {
       "id": "wave-a",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/circle_02.png",
       "zIndex": 2,
       "position": {
@@ -430,6 +437,7 @@
     {
       "id": "wave-b",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/circle_02.png",
       "zIndex": 3,
       "position": {
@@ -485,6 +493,7 @@
     {
       "id": "wave-c",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/circle_02.png",
       "zIndex": 4,
       "position": {

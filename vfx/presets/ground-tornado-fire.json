@@ -7,6 +7,7 @@
     {
       "id": "ground",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-transparent/circle_01.png",
       "zIndex": 0,
       "scale": {
@@ -39,6 +40,7 @@
     {
       "id": "funnel",
       "type": "sprite",
+      "perspective": false,
       "assetId": "light-masks-1.0/default/cone_composed_f.png",
       "zIndex": 1,
       "scale": {
@@ -85,6 +87,7 @@
     {
       "id": "band-a",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/beam/lightrays_7.png",
       "zIndex": 2,
       "position": {
@@ -154,6 +157,7 @@
     {
       "id": "band-b",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/beam/lightrays_7.png",
       "zIndex": 3,
       "position": {
@@ -223,6 +227,7 @@
     {
       "id": "band-c",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/beam/lightrays_7.png",
       "zIndex": 4,
       "position": {
@@ -292,6 +297,7 @@
     {
       "id": "core",
       "type": "sprite",
+      "perspective": false,
       "assetId": "light-masks-1.0/default/cone_a.png",
       "zIndex": 5,
       "scale": {
@@ -324,6 +330,7 @@
     {
       "id": "cap",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/fan/turbine_1.png",
       "zIndex": 6,
       "position": {
@@ -366,6 +373,7 @@
     {
       "id": "motes",
       "type": "particle",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/circle_05.png",
       "zIndex": 7,
       "tint": "#ffdf4d",
