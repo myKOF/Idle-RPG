@@ -746,7 +746,7 @@ var PRIMARY_STAT_EFFECTS = {
   strDef: 0.1,
   strHpRegen: 0.03, // 生命恢復/秒每點力量
   agiCritRate: 0,
-  agiCritDmg: 1,    // 暴擊傷害%每點敏捷
+  agiCritDmg: 0.3,    // 暴擊傷害%每點敏捷
   agiAspdPct: 0,
   agiEvasion: 0.02,
   agiHit: 0.02,     // 命中率每點敏捷
