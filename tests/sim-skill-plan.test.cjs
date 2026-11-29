@@ -836,6 +836,15 @@ test('退回刷裝：新地圖卡住 30 分鐘、掉落裝等比已通關場景�
   assert.deepEqual(there.map((c) => c.name), ['stage.goMax']);
 });
 
+test('退回刷裝：推不動的計時從「抵達那張地圖」才開始，不是從它出現在清單上（開局）', () => {
+  /* 實測 96 小時 × 5 seed：2 個 seed 一到冰原 5 秒就被判定卡了 30 分鐘、退回荒漠，冰原最高關卡停在 1。 */
+  const p = gearPolicy();
+  p.decide(gearState(0, Z(1, 1, 'desert'), 'desert', 50, 4, false));                    // 開局：冰原已在清單上、最高 1
+  assert.equal(p.decide(gearState(20000, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 0, '剛抵達冰原不算卡住');
+  assert.equal(p.decide(gearState(20000 + 1500, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 0, '抵達後 25 分鐘還沒滿 30');
+  assert.equal(p.decide(gearState(20000 + 1900, Z(1, 1, 'Icefield'), 'Icefield', 50, 4, false)).length, 1, '抵達後滿 30 分鐘沒進步才退');
+});
+
 test('退回刷裝：最高關卡有進步就重新計時；已到 100 關（掉 100 級裝）也不退', () => {
   const p = gearPolicy();
   p.decide(gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 50, 4, false));

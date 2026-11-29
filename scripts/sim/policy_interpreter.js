@@ -685,6 +685,13 @@ function updateGearContext(state, policy, memo) {
       var zz = gt.zones[zj], rec = gf.best[zz.key];
       if (!rec || zz.best > rec.best) gf.best[zz.key] = { best: zz.best, at: now };
     }
+    /* 抵達一張地圖時，它的「推不動」計時從抵達那一刻重算。
+       ⚠️ 不重算的話，計時是從這張地圖第一次出現在清單上（開局）就開始的：實測 96 小時 × 5 seed，
+       有 2 個 seed 一到冰原就被判定「卡了 30 分鐘」，5 秒後退回荒漠，冰原最高關卡停在 1。 */
+    if (cur && gf.curZone !== cur.key) {
+      gf.curZone = cur.key;
+      if (gf.best[cur.key]) gf.best[cur.key].at = now;
+    }
     if (fz) {
       var tStar = fz.tierAtMax;
       var ready = filled >= minFilled && minLv >= tStar && minRar >= needRar;
