@@ -3719,6 +3719,40 @@ function decide(state, policy, memo) {
       var swapCmd = uoCfg.replaceWith;
       var quota = (typeof uoCfg.maxPerDecision === 'number') ? uoCfg.maxPerDecision : 2;
 
+      /* ---- mix 的比例平衡（使用者 2026-11-29 的後期分段：吸血／吸魔／爆傷三種平均）----
+         mix 只決定「空孔先鑲哪一種」，而上面的條件只換掉不在分段裡的寶石——哪一種先有庫存就先鑲滿，
+         之後存到的其他種類永遠換不進去。實測 96 小時：黑曜石 19 顆、石榴石 0 顆，庫存卻有兩顆 9 級石榴石。
+         所以分段是 mix 時，各組的鑲嵌數要接近平均：某組比平均多超過 1 顆、另一組比平均少而且有庫存，
+         就把多的那組換一顆成少的那組。拆寶石免費無損，這只是重新配置；換完差距縮小，條件自然收斂。 */
+      /* 同樣的組在 mix 裡出現兩次（早期分段 [紅寶石],[紅寶石],…）＝那一種佔兩份：先合併、依份數加權，
+         否則會算出「紅寶石的第二組永遠是 0 顆」而把紅寶石換成紅寶石，每輪來回。 */
+      var mixKeys = [], mixTypes = [], mixWeight = [], mixCount = null, mixTotal = 0;
+      var mixGroupOf = function (t) {
+        for (var gi = 0; gi < mixTypes.length; gi++) if (mixTypes[gi].indexOf(t) >= 0) return gi;
+        return -1;
+      };
+      var mixShareOf = function (gi) { return mixTotal * mixWeight[gi] / uBand.groups.length; };
+      if (uBand.spread && uBand.groups.length > 1 && swapCmd) {
+        for (var mgi = 0; mgi < uBand.groups.length; mgi++) {
+          var mkey = (uBand.groups[mgi] || []).slice().sort().join('|');
+          var mpos = mixKeys.indexOf(mkey);
+          if (mpos < 0) { mixKeys.push(mkey); mixTypes.push(uBand.groups[mgi] || []); mixWeight.push(1); }
+          else mixWeight[mpos]++;
+        }
+        if (mixKeys.length > 1) {
+          mixCount = mixKeys.map(function () { return 0; });
+          for (var mk in uoEquip) {
+            var mItem = uoEquip[mk];
+            if (!mItem || !mItem.sockets) continue;
+            for (var ms = 0; ms < mItem.sockets.length; ms++) {
+              var msg = mItem.sockets[ms];
+              var mg = msg && !msg.fused && msg.type ? mixGroupOf(msg.type) : -1;
+              if (mg >= 0) { mixCount[mg]++; mixTotal++; }
+            }
+          }
+        }
+      }
+
       for (var uk in uoEquip) {
         if (quota <= 0) break;
         var uItem = uoEquip[uk];
@@ -3731,12 +3765,33 @@ function decide(state, policy, memo) {
           /* socketGem 鑲的是庫存最高階那顆，所以「身上這顆比庫存最高階低」
              就代表重鑲會拿到更好的。這個條件會自然收斂：換上最高階之後就不再成立。 */
           var lowerThanStock = (uoStock.maxLvOf[sg.type] || 0) > (sg.level || 0);
-          if (!offPriority && !lowerThanStock) continue;      // 符合偏好又已是最高階：不動
+          /* 比例平衡：這顆所屬的組太多，換成最缺而且有庫存的那一組 */
+          var balanceTo = null, fromGroup = -1;
+          if (mixCount && !offPriority) {
+            fromGroup = mixGroupOf(sg.type);
+            if (fromGroup >= 0 && mixCount[fromGroup] > mixShareOf(fromGroup) + 1) {
+              var bestG = -1;
+              for (var bg = 0; bg < mixTypes.length; bg++) {
+                if (bg === fromGroup || !(mixCount[bg] < mixShareOf(bg))) continue;
+                var hasStock = mixTypes[bg].some(function (t) { return uoStock.stockOf[t] > 0; });
+                if (hasStock && (bestG < 0 || mixCount[bg] - mixShareOf(bg) < mixCount[bestG] - mixShareOf(bestG))) bestG = bg;
+              }
+              if (bestG >= 0) {
+                var bl = mixTypes[bestG];
+                for (var bt = 0; bt < bl.length; bt++) if (uoStock.stockOf[bl[bt]] > 0) { balanceTo = bl[bt]; break; }
+              }
+            }
+          }
+          if (!offPriority && !lowerThanStock && !balanceTo) continue;      // 符合偏好、比例沒失衡、又已是最高階：不動
 
           /* 補什麼：階級升級的情況補回同一種（才拿得到高階那顆）；
              換掉雜牌的情況照偏好序挑，且不吃「任何有貨的」退路。 */
           var repl = null;
-          if (!offPriority) {
+          if (balanceTo) {
+            repl = balanceTo;
+            mixCount[fromGroup]--;
+            mixCount[mixGroupOf(balanceTo)]++;
+          } else if (!offPriority) {
             repl = sg.type;
           } else {
             repl = pickGemType(uBand.groups, uTurn, uCursor, uBand.spread, uoStock.stockOf, uoStock.available, false);
