@@ -4231,10 +4231,76 @@ function decide(state, policy, memo) {
            把第一條的成果搬走，等於白花一個決策額度。
            舊的 bestPerSlot 規則本來就有這道 used 去重，換成評估器時漏掉了。 */
         var epUsed = {};
+        /* ---- 保住關鍵詞條（epCfg.keepAffixes）----
+           評估器的增幅只算輸出與存活，算不到「強化成功率」這種不影響戰力、卻決定能不能強化的詞條。
+           身上的這類詞條若會因為換裝而少於下限，就不換那個部位。
+           實測 96 小時批次：有 seed 一度強化到 +30（代表洗出過強化成功率），後來換了「更強」的戒指，詞條跟著沒了，
+           強化門檻（+15 起要有這條）從此擋住全身。 */
+        var epKeep = epCfg.keepAffixes || [];
+        var epEquip = epKeep.length ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
+        var epHave = {};
+        var epCountOn = function (it, key) {
+          var n = 0;
+          for (var ai = 0; it && it.affixes && ai < it.affixes.length; ai++) if (it.affixes[ai] && it.affixes[ai].key === key) n++;
+          return n;
+        };
+        for (var eki = 0; eki < epKeep.length; eki++) {
+          var ekk = epKeep[eki].key; epHave[ekk] = 0;
+          for (var eqs in epEquip) epHave[ekk] += epCountOn(epEquip[eqs], ekk);
+        }
+        var epKeepBlocks = function (slotKey) {
+          var cur = epEquip[slotKey];
+          for (var kb = 0; kb < epKeep.length; kb++) {
+            var kk = epKeep[kb].key, n = epCountOn(cur, kk);
+            if (n > 0 && epHave[kk] - n < (Number(epKeep[kb].min) || 1)) return true;
+          }
+          return false;
+        };
+        /* ---- 首飾品質優先（epCfg.jewelRarity，使用者 2026-11-29）----
+           「項鍊及戒指因為傳說品質有更優秀的詞條，即便等級較低也可以考慮先換」：強化成功率、寶石鑲嵌率等
+           關鍵詞條只出在傳說以上的首飾，首飾不是傳說就連洗都洗不出來。評估器只算當下的輸出與存活，
+           100 級史詩首飾會一直擋住 50 級傳說——實測 seed 467 三件首飾都是史詩，強化成功率洗不出來，
+           全身卡在強化門檻 +14。
+           ① 身上首飾低於 minRarity、背包有 ≥ minRarity 的：先換上（裝等最高、同裝等取品質高者）。
+           ② 身上已經 ≥ minRarity：評估器提議換成低於 minRarity 的首飾就不採納（否則兩條規則來回翻）。 */
+        var jr = epCfg.jewelRarity || null;
+        var jrSlotOf = { ring: 'ring', ring2: 'ring', amulet: 'amulet' };
+        var jrEquip = jr ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
+        if (jr) {
+          /* 候選來自評估器面板的 jewelCands（{ ring:[…], amulet:[…] }，已依裝等排好），不讀整份背包清單。 */
+          var jrC = pathVal(state, jr.candidates || 'panels.eval.jewelCands') || {};
+          var jrBag = [].concat(jrC.ring || [], jrC.amulet || []);
+          var jrMin = Number(jr.minRarity) || 5;
+          var jrSlots = ['ring', 'ring2', 'amulet'];
+          for (var jsi = 0; jsi < jrSlots.length && epQuota > 0; jsi++) {
+            var jsk = jrSlots[jsi], jcur = jrEquip[jsk];
+            if (jcur && (Number(jcur.rarity) || 0) >= jrMin) continue;
+            if (epKeep.length && epKeepBlocks(jsk)) continue;
+            var jbest = null;
+            for (var jbi = 0; jbi < jrBag.length; jbi++) {
+              var jc = jrBag[jbi];
+              if (!jc || !jc.id || epUsed[jc.id] || jc.slot !== jrSlotOf[jsk]) continue;
+              if ((Number(jc.rarity) || 0) < jrMin) continue;
+              if (!jbest || jc.level > jbest.level || (jc.level === jbest.level && jc.rarity > jbest.rarity)
+                || (jc.level === jbest.level && jc.rarity === jbest.rarity && jc.id < jbest.id)) jbest = jc;
+            }
+            if (!jbest) continue;
+            epQuota--;
+            epUsed[jbest.id] = true;
+            out.push({ name: r.cmd, args: { itemId: jbest.id, slotKey: jsk }, ruleId: r.id });
+          }
+        }
         for (var epi = 0; epi < epSlots.length && epQuota > 0; epi++) {
           var ep = epTable[epSlots[epi]];
           if (!ep || !ep.itemId || !ep.worth) continue;
           if (epUsed[ep.itemId]) continue;
+          if (epKeep.length && epKeepBlocks(epSlots[epi])) continue;
+          if (jr && jrSlotOf[epSlots[epi]]) {
+            var jcur2 = jrEquip[epSlots[epi]];
+            if (out.some(function (c) { return c.ruleId === r.id && c.args && c.args.slotKey === epSlots[epi]; })) continue;
+            if (jcur2 && (Number(jcur2.rarity) || 0) >= (Number(jr.minRarity) || 5)
+              && (Number(ep.candRarity) || 0) < (Number(jr.minRarity) || 5)) continue;
+          }
           /* 額外的最低增幅門檻。評估器的 worth 已經扣掉插槽與強化成本，
              這裡是策略自己再加一道——換裝會讓寶石與附魔重來一輪，
              增幅太小的話換來換去的間接成本大於帳面收益。
