@@ -307,7 +307,41 @@ test('五種品質依配置選擇色系與箱圖，空獎勵仍有確認，所�
   assert.equal(h.timers.size, 0);
 });
 
-test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，減少動態保留靜態光效', () => {
+test('CSS上移或開蓋比倒數晚結束時，物品與確認等實際抵達才顯示，等待期間關閉不復活', async () => {
+  for (const kind of ['top', 'scale', 'nfc-open-sheet']) {
+    const h = harness(), c = h.c;
+    c.chestShowResult(result(c)); await h.flush();
+    const el = h.current(), original = el.getAnimations;
+    let finish;
+    const animation = { playState: 'running', finished: new Promise(resolve => { finish = resolve; }),
+      transitionProperty: kind === 'nfc-open-sheet' ? undefined : kind,
+      animationName: kind === 'nfc-open-sheet' ? kind : undefined, cancel() { finish(); } };
+    el.getAnimations = () => [...original(), animation];
+    h.advance(1650);
+    assert.equal(el.classList.contains('is-opened'), false);
+    assert.equal(el.confirm.hidden, true);
+    assert.deepEqual(visible(el.nodes.grid), []);
+    h.advance(100);
+    animation.playState = 'finished'; finish(); await h.flush();
+    assert.ok(el.classList.contains('is-opened'));
+    assert.deepEqual(visible(el.nodes.grid), [0]);
+    h.advance(25); assert.deepEqual(visible(el.nodes.grid), [0, 1]);
+    el.close();
+  }
+  const h = harness(), c = h.c;
+  c.chestShowResult(result(c)); await h.flush();
+  const el = h.current(), original = el.getAnimations;
+  let finish;
+  const arriving = { playState: 'running', transitionProperty: 'top',
+    finished: new Promise(resolve => { finish = resolve; }), cancel() { finish(); } };
+  el.getAnimations = () => [...original(), arriving];
+  h.advance(1650); el.close(); await h.flush();
+  assert.equal(h.current(), null);
+  assert.equal(h.timers.size, 0);
+  assert.ok(h.observers.every(o => !o.active));
+});
+
+test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，系統減少動態只略過物品彈跳', () => {
   const css = fs.readFileSync(path.join(root, 'css/chest.css'), 'utf8');
   for (const quality of ['rare', 'epic', 'legendary', 'mythic']) {
     assert.match(css, new RegExp('\\.nfc-card\\.q-' + quality + ', \\.nfc-result\\.q-' + quality + ' \\{ --q:'));
@@ -315,6 +349,8 @@ test('品質光效共用卡片顏色，由提前光效狀態持續旋轉，減�
   assert.match(css, /\.has-opening-fx \.nfc-res-halo \{ animation: nfc-light-spin 24s linear infinite/);
   assert.match(css, /\.has-opening-fx \.nfc-res-rays \{ animation: nfc-light-spin 18s linear infinite reverse/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.doesNotMatch(reduced, /nfc-res-(?:chest|sheet|inner|halo|rays|fx|art|quality-fx)/);
   assert.match(css, /\.nfc-res-slot\.is-pending \{ visibility: hidden/);
 });
 
@@ -341,6 +377,7 @@ test('五品質使用25幀透明立體開箱圖集，保留首幀、末幀及相
     assert.ok(geometry.exposedRoofPixels>15, name+' outer roof remains in view');
     assert.ok(geometry.capSourceAlphaMin>.95, name+' UVs sample opaque painted pixels');
     assert.equal(geometry.endDegrees, 60);
+    assert.equal(geometry.seamRails, 0, name+' no duplicate rods crossing the painted lock');
     const bytes = fs.readFileSync(path.join(directory, name));
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), sha, name);
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
@@ -366,7 +403,7 @@ test('五品質使用25幀透明立體開箱圖集，保留首幀、末幀及相
   assert.doesNotMatch(css, /nfc-res-lid|rotateX\(/);
 });
 
-test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮小上移', () => {
+test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮小上移，光暈獨立保留完整範圍', () => {
   const h=harness();
   const css=fs.readFileSync(path.join(root,'css/chest.css'),'utf8');
   assert.equal(h.c.CHEST_SHAKE_MS,1500);
@@ -390,9 +427,13 @@ test('中央大箱強烈抖動1.5秒，歸位後用同一0.15秒開蓋時鐘縮�
   assert.equal(Math.max(...moves.map(m=>Math.abs(Number(m[2])))),2.1);
   const art=css.slice(css.indexOf('.nfc-res-art {'),css.indexOf('.nfc-res-chest {'));
   assert.match(art,/left: 50%;[\s\S]*top: 50%/);
-  assert.match(art,/translate\(-50%, -50%\) scale\(2\.2\)/);
+  assert.match(art,/transform: translate\(-50%, -50%\);/);
   assert.match(art,/transition: top var\(--nfc-lid-open-time\)/);
-  assert.match(art,/\.has-opening-fx \.nfc-res-art \{[\s\S]*top: clamp[\s\S]*scale\(1\)/);
+  assert.match(art,/\.has-opening-fx \.nfc-res-art \{[\s\S]*top: var\(--nfc-dock-top\)/);
+  assert.match(css,/\.nfc-res-chest \{[^}]*scale: 2\.2;[^}]*transition: scale var\(--nfc-lid-open-time\)/);
+  assert.match(css,/\.has-opening-fx \.nfc-res-chest \{ scale: var\(--nfc-dock-scale\); \}/);
+  assert.match(css,/--nfc-dock-top: calc\(12px \+ var\(--nfc-fx-size\) \/ 2\)/);
+  assert.match(css,/max-height: calc\(10 \* var\(--nfc-slot\) \+ 9 \* var\(--nfc-gap\)/);
   assert.match(css,/\.has-opening-fx \.nfc-res-fx \{ opacity: 1; \}/);
 });
 

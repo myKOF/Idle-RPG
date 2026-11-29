@@ -18,6 +18,15 @@ The textured lining includes inset borders, corner leaves, paired scrolls,
 quality-specific central crests and studs. The floor has a stitched border and
 quilted diamond embossing. These patterns are procedural, self-authored geometry.
 
+Repaired in Blender 5.2.3 LTS on 2026-11-29: removed the four `BodyRim` and four
+`LidFrame` rods in each editable scene. These redundant projected bars crossed
+the painted front lock instead of following its illustrated seam. The existing
+`SolidMouthRim`, four shell walls, recessed lining, hinge and original paintings
+remain intact. All 25 frames of all five qualities were rendered again through
+Blender, then losslessly packed; no image retouching or replacement artwork.
+The build report and exported geometry record `seamRails: 0` for every quality.
+The source builder supports both classic and layered Blender animation actions.
+
 The user's GIF is a motion reference only. No pixels, assets, colours, text or
 code from that reference are included. Existing project art provenance is recorded
 in the `forge-chests-20261112` package.
@@ -33,8 +42,9 @@ poses with CSS; shake/open durations and light,
 reward and confirmation timing are controlled by `js/ui-chest.js` and
 `css/chest.css`. See `docs/CHEST_SYSTEM.md` for the current sequence. CSS holds the
 last frame until dismissal. Shaking returns to the starting position before the
-lid opens. Reduced motion holds frame 0 during the wait and switches to frame 24
-when rewards appear.
+lid opens. The specified shake, lid, flight and rotating light effects also play
+under the system's reduced-motion preference; only reward-entry bouncing is
+omitted. Rewards start after both the lid and docking transitions have finished.
 
 Rebuild (paths below are placeholders):
 
