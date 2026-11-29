@@ -11,6 +11,7 @@
     "talents",
     "header",
     "inv",
+    "eval",
     "battle",
     "rune",
     "skill",
@@ -308,21 +309,13 @@
       "id": "equip-best-per-slot",
       "everySec": 15,
       "cmd": "item.equip",
-      "bestPerSlot": {
-        "items": "panels.inv.items",
-        "equippedScores": "panels.inv.equipmentScores",
-        "equipment": "panels.inv.equipment",
-        "keepInvested": {
-          "ancientOnly": false,
-          "overrideRarityGap": 2,
-          "說明": "身上這件的關鍵詞條要保住，除非候選裝等更高（overrideLevelGap，先判）或品質高 overrideRarityGap 階。裝等一定要先判：詞條數值 =（基礎值 + 成長基礎值×每級成長×(裝等−1)）× 品質倍率，裝等 1 的詞條只剩基礎值。只比品質的實測後果是 ring／ring2／amulet 三個部位 100 小時停在 R4 裝等 1，其餘九個部位早就 R5 裝等 100",
-          "ancientOnly_為什麼是_false": "只保太古位置時，洗在普通位置上的關鍵詞條會被換裝丟掉。實測 4 個 seed：只保太古是 2/3/3 條（寶石鑲嵌/經驗/掉寶合計），全位置保護是 5/7/2 並出現第一個達標項。代價是成績下緣變差（等級最低 365→203、死亡中位約 53→99.5），中位等級 412→378.5 在 n=4 下算噪音。選 false 是取「像真人的配裝」而不是「最高分」",
-          "overrideRarityGap_的作用": "防止保護變成永久凍結的閘。先前有一版保護綁在「缺口未補滿」上，目標達不到時永遠成立，實測 100 小時從關卡 190 掉到 117。品質高 2 階以上仍然換，凍結就有出口",
-          "overrideLevelGap": 0
-        },
-        "blocked": "panels.equipRules.blocked"
-      },
-      "why": "換裝優先序：品質 >> 等級 >> 太古詞條數 >> 評分（player_strategy.md）。評分只當平手裁判——itemScore 把品質、等級、太古壓成一個數字，照它排會出現「品質低一階但詞條滾得好所以分數高」而換錯，而品質決定插槽數與附魔欄數，換不回來"
+      "why": "換裝問遊戲「換上後實際強多少」（評估器 panels.eval.slotUpgrades），不再用 [品質, 裝等, 太古數, 評分] 的字典序。使用者 2026-11-29：96 小時 × 5 seed 實測，字典序讓 50 級傳說一律蓋過 100 級史詩，全身湊不滿 100 級，刷裝條件永遠達不到，4 個 seed 在荒漠 100 關卡了 85 小時。但用遊戲公式算，兩者誰強要看情況：單條詞條 R4 Lv100 是 R5 Lv50 的 1.2~1.6 倍，傳說卻多 1 條詞條、有傳奇特效、強化上限較高——同一份存檔裡胸甲換另一件 50 級傳說 +37%、項鍊換 100 級史詩 −80%（失去【分裂者】與 +32 強化）。所以固定「品質優先」或「裝等優先」都會在某些部位錯，改成直接算。規則與參數照搬 ROI 版（policy.extreme.roi.json 同名規則，已有 A/B 實測）。",
+      "equipByPower": {
+        "source": "panels.eval.slotUpgrades",
+        "minGainPct": 1,
+        "minGainPct_依據": "評估器的 worth 已扣掉插槽與強化重建成本；這裡再加一道，避免為了 <1% 的增幅換裝——換裝會讓寶石與附魔重來一輪",
+        "maxPerDecision": 4
+      }
     },
     {
       "id": "equip-set-build",
@@ -3545,5 +3538,48 @@
     },
     "說明": "player_strategy.md §9：每張地圖的關卡各自從 1 重數，掉落裝等又是分段的（關卡 100~149 掉 100 級），所以在新地圖推不動時，退回已通關場景的最高關卡把該分段的裝備刷滿再回去推",
     "依據": "stallMin（30 分鐘沒有新的最高關卡）與 ancientWaitMin（裝等與品質達標後最多再等 60 分鐘看太古）是初版數字，文檔沒有給"
+  },
+  "evalConfig": {
+    "說明": "評估器參數。要評估哪些詞條是策略的事，怎麼評估是 scripts/sim/evaluator.js 的事",
+    "affixKeys": [
+      "atkFlat",
+      "atkPct",
+      "critRate",
+      "critDmg",
+      "aspd",
+      "pPen",
+      "mPen",
+      "hit",
+      "eliteDmg",
+      "bossDmg",
+      "lifesteal",
+      "hpFlat",
+      "hpPct",
+      "defPct",
+      "mdefPct",
+      "globalDmgRed",
+      "resAll",
+      "blockRate",
+      "cdr"
+    ],
+    "affixKeys_依據": "取自本策略既有的 affixWeapon / affixArmor / affixJewel 三份清單的交集與主力項。清單本身不再決定優先序——優先序由 ROI 排出來，清單只決定「要評估哪些」",
+    "slotUpgrades": {
+      "candidatesPerSlot": 2,
+      "rebuildUpgrade": true,
+      "rebuildUpgrade_依據": "換裝比較時把候選補到「它將會達到的強化等級」再問遊戲，而不是拿裸的去比。upgradeMult = 1+0.05×強化，+17 等於 ×1.85 的先天劣勢，而強化是可以重建的、不是候選的缺陷；舊版還在 need 上又收一次 curUpgrade 全額，同一件事算了兩次。後果是投資鎖死：一個部位只要開始堆強化就再也換不掉，跑越久凍得越死（實測 Lv.213 的存檔 13 個部位有 9 個其實有更好的選擇，其中 5 個純賺）。A/B 20 小時 × 5 seed 同 seed 配對：物攻曲線平均 15,272 → 34,631（2.27 倍），4/5 個 seed 物攻與關卡雙贏，中位關卡 141 → 150",
+      "candidatesPerSlot_依據": "維持 2。實測把它拉到 12（配合 rebuildUpgrade）反而更差：換裝指令 1,653 → 3,963，物攻曲線平均 34,631 → 17,724，中位物攻 89,142 → 39,205。多開候選會讓最佳解在每次重算之間跳動，把強化投資反覆丟掉——找得更準不等於換得更好",
+      "tierRule": {
+        "ancientKeep": 3
+      },
+      "tierRule_依據": "高一階（品質或裝等，另一項不更差）就直接換，除非身上那件的太古數多 3 條以上。理由：一件裝備上真正永久固定的只有品質（詞條數＋插槽數）、裝等、太古位置數；詞條鍵與數值可以洗、強化可以重堆、寶石可以拔下來重鑲。拿可變的部分做不可逆的決定，等於讓一次幸運骰把整個部位鎖死——實測關卡 128 的角色站在掉裝等 100 的關卡、身上最弱部位還是裝等 50，而同一存檔生 300 件當關史詩護手（連寶石與強化都補過去）只有 6% 的帳面增幅為正，因為身上那件剛好骰到 atkFlat。太古是唯一無法重建的投資（洗煉必為滿值且永遠維持太古），所以只有它能否決。裝等與品質同等看待：實測同一條 atkFlat 裝等 1→50 是 ×27.95，R2→R5 只有 ×2.29"
+    },
+    "probeEquippedAffixes": true,
+    "probeTopSlots": 3,
+    "refreshSec": 15,
+    "refreshSec_依據": "規劃結果的重算間隔（遊戲秒）。45 秒實測會讓規劃太舊：8 個 seed 的下緣整個崩回去（物攻最小值 39,960 → 346、關卡最小值 136 → 50），換到的只是縮時倍率 187x → 222x。取 15 秒。實測成本（Lv.221／關卡150／背包 303 件）：只跑模擬 6.74 ms、加上完整 panels.eval 22.19 ms，其中 refreshSec 是最有效的旋鈕（30→15.06、45→12.28、60→11.00 ms）",
+    "ancientProbeTop": 0,
+    "ancientProbeTop_依據": "設 0＝不補算太古估值（面板不給該欄位，rankRoi 退回一般分數，保守）。太古洗煉暫時關閉（見 reroll-by-roi 的 keepAncient_依據），開著只是白花每個決策點 7ms。重啟時設 4：前 4 名補算，面板 79→87ms；17 條全補是 98ms 而策略只用得到第一名",
+    "deadStock_關閉理由": "死庫存清理（panels.eval.deadStock）機制在 scripts/sim/evaluator.js 裡是完整可用的，但這份策略**不啟用**——8 seed × 20 小時的 A/B 實測結果見 docs/SIM_HARNESS.md：等級中位 177 → 110、關卡中位 150 → 100，換到的只有縮時 168x → 183x。兩臂在前 10 小時互有領先、之後往兩個方向分岔，所以那個差距沒有被證實是因果；但也沒有證據支持它有好處，而它換到的速度已經被 itemScore 跨規劃快取（不改行為、雜湊相同）拿走了。要啟用只需在這裡加回 { \"keepPerSlot\": 5, \"maxPerRefresh\": 50 } 並加一條 expand 到 panels.eval.deadStock.items 的 item.salvage 規則",
+    "affixKeys_cdr": "冷卻縮減先前不在清單裡，ROI 從來沒有評估過它。它的價值不會反映在 atk/hp 面板上（縮短的是技能冷卻），但決定治療與護盾的施放頻率"
   }
 }

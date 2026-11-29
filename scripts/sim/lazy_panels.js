@@ -39,6 +39,14 @@ const DEFAULT_PARTIAL = {
    2 讓那種面板每次到期只多付一次重跑（約 3ms），而每一輪都讀的面板在第 3 輪起就不必重跑。 */
 const STREAK = 2;
 
+/* 每一輪都要建的面板：建面板本身會推進面板內部「依 GT 計時」的快取，建或不建會讓之後讀到的內容不同。
+   評估器（eval）的換裝精算與詞條 ROI 快取 refreshSec 遊戲秒、從「上次重算」起算：全建時每輪都建，
+   重算落在 15 秒到期後的第一輪；按需時只有規則到期才讀，重算會晚好幾輪，規劃就不同。
+   實測極限策略只有換裝規則每 15 秒讀一次評估器時，兩種跑法在第 13 個決策點分岔
+   （按需版在 GT 65 用當下算的規劃換了項鍊，全建版用的是 GT 60 的規劃）。
+   它的昂貴部分本來就被那個快取攤掉，每輪建一次的成本很低。 */
+const DEFAULT_ALWAYS = ['eval'];
+
 function keysExcept(obj, exclude) {
   return Object.keys(obj || {}).filter((k) => exclude.indexOf(k) < 0);
 }
@@ -50,6 +58,7 @@ function createPanelSupplier(opts) {
   const paramsFor = opts.paramsFor || (() => undefined);
   const partial = opts.partial || DEFAULT_PARTIAL;
   const streak = (typeof opts.streak === 'number') ? opts.streak : STREAK;
+  const always = opts.always || DEFAULT_ALWAYS;
   const run = Object.create(null);           // 連續被讀的輪數
   const stats = { decisions: 0, retries: 0, fullBuilds: 0, liteBuilds: 0, skipped: 0, eagerEquivalentBuilds: 0 };
 
@@ -66,7 +75,7 @@ function createPanelSupplier(opts) {
     const panels = {}, skip = {}, part = {};
     for (const n of names) {
       const pz = partial[n];
-      if ((run[n] || 0) >= streak) {
+      if ((run[n] || 0) >= streak || always.indexOf(n) >= 0) {
         panels[n] = buildFull(n);
         if (pz) part[n] = keysExcept(panels[n], pz.exclude);
       } else if (pz) {
@@ -102,4 +111,4 @@ function createPanelSupplier(opts) {
   return { decide, stats };
 }
 
-module.exports = { createPanelSupplier, DEFAULT_PARTIAL, STREAK };
+module.exports = { createPanelSupplier, DEFAULT_PARTIAL, DEFAULT_ALWAYS, STREAK };
