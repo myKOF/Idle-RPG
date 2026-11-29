@@ -309,6 +309,8 @@ var MYSTERY_MERCHANT_PROVIDERS = {
     grant: function (it) { addRune(it.runeId, 1); }
   },
   relic: {
+    // 遺物不佔保底格，完全照類別權重抽（2026-11-29：保底讓低權重遺物每批必出）
+    reserveSlot: false,
     available: function (level) { return typeof relicGrant === 'function' && merchantRelicPairs(level).length > 0; },
     roll: function (level) {
       var relic = wpick(merchantRelicPairs(level));
@@ -405,9 +407,11 @@ function rollGemShop(level) {
   if (!pairs.length) return false;
   var countPairs = GEM_SHOP_COUNT_TABLE[level - 1] || GEM_SHOP_COUNT_TABLE[0];
   var size = Math.min(MYSTERY_MERCHANT_SLOTS, wpick(countPairs));
+  // 保底：有貨且正權重的類別依列內順序各先放一格；reserveSlot:false 的類別（遺物）只參與權重補位。
+  var reserved = pairs.filter(function (pair) { return MYSTERY_MERCHANT_PROVIDERS[pair[0]].reserveSlot !== false; });
   var items = [];
   for (var i = 0; i < size; i++) {
-    var kind = i < pairs.length ? pairs[i][0] : wpick(pairs);
+    var kind = i < reserved.length ? reserved[i][0] : wpick(pairs);
     items.push(MYSTERY_MERCHANT_PROVIDERS[kind].roll(level));
   }
   if (!items.length) return false;
