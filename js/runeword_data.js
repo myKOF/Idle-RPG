@@ -101,7 +101,7 @@ var RUNE_BY_ID = (function () {
    maxSlots       符文孔數的硬上限（符文真言最多幾顆符文）。各稀有度的孔數不在這裡：在 game_parameters「表-稀有度」的參數g（寫回 RARITIES.runeSlots）
    twoHandBonusSlots  雙手武器額外多幾個符文孔（加法；0＝與一般裝備相同；只加在本來就有符文孔的稀有度上）。
                   最多孔稀有度的孔數＋此值不得超過 maxSlots
-   erase          抹除已刻印符文的費用（符文不退還、孔恢復為空）：每階單價（scrapPerTier 裝備碎片／essencePerTier 附魔精華／goldPerTier 金幣；0＝不收這種幣）
+   erase          抹除已刻印符文的費用（符文退回符文庫、孔恢復為空）：每階單價（scrapPerTier 裝備碎片／essencePerTier 附魔精華／goldPerTier 金幣；0＝不收這種幣）
                   × 符文階數 × 裝備稀有度倍率（RARITIES.mult），無條件進位
    composeCount   合成：同種符文幾顆 → 下一階 1 顆
    composeMaxTier 能合成到第幾階（更高階只能靠掉落）

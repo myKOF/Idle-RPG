@@ -27,19 +27,19 @@ function mount() {
 test('藏品只顯示圖標／名稱／等級，效果在tips，升級操作預設收起',()=>{
   const {c}=mount(), r=c.RELICS[0];
   let html=c.relicCardHTML(r,{});
-  assert.match(html,/relic-01.webp/);assert.match(html,/長夜沙漏/);assert.match(html,/<span class="rl-lv">0\/100<\/span>/);
+  assert.match(html,/relic-01.webp/);assert.match(html,/長夜沙漏/);assert.match(html,/<span class="rl-lv">0\/50<\/span>/);
   assert.match(html,/data-tt-title="長夜沙漏"/);assert.match(html,/data-tt-desc=/);
   assert.match(html,/id="rl-actions-1" hidden/);assert.ok(!html.includes(r.levels[0].desc));
-  assert.match(c.relicTooltipHTML(r,{}),/離線收益時間上限 \+1 小時/);
+  assert.match(c.relicTooltipHTML(r,{}),/離線收益時間上限 \+0.5 小時/);
   c._relicUiSelected=1;
   html=c.relicCardHTML(r,{1:{lv:1,n:0}});
   assert.match(html,/data-relic-up="1" disabled/);assert.match(html,/0\/1 需求/);
   html=c.relicCardHTML(r,{1:{lv:20,n:11}});
-  assert.match(html,/<span class="rl-lv">20\/100<\/span>/);assert.match(html,/11\/11 需求/);
+  assert.match(html,/<span class="rl-lv">20\/50<\/span>/);assert.match(html,/11\/11 需求/);
   assert.doesNotMatch(html,/data-relic-up="1" disabled/);
-  assert.match(c.relicTooltipHTML(r,{1:{lv:99,n:50}}),/下一級：離線收益時間上限 \+100 小時/);
-  html=c.relicCardHTML(r,{1:{lv:100,n:7}});
-  assert.match(html,/<span class="rl-lv">100\/100<\/span>/);
+  assert.match(c.relicTooltipHTML(r,{1:{lv:49,n:50}}),/下一級：離線收益時間上限 \+25 小時/);
+  html=c.relicCardHTML(r,{1:{lv:50,n:7}});
+  assert.match(html,/<span class="rl-lv">50\/50<\/span>/);
   assert.match(html,/已滿級/);assert.match(html,/庫存 7 件/);assert.doesNotMatch(html,/data-relic-up/);
 });
 test('等待Worker成功前無演出／音效，重複點擊只送一次，成功才播一次',async()=>{
@@ -56,7 +56,7 @@ test('Worker拒絕或傳輸失敗不觸發演出／音效並釋放本機等待�
   assert.deepEqual(s.heard,[]);assert.deepEqual(s.played,[]);assert.equal(s.c.relicUiPending(1),false);
   assert.equal(s.floats.length,0);
 });
-test('32件均有獨立圖標，主端與Worker配置快取一致',()=>{
+test('35件均有獨立圖標，主端與Worker配置快取一致',()=>{
   const {c}=mount();for(const r of c.RELICS) assert.ok(fs.statSync(path.join(root,c.relicIconPath(r.id).split('?')[0])).size>2000);
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),worker=fs.readFileSync(path.join(root,'js/worker/sim.worker.js'),'utf8');
   for(const name of ['relic','relic_data']){

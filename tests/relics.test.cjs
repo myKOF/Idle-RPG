@@ -3,7 +3,7 @@
    2. 取得／升級：第一件解鎖 Lv.1、件數累積、升級扣「下一級的升級數量」、錯誤不扣東西
    3. 兩端共算的數值：背包擴充上限／費用、強化碎片、洗煉精華、合成暫存區、封魔塔限時、商人售價
    4. 離線：長夜沙漏延長上限、夜班熔爐／夢境捕手倍率、星圖殘頁次數、晨鐘加成與到期
-   各系統的測試預期值從 RELICS 讀取。擴充測試另核對 Lv.21～100 的配置規律。 */
+   各系統的測試預期值從 RELICS 讀取。擴充測試另核對 Lv.21～50 的配置規律。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -31,11 +31,13 @@ function loadGameContext() {
 const relicOf = (c, key) => c.RELIC_BY_EFFECT[key];
 const valueAt = (c, key, lv) => relicOf(c, key).levels[lv - 1].value;
 /* 直接把某效果的遺物設成指定等級（測數值換算時不必走升級流程） */
+/* 把某效果每一級的數值強度都改成 100（折扣達 100% 的邊界測試用；表上現行最高只有 50%） */
+function forceFullValue(c, key) { relicOf(c, key).levels.forEach((l) => { l.value = 100; }); }
 function setLevel(c, key, lv) { c.G.player.relics[relicOf(c, key).id] = { lv, n: 0 }; }
 
 test('Relics 表：Excel、CSV 與 relic_data.js 一致', () => {
   const rows = csvParse(fs.readFileSync(path.join(root, 'config/CSV/Relics.csv'), 'utf8')).filter((r) => r.some((x) => String(x).trim() !== ''));
-  const fromExcel = readXlsxRows(path.join(root, 'config/Excel/Relics.xlsx'));
+  const fromExcel = readXlsxRows(path.join(root, 'config/Excel/Relics.xlsx')).filter((r) => r.some((x) => String(x).trim() !== ''));
   assert.deepStrictEqual(rows, fromExcel, 'Relics.xlsx 和 Relics.csv 必須同步');
   const built = SCHEMAS.Relics.rebuild(rows.slice(1), rows[0]).RELICS;
   const fromCsv = evalLiteral(extractLiteral(built, 'RELICS').literal);
@@ -49,7 +51,7 @@ test('效果鍵：程式與配置表的清單一致，每個鍵恰有一件遺�
   const used = Array.from(c.RELICS, (r) => r.effect).sort();
   assert.deepStrictEqual(used, TABLE_KEYS.slice().sort(), '每個效果鍵應恰好對應一件遺物');
   /* 接線：效果鍵必須以字串出現在 relic.js 以外的遊戲程式（relicValue／relicPct／relicRoll／relicDiscount 的參數）。
-     寶箱三鍵由 relic.js 自己的 relicChest* 介面讀，寶箱系統另外實作。 */
+     寶箱各鍵由 relic.js 自己的 relicChest* 介面讀，寶箱系統另外實作。 */
   const src = ['js/save.js', 'js/formula.js', 'js/data.js', 'js/item.js', 'js/factory.js', 'js/runeword.js', 'js/forge.js', 'js/tower.js', 'js/worker/sim.worker.js']
     .map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') + fs.readFileSync(path.join(root, 'js/relic.js'), 'utf8').split('/* ---- 各系統共用的換算 ---- */')[1];
   TABLE_KEYS.forEach((key) => assert.ok(src.includes("'" + key + "'"), '效果鍵 ' + key + ' 沒有任何讀取點'));
@@ -98,18 +100,18 @@ test('說明文字：{v} 代入該級數值強度', () => {
   }));
 });
 
-test('全部遺物可從既有 Lv.20 升至 Lv.100，逐級扣表格需求，失敗不扣件', () => {
+test('全部遺物可從既有 Lv.20 升至滿級 Lv.50，逐級扣表格需求，失敗不扣件', () => {
   const c = loadGameContext();
-  assert.equal(c.RELICS.length, 32);
+  assert.equal(c.RELICS.length, 35);
   for (const relic of c.RELICS) {
-    assert.equal(relic.levels.length, 100, relic.name);
+    assert.equal(relic.levels.length, 50, relic.name);
     assert.equal(relic.levels[0].cost, 1);
     const step = relic.levels[19].value - relic.levels[18].value;
     c.G.player.relics[relic.id] = { lv: 20, n: 2 };
-    for (let lv = 21; lv <= 100; lv++) {
+    for (let lv = 21; lv <= 50; lv++) {
       const { cost, value } = relic.levels[lv - 1];
       assert.equal(cost, Math.ceil(lv / 2), `${relic.name} Lv.${lv} 升級數量`);
-      assert.equal(value, relic.levels[19].value + (lv - 20) * step, `${relic.name} Lv.${lv} 效果`);
+      assert.ok(Math.abs(value - (relic.levels[19].value + (lv - 20) * step)) < 1e-9, `${relic.name} Lv.${lv} 效果`);
       assert.equal(c.relicNextCost(relic.id), cost);
       const entry = c.relicEntry(relic.id);
       if (entry.n < cost) {
@@ -120,11 +122,11 @@ test('全部遺物可從既有 Lv.20 升至 Lv.100，逐級扣表格需求，失
       assert.equal(c.relicUpgrade(relic.id), null);
       assert.equal(c.relicLevel(relic.id), lv);
       assert.equal(c.relicEntry(relic.id).n, 0);
-      assert.equal(c.relicValue(relic.effect), value);
+      assert.ok(Math.abs(c.relicValue(relic.effect) - value) < 1e-9);
     }
     c.relicGrant(relic.id, 7);
     assert.equal(c.relicUpgrade(relic.id), c.STR(2452));
-    assert.deepEqual({...c.relicEntry(relic.id)}, {lv:100,n:7});
+    assert.deepEqual({...c.relicEntry(relic.id)}, {lv:50,n:7});
   }
   assert.ok(c.RELIC_BY_EFFECT.offlineTowerReward.levels.every(row => row.value > 0));
 });
@@ -164,6 +166,7 @@ test('兩端共算的費用與上限：背包、強化碎片、洗煉精華、�
 test('高等遺物折扣達到或超過100%時，付費需求仍至少1', () => {
   const c = loadGameContext();
   const effects = ['inventoryExpandDiscount', 'upgradeScrapDiscount', 'rerollEssenceDiscount', 'merchantDiscount'];
+  effects.forEach((key) => forceFullValue(c, key));
   for (const lv of [1, 20, 40, 50, 67, 100]) {
     effects.forEach(key => setLevel(c, key, lv));
     for (let rarity = 0; rarity < c.RARITIES.length; rarity++) {
@@ -183,6 +186,7 @@ test('高等遺物折扣達到或超過100%時，付費需求仍至少1', () => 
 
 test('最低強化碎片需求：不足時拒絕，成功與失敗都實扣1', () => {
   const c = loadGameContext();
+  forceFullValue(c, 'upgradeScrapDiscount');
   setLevel(c, 'upgradeScrapDiscount', 100);
   const it = { level: 1, rarity: 1, upgrade: 0 };
   const cost = c.upgradeCost(it);
@@ -205,6 +209,7 @@ test('滿級折扣下背包擴充與商人正式指令皆須有1金幣並實際�
   const e = createEngine({ seed: 31 }).boot(), c = e.ctx, p = c.G.player;
   for (const effect of ['inventoryExpandDiscount', 'merchantDiscount']) {
     const def = c.RELIC_BY_EFFECT[effect];
+    def.levels.forEach((l) => { l.value = 100; });
     p.relics[def.id] = { lv: def.levels.length, n: 0 };
   }
   p.gold = 0;

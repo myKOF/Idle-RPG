@@ -33,7 +33,7 @@ config/Excel/Relics.xlsx（使用者編輯）
 ```js
 relicGrant(id, n)               // 給 n 件；未解鎖時自動解鎖 Lv.1。回傳給了幾件
 relicRandomId()                 // 等機率抽一件遺物的編號
-relicChestSpeedMult()           // 幸運寶箱：寶箱累積速度倍率（1＝原速）
+relicChestXpMult(quality)        // 五把鑰匙：該品質寶箱的鍛造經驗倍率（1＝原速）
 relicChestRelicChanceMult()     // 幸運符：開出遺物機率倍率（與原機率相乘）
 relicChestDoubleChance()        // 雙開戒：雙份獎勵機率（%）
 ```
@@ -51,14 +51,15 @@ relicChestDoubleChance()        // 雙開戒：雙份獎勵機率（%）
 | 10 | 蓄能瓶 | synthBuffer | formula.js synthBufCap |
 | 12, 13 | 背包 | inventoryMax／inventoryExpandDiscount | formula.js inventoryExpandMax／inventoryExpandCost |
 | 14～18 | 神祕商人 | merchant* | item.js 供應器與 merchantItemPrice；tower.js 邀請券掉落 |
-| 19～22 | 寶石／符文 | *ComposeSave／runeDismantleBonus／runeEraseKeep | item.js composeGems；runeword.js |
+| 19～21 | 寶石／符文 | *ComposeSave／runeDismantleBonus | item.js composeGems；runeword.js |
 | 23, 24 | 洗煉／強化 | rerollEssenceDiscount／upgradeScrapDiscount | formula.js rerollCost／upgradeCost |
 | 25 | 強化槌 | upgradeDouble | factory.js tryUpgrade（成功時再 +1，不另扣費） |
 | 26 | 精煉神石 | forgeDustRefund | forge.js doForge（只限消耗神性之石的模式） |
 | 27 | 神賜之戒 | imprintLegendary | forge.js forgeApplyImprint（傳奇特效權重另乘） |
 | 28 | 急行令 | towerAutoSpeed | sim.worker.js simStep 額外推進塔戰；ui.js 連續挑戰結算倒數縮短 |
 | 29 | 封魔令 | towerBossTime | data.js towerTimeLimitWithTalents |
-| 30～32 | 寶箱 | chest* | chest.js：幸運寶箱＝chestGainSalvageXp 經驗倍率、幸運符＝chestDropPairs 遺物格權重、雙開戒＝chestOpen 獎勵加倍 |
+| 29～30 | 寶箱 | chest* | chest.js：幸運符＝chestDropPairs 遺物格權重、雙開戒＝chestOpen 獎勵加倍 |
+| 31～35 | 青銅／精良／史詩／傳說／神話之鑰 | chestXp* | chest.js chestGainSalvageXp：只加成同品質寶箱的鍛造經驗（`RELIC_CHEST_XP_KEYS`） |
 
 新增效果：在 `js/relic.js` 的 `RELIC_EFFECT_KEYS` 與 `tools/config_tables.cjs` 的同名清單加鍵、在讀取點呼叫 `relicValue`，
 `tests/relics.test.cjs` 會檢查兩份清單一致、每個鍵都有遺物也都有讀取點。

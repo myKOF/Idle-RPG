@@ -12922,7 +12922,7 @@ function initUI() {
       if (rmIt && UI.tab === 'equip' && equipRuneModeFor(rmIt)) {
         if (rrm.disabled || isUiCommandPending(itemPendingKey(rmIt.id))) return;
         var eraseIdx = parseInt(rrm.getAttribute('data-rune-erase'), 10);
-        /* 抹除不可逆（符文不退還），要連按兩次：第一次按鈕變「確定抹除？」，3 秒內再按才送出 */
+        /* 抹除要付費（符文退回符文庫，但費用不退），要連按兩次：第一次按鈕變「確定抹除？」，3 秒內再按才送出 */
         var armKey = rmIt.id + ':' + eraseIdx;
         if (!UI._eraseArm || UI._eraseArm.key !== armKey || uiNowMs() > UI._eraseArm.until) {
           UI._eraseArm = { key: armKey, until: uiNowMs() + 3000 };

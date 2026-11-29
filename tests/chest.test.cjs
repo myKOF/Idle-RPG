@@ -1,6 +1,6 @@
 /* 熔爐寶箱（2026-11-12，js/chest.js、js/chest_data.js、config/Excel/Chest.xlsx）
    1. 配置表：CSV 與 chest_data.js 語意一致；解析器擋下壞格；工具內的品質名稱／寶石上限與遊戲一致
-   2. 經驗：拆解（doSalvage）依品質累積、首次得經驗才解鎖、滿額換寶箱、上限 9999、幸運寶箱倍率
+   2. 經驗：拆解（doSalvage）依品質累積、首次得經驗才解鎖、滿額換寶箱、上限 9999、五把鑰匙倍率
    3. 升級：a ＋ b^目前等級、扣金幣、金幣不足／滿級不扣
    4. 開啟：數量扣除、每種掉落都能正確發放、雙開戒加倍、幸運符改遺物權重、裝備進熔爐佇列
    5. 存檔淨化、離線接線、文字編號
@@ -137,7 +137,7 @@ test('經驗：拆解依品質累積，首次得到經驗才解鎖，滿額換�
   assert.ok(st.xp < 1e-9);
 });
 
-test('經驗：每種上限 9999，存滿後經驗停在滿格；幸運寶箱放大經驗', () => {
+test('經驗：每種上限 9999，存滿後經驗停在滿格；鑰匙遺物只放大同品質寶箱的經驗', () => {
   const c = loadGameContext();
   const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(1), rolls: 1, drops: [{ k: 'gold', q: [1, 1], w: 100 }] }] });
   const st = c.chestState(def.id);
@@ -149,11 +149,20 @@ test('經驗：每種上限 9999，存滿後經驗停在滿格；幸運寶箱放
   c.chestGainSalvageXp(0, 1);
   assert.equal(st.n, c.CHEST_MAX_COUNT, '開掉一個後下一次拆解立刻補上');
 
-  const speed = c.RELIC_BY_EFFECT.chestSpeed;
-  c.G.player.relics[speed.id] = { lv: 1, n: 0 };
+  const key = c.RELIC_BY_EFFECT.chestXpBronze, other = c.RELIC_BY_EFFECT.chestXpFine;
+  c.G.player.relics[key.id] = { lv: 1, n: 0 };
+  st.n = 0; st.xp = 0;
+  def.quality = 'common';
+  c.chestGainSalvageXp(0, 1);
+  assert.ok(Math.abs(st.xp - (1 + key.levels[0].value / 100)) < 1e-9, '青銅之鑰乘上青銅寶箱的經驗');
+  st.n = 0; st.xp = 0;
+  def.quality = 'rare';
+  c.chestGainSalvageXp(0, 1);
+  assert.ok(Math.abs(st.xp - 1) < 1e-9, '青銅之鑰不加成其他品質的寶箱');
+  c.G.player.relics[other.id] = { lv: 1, n: 0 };
   st.n = 0; st.xp = 0;
   c.chestGainSalvageXp(0, 1);
-  assert.ok(Math.abs(st.xp - (1 + speed.levels[0].value / 100)) < 1e-9, '幸運寶箱乘上經驗倍率');
+  assert.ok(Math.abs(st.xp - (1 + other.levels[0].value / 100)) < 1e-9, '精良之鑰加成精良寶箱');
 });
 
 test('升級：a ＋ b^目前等級、扣金幣；金幣不足與滿級不扣', () => {

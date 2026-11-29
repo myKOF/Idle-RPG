@@ -13,7 +13,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    不得自己翻 RELICS 或存檔。效果鍵的單位與接線位置見下方 RELIC_EFFECT_KEYS 的說明。
 
    熔爐寶箱（js/chest.js）使用本檔提供的：relicGrant（給遺物）、relicRandomId（抽一件）、
-   relicChestSpeedMult／relicChestRelicChanceMult／relicChestDoubleChance（三件寶箱遺物的數值）。 */
+   relicChestXpMult（五把鑰匙，依寶箱品質）／relicChestRelicChanceMult／relicChestDoubleChance（寶箱遺物的數值）。 */
 
 /* 效果鍵（新增鍵要同步 tools/config_tables.cjs 的 RELIC_EFFECT_KEYS）。單位與接線位置：
      offlineHours 小時｜save.js applyOfflineProgress 離線上限（relicOfflineMaxHours）
@@ -26,19 +26,21 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
      inventoryMax 格｜formula.js inventoryExpandMax　　inventoryExpandDiscount %｜formula.js inventoryExpandCost
      merchantDiscount %｜item.js merchantItemPrice　　merchantHighGem／merchantHighEquip／merchantHighRune %｜item.js 神祕商人供應器
      merchantTicketDrop %｜tower.js grantTowerBossRewards 邀請券
-     gemComposeSave %｜item.js composeGems　　runeComposeSave／runeDismantleBonus／runeEraseKeep %｜runeword.js
+     gemComposeSave %｜item.js composeGems　　runeComposeSave／runeDismantleBonus %｜runeword.js
      rerollEssenceDiscount %｜formula.js rerollCost　　upgradeScrapDiscount %｜formula.js upgradeCost
      upgradeDouble %｜factory.js tryUpgrade　　forgeDustRefund %｜forge.js doForge　　imprintLegendary %｜forge.js forgeApplyImprint
      towerAutoSpeed %｜sim.worker.js simStep、tower.js towerAutoSpeedMult、ui.js 結算倒數　　towerBossTime 秒｜data.js towerTimeLimitWithTalents
-     chestSpeed／chestRelicChance／chestDouble %｜熔爐寶箱 js/chest.js：relicChest* 三支 */
+     chestRelicChance／chestDouble %｜熔爐寶箱 js/chest.js：relicChest* 兩支
+     chestXpBronze／chestXpFine／chestXpEpic／chestXpLegend／chestXpMythic %｜該品質寶箱的鍛造經驗加成：chest.js chestGainSalvageXp → relicChestXpMult(品質) */
 var RELIC_EFFECT_KEYS = ['offlineHours', 'offlineXp', 'offlineEquipDrop', 'returnBuffMinutes', 'offlineTowerReward',
   'salvageScrap', 'salvageEssence', 'salvageXp', 'salvageGold', 'synthBuffer', 'salvageGemChance',
   'inventoryMax', 'inventoryExpandDiscount',
   'merchantDiscount', 'merchantHighGem', 'merchantHighEquip', 'merchantHighRune', 'merchantTicketDrop',
-  'gemComposeSave', 'runeComposeSave', 'runeDismantleBonus', 'runeEraseKeep',
+  'gemComposeSave', 'runeComposeSave', 'runeDismantleBonus',
   'rerollEssenceDiscount', 'upgradeScrapDiscount', 'upgradeDouble', 'forgeDustRefund', 'imprintLegendary',
   'towerAutoSpeed', 'towerBossTime',
-  'chestSpeed', 'chestRelicChance', 'chestDouble'];
+  'chestRelicChance', 'chestDouble',
+  'chestXpBronze', 'chestXpFine', 'chestXpEpic', 'chestXpLegend', 'chestXpMythic'];
 
 /* 固定參數（Excel 設計稿的文字裡寫死的數字；要調再搬進參數表）。 */
 var RELIC_RETURN_BUFF_PCT = 50;          // 晨鐘：回到遊戲後經驗值與掉寶率 +50%（2026-11-10 由 10 改 50）
@@ -203,7 +205,12 @@ function relicBoostWeights(pairs, effect, isHigh) {
 }
 
 /* ---- 寶箱介面（js/chest.js 使用） ---- */
-function relicChestSpeedMult() { return 1 + relicPct('chestSpeed'); }
+/* 五把鑰匙遺物：寶箱品質 → 效果鍵。只加成同品質寶箱的鍛造經驗（chest.js 的 quality 欄）。 */
+var RELIC_CHEST_XP_KEYS = { common: 'chestXpBronze', rare: 'chestXpFine', epic: 'chestXpEpic', legendary: 'chestXpLegend', mythic: 'chestXpMythic' };
+function relicChestXpMult(quality) {
+  var key = RELIC_CHEST_XP_KEYS[quality];
+  return key ? 1 + relicPct(key) : 1;
+}
 function relicChestRelicChanceMult() { return 1 + relicPct('chestRelicChance'); }
 function relicChestDoubleChance() { return relicValue('chestDouble'); }
 
