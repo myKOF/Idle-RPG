@@ -1,3 +1,13 @@
+## GENESIS-ANCIENT-COLOR-20261130 — 創世裝備星星對比
+
+- Owner：Codex；Done，單人處理。使用者提供創世裝備格截圖，要求星星更清楚。前置：既有ancient-badge-color／outline共用變數；只為eff-genesis指定亮淡金#fff3ac及深紫輪廓#21102f，同步背包／裝備欄／開箱，不改太古數量、鍛造來源或品質外框。
+- 允許：css/style.css品質色變數區、index對應CSS快取、LV及本段共4檔；禁止改JS／資料表／存檔／協議／素材／其他任務，不合併推送。fetch衝突預檢CSS／LV／任務乾淨；index與Claude830069b4／d227c3a2同檔但分屬style與符文／ui快取，無語意相依，以候選index及共同基點／ai/claude做merge-file試跑exit0且保留雙側版本，確定可分段修改。
+- 驗收：正式CSS與星星渲染器隔離靜音瀏覽器，創世1～7顆、窄格／裝備欄／開箱及數量備援，縮放與其他品質回歸；相關既有測試、必要Build、Git差異及自我Review後Commit。不為低影響CSS調整新增鏡像測試；同副本使用者Equipment_Affix／NPC／Zones表修改保留、不納入本案。
+- 完成／4檔：style只增加創世兩個標記變數及註釋；index只更新style.css快取20261130-genesis-ancient-color-v1，LV及本段同步。既有背包／裝備欄／開箱星星與超七顆數量備援沿相同變數，不另複製顯示邏輯；沒有新增／修改美術、素材或玩家字串，不需素材庫Commit。
+- 指令：`node --test tests/ancient-affix.test.cjs tests/ancient-forge-limit.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs`51項50過1既有失敗：ancient-affix:142，god_battlefield第551關太古精華率實際3、舊測試期望6。`git diff HEAD --exit-code -- js tests`退出0，該項只載既有JS／掉落資料、不讀本案CSS；以`node --test --test-name-pattern='太古精華掉落改由地圖' tests/ancient-affix.test.cjs`獨立重現相同3≠6，未改掉率／測試期待。其餘精鑄來源、Worker投影／存讀、星星數量、所有開箱與快取回歸通過。`npm.cmd run build`791檔通過，Git差異及自我Review通過。
+- 瀏覽器：launchHeadless隔離profile／靜音／三分鐘看門狗，正式全CSS、itemCellHTML／ancientStarBadgeHTML／chestEquipmentBadgesHTML與合成裝備；不載玩家存檔、不啟動真Worker。1～7顆及75%縮放42px格、裝備欄／開箱、8顆備援逐一檢查；71顆星星computed均為rgb(255,243,172)及1px深紫輪廓，菱形仍6px，原數量保持。神話冰藍rgb(143,239,255)及傳說橘rgb(251,146,60)保持，圖檔完整、例外／警告0；前後截圖已目視。初輪QA預期傳說舊橘色#ff8c00，實際表色早已為#fb923c，僅修QA預期；另固定裝備欄fixture原絕對定位，未改產品。finally關閉WebSocket／HTTP／瀏覽器，任務末kill-test-browsers核對；可重跑verify.cjs及before／preview／report保留本聊天visualizations/genesis-stars審閱資料，不納入提交。
+- 唯讀未改：共通規範／Workflow／Codex、ui／ui-chest星星與裝備格渲染、chest.css、item／data的品質與太古計算／來源、相關既有測試與配置表、共用圖片與Build／headless工具。無本案未完成實作或已知新增風險；限制為未跑全庫／真存檔長時或安裝包，另有上述既有掉率測試失敗。Commit為本段所在`[Codex] fix: 提高創世裝備星星的配色對比`（SHA見交付），可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載生效。同檔index與Claude不同快取行，三方試跑乾淨。
+
 ## RELIC-NAV-UPGRADE-20261130 — 遺物頁籤可升級驚嘆號
 
 - Owner：Codex；Done，單人處理。使用者要求任一遺物可升級時，側欄遺物icon右上顯示驚嘆號。前置：既有header.player.relics、費用／上限函式及單卡綠點；以常駐Worker header事件更新，離開遺物頁也可反映。

@@ -2981,10 +2981,14 @@ textarea#save-io {
   top: 2px;
 }
 
-/* 神話亮底改用冰藍與深色輪廓；其餘品質沿用品質色。開箱共用此變數。 */
+/* 神話用冰藍、創世用亮淡金，搭配深色輪廓；開箱共用此變數。 */
 .eff-mythic {
   --ancient-badge-color: #8fefff;
   --ancient-badge-outline: 0 0 0 1px #10242e;
+}
+.eff-genesis {
+  --ancient-badge-color: #fff3ac;
+  --ancient-badge-outline: 0 0 0 1px #21102f;
 }
 
 /* 裝備欄與背包共用標記色；窄格縮短菱形間距，尾顆仍保留完整寬度。 */
