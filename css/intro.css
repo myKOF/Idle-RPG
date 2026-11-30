@@ -91,13 +91,6 @@
   color: #f7e5be;
 }
 
-.intro-video-captions[data-shot="3"]::before {
-  content: "";
-  position: absolute;
-  inset: min(76.02%, calc(var(--intro-caption-bottom) - 8cqw)) 0 calc(100% - var(--intro-caption-bottom));
-  background: linear-gradient(transparent, rgba(18, 9, 16, .46));
-}
-
 .intro-video-caption-line {
   --intro-caption-center: 83.89%;
   --intro-caption-size: 2.55cqw;
