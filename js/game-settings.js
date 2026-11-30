@@ -5,7 +5,7 @@
      戰鬥數字   ui.js setDamageNumbersEnabled（localStorage setting_damage_numbers）
      降低特效   ui.js setPerfModeEnabled（localStorage setting_perf_mode）
      自動穿裝／裝備比對   裝備頁的 #toggle-autoequip／#toggle-compare（存檔內 factory.autoEquip／settings.compareEq）
-   使用者是這些模組的唯一寫入口：Sfx、UISound、BattleRenderer 只讀 GameSettings，不各自存一份。 */
+   玩家操作與新遊戲重設共用此處：Sfx、UISound、BattleRenderer 只讀 GameSettings，不各自存一份。 */
 var GameSettings = (function () {
   var KEY = 'idle-rpg.gameSettings.v1';
   var RESOLUTIONS = ['1280x720', '1366x768', '1600x900', '1920x1080', '1920x1200',
@@ -54,13 +54,26 @@ var GameSettings = (function () {
   load();
 
   function get(name) { return values[name]; }
+  function notify(name, value) {
+    listeners.slice().forEach(function (fn) { try { fn(name, value); } catch (e) { /* 監聽者出錯不影響其他人 */ } });
+  }
   function set(name, value) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, name)) return;
     var next = sanitize(name, value);
     if (values[name] === next) return;
     values[name] = next;
     save();
-    listeners.slice().forEach(function (fn) { try { fn(name, next); } catch (e) { /* 監聽者出錯不影響其他人 */ } });
+    notify(name, next);
+  }
+  function reset() {
+    var changed = [];
+    for (var name in DEFAULTS) {
+      if (values[name] !== DEFAULTS[name]) changed.push(name);
+      values[name] = DEFAULTS[name];
+    }
+    save();
+    // 全部值先復原，音訊與渲染監聽者不會讀到新舊混合的設定。
+    changed.forEach(function (name) { notify(name, values[name]); });
   }
   function subscribe(fn) { if (typeof fn === 'function') listeners.push(fn); }
 
@@ -68,6 +81,6 @@ var GameSettings = (function () {
   function sfxGain() { return values.mute ? 0 : values.sfxVolume / 50; }
   function uiSfxGain() { return values.mute ? 0 : values.uiSfxVolume / 50; }
 
-  return { get: get, set: set, subscribe: subscribe, sfxGain: sfxGain, uiSfxGain: uiSfxGain,
+  return { get: get, set: set, reset: reset, subscribe: subscribe, sfxGain: sfxGain, uiSfxGain: uiSfxGain,
     defaults: function () { var copy = {}; for (var name in DEFAULTS) copy[name] = DEFAULTS[name]; return copy; } };
 })();

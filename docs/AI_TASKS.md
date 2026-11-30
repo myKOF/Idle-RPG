@@ -1,3 +1,15 @@
+## NEW-GAME-DEFAULT-SETTINGS-20261130 — 各版本新遊戲恢復預設設定
+
+- Owner：Codex；Done，單人處理。使用者要求任何版本開始新遊戲都用預設設定，包含音樂與音效開啟。前置：既有StartMenu確認／序章、GameSettings單一預設、UI獨立偏好及桌面顯示API；fetch與逐檔衝突預檢乾淨。
+- 允許：js/game-settings.js、js/start-menu.js、js/display-settings-ui.js、index對應快取、tests/settings-tabs.test.cjs、tests/start-menu.test.cjs、tests/new-game-settings.test.cjs、LV及本段。禁止改玩家存檔／Worker協議／遊戲數值、來源配置／素材與其他工作；不合併或推送。
+- 驗收：確認新遊戲後、序章開始前恢復全部本機遊戲／顯示／音訊偏好，戰鬥數字開、降低特效關，桌面視窗模式／垂直同步沿既有預設；取消確認、繼續與讀檔保留偏好。涵蓋正式／Demo／內測共用流程、重載持久化、監聽者與音訊增益、桌面初始化競態、相關回歸／Build／差異自我Review後Commit，後續交使用者整合重載。
+- 完成／9檔：GameSettings.reset沿唯一DEFAULTS先一次還原所有值、持久化後才逐項通知，監聽失敗不阻斷其他模組；StartMenu只在新遊戲確認後執行，並沿原setter恢復戰鬥數字／特效及鏡頭，等待桌面顯示重設後再播序章。DisplaySettingsUI沿既有顯示重設邏輯恢復解析度／垂直同步／全螢幕視窗，等待尚未完成的初始化或模式切換，避免忙碌時漏掉新遊戲重設。三支JS快取、LV及三份回歸同步。新局自動穿裝／裝備比對原為開啟，無須改玩家狀態；取消／繼續／讀檔保留原偏好。
+- 測試：新增回歸修前30項25過5敗、實作後全過；`node --test tests/settings-tabs.test.cjs tests/start-menu.test.cjs tests/new-game-settings.test.cjs`35/35。包含桌面初始化／模式切換等待與原重設按鈕、網頁全螢幕回復、儲存不可寫及通知隔離、首次／只有手動存檔／已有自動存檔、四種版本、序章前重設與重複點擊、繼續／自動接續／手動讀檔保持。另加desktop-window-bounds／fullscreen-toggle共47/47。
+- 擴大命令：`node --test tests/new-game-settings.test.cjs tests/settings-tabs.test.cjs tests/start-menu.test.cjs tests/desktop-window-bounds.test.cjs tests/fullscreen-toggle.test.cjs tests/start-menu-background.test.cjs tests/game-menu.test.cjs tests/game-menu-save.test.cjs tests/game-menu-pause.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/skill-sfx.test.cjs tests/intro-audio.test.cjs tests/intro-game-audio.test.cjs tests/intro-player.test.cjs tests/new-game-default-resources.test.cjs tests/desktop-ship-rules.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`162項161過1項既有失敗：CV-1的strings_data主頁8ae9c8e1／編輯器ee676297不一致。以git show HEAD:index.html在記憶體替換readFileSync，只重跑該檔3項仍2過1同樣失敗；未改字串資料／編輯器／測試預期。`npm.cmd run build`792檔通過，最後JS語法／Git差異與自我Review通過。
+- 實際瀏覽器：依browser與cloud-desktop指引，IAB無後端，改專案launchHeadless隔離profile／預設瀏覽器靜音／150秒看門狗。完整正式index與真Worker，以舊靜音／三音量0／低畫質偏好開機，真滑鼠點新遊戲，序章開始前逐項核對DEFAULTS、戰鬥數字與效能儲存鍵、音效增益及有效手勢；略過後進入真Worker，開音訊設定確認三條50%、雙方音效開啟、靜音關閉／控制可用、自動穿裝及裝備比對開啟、Worker錯誤0。再改靜音／音樂0／數字關／效能開並重載，偏好正確保留。頁面例外／Warning均0；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，無桌面擷取。首輪QA誤用viewState().player（實際快照為扁平）致等待逾時，已修正為booted與有效快照後全流程4.9秒通過，未為此改產品。
+- 唯讀未改：共通規範／Workflow／prompts、ui原偏好setter與控制投影、player新局預設、bridge／Worker／存檔／協議、renderer鏡頭、IntroPlayer／IntroAudio／UISound／Sfx、桌面main與視窗紀錄、來源表／String與出貨／Build／headless工具。沒有新增玩家字串／美術／音效素材／素材庫修改，不需素材庫Commit。
+- 交接：無本案未完成實作或已知新增風險；限制為既有CV-1失敗，桌面原生API以VM驗證，未跑實際安裝包、全庫或長時遊玩。垂直同步沿原設計下次啟動才生效。本段所在`[Codex] fix: 各版本新遊戲恢復預設設定與音訊`（SHA見交付）可供審閱合併；未合併／推送develop或main。後續使用者整合至實際啟動工作區後重載，僅新遊戲會重設偏好，無存檔遷移。
+
 ## TASK-EQUIP-OWNED-SLOTS-20261130 — 任務裝備獎勵排除已有部位
 
 - Owner：Codex；Done，單人處理。使用者要求任務裝備獎勵排除已有相同品質的部位，較高等級獎勵例外；已確認檢查目前穿戴與背包，全部部位都排除時仍須發足件數、允許重複。前置：既有11部位不放回抽樣與equipmentTierLevel，基線task-system 18/18。

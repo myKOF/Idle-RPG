@@ -6,15 +6,17 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../js/start-menu.js'), 'utf8');
 const stringData = fs.readFileSync(require.resolve('../js/strings_data.js'), 'utf8');
 const strings = fs.readFileSync(require.resolve('../js/strings.js'), 'utf8');
+const settings = fs.readFileSync(require.resolve('../js/game-settings.js'), 'utf8');
 const flush = () => new Promise(setImmediate);
 
-function setup({ save = null, info = {}, records = [], files = [], background, deferBoot = false, host, introPlayback } = {}) {
+function setup({ save = null, info = {}, records = [], files = [], background, deferBoot = false, host, introPlayback, stored, displayReset } = {}) {
   const nodes = new Map();
   const launches = [], timers = [];
   const audio = [];
   let confirm, finishBoot;
   let nextSave = save;
-  const state = { reloads: 0 };
+  const state = { reloads: 0, damageNumbers: false, perfMode: true, cameraResets: 0 };
+  const store = new Map(stored ? [['idle-rpg.gameSettings.v1', JSON.stringify(stored)]] : []);
   function node(id) {
     if (!nodes.has(id)) nodes.set(id, {
       disabled: id === 'start-menu-load',
@@ -26,6 +28,10 @@ function setup({ save = null, info = {}, records = [], files = [], background, d
     return nodes.get(id);
   }
   const ctx = {
+    localStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, String(value)) },
+    setDamageNumbersEnabled(on, quiet) { state.damageNumbers = on; assert.equal(quiet, true); },
+    setPerfModeEnabled(on, quiet) { state.perfMode = on; assert.equal(quiet, true); },
+    BattleRenderer: { setCameraLocked() { state.cameraResets++; } },
     setTimeout(fn, ms) { const timer = { fn, ms, cancelled: false }; timers.push(timer); return timer; },
     clearTimeout(timer) { timer.cancelled = true; },
     document: { getElementById: node },
@@ -65,13 +71,15 @@ function setup({ save = null, info = {}, records = [], files = [], background, d
     parseSaveTextV2: raw => JSON.parse(raw)
   };
   if (host) ctx.ApexHost = host;
+  if (displayReset) ctx.DisplaySettingsUI = { resetForNewGame: displayReset };
   vm.createContext(ctx);
+  vm.runInContext(settings, ctx);
   vm.runInContext(stringData, ctx);
   vm.runInContext(strings, ctx);
   vm.runInContext(source, ctx);
   ctx.StartMenu.init((snapshot, runId) => { launches.push({ snapshot, runId }); return true; });
   return {
-    state, launches, audio, menu: ctx.StartMenu, node,
+    state, launches, audio, menu: ctx.StartMenu, gs: ctx.GameSettings, store, node,
     finishBoot,
     click: name => node('start-menu-' + name).click(),
     confirm: () => confirm(),
@@ -270,4 +278,70 @@ test('載入設定列表中的自動檔時，使用玩家選定的資料夾檔�
   assert.equal(e.node('start-menu-load').disabled, false);
   await e.menu.loadRecord(e.menu.autoRecord());
   assert.equal(e.launches[0].snapshot, folderSnapshot);
+});
+
+const silentSettings = { outline: false, cameraLock: false, mute: true, musicVolume: 0, sfxVolume: 0,
+  uiSfxVolume: 0, allyAttackSfx: false, enemyAttackSfx: false, displayResolution: '1280x720', renderScale: 50, fpsLimit: 30 };
+
+function assertNewGameDefaults(e) {
+  assert.deepEqual(JSON.parse(e.store.get('idle-rpg.gameSettings.v1')), JSON.parse(JSON.stringify(e.gs.defaults())));
+  assert.equal(e.state.damageNumbers, true);
+  assert.equal(e.state.perfMode, false);
+  assert.equal(e.state.cameraResets, 1);
+}
+
+test('新遊戲確認前保留偏好，序章播放前已全部恢復預設且只重設一次', () => {
+  let onDone, e;
+  e = setup({ save: { runId: 5 }, stored: silentSettings, introPlayback(timeline, options) {
+    assertNewGameDefaults(e);
+    onDone = options.onDone;
+    return true;
+  } });
+  e.click('new');
+  assert.deepEqual(JSON.parse(e.store.get('idle-rpg.gameSettings.v1')), silentSettings, '未確認／取消不改設定');
+  assert.equal(e.state.cameraResets, 0);
+  e.confirm();
+  assertNewGameDefaults(e);
+  onDone('skip'); onDone('end');
+  assert.equal(e.launches.length, 1);
+  assertNewGameDefaults(e);
+});
+
+test('首次或僅有手動存檔的新遊戲皆重設，正式／Demo／內測沿同一流程', () => {
+  for (const edition of ['web', 'release', 'demo', 'internal']) {
+    for (const records of [[], [{ kind: 'manual' }]]) {
+      const e = setup({ stored: silentSettings, records, host: edition === 'web' ? undefined : { isDesktop: true, edition } });
+      e.click('new');
+      assert.equal(e.launches.length, 1, edition);
+      assertNewGameDefaults(e);
+    }
+  }
+});
+
+test('等待桌面顯示重設完成才開始序章，等待中重複按新遊戲不啟動第二局', async () => {
+  let finishDisplay, intros = 0;
+  const e = setup({ stored: silentSettings,
+    displayReset: () => new Promise(resolve => { finishDisplay = resolve; }),
+    introPlayback() { intros++; return false; } });
+  e.click('new'); e.click('new');
+  assertNewGameDefaults(e);
+  assert.equal(intros, 0);
+  assert.equal(e.launches.length, 0);
+  finishDisplay(); await flush();
+  assert.equal(intros, 1);
+  assert.equal(e.launches.length, 1);
+});
+
+test('繼續、自動接續及手動讀檔都保留原本的本機偏好', async () => {
+  for (const action of ['continue', 'resume', 'load']) {
+    const rec = { kind: 'manual', raw: '{"runId":2}' };
+    const e = setup({ save: { runId: 3 }, stored: silentSettings, info: { resume: action === 'resume' } });
+    if (action === 'continue') e.click('continue');
+    if (action === 'load') await e.menu.loadRecord(rec);
+    assert.equal(e.launches.length, 1);
+    assert.deepEqual(JSON.parse(e.store.get('idle-rpg.gameSettings.v1')), silentSettings);
+    assert.equal(e.state.damageNumbers, false);
+    assert.equal(e.state.perfMode, true);
+    assert.equal(e.state.cameraResets, 0);
+  }
 });

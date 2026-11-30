@@ -3,6 +3,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
 var DisplaySettingsUI = (function () {
   var host, state, busy = false, failed = false;
+  var pending = Promise.resolve();
   function el(id) { return document.getElementById(id); }
   function currentMode() { return state ? state.mode : (document.fullscreenElement ? 'fullscreen' : 'windowed'); }
 
@@ -38,14 +39,17 @@ var DisplaySettingsUI = (function () {
 
   function readNativeState(next) { state = next; paint(); }
 
-  async function run(action) {
-    if (busy) return;
+  function run(action) {
+    if (busy) return pending;
     busy = true;
     failed = false;
     paint();
-    try { await action(); }
-    catch (err) { failed = true; console.warn('[display-settings]', err); }
-    finally { busy = false; paint(); }
+    pending = (async function () {
+      try { await action(); }
+      catch (err) { failed = true; console.warn('[display-settings]', err); }
+      finally { busy = false; paint(); }
+    })();
+    return pending;
   }
 
   function applyResolution() {
@@ -58,6 +62,17 @@ var DisplaySettingsUI = (function () {
     if (host) readNativeState(await host.setMode(mode));
     else if (mode === 'fullscreen' && !document.fullscreenElement) await document.documentElement.requestFullscreen();
     else if (mode === 'windowed' && document.fullscreenElement) await document.exitFullscreen();
+  }
+
+  async function resetNativeDisplay() {
+    await applyResolution();
+    if (host) readNativeState(await host.setVsync(true));
+    await setMode(host ? 'borderless' : 'windowed');
+  }
+
+  function resetForNewGame() {
+    // 等待啟動時讀取桌面設定／既有變更，避免晚回覆的舊狀態蓋過新遊戲預設。
+    return pending.then(function () { return run(resetNativeDisplay); });
   }
 
   function init() {
@@ -106,12 +121,10 @@ var DisplaySettingsUI = (function () {
         ['displayResolution', 'renderScale', 'fpsLimit'].forEach(function (name) { GameSettings.set(name, defaults[name]); });
         if (typeof setPerfModeEnabled === 'function') setPerfModeEnabled(false, true);
         el('set-reduce-fx').checked = false;
-        await applyResolution();
-        if (host) readNativeState(await host.setVsync(true));
-        await setMode(host ? 'borderless' : 'windowed');
+        await resetNativeDisplay();
       });
     });
   }
 
-  return { init: init, refresh: paint };
+  return { init: init, refresh: paint, resetForNewGame: resetForNewGame };
 })();
