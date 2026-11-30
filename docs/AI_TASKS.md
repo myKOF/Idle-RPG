@@ -18380,3 +18380,14 @@ Worker 存活且頁面正常完成載入。
 - 唯讀未改：共通規範／Workflow／AI_TASKS、原升級與經驗公式、fieldEnemyList／onFieldDeaths／onFieldKill統一經驗／掉落清算、塔BOSS結算、apply_params／game_parameters中無此既有常數錨點、String／顯示路徑／升級Preset與原視覺及Worker協議。表現層沿battle面板權威HP，無另一套固定扣血比例。未新增文字／Excel／VFX或其他素材，不需素材庫Commit。
 - 交接：本段所在`[Codex] fix: 升級震懾改扣菁英目前生命35%`提交（SHA見交付），本案無未完成實作／已知新增風險，可供審閱合併；未合併或推送develop／main。後續使用者整合至啟動工作區後重載生效，無存檔遷移。未跑全庫／完整玩家存檔長時／實體裝置，沒有啟動瀏覽器或螢幕擷取。
 - 共用檔保護：收尾時另一聊天新增MYTHIC-ANCIENT-COLOR的CSS快取、LV段落及任務記錄，與本案不同區段且無語意相依；三檔以git merge-file驗證可乾淨合併並重建完整工作檔。已修正本案尚未推送提交的暫存範圍，對方工作檔完整保留；合併驗證快照留於logs/levelup-elite35-20261130-merge-proof。
+
+## FORGE-UI-NOTICES-20261130 — 零件核心加成提示與可新增熔爐角標
+
+- Owner：Codex；Done，單人處理。使用者要求熔爐核心對零件的額外效果以綠色括號數字顯示，並在尚可新增熔爐時於導覽icon右下角顯示驚嘆號。前置：既有newForgePartBonus、零件全域等級、newForgeMaxFurnaces與header／newforge快照；fetch與逐檔衝突預檢無外部來源。
+- 允許：js/ui.js零件tips與角標更新、css/style.css角標、index.html標記與對應快取、tests/forge-ui-notices.test.cjs及必要既有角標測試、LV與本段。禁止修改公式／平衡來源表、Worker／協議／存檔／解鎖、素材或其他進行中回歸稽核；不合併推送。現有參數表／formula與SKILL-REGRESSION-AUDIT29修改完整保留、不納入本案。
+- 驗收：逐爐已裝／待裝零件顯示原值與實際核心額外百分點、多核心／不同等級／機率折半／核心不自我放大／無核心不顯示、HTML屬性安全；數量低於目前上限顯示驚嘆號，滿額／最大值隱藏、轉生／增刪／非熔爐頁快照更新、寶箱角標共存。專項與相關回歸、字串稽核、Build及自我Review後Commit，後續使用者整合重載。
+
+- 完成／7檔：ui只改逐爐已裝／待裝tips及header／newforge回覆時更新角標；首頁新增右下驚嘆號並更新ui／style快取，沿用String1442讀屏名稱；CSS、兩份回歸、LV與本段同步。額外值是目前單顆零件效果乘該爐核心合計倍率，原值保留，百分比就地插入綠色括號；太古精華沿既有機率折半，多核心／不同等級及核心本身不自我放大。沒有新文案、Excel或素材修改，不需素材庫Commit。
+- 驗證：`node --test tests/forge-ui-notices.test.cjs tests/forge-chest-badge.test.cjs tests/factory-parts.test.cjs tests/part-upgrade.test.cjs tests/new-forge-ui.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`38/38；`node --test tests/new-forge.test.cjs`31項29過2既有失敗。以唯讀preload把HEAD ui／index只在記憶體替換，重現相同兩項金幣產出失敗及192≠191／70≠67，未改公式或舊斷言。新測試首輪僅浮點245與244.99999999999997嚴格比較失敗，改精度容差後通過，產品算式未動。`npm.cmd run build`788檔通過，字串稽核寫死0條，Git差異與自我Review通過。
+- 畫面：依cloud-desktop指引採專案launchHeadless隔離profile／預設靜音／看門狗；正式CSS、原導覽標記／零件HTML／tooltip函式與合成快照，顯示T7分解速度+175%(+35%)，括號含數字均為主題綠rgb(120,185,102)。右上657箱與右下驚嘆號不重疊，補滿隱藏、移除恢復。頁面例外0，已重開截圖目視。初輪QA漏nf.furnaces，及下一輪預期基礎CSS色而實際主題覆寫，修正隔離fixture／預期後才採計有效結果，無產品變更。finally關閉WebSocket／瀏覽器／HTTP，kill-test-browsers無殘留，未建立桌面擷取工作階段或操作使用者存檔。
+- 唯讀未改：共通規範／Workflow／prompts/codex、formula的零件與數量公式、item的partDesc、factory／newforge權威加成與增刪、data／String、Worker的投影／訂閱與Protocol、快取／Build／headless工具及原熔爐回歸。無本案未完成實作；限制為上述兩項既有失敗、隔離畫面驗證，未跑全庫／完整玩家長時或安裝包。可供使用者審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。Commit為本段所在`[Codex] feat: 顯示熔爐核心額外加成與可新增熔爐提示`，SHA見交付。

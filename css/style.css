@@ -12836,6 +12836,24 @@ body.battle-canvas-mode #tower-fight .tower-canvas-note {
   pointer-events:none;
 }
 #workspace-area #tabs .forge-chest-badge[hidden] { display:none; }
+#workspace-area #tabs .forge-add-badge {
+  position:absolute;
+  bottom:-4px;
+  right:-6px;
+  z-index:8;
+  box-sizing:border-box;
+  width:18px;
+  height:18px;
+  border:1px solid #ffe6a3;
+  border-radius:50%;
+  background:#8a211b;
+  color:#fff;
+  font:800 14px/16px Arial,sans-serif;
+  text-align:center;
+  box-shadow:0 1px 3px #000b;
+  pointer-events:none;
+}
+#workspace-area #tabs .forge-add-badge[hidden] { display:none; }
 #workspace-area main:has(> #tab-tower.active > #mystery-merchant-panel:not([hidden])) {
   scrollbar-width:none;
 }
