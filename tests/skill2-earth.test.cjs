@@ -16,7 +16,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 
-function loadContext() {
+function loadContext(mp = 10000) {
   const logs = [];
   const context = {
     console,
@@ -33,14 +33,16 @@ function loadContext() {
   ['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js', 'js/battlefield.js', 'js/combat.js',
     'js/skills.js', 'js/skills2.js']
     .forEach((file) => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file }));
-  context.G = { player: { gold: 0, skills2: { levels: {} }, loadout: [] }, stage: { current: 1 } };
+  context.G = { player: { level: 1000, reincarnations: 0, gold: 0, skills2: { levels: {} }, loadout: [] },
+    stage: { current: 1 }, tower: { highest: 0 } };
   // 魔法技能要看得到魔攻：物攻與魔攻刻意給不同值，才能驗出「吃的是哪一個」
   context.getStats = () => ({
-    atk: 1000, matk: 500, hp: 1000, mp: 200, level: 10, aspd: 2, cdr: 0,
+    atk: 1000, matk: 500, hp: 1000, mp, level: 10, aspd: 2, cdr: 0,
     critRate: 0, critDmg: 150, hit: 100, tenacity: 0, shieldEff: 0,
     passives: {}, elemAtk: null, elemDmgPct: 0, elemDmgUp: {},
     eliteDmg: 0, bossDmg: 0, normalDmg: 0, totalDmgPct: 0, dmgVsElem: null,
-    aoeDmg: 0, globalDmgRed: 0
+    aoeDmg: 0, globalDmgRed: 0,
+    resist: { ctrl: 0 }, def: 0, mdef: 0, evasion: 0, blockRate: 0, blockDmgRed: 0, ccRed: 0
   });
   context.GT = 0;
   return context;
@@ -53,8 +55,17 @@ function enemy(hp, x, y, name) {
     pos: (x === undefined) ? undefined : { x, y }
   };
 }
-function playerEnt() {
-  return { hp: 1000, mp: 200, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+function playerEnt(mp = 10000) {
+  return { hp: 1000, mp, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+}
+function cast(context, p, targets, gid, floatSel) {
+  const result = context.castSkill2(p, targets, gid, floatSel);
+  assert.ok(result, gid + ' 必須真正施放，不能把法力不足誤認成效果失效');
+  return result;
+}
+function magicShieldExample(c) {
+  // 固定百分比例子驗公式，與下方逐級讀正式CSV的配置接線測試分開。
+  Object.assign(c.SKILLS2.earthguard.tiers[4].fx, { pct: 50, pctPer: 0, manaRed: 50, manaRedPer: 0 });
 }
 function stubHits(c, opts) {
   const calls = [];
@@ -100,15 +111,17 @@ test('三個新群組都在表上：地系、魔法傷害，且大地守護是�
   });
   assert.equal(c.skills2IsPassive('earthguard'), true, '大地守護＝主動式被動技');
   assert.equal(c.SKILLS2.earthguard.cd, 0);
-  assert.equal(c.SKILLS2.earthguard.cost, 0);
+  assert.equal(c.SKILLS2.earthguard.cost, table.number('earthguard', 1, '施法消耗'));
+  assert.equal(c.skills2ManaCost('earthguard'), 0, '被動技能的實際施放消耗為零');
   const magicShieldFx = c.SKILLS2.earthguard.tiers[4].fx;
-  assert.equal(magicShieldFx.pct, 25);
-  assert.equal(magicShieldFx.pctPer, 2.5);
-  assert.equal(magicShieldFx.manaRed, 25);
-  assert.equal(magicShieldFx.manaRedPer, 2.5,
+  const shieldSource = JSON.parse(table.row('earthguard', 5)['效果參數(JSON)']);
+  assert.equal(magicShieldFx.pct, shieldSource.pct);
+  assert.equal(magicShieldFx.pctPer, shieldSource.pctPer);
+  assert.equal(magicShieldFx.manaRed, shieldSource.manaRed);
+  assert.equal(magicShieldFx.manaRedPer, shieldSource.manaRedPer,
     '魔法盾同時升級承傷與法力減耗');
-  assert.match(c.describeSkill2Tier('earthguard', 4, 1), /27.5%/);
-  assert.match(c.describeSkill2Tier('earthguard', 4, 10), /法力消耗降低 50%/);
+  assert.ok(c.describeSkill2Tier('earthguard', 4, 1).includes(table.fx('earthguard', 5, 'pct', 1) + '%'));
+  assert.ok(c.describeSkill2Tier('earthguard', 4, 10).includes('法力消耗降低 ' + table.fx('earthguard', 5, 'manaRed', 10) + '%'));
   assert.equal(c.skills2IsPassive('rockarmor'), false, '岩甲術是主動技（只有第 4 階是被動階）');
   assert.equal(c.skills2IsPassive('mire'), false);
 });
@@ -145,11 +158,11 @@ test('岩甲術：施放給自己護盾（第 1＋2 階累加），並開啟岩�
   const m = enemy(1e9, 10 * M, 0);
   setLevels(c, 'rockarmor', [1, 1, 0, 0, 0, 0, 0]);
 
-  assert.ok(c.castSkill2(p, [m], 'rockarmor', 'mv-float'), '應可施放');
-  // 33% + 22% ＝ 最大生命 1000 的 55%
-  assert.equal(Math.round(p.shield), 550);
+  assert.ok(cast(c, p, [m], 'rockarmor', 'mv-float'), '應可施放');
+  const expected = 1000 * (table.fx('rockarmor', 1, 'pct', 1) + table.fx('rockarmor', 2, 'pct', 1)) / 100;
+  assert.equal(Math.round(p.shield), expected);
   assert.ok(c.SKILL2_RT.rock && c.SKILL2_RT.rock.until > c.GT, '岩甲期間應開啟');
-  assert.equal(c.SKILL2_RT.rock.base, 550, 'T6/T7 的分母＝施放當下的護盾總量');
+  assert.equal(c.SKILL2_RT.rock.base, expected, 'T6/T7 的分母＝施放當下的護盾總量');
   assert.ok(c.buffVal(p, 'sgRockArmor') > 0, '應掛上岩甲標記（UI 投影）');
 });
 
@@ -165,7 +178,7 @@ test('岩甲尖刺（T3）：岩甲期間才反擊，且走地屬性魔法傷害
   c.skills2OnPlayerDamaged(m, p, 100, false, { absorbed: 0 }, 'pv-float');
   assert.equal(calls.length, 0, '沒有岩甲護盾就不該有尖刺');
 
-  c.castSkill2(p, [m], 'rockarmor', 'mv-float');
+  cast(c, p, [m], 'rockarmor', 'mv-float');
   c.skills2OnPlayerDamaged(m, p, 100, false, { absorbed: 0 }, 'pv-float');
   assert.equal(calls.length, 1, '岩甲期間受擊應反擊一次');
   assert.equal(calls[0].ent, m, '反擊的是攻擊者');
@@ -202,7 +215,7 @@ test('護盾增幅只增幅生命護盾；岩甲保留裝備與天賦效率，�
   const events = [];
   c.floatPlayerEvent = (target, text, kind) => events.push({ target, text, kind });
   const p = playerEnt(); p.mp = st.mp;
-  assert.ok(c.castSkill2(p, [enemy(1e9, 10, 0)], 'rockarmor', 'mv-float'));
+  assert.ok(cast(c, p, [enemy(1e9, 10, 0)], 'rockarmor', 'mv-float'));
   const rockPct = table.fx('rockarmor', 1, 'pct', 1) + table.fx('rockarmor', 2, 'pct', 1);
   assert.ok(Math.abs(p.shield - 1000 * rockPct / 100 * 2.2) < 1e-9, '表定岩甲比例 × 裝備／天賦效率，不含T4');
   assert.equal(p.shieldMax, p.shield, '血條上限採實得岩甲量');
@@ -219,7 +232,7 @@ test('護盾增幅只增幅生命護盾；岩甲保留裝備與天賦效率，�
   c.getStats = () => unamplified;
   assert.ok(Math.abs(c.grantShield(playerEnt(), 100, unamplified) - 220) < 1e-9, '移除T4後生命護盾回到原效率');
   const withoutT4 = playerEnt(); withoutT4.mp = unamplified.mp;
-  assert.ok(c.castSkill2(withoutT4, [enemy(1e9, 10, 0)], 'rockarmor', 'mv-float'));
+  assert.ok(cast(c, withoutT4, [enemy(1e9, 10, 0)], 'rockarmor', 'mv-float'));
   assert.ok(Math.abs(withoutT4.shield - p.shield) < 1e-9, '有無T4不影響岩甲本身');
 });
 
@@ -248,34 +261,35 @@ test('岩之再生：實際受擊純扣盾不補盾，純扣血與打穿只依�
   }
 });
 
-test('岩之再生（T5）：岩甲期間每減少 1% 生命換得 1.1% 最大生命的護盾', () => {
+test('岩之再生（T5）：岩甲期間按配置比例將生命損失轉為護盾', () => {
   const c = loadContext();
   stubHits(c);
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'rockarmor', [1, 1, 1, 1, 1, 0, 0]);
-  c.castSkill2(p, [m], 'rockarmor', 'mv-float');
+  cast(c, p, [m], 'rockarmor', 'mv-float');
   const before = p.shield;
   p.shield = 0;               // 先把護盾清掉，才看得出「換回來多少」
   c.skills2OnPlayerDamaged(m, p, 100, false, { absorbed: 0 }, 'pv-float');
-  assert.equal(Math.round(p.shield), 110, '扣 100 血（10%）→ 換回 11% 最大生命的護盾');
+  assert.equal(Math.round(p.shield), Math.round(100 * table.fx('rockarmor', 5, 'pct', 1)), '只按實際生命損失及表定比例轉盾');
   assert.ok(before > 0);
 });
 
-test('岩甲增幅（T6）：損失護盾換傷害增幅，並夾在 30 層上限', () => {
+test('岩甲增幅（T6）：損失護盾換傷害增幅，並夾在配置層數上限', () => {
   const c = loadContext();
   stubHits(c);
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'rockarmor', [1, 1, 1, 1, 1, 1, 0]);
-  c.castSkill2(p, [m], 'rockarmor', 'mv-float'); // 護盾 500、base 500
+  cast(c, p, [m], 'rockarmor', 'mv-float');
 
   c.skills2OnPlayerDamaged(m, p, 0, false, { absorbed: 50 }, 'pv-float');
-  // 護盾 550 損失 50 ≒ 9.09% → 9.09 層 × 0.55% ＝ 5%
-  assert.ok(Math.abs(c.skill2RockAmpPct(p) - 5) < 1e-9, '損失 50 護盾＝5% 增幅');
+  const base = 1000 * (table.fx('rockarmor', 1, 'pct', 1) + table.fx('rockarmor', 2, 'pct', 1)) / 100;
+  const per = table.fx('rockarmor', 6, 'pct', 1);
+  assert.ok(Math.abs(c.skill2RockAmpPct(p) - 50 / base * 100 * per) < 1e-9, '以施放當下護盾量為分母');
 
   c.skills2OnPlayerDamaged(m, p, 0, false, { absorbed: 500 }, 'pv-float');
-  assert.ok(Math.abs(c.skill2RockAmpPct(p) - 16.5) < 1e-9, '上限 30 層 × 0.55% ＝ 16.5%');
+  assert.ok(Math.abs(c.skill2RockAmpPct(p) - table.fx('rockarmor', 6, 'max', 1) * per) < 1e-9, '達表定層數上限');
 });
 
 test('天地逆返（T7）：護盾越低減傷越高；沒放技能時完全不生效', () => {
@@ -287,7 +301,7 @@ test('天地逆返（T7）：護盾越低減傷越高；沒放技能時完全不
 
   assert.equal(c.skill2DamageTakenMultiplier(p), 1, '沒有岩甲護盾＝不該白拿減傷');
 
-  c.castSkill2(p, [m], 'rockarmor', 'mv-float');
+  cast(c, p, [m], 'rockarmor', 'mv-float');
   assert.equal(c.skill2DamageTakenMultiplier(p), 1, '護盾滿的時候沒有額外減傷');
   p.shield = c.SKILL2_RT.rock.base / 2;
   assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - 0.835) < 1e-9, '剩一半護盾＝一半的 33%');
@@ -306,7 +320,7 @@ test('泥沼術：召喚一片方形沼澤，本體不造成任何傷害', () =>
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [1, 0, 0, 0, 0, 0, 0]);
 
-  assert.ok(c.castSkill2(p, [m], 'mire', 'mv-float'), '應可施放');
+  assert.ok(cast(c, p, [m], 'mire', 'mv-float'), '應可施放');
   assert.equal(c.SKILL2_RT.grounds.length, 1);
   const f = c.SKILL2_RT.grounds[0];
   assert.equal(f.kind, 'mire');
@@ -325,7 +339,7 @@ test('緩速：站在沼澤裡的敵人攻速與移速同時下降；重力泥�
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [1, 0, 0, 0, 0, 0, 0]);
-  c.castSkill2(p, [m], 'mire', 'mv-float');
+  cast(c, p, [m], 'mire', 'mv-float');
   run(c, p, [m], 0.6);
 
   assert.ok(c.buffVal(m, 'sgMire') > 0, '應掛上泥沼緩速');
@@ -340,7 +354,7 @@ test('緩速：站在沼澤裡的敵人攻速與移速同時下降；重力泥�
   const p2 = playerEnt();
   const m2 = enemy(1e9, 5 * M, 0);
   setLevels(c2, 'mire', [1, 1, 1, 1, 1, 1, 0]);
-  c2.castSkill2(p2, [m2], 'mire', 'mv-float');
+  cast(c2, p2, [m2], 'mire', 'mv-float');
   run(c2, p2, [m2], 0.6);
   assert.ok(Math.abs(c2.skill2MireAspdFactor(m2) - 0.25) < 1e-9, '重力泥沼：攻速 -75%');
   assert.ok(Math.abs(c2.skill2MoveSlowFactor(m2) - 0.5) < 1e-9, '重力泥沼：移動速度 -50%');
@@ -355,7 +369,7 @@ test('泥沼術本體（T1）＋重力泥沼（T6）：受泥沼影響的敵人�
   setLevels(c, 'mire', [1, 1, 1, 1, 1, 1, 0]);
 
   assert.equal(c.skill2MireVulnPct(m), 0, '沒踩進沼澤就沒有增傷');
-  assert.ok(c.castSkill2(p, [m], 'mire', 'mv-float'));
+  assert.ok(cast(c, p, [m], 'mire', 'mv-float'));
   run(c, p, [m], 0.6);
   assert.equal(c.skill2MireVulnPct(m), 33, '本體11% + 重力22%；虛弱不再提供易傷');
   const aCfg = c.skill2VulnACfg({ totalDmgPct: 0 }, m);
@@ -374,7 +388,7 @@ test('泥沼範圍說明讀取配置及每級各軸成長，與場域及畫面�
     setLevels(c, 'mire', [lv, 0, 0, 0, 0, 0, 0]);
     const p = playerEnt();
     const target = enemy(1e9, 50, 0);
-    assert.ok(c.castSkill2(p, [target], 'mire', 'mv-float'));
+    assert.ok(cast(c, p, [target], 'mire', 'mv-float'));
     const field = c.SKILL2_RT.grounds[c.SKILL2_RT.grounds.length - 1];
     assert.equal(field.length, expectedLength * M);
     assert.equal(field.width, expectedWidth * M);
@@ -398,7 +412,7 @@ test('泥沼本體易傷與虛弱降攻逐級生效，場外與狀態到期恢�
     const outside = enemy(1e9, 10000, 0);
     target.atk = outside.atk = 1000;
     setLevels(c, 'mire', [lv, lv, 0, 0, 0, 0, 0]);
-    assert.ok(c.castSkill2(p, [target, outside], 'mire', 'mv-float'));
+    assert.ok(cast(c, p, [target, outside], 'mire', 'mv-float'));
     run(c, p, [target, outside], 0.6);
     const vuln = 10 + lv;
     const attack = 1 - (15 + 1.5 * lv) / 100;
@@ -431,7 +445,7 @@ test('毒沼術（T3）／熔岩沼（T7）：以中毒與燃燒兩個狀態發�
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [1, 1, 1, 1, 1, 1, 1]);
-  c.castSkill2(p, [m], 'mire', 'mv-float');
+  cast(c, p, [m], 'mire', 'mv-float');
   run(c, p, [m], 0.6);
 
   const poison = m.dots.filter((d) => d.sid === 'sgMirePoison')[0];
@@ -441,9 +455,8 @@ test('毒沼術（T3）／熔岩沼（T7）：以中毒與燃燒兩個狀態發�
   // 魔攻 500 × 27.5% ÷ 0.5 秒 ＝ 275/s（若誤吃物攻 1000 會是 550/s）
   assert.ok(Math.abs(poison.dps - 275) < 1e-9);
   assert.equal(poison.interval, 0.5);
-  // 魔攻 500 × 77% ÷ 0.4 秒 ＝ 962.5/s
-  assert.ok(Math.abs(lava.dps - 962.5) < 1e-9);
-  assert.equal(lava.interval, 0.4);
+  assert.ok(Math.abs(lava.dps - 500 * table.fx('mire', 7, 'dotPct', 1) / 100 / table.fx('mire', 7, 'dotGap', 1)) < 1e-9);
+  assert.equal(lava.interval, table.fx('mire', 7, 'dotGap', 1));
 });
 
 test('離開沼澤後緩速與持續傷害很快自然消失（狀態只給兩跳）', () => {
@@ -452,7 +465,7 @@ test('離開沼澤後緩速與持續傷害很快自然消失（狀態只給兩�
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [1, 0, 1, 0, 0, 0, 0]);
-  c.castSkill2(p, [m], 'mire', 'mv-float');
+  cast(c, p, [m], 'mire', 'mv-float');
   run(c, p, [m], 0.6);
   assert.ok(c.buffVal(m, 'sgMire') > 0);
 
@@ -467,7 +480,7 @@ test('沼澤漫延（T5）／熔岩沼（T7）：持續時間取地板值、範�
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [1, 1, 1, 1, 1, 1, 1]);
-  c.castSkill2(p, [m], 'mire', 'mv-float');
+  cast(c, p, [m], 'mire', 'mv-float');
   const f = c.SKILL2_RT.grounds[0];
 
   assert.equal(f.hits, 16, '熔岩沼把持續時間拉到 8 秒 ÷ 0.5 ＝ 16 跳');
@@ -487,7 +500,7 @@ test('第 1 階滿級的持續時間不會被第 5 階的 6 秒「降級」', ()
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'mire', [10, 1, 1, 1, 1, 0, 0]);   // 第 1 階滿級＝4 + 0.4×10 ＝ 8 秒
-  c.castSkill2(p, [m], 'mire', 'mv-float');
+  cast(c, p, [m], 'mire', 'mv-float');
   assert.equal(c.SKILL2_RT.grounds[0].hits, 16, '取 max(8, 6) ＝ 8 秒 ÷ 0.5');
 });
 
@@ -499,7 +512,7 @@ test('毒沼增生（T4）：沼澤結束時在附近較近的敵人腳下重長
   const far = enemy(1e9, 12 * M, 0);
   setLevels(c, 'mire', [1, 1, 1, 1, 0, 0, 0]);
   forceRolls(c, 0.999);   // Lv.1 的 1.1 次只留整數 1 次
-  c.castSkill2(p, [near], 'mire', 'mv-float');
+  cast(c, p, [near], 'mire', 'mv-float');
   assert.equal(c.SKILL2_RT.grounds[0].respawnLeft, 1);
 
   run(c, p, [near, far], 5);
@@ -535,12 +548,12 @@ test('大地守護（T1）：傷害減免與生命上限都是乘算；大地祝
   assert.equal(c.skill2MaxHpFactor(), 1, '沒裝配就不加生命上限');
   equip(c, 'earthguard');
   assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - 0.89) < 1e-9, '受到的傷害 ×0.89');
-  assert.ok(Math.abs(c.skill2MaxHpFactor() - 1.22) < 1e-9, '生命上限 ×1.22');
-  assert.equal(c.skill2ElemDamageUpPct(), 27.5);
+  assert.ok(Math.abs(c.skill2MaxHpFactor() - (1 + table.fx('earthguard', 1, 'hp', 1) / 100)) < 1e-9, '生命上限按表定乘區');
+  assert.equal(c.skill2ElemDamageUpPct(), table.fx('earthguard', 2, 'pct', 1));
 
   setLevels(c, 'earthguard', [10, 1, 0, 0, 0, 0, 0]);
   assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - 0.8) < 1e-9, '滿級 20% 減傷');
-  assert.ok(Math.abs(c.skill2MaxHpFactor() - 1.4) < 1e-9, '滿級 +40% 生命上限');
+  assert.ok(Math.abs(c.skill2MaxHpFactor() - (1 + table.fx('earthguard', 1, 'hp', 10) / 100)) < 1e-9, '滿級生命上限按表定乘區');
 });
 
 test('生命上限乘區掛在 st.hp 派生點，且不得在計算途中回頭呼叫 getStats', () => {
@@ -550,35 +563,36 @@ test('生命上限乘區掛在 st.hp 派生點，且不得在計算途中回頭�
   // computeStats 途中呼叫 getStats 會無限遞迴；這裡把它換成會爆炸的替身當守門員
   const realGetStats = c.getStats;
   c.getStats = () => { throw new Error('skill2MaxHpFactor 不得呼叫 getStats'); };
-  assert.ok(Math.abs(c.skill2MaxHpFactor() - 1.22) < 1e-9);
+  assert.ok(Math.abs(c.skill2MaxHpFactor() - (1 + table.fx('earthguard', 1, 'hp', 1) / 100)) < 1e-9);
   c.getStats = realGetStats;
   const src = fs.readFileSync(path.join(root, 'js/formula.js'), 'utf8');
   assert.match(src, /skill2MaxHpFactor/, 'st.hp 派生點要接上這個乘區');
 });
 
-test('生命／法力再生（T3／T4）：回復 +110%、吸血吸魔 +55%，兩個乘區各自獨立', () => {
+test('生命／法力再生（T3／T4）：回復與吸血吸魔按不同配置乘區各自生效', () => {
   const c = loadContext();
   setLevels(c, 'earthguard', [1, 1, 1, 1, 0, 0, 0]);
   equip(c, 'earthguard');
-  assert.equal(c.skill2RegenFactor('hp'), 2.1);
-  assert.equal(c.skill2RegenFactor('mp'), 2.1);
-  assert.equal(c.skill2DrainFactor('hp'), 1.55);
-  assert.equal(c.skill2DrainFactor('mp'), 1.55);
+  const regenHp = 1 + table.fx('earthguard', 3, 'pct', 1) / 100;
+  const regenMp = 1 + table.fx('earthguard', 4, 'pct', 1) / 100;
+  const drainHp = 1 + table.fx('earthguard', 3, 'drain', 1) / 100;
+  const drainMp = 1 + table.fx('earthguard', 4, 'drain', 1) / 100;
+  assert.equal(c.skill2RegenFactor('hp'), regenHp);
+  assert.equal(c.skill2RegenFactor('mp'), regenMp);
+  assert.equal(c.skill2DrainFactor('hp'), drainHp);
+  assert.equal(c.skill2DrainFactor('mp'), drainMp);
 
   const st = c.getStats();
   st.hpRegen = 40; st.mpRegen = 20;
   const hpBase = 5 + st.hpRegen;
-  assert.ok(Math.abs(c.playerHpRegenPerSec(st) - hpBase * 2.1) < 1e-9, '每秒生命回復 ×2.1');
-  assert.ok(Math.abs(c.playerMpRegenPerSec(st) - st.mpRegen * 2.1) < 1e-9, '每秒法力回復 ×2.1');
-  /* 吸血／吸魔是定值，只吃自己的 +55%，與每秒回復（這裡被放大 ×2.1）互不關聯；
-     若誤把回復倍率或回復量乘進來，這裡就不會剛好是 155。 */
-  assert.ok(Math.abs(c.lifestealHealAmount(100) - 155) < 1e-9, '吸血 ×1.55');
-  assert.ok(Math.abs(c.manaStealAmount(100) - 155) < 1e-9, '吸魔 ×1.55');
+  assert.ok(Math.abs(c.playerHpRegenPerSec(st) - hpBase * regenHp) < 1e-9, '生命回復使用回復乘區');
+  assert.ok(Math.abs(c.playerMpRegenPerSec(st) - st.mpRegen * regenMp) < 1e-9, '法力回復使用回復乘區');
+  assert.ok(Math.abs(c.lifestealHealAmount(100) - 100 * drainHp) < 1e-9, '吸血使用汲取乘區，與每秒回復獨立');
+  assert.ok(Math.abs(c.manaStealAmount(100) - 100 * drainMp) < 1e-9, '吸魔使用汲取乘區，與每秒回復獨立');
 
-  // 滿級：回復 +200%、汲取 +100%
   setLevels(c, 'earthguard', [1, 1, 10, 10, 0, 0, 0]);
-  assert.ok(Math.abs(c.skill2RegenFactor('hp') - 3) < 1e-9);
-  assert.ok(Math.abs(c.skill2DrainFactor('mp') - 2) < 1e-9);
+  assert.ok(Math.abs(c.skill2RegenFactor('hp') - (1 + table.fx('earthguard', 3, 'pct', 10) / 100)) < 1e-9);
+  assert.ok(Math.abs(c.skill2DrainFactor('mp') - (1 + table.fx('earthguard', 4, 'drain', 10) / 100)) < 1e-9);
 });
 
 test('沒裝配大地守護時，回復與吸血吸魔完全維持原本行為', () => {
@@ -593,17 +607,18 @@ test('沒裝配大地守護時，回復與吸血吸魔完全維持原本行為',
 });
 
 test('魔法盾（T5）：逐級部分承傷、百分比法力成本及不足額回扣生命', () => {
-  const c = loadContext();
-  const p = playerEnt();
+  const c = loadContext(200);
+  const p = playerEnt(200);
   equip(c, 'earthguard');
   for (let lv = 1; lv <= 10; lv++) {
     setLevels(c, 'earthguard', [1, 1, 1, 1, lv, 0, 0]);
     p.mp = 200;
     const result = c.skills2ManaShieldResult(p, 100);
-    assert.ok(Math.abs(result.damage - [27.5,30,32.5,35,37.5,40,42.5,45,47.5,50][lv-1]) < 1e-9);
-    assert.ok(Math.abs(result.mana - [14.5,14,13.5,13,12.5,12,11.5,11,10.5,10][lv-1]) < 1e-9,
+    assert.ok(Math.abs(result.damage - table.fx('earthguard', 5, 'pct', lv)) < 1e-9);
+    assert.ok(Math.abs(result.mana - 100 / 1000 * 200 * (1 - table.fx('earthguard', 5, 'manaRed', lv) / 100)) < 1e-9,
       '成本基準是原傷害占生命上限比例，只套法力減耗');
   }
+  magicShieldExample(c);
   p.hp = 500;
   p.mp = 50;
   assert.equal(c.applyEnemyHpDamage(p, 100), 50);
@@ -624,10 +639,11 @@ test('魔法盾（T5）：逐級部分承傷、百分比法力成本及不足額
 });
 
 test('魔法盾：一般命中、護盾優先與法力飄字成本一致', () => {
-  const c = loadContext();
-  const p = playerEnt();
+  const c = loadContext(200);
+  const p = playerEnt(200);
   setLevels(c, 'earthguard', [1, 1, 1, 1, 10, 0, 0]);
   equip(c, 'earthguard');
+  magicShieldExample(c);
   c.Math.random = () => 0.5;
   const attack = () => c.resolveHit({}, p,
     { atk: 100, dmgType: 'phys', level: 1, hit: 100, critRate: 0, critDmg: 150 },
@@ -650,12 +666,18 @@ test('魔法盾：一般命中、護盾優先與法力飄字成本一致', () =>
   assert.equal(hit.hpDamage, 69);
   assert.equal(hit.manaShield, 4);
   assert.equal(p.hp, 861.5);
-  const combat = fs.readFileSync(path.join(root, 'js/combat.js'), 'utf8');
-  assert.match(combat, /floatPlayerEvent\(playerFloatSel, '🔵抵擋 ' \+ fmt\(res.manaShield\)/);
+  const events = [];
+  c.floatPlayerEvent = (target, text, kind) => events.push({ target, text, kind });
+  c.monsterAtkCfg = () => ({ atk: 100, dmgType: 'phys', level: 1, hit: 100, critRate: 0 });
+  p.hp = 1000; p.mp = 200;
+  const actual = c.doMonsterAttack(enemy(1e9, 10, 0), p, 'pv-float');
+  assert.ok(actual.manaShield > 0, '確實經由正式敵人攻擊產生魔法盾吸收');
+  assert.ok(events.some(e => e.kind === 'shield' && e.text === c.STR(507, c.fmt(actual.manaShield))), '浮字使用String表及實際耗魔量');
 });
 
 test('魔法盾：使用者百分比例子、不同上限與持續傷害', () => {
-  const c=loadContext(),p=playerEnt();
+  const c=loadContext(200),p=playerEnt(200);
+  magicShieldExample(c);
   equip(c,'earthguard');setLevels(c,'earthguard',[1,1,1,1,10,0,0]);
   assert.equal(c.applyEnemyHpDamage(p,500),250);
   assert.equal(p.hp,750,'50%傷害承擔一半，生命只損失25%上限');
@@ -667,11 +689,13 @@ test('魔法盾：使用者百分比例子、不同上限與持續傷害', () =>
   p.hp=200;p.mp=1000;
   p.dots=[{dps:100,interval:1,acc:0,until:10,name:'燃燒'}];
   c.tickStatuses(p,1);
-  assert.equal(p.hp,150,'持續傷害共用承擔比例');assert.equal(p.mp,750);
+  const mitigated = 100 * (1 - table.fx('earthguard', 1, 'pct', 1) / 100);
+  assert.equal(p.hp,200 - mitigated / 2,'持續傷害先吃大地守護減傷，再共用承擔比例');
+  assert.equal(p.mp,1000 - mitigated / 200 * 1000 / 2);
 });
 
 test('魔法盾：比例邊界、零法力、超額傷害及卸下', () => {
-  const c=loadContext(),p=playerEnt();equip(c,'earthguard');
+  const c=loadContext(200),p=playerEnt(200);equip(c,'earthguard');
   setLevels(c,'earthguard',[1,1,1,1,10,0,0]);
   c.SKILLS2.earthguard.tiers[4].fx.pct=150;
   c.SKILLS2.earthguard.tiers[4].fx.manaRed=150;
@@ -680,8 +704,7 @@ test('魔法盾：比例邊界、零法力、超額傷害及卸下', () => {
   assert.equal(p.mp,0);
   c.SKILLS2.earthguard.tiers[4].fx.pct=-1000;
   assert.equal(c.skills2ManaShieldResult(p,100).damage,0,'承擔比例下限零');
-  c.SKILLS2.earthguard.tiers[4].fx.pct=25;
-  c.SKILLS2.earthguard.tiers[4].fx.manaRed=25;
+  magicShieldExample(c);
   setLevels(c,'earthguard',[1,1,1,1,10,0,0]);p.mp=200;
   const over=c.skills2ManaShieldResult(p,4000);
   assert.equal(over.damage,1000,'致死大傷害只承擔法力付得起的部分');
@@ -692,8 +715,8 @@ test('魔法盾：比例邊界、零法力、超額傷害及卸下', () => {
 });
 
 test('魔法盾：未學習、未裝配、無有效上限及 GM 法力鎖不轉換', () => {
-  const c = loadContext();
-  const p = playerEnt();
+  const c = loadContext(200);
+  const p = playerEnt(200);
   equip(c, 'earthguard');
   setLevels(c, 'earthguard', [1, 1, 1, 1, 0, 0, 0]);
   assert.equal(c.skills2ManaShieldAbsorb(p, 100), 0);
@@ -766,7 +789,7 @@ test('岩甲與狂怒的執行期狀態一律不入存檔，且重置時把投�
   const p = playerEnt();
   const m = enemy(1e9, 5 * M, 0);
   setLevels(c, 'rockarmor', [1, 1, 1, 1, 1, 1, 0]);
-  c.castSkill2(p, [m], 'rockarmor', 'mv-float');
+  cast(c, p, [m], 'rockarmor', 'mv-float');
   c.skills2OnPlayerDamaged(m, p, 0, false, { absorbed: 100 }, 'pv-float');
   assert.ok(c.buffVal(p, 'sgRockArmor') > 0);
   assert.ok(c.buffVal(p, 'sgRockAmp') > 0);
@@ -785,7 +808,7 @@ test('ROCKARMOR 環繞石板只在岩甲存續期間續命，到期與死亡後�
  const c=loadContext(),p=playerEnt(),events=[];
  setLevels(c,'rockarmor',[1,1,0,0,0,0,0]);equip(c,'rockarmor');
  c.playCombatVfx=s=>events.push(s);
- c.castSkill2(p,[enemy(10000,20,0)],'rockarmor','mv-float');
+ cast(c, p,[enemy(10000,20,0)],'rockarmor','mv-float');
  const shell=()=>events.filter(s=>s.variant==='rock-armor');
  assert.equal(shell().length,1,'施放當下先畫一次，不必等節拍');
  assert.ok(shell().every(s=>s.dur<=c.SG_DOMAIN_VFX_SEC+1e-9),'單則事件的壽命不得超過一個顯示節拍');
@@ -799,24 +822,24 @@ test('ROCKARMOR 環繞石板只在岩甲存續期間續命，到期與死亡後�
  assert.equal(shell().length,0,'岩甲到期後不得再送光殼事件');
  assert.ok(beforeExpiry>0,'到期前那幾拍仍要續命');
  // 死亡：resetSkillRT 會把 RT 整批清掉（js/combat.js onPlayerFieldDeath）
- c.castSkill2(p,[enemy(10000,20,0)],'rockarmor','mv-float');
+ cast(c, p,[enemy(10000,20,0)],'rockarmor','mv-float');
  c.resetSkill2RT();events.length=0;run(c,p,[],3);
  assert.equal(shell().length,0,'RT 被清掉後不得再送光殼事件');
 });
 
-test('天地逆返只由第七階選用藍紋岩甲，護盾數量不改變特效選擇',()=>{
+test('岩甲光殼依已學階數繼承配置，護盾數量不改變特效選擇',()=>{
  for(const tier7 of [0,1])for(const shield of [0,800]){
   const c=loadContext(),p=playerEnt(),events=[];p.shield=shield;
   c.playCombatVfx=spec=>events.push(spec);setLevels(c,'rockarmor',[1,1,1,1,1,1,tier7]);equip(c,'rockarmor');
-  c.castSkill2(p,[enemy(10000,20,0)],'rockarmor','mv-float');
+  cast(c, p,[enemy(10000,20,0)],'rockarmor','mv-float');
   const event=events.find(e=>e.variant==='rock-armor');assert.ok(event);
-  assert.equal(event.vfx.ground,tier7?'aura-earth-reversal':'aura-rockarmor-stone');
+  assert.equal(event.vfx.ground,table.vfx('rockarmor',tier7?7:6,'地板特效'));
  }
 });
 
 test('泥沼特效逐階使用核准的泥流、毒沼與熔岩沼',()=>{
  for(const [levels,id] of [[[1,0,0,0,0,0,0],'ground-mire-earth'],[[1,1,1,0,0,0,0],'ground-mire-venom'],[[1,1,1,1,1,1,1],'ground-mire-magma']]){
-  const c=loadContext(),p=playerEnt(),events=[];c.playCombatVfx=s=>events.push(s);setLevels(c,'mire',levels);equip(c,'mire');const m=enemy(10000,20,0);c.castSkill2(p,[m],'mire','mv-float');run(c,p,[m],.6);assert.ok(events.some(e=>e.vfx&&e.vfx.ground===id));
+  const c=loadContext(),p=playerEnt(),events=[];c.playCombatVfx=s=>events.push(s);setLevels(c,'mire',levels);equip(c,'mire');const m=enemy(10000,20,0);cast(c, p,[m],'mire','mv-float');run(c,p,[m],.6);assert.ok(events.some(e=>e.vfx&&e.vfx.ground===id));
  }
 });
 

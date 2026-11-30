@@ -33,10 +33,9 @@ test('提前防禦仍遵守法力、冷卻與復甦行動限制，空場不施�
     if(mode==='mp')p.mp=0;
     if(mode==='cooldown')p.skillCds['sg:rockarmor']=10;
     if(mode==='revival'){
-      c.G.player.skills2.levels.counter=Array(7).fill(10);
-      c.G.player.skills2.ult={};
-      c.G.player.skills2.ult.counter={pick:c.sgUltIndexOfId('counter','indomitable'),lv:10};
-      c.G.player.loadout.push('sg:counter');
+      // 不屈鬥魂保命後立即續戰；真正倒地復甦由天地共生提供。
+      c.G.player.skills2.levels.earthguard=Array(7).fill(10);
+      c.G.player.loadout.push('sg:earthguard');
       p.hp=0;c.onPlayerFieldDeath();
       assert.ok(p._sgRevival);
     }
