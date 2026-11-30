@@ -6046,6 +6046,7 @@ function renderDetail() {
     pane.classList.remove('has-detail');
     var actionBar = $id('equip-action-bar');
     if (actionBar) {
+      actionBar._actionsKey = null;
       actionBar.innerHTML =
         '<button class="btn btn-primary" disabled>' + STR(1199) + '</button>' +
         '<button class="btn" disabled>' + STR(1200) + '</button>' +
@@ -6176,7 +6177,13 @@ function renderDetail() {
   if (matPanel) matPanel.innerHTML = '';
   var actionBar = $id('equip-action-bar');
   if (actionBar) {
-    actionBar.innerHTML = actionsHtml;
+    /* 內容沒變就不重建按鈕：equip／gems 面板在掛機掉落時一直送進來，每次都 innerHTML 會把正被按住的按鈕換成新節點，
+       mousedown 與 mouseup 落在不同元素上，瀏覽器就不送 click——表現成「按了沒反應、要按好幾下」（符文刻印最明顯）。 */
+    var actionsKey = actionsHtml + (bossFightConfigLocked() ? '|locked' : '');
+    if (actionBar._actionsKey !== actionsKey) {
+      actionBar.innerHTML = actionsHtml;
+      actionBar._actionsKey = actionsKey;
+    }
     actionBar.style.display = 'flex';
   }
   if (UI.affixPoolItemId && it && UI.sel && UI.affixPoolItemId === it.id) {
