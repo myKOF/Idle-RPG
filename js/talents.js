@@ -14,6 +14,12 @@ function talentUpgradeCost(id, targetLv) {
   return Math.floor((Number(def.goldBase) || 0) * Math.pow(grow, targetLv - 1));
 }
 
+/* 升到目標等級另需消耗魔魂本源（soulOrigin），數量＝目標等級（Lv.1 要 1 個、Lv.2 要 2 個…）。 */
+function talentSoulCost(targetLv) {
+  targetLv = Math.floor(Number(targetLv) || 0);
+  return (targetLv < 1 || targetLv > TALENT_MAX_LEVEL) ? 0 : targetLv;
+}
+
 /* 升到 Lv.lv 的累計金幣成本（清除退還與已投入金額計算用） */
 function talentTotalCost(id, lv) {
   lv = clamp(Math.floor(Number(lv) || 0), 0, TALENT_MAX_LEVEL);
@@ -283,7 +289,10 @@ function talentUpgrade(id) {
   if (lv >= TALENT_MAX_LEVEL) return STR(848);
   var cost = talentUpgradeCost(id, lv + 1);
   if ((G.player.gold || 0) < cost) return STR(849, fmtFull(cost));
+  var soulCost = talentSoulCost(lv + 1);
+  if ((G.player.soulOrigin || 0) < soulCost) return STR(2590, fmtFull(soulCost));
   G.player.gold -= cost;
+  G.player.soulOrigin = (G.player.soulOrigin || 0) - soulCost;
   talentState().levels[id] = lv + 1;
   talentRefresh();
   return null;

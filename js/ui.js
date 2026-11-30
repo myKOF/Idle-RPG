@@ -8323,6 +8323,12 @@ function talentViewGold(snapshot) {
   return Number(snapshot && snapshot.gold) || 0;
 }
 
+function talentViewSoulOrigin(snapshot) {
+  var hs = uiHeaderPanelSnapshot();
+  if (hs && hs.player && hs.player.soulOrigin !== undefined) return Number(hs.player.soulOrigin) || 0;
+  return Number(snapshot && snapshot.soulOrigin) || 0;
+}
+
 function talentViewLevel(snapshot, id) {
   var value = talentViewLevels(snapshot)[id];
   return clamp(Math.floor(Number(value) || 0), 0, TALENT_MAX_LEVEL);
@@ -8625,11 +8631,13 @@ function talentInlineActionsHTML(def, snapshot) {
   var pending = isUiCommandPending(key);
   var bossLocked = bossFightConfigLocked();
   var cost = talentUpgradeCost(def.id, lv + 1);
+  var soulCost = talentSoulCost(lv + 1);
+  var lackSoul = talentViewSoulOrigin(snapshot) < soulCost;
   var upReason = bossLocked ? STR(164) : locked ? STR(857) : (lv >= TALENT_MAX_LEVEL ? STR(848) :
-    (talentViewGold(snapshot) < cost ? STR(849, fmtFull(cost)) : STR(858, fmtFull(cost))));
+    (talentViewGold(snapshot) < cost ? STR(849, fmtFull(cost)) : lackSoul ? STR(2590, fmtFull(soulCost)) : STR(858, fmtFull(cost), fmtFull(soulCost))));
   var downReason = bossLocked ? STR(164) : lv > 0 ? STR(859) : STR(860);
   // 不交由 pending 通用邏輯重新啟用：每次快照重算資源／等級限制。
-  return '<div class="tlx-node-actions" role="group" aria-label="' + STR(861, esc(def.name)) + '"><button type="button" class="tlx-adjust" data-talent-down="' + def.id + '" aria-label="' + STR(862, esc(def.name)) + '" data-tt-title="' + STR(165) + '" data-tt-desc="' + downReason + '"' + (pending || bossLocked || lv <= 0 ? ' disabled' : '') + '>−</button><button type="button" class="tlx-adjust" data-talent-up="' + def.id + '" aria-label="' + STR(863, esc(def.name)) + '" data-tt-title="' + STR(166) + '" data-tt-desc="' + upReason + '"' + (pending || bossLocked || locked || lv >= TALENT_MAX_LEVEL || talentViewGold(snapshot) < cost ? ' disabled' : '') + '>+</button></div>';
+  return '<div class="tlx-node-actions" role="group" aria-label="' + STR(861, esc(def.name)) + '"><button type="button" class="tlx-adjust" data-talent-down="' + def.id + '" aria-label="' + STR(862, esc(def.name)) + '" data-tt-title="' + STR(165) + '" data-tt-desc="' + downReason + '"' + (pending || bossLocked || lv <= 0 ? ' disabled' : '') + '>−</button><button type="button" class="tlx-adjust" data-talent-up="' + def.id + '" aria-label="' + STR(863, esc(def.name)) + '" data-tt-title="' + STR(166) + '" data-tt-desc="' + upReason + '"' + (pending || bossLocked || locked || lv >= TALENT_MAX_LEVEL || talentViewGold(snapshot) < cost || lackSoul ? ' disabled' : '') + '>+</button></div>';
 }
 
 // 按鈕與升降級控制為同層，避免巢狀 button；以圖示中心定位星盤。
@@ -8670,7 +8678,7 @@ function renderTalents() {
   var rc = talentViewReincarnations(snapshot);
   if (!UI.talentBrowse.turn || !TALENT_TREES[UI.talentBrowse.turn]) UI.talentBrowse.turn = talentDefaultTurn(snapshot);
   var turn = UI.talentBrowse.turn;
-  var h = '<div class="pg-top"><h2 class="pg-title">' + STR(874) + '</h2>' + STR(876, fmtFull(talentViewGold(snapshot)), rc) + '<span class="pg-pill tlx-monster-power" tabindex="0" data-tt-title="' + STR(871) + '" data-tt-desc="' + STR(872) + '">' + STR(2095, talentThreatIconHTML()) + ' <b>' + (100 + talentThreatTotal(talentViewLevels(snapshot))) + '%</b></span>' + talentDevButtonHTML(snapshot, turn) + '<button type="button" class="pg-help" aria-label="' + STR(873) + '" data-tt-title="' + STR(874) + '" data-tt-desc="' + STR(875) + '">?</button></div>';
+  var h = '<div class="pg-top"><h2 class="pg-title">' + STR(874) + '</h2>' + STR(876, fmtFull(talentViewGold(snapshot)), rc, fmtFull(talentViewSoulOrigin(snapshot))) + '<span class="pg-pill tlx-monster-power" tabindex="0" data-tt-title="' + STR(871) + '" data-tt-desc="' + STR(872) + '">' + STR(2095, talentThreatIconHTML()) + ' <b>' + (100 + talentThreatTotal(talentViewLevels(snapshot))) + '%</b></span>' + talentDevButtonHTML(snapshot, turn) + '<button type="button" class="pg-help" aria-label="' + STR(873) + '" data-tt-title="' + STR(874) + '" data-tt-desc="' + STR(875) + '">?</button></div>';
   if (rc < 1) h += '<div class="tlx-locked-banner">' + STR(878) + '</div>';
   h += '<div class="tlx-tiers" role="tablist" aria-label="' + STR(879) + '">' + talentTierTabsHTML(snapshot) + '</div>';
   h += '<div class="tlx"><div class="tlx-board">' + talentBoardHTML(turn, snapshot) + '</div></div>';
@@ -9788,7 +9796,7 @@ function showTalentTooltip(ref, anchorEl) {
     h += '<div class="skt-desc">' + STR(168, talentEffectDescription(def, talentDescriptionValue(def, lv + 1, turn, nextSnapshot))) + '</div>';
   }
   if (!talentViewUnlocked(snapshot, id)) h += '<div class="skt-lock">' + STR(881, turn) + '</div>';
-  h += '<div class="skt-hint">' + (lv >= maxLv ? STR(848) : STR(882, fmtFull(talentUpgradeCost(id, lv + 1)))) + '</div>';
+  h += '<div class="skt-hint">' + (lv >= maxLv ? STR(848) : STR(882, fmtFull(talentUpgradeCost(id, lv + 1)), fmtFull(talentSoulCost(lv + 1)))) + '</div>';
   tip.innerHTML = h;
   tip.style.display = 'block';
   UI.tooltipAnchor = anchorEl;

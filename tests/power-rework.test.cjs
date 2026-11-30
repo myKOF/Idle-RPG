@@ -30,7 +30,7 @@ test('Talents Excel／CSV／生成資料一致，新欄位與停用列可往返'
   assert.equal(c.talentList().filter(x=>x.def.disabled).length,0);
 });
 test('首次點亮才增加威脅，升滿不重複增加，降到零與清除移除威脅',()=>{
-  const e=engine(),c=e.ctx; c.G.player.reincarnations=10; c.G.player.gold=1e15;
+  const e=engine(),c=e.ctx; c.G.player.reincarnations=10; c.G.player.gold=1e15; c.G.player.soulOrigin=1e6;
   assert.equal(c.talentThreatTotal(),0);
   assert.equal(e.cmd('talent.upgrade',{id:'t1_str'}).ok,true); assert.equal(c.talentThreatTotal(),2);
   assert.equal(e.cmd('talent.max',{id:'t1_str'}).ok,true); assert.equal(c.talentThreatTotal(),2);
@@ -68,7 +68,7 @@ test('三座封魔塔的BOSS實際等級／基準強度同步提高，樓層與�
   }
 });
 test('高級菁英沿同一強度基準，配點立即同步場上敵人並保留血量比例與狀態',()=>{
-  const c=engine().ctx; c.G.player.reincarnations=10; c.G.player.gold=1e15;
+  const c=engine().ctx; c.G.player.reincarnations=10; c.G.player.gold=1e15; c.G.player.soulOrigin=1e6;
   c.G.stage.current=100; c.G.stage.zone='desert';
   c.spawnEliteWave(false,true);
   const enemies=c.fieldEnemyList(); assert.ok(enemies.length>0);
