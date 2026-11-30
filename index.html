@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/ashen-forge-flat.css?v=1.0.5">
   <link rel="stylesheet" href="css/brass-and-slate.css?v=20261119-inventory-dim-hide-frames">
   <link rel="stylesheet" href="css/battle-hud.css?v=1.0.19">
-  <link rel="stylesheet" href="css/runeword.css?v=20261130-slot-filter-v1">
+  <link rel="stylesheet" href="css/runeword.css?v=20261130-slot-bulk-v1">
   <link rel="stylesheet" href="css/relic.css?v=20261118-relic-temple-v4">
   <link rel="stylesheet" href="css/chest.css?v=20261130-mythic-ancient-color-v1">
   <link rel="stylesheet" href="css/gems.css?v=20261127-gem-compose-max-v1">
@@ -482,6 +482,10 @@
               <details id="rune-slot-filter" class="rx-slot-filter">
                 <summary id="rune-slot-label"></summary>
                 <div class="rx-slot-menu">
+                  <div class="rx-slot-bulk">
+                    <label><input type="checkbox" id="rune-slot-all"><span data-str="2588"></span></label>
+                    <label><input type="checkbox" id="rune-slot-none"><span data-str="2589"></span></label>
+                  </div>
                   <div id="rune-slot-choices" class="rx-slot-choices" role="group" aria-labelledby="rune-slot-label"></div>
                   <button type="button" id="rune-slot-apply" class="btn" data-str="149"></button>
                 </div>
@@ -1262,7 +1266,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261119-background-v1"></script>
   <script src="js/util.js?v=1.0.4"></script>
-  <script src="js/strings_data.js?v=f643d58b"></script>
+  <script src="js/strings_data.js?v=ee676297"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261129-audio-channels-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1335,7 +1339,7 @@
   <script src="js/ui-unlock-notices.js?v=20261127-world-map-first-clear-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261126-task-tower-boss-v1"></script>
-  <script src="js/ui-runeword.js?v=20261130-slot-filter-v1"></script>
+  <script src="js/ui-runeword.js?v=20261130-slot-bulk-v1"></script>
   <script src="js/ui-relic.js?v=20261129-key-icons-v1"></script>
   <script src="js/ui-chest.js?v=20261129-scroll-diamonds-v3"></script>
   <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>

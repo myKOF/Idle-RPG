@@ -18460,3 +18460,15 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗；正式選單／成就HTML、全部CSS與GameMenu／AchievementUI函式搭配115項合成快照，真滑鼠點選確認選單提示、首次卡片2筆、全部／已達成／未達成篩選、關閉再開清除、下一筆新成就再次提示、pagehide清除。1280／900／620／480px下，標記RGB255,226,74、完整在卡內、日期重疊面積0；menu／cards／narrow截圖及JSON保留logs/achievement-new-*並目視主畫面。頁面例外／Warning0；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取工作階段或操作玩家存檔。
 - 唯讀未改：規範／Workflow／Codex、成就表／achievements達成與永久儲存、UI事件分派、GameMenu暫停／存檔／離開與StartMenu預覽、Worker訂閱／協議／Steam、既有音效檔與佇列／音量、String與Excel工具及Build／headless工具。同副本使用者game_parameters.xlsx／CSV與data平衡完整保留不提交。沒有本案未完成或已知新增風險；未跑全庫／真實玩家長時存檔／實體裝置或Steam客戶端。
 - 交接：本段所在`[Codex] feat: 本次上線新成就顯示黃色提示`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至啟動工作區後重載即可。標記不落地、不更動成就／存檔格式，沒有存檔遷移，原提示音與Steam流程保持。審閱截圖／TAP／可重跑診斷腳本留logs，不納入產品提交。
+
+## RUNEWORD-SLOT-BULK-20261130 — 部位篩選全選取與全取消
+
+- Owner：Codex；Done，單人處理。使用者要求部位篩選增加「全選取／全取消」兩個勾選。前置：既有12部位草稿／確定套用；fetch及逐檔預檢乾淨，同副本game_parameters／data平衡完整保留不提交。
+- 允許：ui-runeword.js、runeword.css、index與必要快取、String.xlsx／CSV／strings_data兩文案與編輯器String快取、runeword-ui既有回歸、LV／RUNEWORD_DESIGN及本段。禁止改配方／鑲嵌／裝備／存檔／Worker協議／素材與其他工作，不合併推送。
+- 驗收：兩個checkbox一次設定12部位、全選／全空與部分選取狀態同步；只改草稿，確定才更新列表，關閉重開還原；相關回歸／字串／Build、靜音隔離瀏覽器操作與目視、自我Review後Commit，交使用者整合重載。
+- 完成／11檔：下拉頂端新增全選取／全取消兩個checkbox；change事件批次勾選12部位，只更新DOM草稿，全選／全空／部分狀態隨單項勾選同步（全選取支援indeterminate）。開啟還原已套用值並同步兩個控制，原確定／點外／Escape流程保持。CSS用既有深色選單增加分隔列；index結構與UI／CSS／String快取、編輯器共用String快取、LV／設計文件與既有UI回歸同步。
+- String2588／2589「全選取／全取消」：先取得String.xlsx FileShare.None獨占存取，原Excel匯出與CSV逐格一致，再用tools/excel-update-sheets.ps1原生插入2列、8格，接在符文2586之後維持模塊相鄰；正常重開逐格與繪圖物件驗證通過，xlsx_to_csv／apply_strings同步。原文案／語言欄保持，沒有新素材／音效／VFX或素材庫修改。
+- 驗證：`node --test tests/runeword-ui.test.cjs`26/26；`node --test tests/runeword-ui.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`43/43；`node tools/string-table/build_string_csv.cjs --check`寫死0條。覆蓋全選／取消／部分狀態、重繪不套用、草稿關閉還原、確定套用零項及重新全選，原部位／品質／遮蔽回歸保持。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗，沿正式index符文段、全部CSS及真UI函式／合成快照，以真滑鼠確認全取消12→0且列表保持65組、全選回12、單項取消後半選、再全選；原確定／點外／Escape／捲動與900／650／500／360px選單邊界回歸通過，頁面例外／Warning0。open及narrow PNG已目視，診斷／TAP／JSON留logs/runeword-slot-bulk-*作審閱，不納產品提交；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
+- 唯讀未改：規範／Workflow／Codex、部位與配方權威匹配、裝備／材料／成形與揭露、Worker／存檔／String與Excel工具、Build及headless工具；同副本game_parameters.xlsx／CSV與data使用者平衡保留不提交。沒有本案未完成實作或已知新增風險；未跑全庫／真實玩家長時／實體裝置。後續整合至啟動工作區重載即可，無存檔遷移。
+- 建置／交接：`npm.cmd run build`789檔通過，Git差異檢查及自我Review通過。本段所在`[Codex] feat: 符文部位篩選加入全選取與全取消`（SHA見交付）可供審閱合併，未合併／推送develop或main。

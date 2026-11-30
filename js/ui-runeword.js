@@ -50,6 +50,16 @@ function runeUiSyncSlotChecks() {
   menu.querySelectorAll('[data-rune-slot]').forEach(function (input) {
     input.checked = slots.indexOf(input.getAttribute('data-rune-slot')) >= 0;
   });
+  runeUiSyncSlotBulk();
+}
+function runeUiSyncSlotBulk() {
+  var menu = $id('rune-slot-filter'), all = $id('rune-slot-all'), none = $id('rune-slot-none');
+  if (!menu || !all || !none) return;
+  var inputs = menu.querySelectorAll('[data-rune-slot]'), checked = 0;
+  inputs.forEach(function (input) { if (input.checked) checked++; });
+  all.checked = inputs.length > 0 && checked === inputs.length;
+  all.indeterminate = checked > 0 && checked < inputs.length;
+  none.checked = checked === 0;
 }
 function runeUiPositionSlotMenu() {
   var menu = $id('rune-slot-filter');
@@ -431,6 +441,14 @@ function initRuneUi() {
   var slotMenu = $id('rune-slot-filter');
   var slotApply = $id('rune-slot-apply');
   if (slotMenu && slotApply) {
+    slotMenu.addEventListener('change', function (e) {
+      var all = $id('rune-slot-all'), none = $id('rune-slot-none');
+      if (e.target === all || e.target === none) {
+        var checked = e.target === all ? all.checked : !none.checked;
+        slotMenu.querySelectorAll('[data-rune-slot]').forEach(function (input) { input.checked = checked; });
+      }
+      runeUiSyncSlotBulk();
+    });
     slotMenu.addEventListener('toggle', function () {
       if (slotMenu.open) {
         runeUiSyncSlotChecks();

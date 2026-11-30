@@ -27,7 +27,7 @@ function el(id) {
 function mount(opts) {
   const internal = !opts || opts.internal !== false;
   const els = {};
-  ['tab-runes', 'rune-grid', 'rune-focus', 'rune-tier-filter', 'rune-slot-filter', 'rune-slot-choices', 'rune-slot-label', 'rune-slot-apply', 'runeword-list',
+  ['tab-runes', 'rune-grid', 'rune-focus', 'rune-tier-filter', 'rune-slot-filter', 'rune-slot-choices', 'rune-slot-label', 'rune-slot-apply', 'rune-slot-all', 'rune-slot-none', 'runeword-list',
     'rune-total', 'rune-worn', 'rune-unlocked', 'rune-codex-count', 'rune-detail-toggle'].forEach((id) => { els[id] = el(id); });
   els['rune-detail-toggle'].hidden = true;
   const c = {
@@ -569,4 +569,27 @@ test('部位匹配共用裝備規則：武器類型、副手雙持、防具、�
   for(const slot of c.runeUiSlots()) assert.equal(fits(['any'],slot),true);
   assert.equal(c.runeUiWordMatchesSlots({bases:['any']},[]),false);
   for(const word of c.RUNEWORDS) assert.equal(c.runeUiWordMatchesSlots(word,c.runeUiSlots()),true,word.id+'全選時必須可見');
+});
+
+test('部位批次勾選：全選取／全取消與部分狀態同步，確定才套用且取消草稿可還原', () => {
+  const c=mount();c.setPanels({runes:{}});c.initRuneUi();c.renderRunes();
+  const menu=c.els['rune-slot-filter'],all=c.els['rune-slot-all'],none=c.els['rune-slot-none'];
+  const change=target=>menu.listeners.change({target});
+  menu.open=true;menu.listeners.toggle();
+  assert.equal(all.checked,true);assert.equal(none.checked,false);
+  const before=c.els['runeword-list'].innerHTML;
+  none.checked=true;change(none);
+  assert.ok(c.slotInputs.every(i=>!i.checked));assert.equal(all.checked,false);assert.equal(all.indeterminate,false);
+  c.renderRunes();assert.equal(c.els['runeword-list'].innerHTML,before);
+  assert.equal(c.runeUiState().slots.length,12);
+  menu.open=false;menu.open=true;menu.listeners.toggle();
+  assert.ok(c.slotInputs.every(i=>i.checked));assert.equal(all.checked,true);assert.equal(none.checked,false);
+  c.slotInputs[0].checked=false;change(c.slotInputs[0]);
+  assert.equal(all.checked,false);assert.equal(all.indeterminate,true);assert.equal(none.checked,false);
+  all.checked=true;change(all);assert.ok(c.slotInputs.every(i=>i.checked));assert.equal(all.indeterminate,false);
+  none.checked=true;change(none);c.els['rune-slot-apply'].listeners.click();
+  assert.equal(c.runeUiState().slots.length,0);assert.match(c.els['rune-codex-count'].textContent,/顯示 0/);
+  menu.open=true;menu.listeners.toggle();assert.equal(none.checked,true);
+  all.checked=true;change(all);c.els['rune-slot-apply'].listeners.click();
+  assert.equal(c.runeUiState().slots.length,12);assert.equal(c.els['runeword-list'].innerHTML,before);
 });
