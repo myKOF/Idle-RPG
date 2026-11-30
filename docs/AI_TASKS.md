@@ -1,3 +1,11 @@
+## RELIC-READY-DOT-SIZE-20261130 — 升級綠點加倍並壓住圓框
+
+- Owner：Codex；Done，單人處理。使用者指定綠點放大一倍，壓在遺物圓框右上方。允許css/relic.css、index對應CSS快取、LV及本段；將直徑10→20px、top／right各6px，使圓心落在104px圓框的右上45度邊緣。禁止改顯示條件／排版／拖曳／升級／來源表／素材及其他工作，不合併推送。
+- 前置：32664590；fetch及逐檔衝突預檢無外部來源，同副本參數平衡保留。驗收：正式CSS隔離靜音瀏覽器量測直徑20px、圓心落在框緣及目視，續驗既有拖曳／升級提示、必要回歸／Build／Git差異／自我Review後Commit，交使用者整合重載。低影響CSS調整不新增鏡像測試。
+- 已驗證：沿用前案隔離profile／靜音／看門狗及正式全CSS／渲染器預覽，綠點20px、圓框104px、兩圓心距50.9117px，與圓框邊線半徑51px差不到0.1px；截圖目視確實壓住右上圓框。真滑鼠拖曳、升級扣件後綠點收起、0.6縮放與窄屏水平捲動均保持，頁面例外／警告0；finally關閉全部測試資源，kill-test-browsers無殘留、無桌面擷取。前後PNG／report及重跑腳本保存於本聊天visualizations/relic-left-drag，未納入遊戲提交。
+- `node --test tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs`9/9；Git差異與自我Review通過。唯讀未改ui-relic的顯示條件／交易／拖曳、共用圖示、遺物資料與測試、其他主題CSS／縮放與Build／headless工具。只改CSS位置尺寸、首頁快取、LV及本段共4檔，無新字串或素材，不需素材庫提交；同副本game_parameters與data的使用者平衡完整保留。
+- `npm.cmd run build`790檔通過。無本案未完成實作或已知新增風險；未跑全庫／完整玩家存檔長時／實體裝置。本段所在`[Codex] fix: 放大遺物升級綠點並壓住圓框`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合後重載以套用CSS快取20261130-ready-dot-v2。
+
 ## RELIC-LEFT-DRAG-20261130 — 遺物左鍵拖曳及可升級綠點
 
 - Owner：Codex；Done，單人處理。使用者要求遺物界面也能左鍵按住拖曳，追加可升級遺物圖示右上方亮綠圓點。前置：既有relic-list獨立捲動與點選／升級委派及ready條件；fetch及逐檔衝突預檢無外部來源。
