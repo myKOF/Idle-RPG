@@ -26,7 +26,7 @@ importScripts(
   '../save-schema.js?v=20261127-skill-zero-level-v1', '../player.js?v=20261130-reinc-skill-ready-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261130-drop-table', '../elite.js?v=20261120-integrated-v1', '../elite_boss.js?v=20261110-boss-indomitable-ground-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261106-ai-integration', '../tower.js?v=20261130-drop-table',
   '../factory.js?v=20261126-reroll-min-cost-v1', '../newforge.js?v=20261105-forge-offline2', '../forge.js?v=20261109-relics', '../save.js?v=20261127-ult-learned-v1',
-  '../tasks.js?v=20261127-task-equip-slots-v1', '../achievements.js?v=20261120-integrated-v1'
+  '../tasks.js?v=20261130-task-owned-slots-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
    它自己會擋非本機 hostname；Worker 的 location 是本檔的 URL，判定結果與主執行緒一致。 */
