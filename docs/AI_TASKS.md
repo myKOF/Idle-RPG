@@ -1,3 +1,16 @@
+## TASK-EQUIP-OWNED-SLOTS-20261130 — 任務裝備獎勵排除已有部位
+
+- Owner：Codex；Done，單人處理。使用者要求任務裝備獎勵排除已有相同品質的部位，較高等級獎勵例外；已確認檢查目前穿戴與背包，全部部位都排除時仍須發足件數、允許重複。前置：既有11部位不放回抽樣與equipmentTierLevel，基線task-system 18/18。
+- 允許：js/tasks.js、tests/task-system.test.cjs、sim.worker的tasks匯入快取、bridge的Worker資源快取、index的bridge快取、LV_upgrade_system.md任務獎勵段與本段。禁止改Task／品質／等級配置、其他裝備來源、存檔／協議／未啟用裝備方案／素材或其他任務，不合併推送。
+- 規則：以實際生成的品質與套級比較，已持有同品質且等級不低於獎勵才排除；副手／第二戒指歸武器／戒指。領取時建候選池，同批抽完補相同池；初始全排除才退回全部部位，保留表定件數／太古／直接入包／循序領取。
+- 衝突：fetch及逐檔預檢除LV外無來源；LV與ai/antigravity的08c1158d僅同檔，對方修改開頭動畫段、本案修改任務獎勵段，無語意相依。候選LV以共同基點及對方現況merge-file試跑exit0，兩側任務規則與93.5秒動畫均保留，分段修改。
+- 驗收：補已穿戴／背包、等級較高與較低、不同品質、實際套級、雙欄與啟用方案、部分／全部排除與超額數量、連續領獎等回歸；先驗新測試修前失敗，再相關任務／Worker測試及Build、Git差異／自我Review後Commit，交使用者整合重載。
+- 完成／7檔：tasks領獎前依實際品質／套級掃描啟用裝備與背包、建立候選部位池；獎勵生成及太古／直接入包流程沿用，只替換部位池。8項新增回歸修前7敗、修後task-system 26/26；Worker的tasks匯入、bridge資源版本與index的bridge版本統一更新20261130-task-owned-slots-v1，LV同步。沒有新玩家文字、配置／素材／素材庫變更。
+- 測試：`node --test tests/task-system.test.cjs tests/task-chest-upgrade.test.cjs tests/task-chest-relic.test.cjs tests/task-skills.test.cjs tests/task-evolution.test.cjs tests/task-tower.test.cjs tests/gm-task.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`90項88過2項既有失敗：task-chest-upgrade:148仍期待saveSchema4、實際已5；CV-1的strings_data主頁8ae9c8e1／編輯器ee676297。以唯讀git show HEAD在記憶體替換本案原tasks／worker／bridge／index後，僅重跑這兩項仍完全相同失敗；未改測試預期／存檔／String或編輯器。`npm.cmd run build`791檔通過。
+- 原生Worker：沿scripts/sim/engine載入正式sim.worker與Task表，5種seed×已穿戴／背包／較高等級／全排除共20次task.claim及20次實際存讀往返通過；驗件數／不同部位／品質／套級／太古、背包投影與已領索引，並核對完整快取鏈。診斷僅記憶體執行，baseline臨時preload已清除，沒有開啟瀏覽器／桌面擷取。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、item.makeEquipment、formula.equipmentTierLevel、data部位映射／Task定義、player啟用／檢視方案、Worker協議／save／save-schema、Task.xlsx／CSV、String與編輯器、原生模擬宿主／Build工具及其餘相關回歸。Git差異與自我Review通過，無本案未完成項或已知新增風險；已知限制為上述2項既有回歸，未跑全庫／玩家真實存檔長時／瀏覽器UI或安裝包。
+- 交接：本段所在`[Codex] fix: 任務裝備獎勵排除已有同品質部位`（SHA見交付）可供審閱合併，未合併／推送develop或main；後續使用者整合至實際啟動工作區後重載即可，無存檔遷移。每次領獎重新檢查，較高品質不視為相同品質；部分排除的候選池用盡時只補該候選池。
+
 ## GENESIS-ANCIENT-COLOR-20261130 — 創世裝備星星對比
 
 - Owner：Codex；Done，單人處理。使用者提供創世裝備格截圖，要求星星更清楚。前置：既有ancient-badge-color／outline共用變數；只為eff-genesis指定亮淡金#fff3ac及深紫輪廓#21102f，同步背包／裝備欄／開箱，不改太古數量、鍛造來源或品質外框。

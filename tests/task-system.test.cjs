@@ -255,6 +255,155 @@ test('任務裝備：零等級沿用當前關卡，省略太古時沿用自然�
   }
 });
 
+test('任務裝備：領取兩件史詩1級時排除已穿戴的史詩1級頭盔', () => {
+  const c = loadContext();
+  const helmet = makeItem(c, { slot: 'helmet', rarity: 4, level: 1 });
+  c.G.equipment.helmet = helmet;
+  c.G.inventory = [];
+  c.TASKS = [{ order: 1, name: 'test', type: 'upgradeCount', count: 1,
+    rewardType: 'equip', rewardParam: '4|1|0', rewardQty: 2, rewardLabel: 'test' }];
+  c.G.factory.stats.upgraded = 1;
+  c.ri = (min) => min;
+
+  assert.equal(c.taskClaim().claimed, 1);
+  assert.equal(c.G.inventory.length, 2);
+  assert.deepEqual(Array.from(c.G.inventory, it => it.slot), ['weapon', 'shoulder']);
+  assert.equal(c.G.equipment.helmet, helmet);
+  assert.equal(c.taskQuickView().idx, -1);
+  assert.ok(c.taskClaim().err);
+  assert.equal(c.G.inventory.length, 2);
+});
+
+test('任務裝備：背包同品質且等級不低於獎勵才排除，不同品質仍可抽', () => {
+  const c = loadContext();
+  const owned = [
+    makeItem(c, { slot: 'helmet', rarity: 4, level: 50 }),
+    makeItem(c, { slot: 'chest', rarity: 4, level: 100 }),
+    makeItem(c, { slot: 'shoulder', rarity: 3, level: 100 }),
+    makeItem(c, { slot: 'legs', rarity: 5, level: 100 }),
+    makeItem(c, { slot: 'boots', rarity: 4, level: 1 })
+  ];
+  c.G.inventory = owned.slice();
+  c.ri = (min) => min;
+  const expected = Array.from(c.ITEM_TYPES).filter(slot => !['helmet', 'chest'].includes(slot));
+
+  c.taskGrantReward({ rewardType: 'equip', rewardParam: '4|50|0', rewardQty: expected.length });
+  const reward = c.G.inventory.slice(owned.length);
+  assert.deepEqual(Array.from(reward, it => it.slot), expected);
+  assert.equal(new Set(reward.map(it => it.slot)).size, expected.length);
+  owned.forEach((it, i) => assert.equal(c.G.inventory[i], it));
+  for (const it of reward) {
+    assert.equal(it.rarity, 4);
+    assert.equal(it.level, 50);
+    assert.equal(c.getItemAncientCount(it), 0);
+  }
+});
+
+test('任務裝備：較高套級可再給頭盔，非整段等級以實際生成套級判斷', () => {
+  const c = loadContext();
+  c.G.equipment.helmet = makeItem(c, { slot: 'helmet', rarity: 4, level: 50 });
+  c.ri = (min) => min;
+
+  for (const [param, expectedLevel, excludesHelmet] of [
+    ['4|1|0', 1, true], ['4|99|0', 50, true], ['4|100|0', 100, false]
+  ]) {
+    c.G.inventory = [];
+    c.taskGrantReward({ rewardType: 'equip', rewardParam: param, rewardQty: c.ITEM_TYPES.length });
+    assert.equal(c.G.inventory.length, c.ITEM_TYPES.length);
+    assert.equal(c.G.inventory.some(it => it.slot === 'helmet'), !excludesHelmet, param);
+    for (const it of c.G.inventory) assert.equal(it.level, expectedLevel);
+  }
+});
+
+test('任務裝備：關卡決定的套級同樣排除，關卡提升後重新開放該部位', () => {
+  const c = loadContext();
+  c.G.equipment.helmet = makeItem(c, { slot: 'helmet', rarity: 4, level: 150 });
+  c.ri = (min) => min;
+
+  for (const [stage, level, excludesHelmet] of [[175, 150, true], [200, 200, false]]) {
+    c.G.stage.current = stage;
+    c.G.inventory = [];
+    c.taskGrantReward({ rewardType: 'equip', rewardParam: '4|0', rewardQty: c.ITEM_TYPES.length });
+    assert.equal(c.G.inventory.length, c.ITEM_TYPES.length);
+    assert.equal(c.G.inventory.some(it => it.slot === 'helmet'), !excludesHelmet);
+    for (const it of c.G.inventory) assert.equal(it.level, level);
+  }
+});
+
+test('任務裝備：副手與第二戒指歸同部位，只檢查啟用套裝而非檢視套裝', () => {
+  const c = loadContext();
+  c.G.equipActive = 1;
+  c.G.equipment = c.G.equipmentSets[1];
+  c.G.equipView = 2;
+  c.G.equipment.weapon2 = makeItem(c, { slot: 'weapon', weaponType: 'sword1h', rarity: 4, level: 50 });
+  c.G.equipment.ring2 = makeItem(c, { slot: 'ring', rarity: 4, level: 50 });
+  c.G.equipmentSets[0].helmet = makeItem(c, { slot: 'helmet', rarity: 4, level: 50 });
+  c.G.equipmentSets[2].chest = makeItem(c, { slot: 'chest', rarity: 4, level: 50 });
+  c.G.inventory = [];
+  c.ri = (min) => min;
+  const expected = Array.from(c.ITEM_TYPES).filter(slot => !['weapon', 'ring'].includes(slot));
+
+  c.taskGrantReward({ rewardType: 'equip', rewardParam: '4|50|0', rewardQty: expected.length });
+  assert.deepEqual(Array.from(c.G.inventory, it => it.slot), expected);
+  assert.equal(c.G.equipActive, 1);
+  assert.equal(c.G.equipView, 2);
+});
+
+test('任務裝備：剩餘候選池用盡後只補符合的部位，仍發足表定件數', () => {
+  const c = loadContext();
+  const slots = Array.from(c.ITEM_TYPES);
+  for (const remaining of [['boots', 'amulet'], ['ring']]) {
+    c.G.inventory = slots.filter(slot => !remaining.includes(slot))
+      .map(slot => makeItem(c, { slot, rarity: 4, level: 50 }));
+    const before = c.G.inventory.length;
+    c.ri = (min) => min;
+    const qty = slots.length * 2 + 3;
+
+    c.taskGrantReward({ rewardType: 'equip', rewardParam: '4|50|2', rewardQty: qty });
+    const reward = c.G.inventory.slice(before);
+    assert.equal(reward.length, qty);
+    for (let i = 0; i < reward.length; i++) {
+      assert.equal(reward[i].slot, remaining[i % remaining.length]);
+      assert.equal(reward[i].rarity, 4);
+      assert.equal(reward[i].level, 50);
+      assert.equal(c.getItemAncientCount(reward[i]), 2);
+    }
+  }
+  assert.deepEqual(Array.from(c.ITEM_TYPES), slots);
+});
+
+test('任務裝備：全部部位都已具備時回完整池，仍不放回抽樣且發足件數', () => {
+  const c = loadContext();
+  const slots = Array.from(c.ITEM_TYPES);
+  c.G.inventory = slots.map(slot => makeItem(c, { slot, rarity: 4, level: 100 }));
+  const before = c.G.inventory.length;
+  c.ri = (min, max) => max;
+  const qty = slots.length * 2 + 3;
+
+  c.taskGrantReward({ rewardType: 'equip', rewardParam: '4|50|0', rewardQty: qty });
+  const reward = c.G.inventory.slice(before);
+  assert.equal(reward.length, qty);
+  for (let offset = 0; offset < qty; offset += slots.length) {
+    const batch = reward.slice(offset, offset + slots.length);
+    assert.deepEqual(Array.from(batch, it => it.slot), slots.slice().reverse().slice(0, batch.length));
+    assert.equal(new Set(batch.map(it => it.slot)).size, batch.length);
+  }
+});
+
+test('任務裝備：連續領獎會重新檢查背包，新獎勵不再抽上一批已給部位', () => {
+  const c = loadContext();
+  c.G.inventory = [];
+  c.ri = (min) => min;
+  const def = { rewardType: 'equip', rewardParam: '4|50|0', rewardQty: 2 };
+
+  c.taskGrantReward(def);
+  assert.deepEqual(Array.from(c.G.inventory, it => it.slot), ['weapon', 'helmet']);
+  c.taskGrantReward(def);
+  assert.deepEqual(Array.from(c.G.inventory, it => it.slot), ['weapon', 'helmet', 'shoulder', 'chest']);
+  c.taskGrantReward({ ...def, rewardParam: '4|100|0' });
+  assert.deepEqual(Array.from(c.G.inventory.slice(4), it => it.slot), ['weapon', 'helmet']);
+});
+
 /* ---- 7. 舊存檔遷移 ---- */
 test('migrateSave：舊存檔補 taskState / 統計欄位；idx 夾限', () => {
   const c = loadContext();

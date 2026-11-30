@@ -245,13 +245,27 @@ function taskGrantReward(def) {
       if (parts.length > 2 && String(parts[2]).trim() !== '') {
         opts.ancientCount = Math.max(0, Math.floor(Number(parts[2]) || 0));
       }
-      // 同批以實際物品部位不放回抽樣（雙武器／雙戒指不另算部位）。
-      // 超過全部部位數時，用完一輪才重新補池，仍發足表定件數。
+      var rewardStage = (G.stage && G.stage.current) || 1;
+      var rewardLevel = equipmentTierLevel(opts.level || rewardStage);
+      var rewardRarity = clamp(opts.rarity, 0, RARITIES.length - 1);
+      var eq = (typeof activeEquipment === 'function' ? activeEquipment() : G.equipment) || {};
+      var ownedItems = G.inventory.concat(SLOT_LIST.map(function (slot) { return eq[slot]; }));
+      var ownedSlots = {};
+      for (var k = 0; k < ownedItems.length; k++) {
+        var owned = ownedItems[k];
+        if (owned && Number(owned.rarity) === rewardRarity && Number(owned.level) >= rewardLevel) {
+          ownedSlots[slotTypeOf(owned.slot)] = true;
+        }
+      }
+      var eligibleSlots = ITEM_TYPES.filter(function (slot) { return !ownedSlots[slot]; });
+      // 全部部位都已具備時才回完整池，仍發足表定件數。
+      if (!eligibleSlots.length) eligibleSlots = ITEM_TYPES;
+      // 同批在候選池內不放回抽樣；用盡才補相同池，雙武器／雙戒指不另算部位。
       var rewardSlots = [];
       for (var j = 0; j < qty; j++) {
-        if (!rewardSlots.length) rewardSlots = ITEM_TYPES.slice();
+        if (!rewardSlots.length) rewardSlots = eligibleSlots.slice();
         opts.slot = rewardSlots.splice(ri(0, rewardSlots.length - 1), 1)[0];
-        var it = makeEquipment((G.stage && G.stage.current) || 1, opts);
+        var it = makeEquipment(rewardStage, opts);
         /* 直接入包，不走輸送帶：任務獎勵不可被熔爐自動拆解吃掉
            （保底發放比照 js/special_rules.js 的專屬裝備）。 */
         G.inventory.push(it);
