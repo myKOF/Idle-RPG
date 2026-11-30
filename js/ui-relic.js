@@ -39,7 +39,9 @@ function relicCardHTML(relic, store) {
   var h = '<article class="' + cls + '" data-relic-id="' + relic.id + '">';
   h += '<span class="rl-niche" aria-hidden="true"></span>';
   h += '<button type="button" class="rl-select" data-relic-select="' + relic.id + '" aria-expanded="' + selected + '" aria-controls="rl-actions-' + relic.id + '" data-tt-title="' + relicUiEsc(relicUiEsc(relic.name)) + '" data-tt-desc="' + relicUiEsc(relicTooltipDesc(relic, store)) + '">';
-  h += relicIconHTML(relic) + '<span class="rl-name">' + relicUiEsc(relic.name) + '</span>';
+  h += '<span class="rl-card-art">' + relicIconHTML(relic) +
+    (ready && !pending ? '<span class="rl-ready-dot" aria-hidden="true"></span>' : '') + '</span>' +
+    '<span class="rl-name">' + relicUiEsc(relic.name) + '</span>';
   h += '<span class="rl-lv">' + relicUiEsc(owned ? STR(2463, cur.lv, max) : STR(2476, max)) + '</span></button>';
   h += '<div class="rl-actions" id="rl-actions-' + relic.id + '"' + (selected ? '' : ' hidden') + '>';
   if (owned && !maxed) {
@@ -111,10 +113,57 @@ function relicCelebrate(relic, before) {
   overlay.querySelector('button').focus({ preventScroll: true });
   _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
 }
+function bindRelicDragScroll(list) {
+  var drag = null, suppressClick = false;
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    var id = drag.id; drag = null;
+    list.classList.remove('is-dragging');
+    if (list.hasPointerCapture(id)) list.releasePointerCapture(id);
+  }
+  list.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    suppressClick = false;
+    var canX = list.scrollWidth > list.clientWidth, canY = list.scrollHeight > list.clientHeight;
+    if (!canX && !canY) return;
+    var scale = window.UiCanvas ? window.UiCanvas.scale : 1, rect = list.getBoundingClientRect();
+    // 原生捲軸維持自己的拖曳操作。
+    if (e.clientX >= rect.left + (list.clientLeft + list.clientWidth) * scale ||
+        e.clientY >= rect.top + (list.clientTop + list.clientHeight) * scale) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
+      left: list.scrollLeft, top: list.scrollTop, canX: canX, canY: canY, moved: false };
+  });
+  list.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!(e.buttons & 1)) { endDrag(e); return; }
+    var dx = drag.x - e.clientX, dy = drag.y - e.clientY;
+    if (!drag.moved) {
+      if (Math.max(drag.canX ? Math.abs(dx) : 0, drag.canY ? Math.abs(dy) : 0) < 4) return;
+      drag.moved = true; suppressClick = true;
+      list.setPointerCapture(e.pointerId);
+      list.classList.add('is-dragging');
+      hideTooltip();
+    }
+    e.preventDefault();
+    var scale = window.UiCanvas ? window.UiCanvas.scale : 1;
+    list.scrollLeft = Math.max(0, Math.min(list.scrollWidth - list.clientWidth, drag.left + dx / scale));
+    list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, drag.top + dy / scale));
+  });
+  list.addEventListener('pointerup', endDrag);
+  list.addEventListener('pointercancel', endDrag);
+  list.addEventListener('lostpointercapture', endDrag);
+  list.addEventListener('click', function (e) {
+    if (!suppressClick || e.detail === 0) return; // 鍵盤啟動保留。
+    suppressClick = false;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  if (typeof window.addEventListener === 'function') window.addEventListener('blur', function () { endDrag(); });
+}
 function bindRelicUi() {
   if (_relicUiBound) return;
   var list = $id('relic-list'); if (!list) return;
   _relicUiBound = true;
+  bindRelicDragScroll(list);
   list.addEventListener('click', function (e) {
     var up = e.target.closest('[data-relic-up]');
     if (up) {

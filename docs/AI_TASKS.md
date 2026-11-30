@@ -1,3 +1,14 @@
+## RELIC-LEFT-DRAG-20261130 — 遺物左鍵拖曳及可升級綠點
+
+- Owner：Codex；Done，單人處理。使用者要求遺物界面也能左鍵按住拖曳，追加可升級遺物圖示右上方亮綠圓點。前置：既有relic-list獨立捲動與點選／升級委派及ready條件；fetch及逐檔衝突預檢無外部來源。
+- 允許：js/ui-relic.js、css/relic.css、index對應快取、tests/relic-drag-scroll.test.cjs及relic-ui測試、LV及本段。新增滑鼠左鍵超過小位移後的清單拖曳、縮放換算／窄屏水平捲動、結束清理與防誤點；可升級且非等待中的卡片，圖示外側右上加綠點，不改格位／共用圖示。保留一般點選／升級、鍵盤與觸控／滾輪。禁止改遺物數值／取得／升級規則／配置／素材／玩家字串／其他任務，不合併推送。
+- 驗收：從卡片／空白左鍵拖曳、邊界及UI縮放、微動仍可點、拖完不選取／不升級、鍵盤與下一次點擊保持、取消／失焦／失去捕捉清理；既有遺物回歸、正式CSS及渲染器隔離靜音瀏覽器真滑鼠驗證、Build／Git差異／自我Review後Commit。index／LV／AI_TASKS與同副本符文批量操作及參數修改不同區段，保留並分段暫存；後續使用者整合重載。
+- 完成／6檔：ui-relic新增僅滑鼠左鍵的4螢幕px拖曳門檻，啟動後捕捉指標、兩軸按UiCanvas.scale換算並限邊界、收起提示；放開／取消／失去捕捉／失焦清理，捕捉階段阻止拖後click，鍵盤與下一次點擊保持。綠點沿用owned／maxed／件數及pending判斷，在獨立104px圖示包裝外右上放10px亮綠圓點，不受圓圖overflow裁切、不攔指標；滿級／未解鎖／不足／等待隱藏，重繪隨庫存同步。CSS、index兩份快取20261130-left-drag-v1、LV及本段同步，新增拖曳／綠點專項；沒有新圖片／玩家文字／素材庫變更。
+- 指令：`node --test tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs tests/relics.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/vfx-editor-cache-versions.test.cjs`30/30，涵蓋微動點選、拖後不選取／不升級、下一次及鍵盤點擊、1／0.5縮放、水平／垂直邊界、取消／失焦／捕捉清理、觸控／中右鍵／原生捲軸不攔截，以及綠點條件／pending／扣件及仍可再升。既有遺物35圖、Excel／CSV／JS及Worker資料快取／扣件回歸全過。`npm.cmd run build`790檔通過，Git差異檢查及自我Review通過；未跑全庫或安裝包。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／三分鐘看門狗，按正式index載全CSS與正式遺物渲染器，以合成狀態隔離測試，不載入玩家存檔或真Worker。真滑鼠先選3號，再從2號圖示左鍵拖80px，scrollTop連續16／32／48／64／80且仍選3號；從3號升級鈕起拖不送指令，下一次正常點擊2號升級只送一次、lv1→2扣件及綠點消失。0.6縮放拖60螢幕px＝100設計px；600px窄欄水平拖50px，五欄保持。綠點computed為rgb(99,255,115)、10px、50%圓角及pointer-events:none，首五件不足／可升／可升／滿級／未解鎖的顯示均符合；截圖已目視。例外／警告／缺素材0；finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留、無桌面擷取session。
+- QA初輪CDP拖曳move漏帶button:left，瀏覽器將按鍵視為放開，只有第一步16px；已修正測試輸入並從gotpointercapture／move／up trace確認整段left持續按住，再取得上述有效結果，未為測試改動產品。preview.png／report.json及可重跑verify.cjs保留於本聊天visualizations/relic-left-drag作審閱證據，不納入遊戲提交；先前遭拒清理的其他Temp未動。
+- 唯讀未改：共通規範／Workflow／Codex、relic／relic_data與來源表／升級交易、ui的提示／升級回饋、ui-scale及開箱拖曳、共用CSS／所有遺物圖與既有測試、Worker／存檔與headless／Build工具。初始同副本符文與成就成果已由其他聊天獨立提交，本案只動遺物段；其餘game_parameters與data平衡完整保留、不納入提交。無本案未完成實作或已知新增風險，限制為未使用真存檔長時遊玩／實體裝置。可供審閱合併，Commit為本段所在`[Codex] feat: 遺物支援左鍵拖曳及可升級綠點`，SHA見交付；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
 ## SKILL-REGRESSION-AUDIT29-20261130 — 查修29項既有回歸失敗
 
 - Owner：Codex；Done，單人處理。使用者要求追查前案29項既有失敗，有產品問題一併修復。前置：原四套53項24過29失敗已重現；正式Skills2／Status配置、解鎖規則及UI樣式作為獨立判斷依據，不以放寬斷言接受功能缺失。
