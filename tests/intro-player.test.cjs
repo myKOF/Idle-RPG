@@ -441,11 +441,11 @@ test('重播按鈕播放前五鏡，播完回到按鈕且可再從頭播放', ()
   assert.ok(stopped, '點擊不冒泡');
   const video = env.playerRoot().children[0].children[0];
   assert.equal(video.tag, 'video');
-  assert.equal(video.src.split('?')[0], 'opening_animation/shots-01-05-replay.mp4');
+  assert.equal(video.src.split('?')[0], 'opening_animation/opening_cinematic_full.mp4');
   assert.ok(fs.existsSync(path.join(root, video.src.split('?')[0])));
   assert.ok(video.playsInline);
   assert.equal(video.paused, false);
-  assert.equal(env.P.state().duration, 114400);
+  assert.equal(env.P.state().duration, 93500);
   assert.equal(env.clock(), undefined, '影片以媒體時間為準');
   assert.ok(!env.playerRoot().children.some((c) => c.className === 'intro-hold-dots'), '重播不停格');
   assert.equal(env.P.replay(), false, '播放中再點無效');
@@ -523,9 +523,9 @@ test('成片以荒漠第一首配樂及獨立音效跟隨影片，離場才恢�
   const video = env.playerRoot().children[0].children[0];
   assert.equal(video.muted, true);
   assert.equal(audioConfig.music, env.ctx.ZONES.desert.bgm);
-  assert.equal(audioConfig.sfx, 'opening_animation/shots-01-05-replay-sfx.mp3?v=5');
-  assert.equal(audioConfig.musicFade.from, 109300);
-  assert.equal(audioConfig.musicFade.to, 114350);
+  assert.equal(audioConfig.sfx, 'opening_animation/opening_cinematic_full-sfx.mp3?v=1');
+  assert.equal(audioConfig.musicFade.from, 88500);
+  assert.equal(audioConfig.musicFade.to, 93450);
   assert.ok(fs.existsSync(path.join(root, audioConfig.sfx.split('?')[0])));
   assert.deepEqual(calls, ['ui true', 'battle true', 'intro prepare']);
   video.listeners.playing[0]();

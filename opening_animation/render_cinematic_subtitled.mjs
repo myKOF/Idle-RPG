@@ -21,20 +21,11 @@ const NARRATION_MD = path.join(__dirname, '旁白.md');
 const ASS_FILE = path.join(__dirname, 'review', 'opening_cinematic_subtitles.ass');
 const OUTPUT_VIDEO = path.join(__dirname, 'opening_cinematic_full_subtitled.mp4');
 
-// 93.5s 電影級全片的 11 個分鏡時間槽（對應 旁白.md 第 1~11 列）
-const CINEMATIC_SLOTS = [
-  { start: 1.8, end: 6.8 },   // 1: Shot 1A
-  { start: 8.2, end: 14.2 },  // 2: Shot 1B
-  { start: 17.0, end: 21.5 }, // 3: Shot 2A
-  { start: 23.2, end: 28.8 }, // 4: Shot 2B
-  { start: 33.5, end: 37.5 }, // 5: Shot 3A-1
-  { start: 38.2, end: 41.5 }, // 6: Shot 3A-2
-  { start: 43.0, end: 52.0 }, // 7: Shot 3B/D
-  { start: 59.0, end: 64.5 }, // 8: Shot 4A
-  { start: 66.5, end: 72.5 }, // 9: Shot 4B
-  { start: 74.5, end: 80.5 }, // 10: Shot 4C
-  { start: 82.8, end: 89.5 }, // 11: Shot 5
-];
+function parseTimestamp(ts) {
+  const m = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(ts);
+  if (!m) return NaN;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
 
 function parseNarrationMd(mdPath) {
   const raw = fs.readFileSync(mdPath, 'utf8');
@@ -45,8 +36,13 @@ function parseNarrationMd(mdPath) {
     const cols = trimmed.split('|').slice(1, -1).map((c) => c.trim());
     if (cols.length < 6) continue;
     if (!/^\d+$/.test(cols[0])) continue; // 跳過表頭與分隔線
+    const start = parseTimestamp(cols[1]);
+    const end = parseTimestamp(cols[2]);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
     rows.push({
       shot: Number(cols[0]),
+      start,
+      end,
       fadeIn: Number(cols[3]) || 450,
       fadeOut: Number(cols[4]) || 550,
       text: cols[5],
@@ -97,14 +93,9 @@ function main() {
     process.exit(1);
   }
 
-  const rows = parseNarrationMd(NARRATION_MD);
-  const entries = rows.map((row, idx) => {
-    const slot = CINEMATIC_SLOTS[idx];
-    if (!slot) {
-      throw new Error(`旁白.md 第 ${idx + 1} 列超出預設 11 個時間槽，請擴充 CINEMATIC_SLOTS。`);
-    }
-    console.log(`  [${idx + 1}] ${formatAssTime(slot.start)} -> ${formatAssTime(slot.end)} : ${row.text}`);
-    return { ...slot, fadeIn: row.fadeIn, fadeOut: row.fadeOut, text: row.text };
+  const entries = parseNarrationMd(NARRATION_MD);
+  entries.forEach((item, idx) => {
+    console.log(`  [${idx + 1}] ${formatAssTime(item.start)} -> ${formatAssTime(item.end)} : ${item.text}`);
   });
 
   fs.mkdirSync(path.dirname(ASS_FILE), { recursive: true });

@@ -34,6 +34,9 @@ var EXCLUDE_DIRS = [
   { prefix: 'opening_animation/prologue-v2/', reason: '本機 GM 舊序章預覽素材' },
   { prefix: 'opening_animation/prologue-audio/', reason: '本機 GM 舊序章預覽素材' },
   { prefix: 'opening_animation/storybook/', reason: '本機 GM 繪本序章預覽素材' },
+  { prefix: 'opening_animation/cinematic_30s_pack/', reason: '電影級序章 Part 1 製作素材包' },
+  { prefix: 'opening_animation/cinematic_part2_pack/', reason: '電影級序章 Part 2 製作素材包' },
+  { prefix: 'opening_animation/cinematic_part3_pack/', reason: '電影級序章 Part 3 製作素材包' },
   { prefix: 'assets/characters/', reason: '3D 騎士製作流程的中間產物（.blend／.mhm／試作 glb）；執行期模型在 images/models/' },
   { prefix: 'vfx/layouts/', reason: 'VFX 編輯器的圖層排版，執行期只讀 vfx/presets/ 與 vfx/shipped-assets.json' }
 ];
@@ -49,6 +52,7 @@ var EXCLUDE_EXTS = {
   '.xcf': 'GIMP 原始檔',
   '.xlsx': '配置表原始檔（執行期讀 js/*_data.js）',
   '.py': '腳本',
+  '.mjs': '腳本',
   '.bat': '腳本',
   '.ps1': '腳本',
   '.patch': '修補檔',
@@ -69,6 +73,9 @@ var EXCLUDE_FILES = [
   { path: 'opening_animation/shots-01-04-replay.mp4', reason: '前四鏡重播封存版' },
   { path: 'opening_animation/shots-01-04-replay-sfx.mp3', reason: '前四鏡音效封存版' },
   { path: 'opening_animation/shot-05-desert-finale-orbit.mp4', reason: '第五鏡獨立審片版' },
+  { path: 'opening_animation/shots-01-05-replay.mp4', reason: '舊版羊皮紙前五鏡封存版' },
+  { path: 'opening_animation/shots-01-05-replay-sfx.mp3', reason: '舊版羊皮紙前五鏡音效封存版' },
+  { path: 'opening_animation/opening_cinematic_full_subtitled.mp4', reason: '硬燒字幕預覽版（遊戲改讀無字版與旁白.md）' },
   { path: 'opening_animation/manifest.json', reason: '剪輯紀錄，執行期不讀' }
 ];
 
