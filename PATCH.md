@@ -1,5 +1,17 @@
 # PATCH.md
 
+## 電影級序章正式替換為遊戲開頭動畫（93.5 秒無字正片＋獨立音效＋即時旁白）（Antigravity 2026-11-30）
+
+- **正式切換遊戲開場動畫（[`js/intro-data.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/intro-data.js)）**：
+  - 將 `INTRO_REPLAY_TIMELINE` 由舊版 114.4 秒羊皮紙序章切換為 93.5 秒電影級 3D CGI 序章 [`opening_animation/opening_cinematic_full.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full.mp4)（`duration: 93500`、`musicFade: { from: 88500, to: 93450 }`）。
+  - 產出 1:1 時間軸同步之獨立演出音效檔 [`opening_animation/opening_cinematic_full-sfx.mp3`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full-sfx.mp3)，與遊戲 `Desert Ascendant` BGM 播放器完全分離控制音量與靜音。
+- **更新 [`opening_animation/旁白.md`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/旁白.md) 與 [`render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs)**：
+  - 將 11 句旁白起訖秒數全面校準為對齊 93.5 秒正式版（保留最新第 4 句「天使們墜入了深淵」），遊戲內新開局與重播皆即時讀取免重渲染；預覽燒錄腳本亦改為直接讀取 `旁白.md` 時碼。
+- **更新桌面出貨規則、系統規格與回歸測試**：
+  - 更新 [`tools/desktop/ship-rules.cjs`](file:///d:/MyGame/Idle-RPG/antigravity/tools/desktop/ship-rules.cjs) 排除舊版羊皮紙序章、硬燒預覽版、`cinematic_*_pack/` 製作包與 `.mjs` 腳本，僅出貨正式正片、獨立音效與 `旁白.md`。
+  - 同步更新 [`LV_upgrade_system.md`](file:///d:/MyGame/Idle-RPG/antigravity/LV_upgrade_system.md)、[`tests/intro-player.test.cjs`](file:///d:/MyGame/Idle-RPG/antigravity/tests/intro-player.test.cjs) 與 [`tests/desktop-ship-rules.test.cjs`](file:///d:/MyGame/Idle-RPG/antigravity/tests/desktop-ship-rules.test.cjs)。
+
+
 ## 電影級序章旁白腳本改為即時讀取 旁白.md 並同步最新文案（Antigravity 2026-11-28）
 
 - **更新 [`opening_animation/render_cinematic_subtitled.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/render_cinematic_subtitled.mjs) 與 [`opening_animation/opening_cinematic_full_subtitled.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/opening_animation/opening_cinematic_full_subtitled.mp4)**：

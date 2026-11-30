@@ -93,9 +93,9 @@ test('授權檔一律出貨，原始檔與開發目錄不出貨', () => {
 test('序章實際播放的影片與音效有出貨', () => {
   const intro = replayTimeline(fs.readFileSync(path.join(ROOT, introDataPath), 'utf8'));
   const refs = [intro.video, intro.captions, intro.audio.sfx].map((ref) => ref.split('?')[0]);
-  assert.ok(refs.includes('opening_animation/shots-01-05-replay.mp4'));
+  assert.ok(refs.includes('opening_animation/opening_cinematic_full.mp4'));
   assert.ok(refs.includes('opening_animation/旁白.md'));
-  assert.ok(refs.includes('opening_animation/shots-01-05-replay-sfx.mp3'));
+  assert.ok(refs.includes('opening_animation/opening_cinematic_full-sfx.mp3'));
   assert.ok(shipped.has('audio/zones/desert-ascendant.mp3'));
   assert.strictEqual(Rules.classify('opening_animation/shot-01-03.mp4').ship, false);
   assert.strictEqual(Rules.classify('opening_animation/shot-01-03-sfx.mp3').ship, false);
