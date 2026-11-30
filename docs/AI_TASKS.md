@@ -1,3 +1,15 @@
+## REINC-SKILL-READY-20261130 — 轉生後技能自動施放恢復
+
+- Owner：Codex；Done，單人處理。使用者要求修復轉生後技能不再自動施放，並檢查其他技能。前置：已由遊玩紀錄及唯讀存檔重現：轉生清空skillCds但保留相同裝載簽章，冷卻中的岩甲／火狩／雷球遺失就緒項；重登恢復。
+- 允許：js/player.js轉生的技能就緒重建、index／Bridge／Worker對應快取、tests/reincarnation-skill-ready.test.cjs、LV及本段。禁止改護盾／傷害／效率公式、技能平衡／配置表／玩家存檔／解鎖／其他工作，不合併推送develop／main。fetch與逐檔衝突預檢無外部來源；同副本Equipment_Affix的Excel／CSV／data屬使用者進行中平衡，保留且不提交。
+- 驗收：轉生時全部裝載主動技能的冷卻／就緒／吟唱／空欄與重複施放、被動及技能條件保持；所有群組掃描、實際Worker轉生與後續自動施放／護盾面板、死亡／戰鬥重置及相關技能／轉生／快取回歸、修前失敗與修後通過、Build／Git差異／自我Review後Commit。後續交使用者整合重載；本案無新玩家文字或素材。
+- 完成／7檔：player轉生清空冷卻後只新增刪除就緒裝載簽章與說明，讓既有ensureSkillReadyOrder完整重建清單；不增加逐Tick掃描或改一般resetSkillRT的冷卻語意。index的player／bridge、Bridge的WORKER_ASSET_VERSION及Worker的player匯入快取同步20261130-reinc-skill-ready-v1；新增專項測試，LV與本段同步。無玩法數值／護盾效率／存檔／協議／素材變更。
+- 專項27/27：正式Worker的21個主動群組逐一從冷卻中轉生，再實際排程／完成施法、進入冷卻、不重放及冷卻後再放；混合吟唱／已就緒／冷卻與空欄、法力／目標限制、兩個主動型被動、一般戰鬥重置／中斷重試、simStep自動岩甲與battle面板、同局三次轉生，以及天霸風神斬／風之痕保持被動。新測試最初25項在修前24失敗1通過，修後25通過；兩項擴充後27通過。被動進化fixture初輪未建立ult物件，補齊fixture後通過，沒有為此修改產品判定。
+- 最終指令：`node --test tests/reincarnation-skill-ready.test.cjs tests/skill-gcd.test.cjs tests/skill-cooldown-death.test.cjs tests/player-cast-act.test.cjs tests/reincarnation-mana-cost.test.cjs tests/reincarnate-gate.test.cjs tests/skill-loadout.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs`72/72；`npm.cmd run build`787檔通過，Git差異檢查及自我Review通過。未寫死新顯示文字，不需Excel或素材庫Commit。
+- 擴大驗證：defensive-precast／reincarnate-ready-effect／skill2-earth共44項22過22既有失敗；skill-cooldown-display另9項2過7既有失敗，合計29項舊問題。以data URL preload在記憶體讀79dbe5a0的原player及必要原資產，比對修前後失敗名稱／數量完全相同；並記錄原player確實被載入，原專項仍重現24項失敗，未改磁碟產品或放寬舊斷言。初輪preload內嵌整份來源超過Windows命令列上限，改為preload按需唯讀git show；路徑正規化再以path.sep確認實際替換，才採計有效基線。沒有宣稱全庫通過。
+- 玩家重演：僅唯讀載入play_logs的20261130-121209_lv324.json至隔離Worker記憶體，設定轉生門檻及足額法力、重現五個主動技能原就緒列為空後送真正player.reincarnate；修後落雷／火狩／岩甲／血刃／雷球均實際完成施放，岩甲護盾61,980,686.8146且battle面板一致。數值依該快照與現行配置，不當作目前線上角色數值；未寫回玩家存檔或操作其遊戲。日誌確認原12:05轉生後岩甲／雷球／火狩消失、12:28重登恢復，與根因吻合。
+- 唯讀／交接：檢查所有skillCds整表重設與resetSkillRT呼叫，僅轉生保留舊實體又清空冷卻；死亡／換場保留倒數，新建野外／塔戰玩家自帶空就緒狀態，不需改其規則。未改skills／skills2／combat／tower／formula、來源表／data、配置與素材、既有測試、Worker協議／shim／save及sim工具。使用者同副本平衡已由a56679e3獨立提交，本案不包含其三檔改動；無本項未完成實作，已知限制為上述29項既有回歸與未跑全庫／完整瀏覽器長時／實體裝置。未啟動瀏覽器或擷取工作階段，沒有新增一次性檔案或待清理產物，先前遭拒的Temp路徑未動。本段所在`[Codex] fix: 轉生後重建技能就緒清單恢復自動施放`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載即可，沒有存檔遷移。
+
 ## MYTHIC-ANCIENT-COLOR-20261130 — 神話太古標記提高對比
 
 - Owner：Codex；Done，單人處理。使用者要求神話品質太古星星換清楚的顏色。前置：既有裝備／背包及開箱菱形標記；fetch與逐檔衝突預檢無外部來源。
