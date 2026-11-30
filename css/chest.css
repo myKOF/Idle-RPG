@@ -516,7 +516,8 @@
   box-sizing: border-box;
   width: 6px;
   height: 6px;
-  border: 1px solid var(--nfc-rarity);
+  border: 1px solid var(--ancient-badge-color, var(--nfc-rarity));
+  box-shadow: var(--ancient-badge-outline, none);
   background: none;
   transform: rotate(45deg);
 }
@@ -528,7 +529,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 2px;
-  color: var(--nfc-rarity);
+  color: var(--ancient-badge-color, var(--nfc-rarity));
   font-size: 10px;
   line-height: 1;
 }

@@ -1,3 +1,13 @@
+## MYTHIC-ANCIENT-COLOR-20261130 — 神話太古標記提高對比
+
+- Owner：Codex；Done，單人處理。使用者要求神話品質太古星星換清楚的顏色。前置：既有裝備／背包及開箱菱形標記；fetch與逐檔衝突預檢無外部來源。
+- 允許：css/style.css、css/chest.css、index.html對應CSS快取、LV_upgrade_system.md及本段。只將eff-mythic（含共用外觀的神鑄神話）菱形改亮冰藍並加深色細邊，開箱超過七條的數字同色；禁止改其他品質／詞條文字／數量／玩法／存檔／配置表／素材或其他任務，不合併推送。
+- 驗收：正式CSS在隔離靜音瀏覽器檢查裝備／背包／開箱的1、7及超過7條、精鑄標記及非神話品質；既有相關回歸、Build、Git差異及自我Review後Commit，交使用者整合重載。index、LV及任務檔與同副本LEVELUP-ELITE-35不同區段，保留其修改、分段暫存。
+- 完成／5檔：style新增神話專用標記變數，菱形改#8fefff冰藍及#10242e深色細邊；chest共用變數，超過七條數字同色。index升兩份CSS快取，LV與本段同步。神鑄神話沿既有eff-mythic映射同色；其餘品質／星數／精鑄文字與玩法保持。純CSS，無新圖片、第三方素材或素材庫變更。
+- 驗證：`node --test tests/ancient-affix.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs`48項47過1既有失敗；太古精華掉落測試期待6、實際3，以唯讀preload從596895d2讀原JS／CSS在記憶體替換後，單獨重現同名同錯誤，未改測試或配置。`npm.cmd run build`786檔通過，Git差異檢查與自我Review通過，未新增低影響CSS鏡像測試。
+- 目視：launchHeadless隔離profile／預設靜音／看門狗，依index順序載全部正式CSS，以正式ancientStarBadgeHTML／chestEquipmentBadgesHTML及品質映射產生三入口×六品質×1／7／8條共54組。computed菱形6px、神話／神鑄神話冰藍與深邊、其他品質色及無額外陰影、星數及開箱×8均通過；切回舊變數重現紅色不清楚，前後截圖已目視，頁面例外／警告0。初輪fixture在1條時誤塞兩個精鑄詞條，已修正fixture後通過；無產品邏輯變更。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，無桌面擷取session。自動核准審查以blocked by policy拒絕刪除系統Temp/mythic-ancient-20261130，未重試或換工具；一次性腳本／PNG／report保留原處且不提交。
+- 協作／交接：同副本另一聊天已將升級修改獨立為e433336d，與本案index的CSS快取、LV太古段及任務首段不同區段、無語意相依；本提交僅包含上述五檔配色修改，不包含其升級戰鬥修改。唯讀未改共通規範／Workflow／Codex、ui／item／data與開箱渲染、品質與字串來源、素材、相關測試及headless／Build工具。無本案未完成實作，可審閱合併，未合併／推送develop或main；已知限制為上述既有失敗、未跑全庫或使用者真實存檔長時。Commit為本段所在`[Codex] fix: 提高神話太古標記的配色對比`，SHA見交付；使用者整合至實際啟動工作區後重載。
+
 ## REINC-UNLOCK-TIPS-20261130 — 轉生後隱藏0轉等級門檻並檢視其它提示
 
 - Owner：Codex；Done，單人處理。使用者回報死亡收割者提示仍列0轉250級，要求轉生後不再顯示，追加全面檢視其它tips。初始ai/codex為`17e613e0`且工作區乾淨；fetch及逐檔衝突預檢無其他副本／分支來源。
