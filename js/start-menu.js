@@ -113,6 +113,11 @@ var StartMenu = (function () {
     });
   }
   function startNewGame(runId) {
+    // 玩家確認後、序章開始前恢復；繼續遊戲與讀檔不經過此處。
+    GameSettings.reset();
+    if (typeof setDamageNumbersEnabled === 'function') setDamageNumbersEnabled(true, true);
+    if (typeof setPerfModeEnabled === 'function') setPerfModeEnabled(false, true);
+    if (typeof BattleRenderer !== 'undefined' && BattleRenderer.setCameraLocked) BattleRenderer.setCameraLocked();
     var completed = false;
     function enter() {
       if (completed) return;
@@ -121,15 +126,19 @@ var StartMenu = (function () {
       if (typeof UISound !== 'undefined') UISound.setStartScreenActive(true);
       show();
     }
-    if (typeof IntroPlayer !== 'undefined' && typeof INTRO_REPLAY_TIMELINE !== 'undefined' &&
-        IntroPlayer.play(INTRO_REPLAY_TIMELINE, { id: 'new-game', waitForScene: true, onDone: enter })) {
-      if (!completed) {
-        showMenu(false);
-        if (typeof UISound !== 'undefined') UISound.setStartScreenActive(false);
+    function playIntro() {
+      if (typeof IntroPlayer !== 'undefined' && typeof INTRO_REPLAY_TIMELINE !== 'undefined' &&
+          IntroPlayer.play(INTRO_REPLAY_TIMELINE, { id: 'new-game', waitForScene: true, onDone: enter })) {
+        if (!completed) {
+          showMenu(false);
+          if (typeof UISound !== 'undefined') UISound.setStartScreenActive(false);
+        }
+        return;
       }
-      return;
+      enter();
     }
-    enter();
+    if (typeof DisplaySettingsUI !== 'undefined') DisplaySettingsUI.resetForNewGame().then(playIntro);
+    else playIntro();
   }
   function newGame() {
     if (!active || busy) return;

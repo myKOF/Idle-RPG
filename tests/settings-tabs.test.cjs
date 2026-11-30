@@ -65,6 +65,39 @@ test('GameSettings 變更會通知監聽者，值沒變不通知', () => {
   assert.deepEqual(seen, [['outline', false], ['cameraLock', false]]);
 });
 
+test('恢復預設一次更新全部偏好再通知，持久化後音樂與兩類音效開啟', () => {
+  const { gs, store } = loadSettings({ outline: false, cameraLock: false, displayResolution: '1280x720',
+    renderScale: 50, fpsLimit: 30, mute: true, musicVolume: 0, sfxVolume: 0, uiSfxVolume: 0,
+    allyAttackSfx: false, enemyAttackSfx: false });
+  const defaults = JSON.parse(JSON.stringify(gs.defaults()));
+  const seen = [], snapshots = [];
+  gs.subscribe(() => { throw new Error('listener failure'); });
+  gs.subscribe((key, value) => {
+    seen.push([key, value]);
+    snapshots.push(Object.fromEntries(Object.keys(defaults).map(name => [name, gs.get(name)])));
+  });
+  gs.reset();
+  assert.deepEqual(Object.fromEntries(seen), defaults);
+  for (const snapshot of snapshots) assert.deepEqual(snapshot, defaults, '通知時全部設定已復原');
+  assert.deepEqual(JSON.parse(store.get('idle-rpg.gameSettings.v1')), defaults);
+  const restored = loadSettings(JSON.parse(store.get('idle-rpg.gameSettings.v1'))).gs;
+  assert.equal(restored.get('mute'), false);
+  assert.equal(restored.get('musicVolume'), 50);
+  assert.equal(restored.sfxGain(), 1);
+  assert.equal(restored.uiSfxGain(), 1);
+  gs.reset();
+  assert.equal(seen.length, Object.keys(defaults).length, '值未變不重複通知');
+});
+
+test('本機儲存不可寫時仍能於本次新遊戲恢復設定', () => {
+  const c = { localStorage: { getItem: () => '{"mute":true,"musicVolume":0}', setItem() { throw new Error('denied'); } } };
+  vm.createContext(c);
+  vm.runInContext(read('js/game-settings.js'), c);
+  c.GameSettings.reset();
+  assert.equal(c.GameSettings.get('mute'), false);
+  assert.equal(c.GameSettings.get('musicVolume'), 50);
+});
+
 function loadSfx(gs) {
   const played = [], gains = [];
   const c = { GameSettings: gs, performance: { now: () => 1e6 }, document: { hidden: false, addEventListener() {} }, setTimeout: fn => fn(),
