@@ -18347,3 +18347,14 @@ Worker 存活且頁面正常完成載入。
 - 素材庫：來源解析為本機Asset庫，乾淨master上獨立保存codex-authored/npc-skeleton-facing-20261130的npc.json、review.json、SOURCE.md與verify.cjs，並登錄PROVENANCE。遊戲／素材庫metadata SHA256皆1d29cca2951bb4ee5ae794a9f16acc635fbfb99b2b3b599fd22f055986a21490；verify確認只兩facing改動、其餘metadata相同，全部496個NPC PNG雜湊保持，重建來源朝左。初次產生review的before節點與去欄雜湊共用物件而被刪facing，驗證立即抓到；已從未改的原manifest補回並重跑通過，產品資料未受影響。無新增／改繪／複製第三方美術，沿既有購入授權，不需Mote／imagegen／Blender。素材庫Commit `4298f5b9800a0c313e8540491f26abab7d3174a4`，提交後驗證通過且乾淨。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、NPC.csv／data的骷髏與BOSS綁定、所有現用／退役骷髏PNG、hero3d／npc3d與三個boss1 GLB、正式轉向／插值／裝載／動作／階級與暫停流程、既有NPC3D與素材回歸、舊面向驗證包／素材PROVENANCE及匯出／Build／headless工具。無本案未完成實作，已知限制為上述2項既有回歸、未跑全庫／真實玩家長時存檔或實體裝置。
 - 交接：遊戲提交為本段所在`[Codex] fix: 骷髏依主角位置正確面向並同步同系列`（SHA見交付），可供審閱合併，未合併／推送develop或main。後續整合到實際啟動工作區後重載即可，沒有存檔遷移。保留本聊天visualizations/npc-skeleton-facing-20261130的四份原圖放大盤點、修前後畫面／JSON、三模型方向圖／報告及可重跑診斷腳本作審閱證據；不放進遊戲提交。沒有留下測試瀏覽器或螢幕擷取資源。
+
+## LEVELUP-ELITE-35-20261130 — 升級震懾菁英扣除目前生命35%
+
+- Owner：Codex；Done，單人處理。使用者要求小怪全清、菁英-35%血量、BOSS不受影響；承接查核中的「目前生命」語意，保留至少1點不致死。前置：現行settlePlayerXp／levelUpFieldPurge，ai/codex乾淨、fetch及逐檔衝突預檢無外部來源。
+- 允許：combat的既有LEVELUP_ELITE_HP_LOSS、player同步註解、levelup-purge回歸、index／Bridge／Worker必要快取、LV與本段；禁止改升級／掉落／技能／VFX／存檔／來源表或其他工作，不合併推送。
+- 驗收：1000→650、受傷400／1000→260、菁英至少1點、重複扣目前生命、小怪含進場直接死亡且統一清算、BOSS含菁英旗標仍保持、真實升級觸發與靜默不觸發、權威／面板HP一致；專項與相關經驗／Worker／快取回歸、Build／Git差異／自我Review後Commit，後續使用者整合重載。沒有新增玩家文字或素材。
+- 完成／8檔：combat的LEVELUP_ELITE_HP_LOSS由0.8改0.35，公式／小怪死亡清算／BOSS豁免／最低1點保持；combat與player註解改描述算法，避免寫死係數。index、Bridge與Worker的player／combat必要快取更新20261130-levelup-elite35-v1；LV同步新規則，levelup-purge回歸更新期望並增加受傷菁英、帶菁英旗標的BOSS、進場小怪、連續扣血不誤清算，以及實際Worker升級／靜默／battle面板權威血量。
+- 驗證：`node --test --test-reporter=tap tests/levelup-purge.test.cjs`4/4；`node --test --test-reporter=tap tests/levelup-purge.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs`25/25；`npm.cmd run build`786檔通過，Git差異檢查與自我Review通過。真Worker升1級時菁英1000→650且面板顯示650，BOSS5000保持，靜默升級不扣敵人生命；連續兩次1000→650→422.5，400／1000→260，至少1點不致死。日誌保留logs/levelup-elite35-20261130.tap與同名-build.log。
+- 唯讀未改：共通規範／Workflow／AI_TASKS、原升級與經驗公式、fieldEnemyList／onFieldDeaths／onFieldKill統一經驗／掉落清算、塔BOSS結算、apply_params／game_parameters中無此既有常數錨點、String／顯示路徑／升級Preset與原視覺及Worker協議。表現層沿battle面板權威HP，無另一套固定扣血比例。未新增文字／Excel／VFX或其他素材，不需素材庫Commit。
+- 交接：本段所在`[Codex] fix: 升級震懾改扣菁英目前生命35%`提交（SHA見交付），本案無未完成實作／已知新增風險，可供審閱合併；未合併或推送develop／main。後續使用者整合至啟動工作區後重載生效，無存檔遷移。未跑全庫／完整玩家存檔長時／實體裝置，沒有啟動瀏覽器或螢幕擷取。
+- 共用檔保護：收尾時另一聊天新增MYTHIC-ANCIENT-COLOR的CSS快取、LV段落及任務記錄，與本案不同區段且無語意相依；三檔以git merge-file驗證可乾淨合併並重建完整工作檔。已修正本案尚未推送提交的暫存範圍，對方工作檔完整保留；合併驗證快照留於logs/levelup-elite35-20261130-merge-proof。
