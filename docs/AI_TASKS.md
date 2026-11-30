@@ -18274,10 +18274,17 @@ Worker 存活且頁面正常完成載入。
 
 ## RELIC-KEY-ICONS-20261129 — 五把鑰匙遺物圖標
 
-- Owner：Codex；Pending（使用者指定交由 Codex）。前置：Claude 已完成遺物改版（commit `d1e7f244`），編號重排為 1～35，`images/relics/relic-01～30.webp` 已依新編號改名。
+- Owner：Codex；Done。使用者已審閱五張原創預覽及精良／史詩之鑰修直版，明確授權接入。前置：Claude 已完成遺物改版（commit `d1e7f244`），編號重排為 1～35，`images/relics/relic-01～30.webp` 已依新編號改名；fetch 後逐檔衝突預檢無外部來源。
 - 內容：繪製 `relic-31.webp`～`relic-35.webp`（青銅／精良／史詩／傳說／神話之鑰），規格、色系與素材庫同步要求見 `docs/assets/RELIC_ICONS_KEYS_PROMPT.md`。
-- 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號、本段。
+- 允許：`images/relics/relic-31～35.webp`、素材庫 `codex-authored/relic-icons-*`、`tools/assets/export-relic-icons.cjs`（32→35 與編號改名）、`docs/assets/RELIC_ICONS_SOURCE.md`、`docs/assets/RELIC_ICONS_PROMPTS.json`、`js/ui-relic.js` 圖示版本號與`index.html`相應快取、本段。
 - 驗收：`node --test tests/relic-ui.test.cjs` 全過（「35件均有獨立圖標」），五張風格與現有 30 張一致。
+- 接入計畫：31／34／35採核准初稿，32／33採核准修直版；等比縮圖輸出256×256 WebP quality88，圓框由既有CSS裁切。新增素材庫完整35件編號套件，保留舊32件封存來源，原30張遊戲圖逐位元保持；同步提示詞、來源文件、SHA256 manifest與既有匯出工具，更新ui-relic及首頁相應快取。驗證相關遺物／開箱／快取回歸、素材匯出與Build，實際圓形圖示目視；先提交素材庫，再提交遊戲。禁止改來源表、玩法／數值／存檔／Worker協議或其他任務，不合併／推送develop或main。
+- 完成／修改11檔：五張WebP、ui-relic圖示快取、首頁該JS快取、匯出工具、來源／提示詞與本段。新圖等比縮至232／218／204／204／212px再補黑邊至256px，保留核准造型與筆直幾何，輪廓完整放入104px圓框；未改原30張遊戲圖，前後SHA256一致。沒有玩法／解鎖變動，不需LV／String／Worker／協議更新。
+- 素材庫：新完整套件`codex-authored/relic-icons-20261129`保存35張核准原PNG、35張WebP、32／33兩張必要編修輸入、完整初始及修直提示詞、來源與74項SHA256 manifest。既有32件封存套件不變；新套件明確映射舊編號1～21→1～21、23～29→22～28、31～32→29～30，舊刪除項不再匯出。素材庫先Commit `0bfb7b480e604184c0fdee5c069318c1a95eed1c`，來源／遊戲／Git索引二進位雜湊一致；全為原創image_gen，沒有引入第三方美術。
+- 驗證：`node --test --test-reporter=tap tests/relic-ui.test.cjs tests/relics.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/task-chest-relic.test.cjs tests/vfx-editor-cache-versions.test.cjs`共47／47通過，包含35件圖標與五種同品質寶箱經驗效果；`npm.cmd run build`786檔通過；`node tools/assets/export-relic-icons.cjs --apply`及`--check`74項一致，ui-relic語法與Git差異檢查通過。沒有修改測試或來源配置。
+- 畫面：IAB後端無法連線，依瀏覽器／Cloud桌面指引改用專案launchHeadless，隔離profile／預設靜音／兩分鐘看門狗。正式全部CSS與遺物渲染器配合成已擁有／未解鎖資料，1100與700px驗35張256px圖載入、五把名稱／新版URL、104px圓框及窄屏原有橫向捲動，目視無裁切；頁面例外／Console錯誤／警告／缺圖均0。未啟動Worker、音效或玩家存檔，不冒稱完整遊戲遊玩驗收；finally關閉瀏覽器／HTTP，kill-test-browsers無殘留，沒有桌面擷取工作階段。最終接入截圖保留於本聊天visualizations供審閱。
+- 共用檔：同副本TORNADO-UPRIGHT任務只動首頁vfx-runtime快取與任務檔尾，本案只動ui-relic快取與既有遺物段，無語意相依；以分離候選三方merge-file試跑乾淨、結果與工作檔一致，僅分段提交本案，其他特效改動完整保留。唯讀檢查共通規範／Workflow／Codex、Relics CSV／relic_data、原Relics.xlsx同步回歸、relic邏輯／CSS／既有圖、五品質寶箱、素材庫解析與舊manifest、UI／開箱／快取回歸及build／headless工具。
+- 交付：遊戲Commit為本段所在`[Codex] feat: 接入五把寶箱鑰匙遺物圖標`，SHA見Git與交付；本項無未完成內容或已知新增風險，可供審閱合併。未跑全庫／桌面安裝包／玩家存檔長時遊玩；未合併或推送develop／main。後續整合至實際啟動工作區並重新載入遊戲；本案不改VFX編輯器或Preset。
 
 ## AUDIO-CHANNELS-20261129 — 背景音樂、戰鬥音效與界面音效獨立設定
 
@@ -18304,3 +18311,17 @@ Worker 存活且頁面正常完成載入。
 - 接續驗證：`node --test --test-reporter=tap tests/chest-opening.test.cjs tests/chest.test.cjs tests/chest-preview.test.cjs tests/forge-chest-badge.test.cjs tests/inventory-mythic-skin.test.cjs tests/inventory-visible-rows.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/settings-tabs.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/skill-sfx.test.cjs tests/intro-audio.test.cjs tests/intro-game-audio.test.cjs tests/game-menu.test.cjs tests/string-table.test.cjs tests/xlsx-string-escapes.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/runeword-engine.test.cjs` 共185項、182過、3失敗；三項名稱與錯誤／期望／實際值均和原HEAD基線一致，涉及缺符文配方候選、暫放符文取消按鈕、任務10獎勵數量。未修改產品或測試以消除既有失敗，紀錄為 `logs/sync-resume-20261129-focused.tap`。
 - 再次確認原生Excel重開收據SHA-256與目前String.xlsx完全相同，唯讀核對Excel／CSV／核准計畫共41,104格一致；兩側任務標題全部保留（HEAD 1395段、來源1397段）。字串／寫死文字／開箱匯出檢查及786檔Build再次通過，Build紀錄為 `logs/sync-resume-20261129-build.log`。`codex/steam-trailer-v10` 的 `6ab24f2a` 已在原HEAD歷史內，沒有遺漏該來源。
 - 全庫限制：先前合併版與兩側基線全庫測試都未跑完，不能宣稱全庫通過。已產生的合併版619個失敗中，618個名稱可在至少一側基線找到；另一項desktop-shrink-models為環境缺少electron模組，相關產品檔案未被本次合併修改。測試停在同步工具的隔離驗證，保留所有日誌與快照；前輪被自動核准審查拒絕的暫存清理不重試、不改用其他工具。合併以本輪相關測試、原始基線及資料／匯出／Build檢查驗收；沒有執行使用者存檔長時遊玩或安裝包驗證。
+
+## TORNADO-UPRIGHT-20261129 — 火龍捲與水龍捲透視保形
+
+- Owner：Codex；Done，單人處理。使用者要求火龍捲、水龍捲這類特效可依遠近縮放，但不可受透視扭曲傾斜。前置：既有整份 perspective:false 的 billboard 路由與腳點投影；fetch 後逐檔衝突預檢無外部來源。
+- 允許：八份尚未保形的 tornado Preset（field-fire／field-water、fire／inferno／infinite、ground-fire／water／wind）、vfx-runtime 的 DATA_VERSION、首頁與編輯器對應快取、tornado-starfall-perspective／vfx-water-tornado 回歸、VFX_RUNTIME_ADAPTER、LV 及本段；必要可編輯 Preset 保存至解析的素材庫。禁止改傷害／命中／範圍／移動／時序／解鎖、Excel／存檔／Worker協議、圖集／美術／layout及其他任務；不合併或推送 develop／main。
+- 驗收：整份 drawable 走既有 billboard，保留鏡頭遠近等比縮放；實際 Core／Runtime／Renderer 在左右、遠近、不同 FOV 保持柱身直立及作者比例，續播／移動／半徑／回收與動畫相位保持。相關回歸、編輯器舊頁防覆寫、素材匯出、Build、隔離目視及自我 Review 後先素材庫、再遊戲 Commit；後續交使用者整合。SUFFICIENT，沿用既有素材，無新美術。
+- 同副本 RELIC-KEY-ICONS 的 index／任務原段已由 d57e288e 獨立提交；本案只動 vfx-runtime 快取及檔尾任務段，無語意相依。以 HEAD^ 分離本案候選、HEAD 為對方成果作 merge-file 三方試跑，兩檔皆乾淨且合併結果與工作檔一致，完整保留對方成果；暫存僅剩本案16檔。
+- 完成／16檔：八份 Preset 只新增各可繪層 perspective:false，移除此欄後與修改前逐份深比完全相同；不關 cameraDepth，不改圖集或作者投影／動畫。Runtime 僅更新 DATA_VERSION，主頁及編輯器相應快取同步；兩份回歸、VFX 文件、LV 及本段同步。既有追獵龍捲及怒海狂濤水柱保持原保形路徑，沒有新增寫死 Preset 用途或資料格式。
+- 回歸：`node --test tests/tornado-starfall-perspective.test.cjs tests/vfx-water-tornado.test.cjs tests/vfx-ground-plane.test.cjs tests/vfx-editor-guard.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/vfx-preset-usage.test.cjs` 85/85；涵蓋八份素材的 field／ground 路由、實際 Core 輸出與 Renderer 在 FOV 1／0.82／0.62、左右／遠近保持位置與兩軸同倍率、移動／租期／回收、四道水龍捲相位，以及舊分頁存檔防覆寫。新增測試在修正前有九項如期失敗；初輪移動 fixture 混入作者動畫與過期權威位置，已改以相同動畫相位的靜止對照及正確移動快照驗證，未修改產品移動邏輯。
+- 擴大回歸：另跑 battle-perspective／firepillar-expire-vfx／vfx-projectile-perspective 31項27過4失敗，以及 vfx-runtime 133項128過5失敗；與專項合計249項240過9既有失敗。以 HEAD 原 Runtime／八份 Preset 只在測試記憶體替換，兩組分別重現完全相同失敗名稱與原因：PERSP-4缺perfMode、火池／dragonDevour舊fixture、變形fakePixi；THUNDERFALL、FIELD後端、CATALOG-3紫雷layout、CHAIN金色素材、STARFALL-TAIL。未放寬舊斷言或改無關產品。`npm.cmd run build`786檔通過，`node tools/vfx/export-assets.cjs --check`202個引用素材已最新，Git差異檢查通過。
+- 目視：IAB無可用後端，依 browser／cloud-desktop 指引使用專案 launchHeadless（隔離profile、預設靜音、看門狗），正式 Pixi／Core／Runtime／Renderer 投影及舊場景網格做隔離預覽。水龍捲、普通火龍捲與無限火龍在左右／遠近、FOV0.62及0.82保持直立；前後兩影格動畫變動、遠近大小不同。舊未標記路徑可重現兩側傾斜；修後六道均只在billboard，fx為0，頁面例外／警告／缺素材皆0。初輪QA補齊ctx.posOf；同ID不可重新註冊，改以隔離的未標記比較ID避免沿用舊註冊資料，無產品變更。finally關閉WebSocket／瀏覽器／HTTP；kill-test-browsers無殘留，無桌面擷取session。
+- 素材庫：八份Preset與八份未變layout存於解析Root的 `codex-authored/tornado-upright-20261129`；source.json記錄16份SHA256，逐位元核對遊戲／素材庫／已提交blob一致。套件內.gitattributes僅保留來源原始換行與正確CRLF檢查，避免Git轉換換行後雜湊失效；素材庫Commit `fd09df6671f42484414437cfca20b70955e3b2f1`，無外部素材或新圖。遊戲Commit為本段所在 `[Codex] fix: 火龍捲與水龍捲保持直立並保留遠近縮放`，SHA見交付。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、VFX工程規範、Skills2來源與事件／權威數值、Core／Pixi backend／battle-renderer及其投影、八份layout、shipped索引／匯出／定位／headless／Build工具及上述既有失敗測試。無玩法／Excel／字串／Worker／協議／存檔／解鎖變更。其他聊天遺物圖示／工具／文件與首頁ui-relic快取保持、不納入本案提交。
+- 交接：本案無未完成實作，可供審閱合併，未合併或推送develop／main；限制為隔離視覺驗證，未跑全庫、完整玩家存檔長時或安裝包／實體裝置。下一步整合至實際啟動工作區後重載遊戲；VFX編輯器若開著，先備份／另存未存工作，再重載，禁止用舊頁儲存覆蓋新版。保留修前後PNG及preview-report於本機Codex-Artifacts/tornado-upright-20261129供審閱，一次性QA／基線腳本與TAP清理，不納入專案。

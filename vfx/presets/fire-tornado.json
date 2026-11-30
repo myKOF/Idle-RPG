@@ -7,6 +7,7 @@
     {
       "id": "scorch",
       "type": "sprite",
+      "perspective": false,
       "assetId": "splat-pack/png/double-512px/splat05.png",
       "zIndex": 0,
       "position": {
@@ -28,6 +29,7 @@
     {
       "id": "ground-ring",
       "type": "sprite",
+      "perspective": false,
       "assetId": "light-masks-1.0/default/ring_a.png",
       "zIndex": 1,
       "position": {
@@ -76,6 +78,7 @@
     {
       "id": "base-glow",
       "type": "sprite",
+      "perspective": false,
       "assetId": "light-masks-1.0/default/circle_b.png",
       "zIndex": 2,
       "position": {
@@ -111,6 +114,7 @@
     {
       "id": "funnel-body",
       "type": "sprite",
+      "perspective": false,
       "assetId": "light-masks-1.0/default/cone_composed_c_noise.png",
       "zIndex": 3,
       "position": {
@@ -142,6 +146,7 @@
     {
       "id": "swirl-lower",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/twirl_01.png",
       "zIndex": 4,
       "position": {
@@ -169,6 +174,7 @@
     {
       "id": "swirl-upper",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/twirl_02.png",
       "zIndex": 5,
       "position": {
@@ -196,6 +202,7 @@
     {
       "id": "flame-core",
       "type": "particle",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/flame_04.png",
       "zIndex": 6,
       "position": {
@@ -275,6 +282,7 @@
     {
       "id": "embers",
       "type": "particle",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/trace_02.png",
       "zIndex": 7,
       "position": {
@@ -342,6 +350,7 @@
     {
       "id": "sparks",
       "type": "particle",
+      "perspective": false,
       "assetId": "particle-pack/png-black-background/spark_01.png",
       "zIndex": 8,
       "position": {
@@ -395,6 +404,7 @@
     {
       "id": "smoke",
       "type": "particle",
+      "perspective": false,
       "assetId": "particle-pack/png-transparent/smoke_04.png",
       "zIndex": 9,
       "position": {

@@ -7,6 +7,7 @@
     {
       "id": "halo",
       "type": "sprite",
+      "perspective": false,
       "assetId": "particle-pack/png-transparent/light_01.png",
       "zIndex": 0,
       "position": {
@@ -25,6 +26,7 @@
     {
       "id": "baked-water-column",
       "type": "sprite",
+      "perspective": false,
       "enabled": true,
       "assetId": "codex-authored/tornado/water-flow.png",
       "zIndex": 1,
@@ -56,6 +58,7 @@
     {
       "id": "sprite-5",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/orb/energyball_1.png",
       "position": {
         "x": -5.8824,
@@ -104,6 +107,7 @@
     {
       "id": "sprite-5-copy",
       "type": "sprite",
+      "perspective": false,
       "assetId": "new_materials/orb/energyball_1.png",
       "position": {
         "x": -2.4732,

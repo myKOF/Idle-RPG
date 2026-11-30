@@ -5,6 +5,19 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const Core = require('../js/vfx-core.js'), Runtime = require('../js/vfx-runtime.js');
 const { extractFunction } = require('./helpers/battle-scene.cjs');
 const read = id => JSON.parse(fs.readFileSync(path.join(__dirname, '../vfx/presets', id + '.json'), 'utf8'));
+const tornadoIds = ['field-fire-tornado', 'field-water-tornado', 'fire-tornado',
+  'fire-tornado-inferno', 'fire-tornado-infinite', 'ground-tornado-fire',
+  'ground-tornado-water', 'ground-tornado-wind'];
+
+function camera() {
+  const source = fs.readFileSync(path.join(__dirname, '../js/battle-renderer.js'), 'utf8');
+  const c = { Math, S: { layers: { world: { x: 17, y: -29 } }, persp: null } };
+  vm.createContext(c);
+  for (const name of ['perspectiveLayout', 'airScreenPose', 'projectedWarp', 'depthScaleOf', 'projectBillboardTransform']) {
+    vm.runInContext(extractFunction(source, name), c);
+  }
+  return c;
+}
 
 function capture() {
   const nodes = [];
@@ -21,6 +34,55 @@ function setup(presets) {
   rt.registerPresets(presets);
   return { rt, backends };
 }
+
+for (const id of tornadoIds) test(id + ' 整份保形、保持遠近縮放與權威場域移動', () => {
+  const p = read(id), c = camera();
+  assert.equal(Core.validatePreset(p).ok, true);
+  for (const layer of p.layers.filter(l => l.type !== 'empty')) {
+    assert.equal(layer.perspective, false, layer.id + ' 必須整份退出透視網格');
+    assert.notEqual(layer.cameraDepth, false, layer.id + ' 保留鏡頭遠近縮放');
+  }
+  for (const role of ['field', 'ground']) {
+    const { rt, backends: b } = setup([p]);
+    const still = setup([p]);
+    try {
+      const variant = id.includes('water') ? 'water-tornado' : id.includes('wind') ? 'elite-ground' : 'pillar';
+      const spec = { fxKind: variant === 'pillar' ? 'impact' : 'aura', variant, dur: .35,
+        area: { id, x: 160, y: 240, r: 56, speed: 72, moveA: 0 }, vfx: { [role]: id } };
+      assert.equal(rt.tryPlay(spec), true);
+      still.rt.tryPlay({ ...spec, area: { ...spec.area, speed: 0 } });
+      rt.update(.2);
+      still.rt.update(.2);
+      assert.ok(b.billboard.nodes.some(n => n.visible), role + ' 必須走保形層');
+      for (const k of ['fx', 'zone', 'air', 'enemyAir']) assert.equal(b[k].nodes.length, 0, k);
+      const column = b.billboard.nodes.find(n => n.visible && n.spec.kind !== 'particle');
+      rt.tryPlay({ ...spec, area: { ...spec.area, x: 160 + 72 * .2 } });
+      rt.update(.1); still.rt.update(.1);
+      const after = column.poses.at(-1);
+      const reference = still.backends.billboard.nodes.find(n => n.visible && n.spec.kind !== 'particle');
+      assert.ok(Math.abs(after.x - reference.poses.at(-1).x - 72 * .3) < 1e-8,
+        '相同動畫相位的移動位差仍依權威速度連續推算');
+      for (const fov of [1, .82, .62]) for (const x of [40, 350, 660]) for (const y of [100, 580]) {
+        c.S.persp = { layout: c.perspectiveLayout(700, 680, fov) };
+        const foot = c.projectBillboardTransform({ x, y, sortY: y, scaleX: 1, scaleY: 1 });
+        for (const node of b.billboard.nodes.filter(n => n.visible)) {
+          const raw = node.poses.at(-1);
+          assert.equal(raw.sortY, after.sortY, '每層共用柱腳遠近錨點');
+          const t = { ...raw, x: x + raw.x - after.x, y: y + raw.y - raw.sortY, sortY: y };
+          const out = c.projectBillboardTransform(t), k = foot.scaleX;
+          assert.ok(Math.abs(out.x - foot.x - (t.x - x) * k) < 1e-8, '柱身不受高度影響橫向歪斜');
+          assert.ok(Math.abs(out.y - foot.y - (t.y - y) * k) < 1e-8);
+          assert.ok(Math.abs(out.scaleX - t.scaleX * k) < 1e-8);
+          assert.ok(Math.abs(out.scaleY - t.scaleY * k) < 1e-8, '兩軸同比縮放');
+          assert.equal(out.rotation, raw.rotation, '保留素材旋轉動畫');
+        }
+      }
+      rt.update(3);
+      assert.equal(rt.stats().grounds, 0);
+      assert.equal(rt.stats().billboard.activeEffects, 0);
+    } finally { rt.destroy(); still.rt.destroy(); }
+  }
+});
 
 test('追獵龍捲保形、連續旋轉、按權威半徑移動並隨場域事件停止回收', () => {
   const p = read('en-ground-tornado-wind');
@@ -117,12 +179,7 @@ test('普通飛行物保留空中路徑，整份選擇保形的彈體才用billb
 });
 
 test('實際鏡頭投影在左右及遠近保持風柱直立、紅暈寬高比與旋轉', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../js/battle-renderer.js'), 'utf8');
-  const c = { Math, S: { layers: { world: { x: 17, y: -29 } }, persp: null } };
-  vm.createContext(c);
-  for (const name of ['perspectiveLayout', 'airScreenPose', 'projectedWarp', 'depthScaleOf', 'projectBillboardTransform']) {
-    vm.runInContext(extractFunction(source, name), c);
-  }
+  const c = camera();
   for (const fov of [1, .82, .62]) for (const x of [40, 350, 660]) for (const y of [100, 580]) {
     c.S.persp = { layout: c.perspectiveLayout(700, 680, fov) };
     const base = { x, y, sortY: y, rotation: .23, scaleX: 2, scaleY: .7, perspective: false };

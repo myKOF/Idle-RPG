@@ -695,3 +695,7 @@ Core內部play／setTransform可帶elevation（非負有限世界單位，預設
 敵方追獵龍捲沿用Skills2的en-ground-tornado-wind，改為十層上寬下窄的煙塵漏斗；各層先以outerScale壓成水平橢圓，再以rotationSpeed連續旋轉煙塵及風帶，跨循環不歸零。全部drawable標perspective:false，場域由既有billboard路由只投影腳點，保留權威半徑與追擊快照。32層中10個為空父物件，沒有新增素材或Core圖層類型。
 
 地爆天星的proj-starfall及burst-fire／burst-fire-shockwave全部標perspective:false，前者補上彈體路由對完整保形旗標的支援；環狀starfall-burst／starfall-impact保留作者方向，不面向任一敵人。地面黑影ground-starfall-shadow仍留在地板，爆炸原有的橢圓圖層投影保持，沒有額外場景扭曲。這些共用爆炸Preset的其他使用者也會保持作者外觀；傷害半徑、落點、時序、數量及解鎖不變。
+
+### 2026-11-30：火龍捲與水龍捲保持直立
+
+`field-fire-tornado`、`field-water-tornado`、`fire-tornado`、`fire-tornado-inferno`、`fire-tornado-infinite` 及 `ground-tornado-fire／water／wind` 的全部可繪圖層標記 `perspective:false`。沿用既有完整保形路由，整份退出場景透視網格，以柱腳共用遠近倍率；柱身、外暈與粒子維持作者相對位置及比例，左右兩側不再因高度被拉斜。`cameraDepth` 保留預設啟用，仍隨鏡頭遠近等比縮放，原有圖層投影／旋轉、動畫相位、權威位置／半徑／移動及壽命保持。新加可繪圖層也須標記，避免整份掉回場景層；怒海狂濤巨型水柱原已走同一保形後端，維持原路徑。

@@ -114,16 +114,16 @@ test('WATER async profile strips preserve frames, anchors, tint and shared textu
  b.destroyNode(other);b.destroy();assert.equal(tex.destroyed,true);
 });
 
-test('WATER four tier-7 fields use fx layer, retain phase between hits and expire',()=>{
+test('WATER four tier-7 fields use billboard layer, retain phase between hits and expire',()=>{
  const preset=JSON.parse(fs.readFileSync(path.join(__dirname,'../vfx/presets/field-water-tornado.json')));
  const nodes=[];
  function backend(tag){return {createNode(spec){const n={spec,tag};nodes.push(n);return n;},updateNode(n,t){n.t={...t};},destroyNode(){},destroy(){}};}
- const a=runtime.create({core,resolver:{has:()=>true,resolve:id=>id},fxBackend:backend('fx'),zoneBackend:backend('zone'),ctx:{posOf:()=>({x:0,y:0}),playerPos:()=>({x:0,y:0})}});
+ const a=runtime.create({core,resolver:{has:()=>true,resolve:id=>id},fxBackend:backend('fx'),zoneBackend:backend('zone'),billboardBackend:backend('billboard'),ctx:{posOf:()=>({x:0,y:0}),playerPos:()=>({x:0,y:0})}});
  a.registerPresets([preset]);
  const specs=Array.from({length:4},(_,i)=>({fxKind:'aura',variant:'water-tornado',dur:.35,
   area:{id:'water-'+i,x:i*100,y:80,r:50},vfx:{field:preset.id}}));
  specs.forEach(s=>assert.equal(a.tryPlay(s),true));a.update(.2);
- assert.equal(nodes.filter(n=>n.spec.kind==='generated').length,0);assert.ok(nodes.every(n=>n.tag==='fx'));
+ assert.equal(nodes.filter(n=>n.spec.kind==='generated').length,0);assert.ok(nodes.every(n=>n.tag==='billboard'));
  const column=nodes.find(n=>n.spec.assetUrl?.includes('water-flow.png'));
  const authored=preset.layers.find(l=>l.id==='baked-water-column');
  const authoredScale=specs[0].area.r/preset.sizing.authored.radius;
