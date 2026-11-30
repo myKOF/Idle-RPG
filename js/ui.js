@@ -9063,7 +9063,7 @@ function sgStageLockReason(gid, tierIndex, skillsSnapshot) {
     var lvs = sgUiLevels(skillsSnapshot, gid);
     if (sgUltUnlockedBy(gid, lvs)) {
       var pick = sgUiUltPick(skillsSnapshot, gid);
-      return pick ? STR(761, sgUnlockText(pick.def.unlock)) : STR(762);
+      return pick ? sgUnlockMessage(pick.def.unlock, sgUiUnlockProgress(skillsSnapshot)) : STR(762);
     }
     return STR(763, (g ? g.tiers.length : 7));
   }
@@ -9071,7 +9071,7 @@ function sgStageLockReason(gid, tierIndex, skillsSnapshot) {
   var prg = sgUiUnlockProgress(skillsSnapshot);
   if (tier && tier.unlock && prg && typeof sgTierUnlockedBy === 'function' &&
       !sgTierUnlockedBy(tier.unlock, prg.level, prg.reinc, prg.towerHighest)) {
-    return STR(761, sgUnlockText(tier.unlock));
+    return sgUnlockMessage(tier.unlock, prg);
   }
   return STR(764);
 }
@@ -9190,7 +9190,7 @@ function sgbListItemHTML(gid, skillsSnapshot, loadout, selected) {
   }
   if (sgbHasUlt(gid)) pips += '<span class="sgb-pip-ult' + (t.pick ? ' is-on' : '') + '"></span>';
   var tag = groupLocked
-    ? (g.tiers[0].unlock ? STR(765, esc(sgUnlockText(g.tiers[0].unlock))) : STR(156))
+    ? (g.tiers[0].unlock ? esc(sgUnlockMessage(g.tiers[0].unlock, sgUiUnlockProgress(skillsSnapshot), 765)) : STR(156))
     : (equipped ? STR(766) : '');
   return '<button type="button" class="sgb-item' + (selected ? ' is-sel' : '') + (groupLocked ? ' is-locked' : '') +
     (equipped && !groupLocked ? ' is-eq' : '') +
@@ -9234,7 +9234,7 @@ function sgStageLockShort(gid, tierIndex, skillsSnapshot) {
   var prg = sgUiUnlockProgress(skillsSnapshot);
   if (tier && tier.unlock && prg && typeof sgTierUnlockedBy === 'function' &&
       !sgTierUnlockedBy(tier.unlock, prg.level, prg.reinc, prg.towerHighest)) {
-    return STR(765, sgUnlockText(tier.unlock));
+    return sgUnlockMessage(tier.unlock, prg, 765);
   }
   return STR(770, tierIndex);
 }
@@ -9331,7 +9331,7 @@ function sgbUltHTML(gid, lvs, skillsSnapshot, gold, pendingAttrs) {
     for (var mi = 0; mi < g.tiers.length; mi++) if ((lvs[mi] || 0) >= 1) learned++;
     h += STR(790, g.tiers.length, learned, g.tiers.length);
   } else if (!unlocked) {
-    h += STR(791, esc(sgUnlockText(list[f].unlock)));
+    h += '<span class="sgb-lock">🔒 ' + esc(sgUnlockMessage(list[f].unlock, sgUiUnlockProgress(skillsSnapshot), 686)) + '</span>';
   } else if (!pick) {
     var pickCost = (typeof skills2UltCost === 'function') ? skills2UltCost(gid, f, 0) : 0;
     h += '<button class="btn sgb-btn-primary" data-skill2-ultpick="' + gid + ':' + f + '"' + pendingAttrs + (gold < pickCost || points < 1 ? ' disabled' : '') + ' data-tip="' + esc(STR(2137, fmt(pickCost), points)) + '">' + STR(793, esc(list[f].name), fmt(pickCost)) + '</button>';
@@ -9593,7 +9593,7 @@ function skill2UltOptionTooltipHTML(gid, idx, skillsSnapshot) {
   return '<div class="skt-name">🌟 ' + esc(opt.name) + '</div>' +
     '<div class="skt-desc">' + describeSkill2Ult(gid, idx, lv) + '</div>' +
     (!sgUiUltUnlocked(gid, lvs, skillsSnapshot, idx) ? '<div class="skt-lock">🔒 ' +
-      esc(sgUltUnlockedBy(gid, lvs) ? STR(761, sgUnlockText(opt.unlock)) : STR(763, SKILLS2[gid].tiers.length)) + '</div>' : '') +
+      esc(sgUltUnlockedBy(gid, lvs) ? sgUnlockMessage(opt.unlock, sgUiUnlockProgress(skillsSnapshot)) : STR(763, SKILLS2[gid].tiers.length)) + '</div>' : '') +
     skillTowerUnlockHintHTML(opt, skillsSnapshot, true);
 }
 

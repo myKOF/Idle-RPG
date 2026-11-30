@@ -1,3 +1,12 @@
+## REINC-UNLOCK-TIPS-20261130 — 轉生後隱藏0轉等級門檻並檢視其它提示
+
+- Owner：Codex；Done，單人處理。使用者回報死亡收割者提示仍列0轉250級，要求轉生後不再顯示，追加全面檢視其它tips。初始ai/codex為`17e613e0`且工作區乾淨；fetch及逐檔衝突預檢無其他副本／分支來源。
+- 範圍／8檔：js/skills2.js進度感知顯示及共用鎖定訊息、js/ui.js六個提示入口、js/worker/sim.worker.js一鍵滿級訊息／快取、index.html與js/bridge.js快取、tests/skill2-tower-unlock.test.cjs、LV_upgrade_system.md及本段。禁止變更解鎖判定／來源表／費用／技能效果／存檔／其他工作與素材，不合併推送develop／main。
+- 完成：技能清單、普通階短提示與鎖定原因、超神詳情／懸停提示以及Worker選擇／切換／升級／滿級失敗訊息，皆使用快照或權威G進度。轉生數>0只省略需求轉生數為0的人物等級條件；僅剩塔層時沿用String1900完整「需通關封魔塔第N層解鎖」，不留下逗號／連接詞。0轉、未知進度及正轉數等級條件保留；塔層仍獨立拒絕，沒有修改可學習與費用規則。使用既有String，無新增文字／Excel或素材。
+- 全面檢視：掃描全js的progressRequirementText／sgUnlockText、解鎖常數、角色等級字串及其UI呼叫點，涵蓋普通階／全部超神選項、技能群組清單／戰鬥技能提示、符文入口、寶石共鳴、系統入口與轉生提示。其餘系統已於開放後移除鎖定提示，無相同問題；再次轉生仍需達當轉等級，技能前置學習等級、裝備／寶石／孔等級不是0轉人物限制，保留原規則。原說明頁的一般玩法介紹未改寫。編輯器不載入本次兩支顯示腳本，不需改版，其共用快取回歸通過。
+- 驗證：新增4項回歸全通過，逐筆核對所有配置的0轉普通階／超神門檻，覆蓋0轉／1轉低等級／未知進度、正轉數門檻保留、普通階短提示／群組清單／超神詳情／懸停提示及真正Worker拒絕時金幣與投資保持。`node --test tests/skill2-tower-unlock.test.cjs tests/unlock-progress-rule.test.cjs tests/skill2-ui.test.cjs`55項54過1既有失敗；另10份技能／共鳴／裝備／Worker／String／快取回歸176項137過39失敗，未修改的Claude來源分支同指令亦176項137過39失敗，失敗名稱集合一致。單獨在來源重現tower-unlock耗魔預期3000但現配置1250；其餘39項涉及既有共鳴配置、GM與技能效果預期，未更改來源數值或測試斷言。`node --test tests/system-unlocks.test.cjs tests/equip-socket-ui.test.cjs tests/unlock-progress-rule.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48，`npm.cmd run build`786檔與Git差異檢查通過。紀錄位於`logs/reinc-unlock-tips-20261130/`。
+- 唯讀未改：共通規範／Workflow／Codex、data與progressReached、system-unlocks／ui-unlock-notices、共鳴／符文與相關配置、技能解鎖判定、字串／編輯器與現有測試。自我Review完成，無本項未完成實作，可供審閱合併；未實機重載使用者存檔、未跑全庫／長時遊戲。Commit為本段所在`[Codex] fix: 轉生後隱藏已越過的零轉等級提示`，SHA見交付。下一步整合至實際啟動工作區並重新載入，既有40項回歸失敗另依最新配置處理。
+
 ## CHEST-SCROLL-DIAMONDS-20261129 — 開箱菱形太古標記、順暢捲動與拖曳慣性
 
 - Owner：Codex；Done，單人處理。使用者要求開箱太古標記與背包相同的簡單菱形、修正下拉卡頓；追加初始每秒40件只用於演出，手動拖動後立即全顯示；確認捲動相當順暢後，再要求左鍵放開依拖動速度產生慣性、越快滑越遠。前置：既有十行虛擬格、25ms揭示、背包InventorySkin快取及rAF捲動。
