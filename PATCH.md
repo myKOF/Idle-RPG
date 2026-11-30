@@ -1,5 +1,11 @@
 # PATCH.md
 
+## 移除開頭動畫第 3 鏡下方舊版橫幅黑幕（Antigravity 2026-11-30）
+
+- **修正 [`css/intro.css`](file:///d:/MyGame/Idle-RPG/antigravity/css/intro.css)**：
+  - 移除舊版羊皮紙序章遺留的 `.intro-video-captions[data-shot="3"]::before` 下方漸層暗帶（原用於貼齊舊片 91.67% 黑邊下緣，在全幅無黑邊 16:9 電影版上會形成突兀橫幅黑幕）；旁白文字本身已具備深色描邊與陰影維持清晰度。
+
+
 ## 電影級序章正式替換為遊戲開頭動畫（93.5 秒無字正片＋獨立音效＋即時旁白）（Antigravity 2026-11-30）
 
 - **正式切換遊戲開場動畫（[`js/intro-data.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/intro-data.js)）**：
