@@ -561,8 +561,9 @@ function grantTowerBossRewards(floor, firstClear, bossXp, rewards, scale) {
     rewards.push(STR(1839));
     UI.dirty.header = true;
   }
-  // 裝備戰利品：依「BOSS 掉落表」各品質獨立擲骰（>100% 必掉 + 餘數機率）
-  var bossRates = dropRatesFor(BOSS_DROP_TABLE, floor);
+  // 裝備戰利品：依 Zone_Stage_Drops 封魔塔該層那一列，各品質獨立擲骰（>100% 必掉 + 餘數機率）
+  var dropRow = towerBossDropFor(floor);
+  var bossRates = dropRow.equipmentRates;
   var bossMult = 1 + st2.loot / 100;
   var lootCounts = [];
   for (var br = 0; br < bossRates.length; br++) {
@@ -584,14 +585,18 @@ function grantTowerBossRewards(floor, firstClear, bossXp, rewards, scale) {
       rewards.push(lootCounts[i]);
     }
   }
-  // 寶石 2 顆（部分獎勵按比例機率取整）
+  // 寶石：表內每個等級獨立擲骰（>100% 必掉 + 餘數機率；部分獎勵的比例直接乘進機率），種類隨機
   var gemLabels = [];
-  for (var gi = scaledCount(2); gi > 0; gi--) {
-    var gt = randomGemType();
-    if (!gt) break;
-    addGem(gt, rw.gemLevel, 1);
-    if (window.recordLootGem) window.recordLootGem(gt, rw.gemLevel, 1, 'tower');
-    gemLabels.push(gemLabel(gt, rw.gemLevel));
+  for (var gl = 0; gl < dropRow.gemRates.length; gl++) {
+    if (!dropRow.gemRates[gl]) continue;
+    var gemLv = gl + 1;
+    for (var gn = rollDropCount(dropRow.gemRates[gl] * scale); gn > 0; gn--) {
+      var gt = randomGemType();
+      if (!gt) break;
+      addGem(gt, gemLv, 1);
+      if (window.recordLootGem) window.recordLootGem(gt, gemLv, 1, 'tower');
+      gemLabels.push(gemLabel(gt, gemLv));
+    }
   }
   if (gemLabels.length) rewards.push('💎 ' + gemLabels.join('、'));
   var essenceGain = scale >= 1 ? rw.essence : scaledCount(rw.essence);
@@ -600,9 +605,9 @@ function grantTowerBossRewards(floor, firstClear, bossXp, rewards, scale) {
     if (window.recordLootMat) window.recordLootMat('essence', essenceGain, 'tower');
     rewards.push(STR(1843, essenceGain));
   }
-  // 符文（符文真言的素材）：樓層越高階數越高（js/runeword.js）；部分獎勵以比例機率決定這次有沒有符文判定
-  if (typeof rwRollTowerRuneDrop === 'function' && (scale >= 1 || chance(scale * 100))) {
-    var towerRunes = rwRollTowerRuneDrop(floor, st2.loot);
+  // 符文（符文真言的素材）：該層每個階數的掉落率讀表（js/runeword.js），部分獎勵的比例直接乘進機率
+  if (typeof rwRollTowerRuneDrop === 'function') {
+    var towerRunes = rwRollTowerRuneDrop(floor, st2.loot, scale);
     if (towerRunes.length) {
       rewards.push('🔷 ' + towerRunes.map(function (rid) { return runeLabel(rid); }).join('、'));
     }

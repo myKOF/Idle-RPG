@@ -83,6 +83,13 @@ const ZD_GEMS = ZD('寶石掉落率（等級R1至R10）');
 const ZD_BOOK = ZD('技能書掉落率');
 const ZD_ESSENCE = ZD('太古精華掉落率');
 const ZD_DIVINE_STONE = ZD('神性之石掉落率');
+const ZD_RUNES = ZD('符文掉落率（階R1至R33）');
+const ZD_TICKET = ZD('邀請券掉落率');
+const ZD_ESSENCE_COUNT = ZD('附魔精華數量');
+const ZD_SOUL_ORIGIN = ZD('魔魂本源掉落率');
+const ZD_DEMON_SEED = ZD('魔種掉落率');
+const ZD_BOSS_ITEM_LEVEL = ZD('BOSS裝備等級');
+const TOWER_ZONE_ID = 'tower';   // 封魔塔 BOSS 掉落列的地圖識別碼：最低關卡＝最高關卡＝樓層
 function dropNumber(raw, label) {
   const n = Number(String(raw).trim());
   if (!Number.isFinite(n)) throw new Error('Zone_Stage_Drops.csv 數值無法解析：' + label + ' / ' + raw);
@@ -98,6 +105,7 @@ function zoneStageDropContent() {
   zoneStageDropRows.slice(1).forEach((r, i) => {
     const zone = String(r[ZD_ZONE] || '').trim();
     if (!zone) throw new Error('Zone_Stage_Drops.csv 第 ' + (i + 2) + ' 列缺少地圖識別碼');
+    if (zone === TOWER_ZONE_ID) return;   // 封魔塔 BOSS 的逐層掉落另由 towerBossDropContent() 處理
     const row = [
       dropNumber(r[ZD_MIN], zone + '.最低關卡'),
       dropNumber(r[ZD_MAX], zone + '.最高關卡'),
@@ -105,7 +113,8 @@ function zoneStageDropContent() {
       dropRateList(r[ZD_GEMS], 10, zone + '.寶石掉落率'),
       dropNumber(r[ZD_BOOK], zone + '.技能書掉落率'),
       dropNumber(r[ZD_ESSENCE], zone + '.太古精華掉落率'),
-      dropNumber(r[ZD_DIVINE_STONE], zone + '.神性之石掉落率')
+      dropNumber(r[ZD_DIVINE_STONE], zone + '.神性之石掉落率'),
+      dropRateList(r[ZD_RUNES], 33, zone + '.符文掉落率')
     ];
     (grouped[zone] || (grouped[zone] = [])).push(row);
   });
@@ -125,6 +134,44 @@ function zoneStageDropContent() {
     }
   });
   return expectedZones.map(zone => '  ' + zone + ': ' + JSON.stringify(grouped[zone])).join(',\n');
+}
+/* 封魔塔 BOSS 逐層掉落（Zone_Stage_Drops.csv 地圖識別碼 tower，每層一列）：每一層掉什麼全由表決定，不走公式。
+   輸出每列 [樓層, 裝備R0~R11, 寶石R1~R10, 技能書, 太古精華%, 神性之石%, 符文階1~33, 邀請券%, 附魔精華數量, 魔魂本源%, 魔種%, BOSS裝備等級]。
+   樓層必須由第 1 層連續填到封魔塔最高層（game_parameters「試練之塔範圍」第三塔的結束層），缺一層就中止。 */
+function towerBossDropContent(maxFloor) {
+  const rows = zoneStageDropRows.slice(1).filter(r => String(r[ZD_ZONE] || '').trim() === TOWER_ZONE_ID);
+  if (!rows.length) throw new Error('Zone_Stage_Drops.csv 缺少封魔塔列（地圖識別碼 ' + TOWER_ZONE_ID + '）');
+  const percent = (raw, label) => { const n = dropNumber(raw, label); if (n < 0 || n > 100) throw new Error('Zone_Stage_Drops.csv ' + label + ' 須在 0~100：' + raw); return n; };
+  const nonNeg = (raw, label, integer) => {
+    const n = dropNumber(raw, label);
+    if (n < 0 || (integer && !Number.isInteger(n))) throw new Error('Zone_Stage_Drops.csv ' + label + ' 須為' + (integer ? '非負整數' : '非負數') + '：' + raw);
+    return n;
+  };
+  const list = (raw, n, label) => dropRateList(raw, n, label).map((v, i) => { if (v < 0) throw new Error('Zone_Stage_Drops.csv ' + label + '[' + i + '] 不得為負'); return v; });
+  const byFloor = {};
+  rows.forEach(r => {
+    const lo = dropNumber(r[ZD_MIN], 'tower.最低關卡'), hi = dropNumber(r[ZD_MAX], 'tower.最高關卡');
+    if (!Number.isInteger(lo) || lo < 1 || lo !== hi) throw new Error('Zone_Stage_Drops.csv 封魔塔每列的最低關卡必須等於最高關卡（樓層）：' + lo + '~' + hi);
+    if (byFloor[lo]) throw new Error('Zone_Stage_Drops.csv 封魔塔樓層重複：' + lo);
+    const label = 'tower.' + lo;
+    byFloor[lo] = [
+      lo,
+      list(r[ZD_EQUIP], 12, label + '.裝備掉落率'),
+      list(r[ZD_GEMS], 10, label + '.寶石掉落率'),
+      nonNeg(r[ZD_BOOK], label + '.技能書掉落率'),
+      percent(r[ZD_ESSENCE], label + '.太古精華掉落率'),
+      percent(r[ZD_DIVINE_STONE], label + '.神性之石掉落率'),
+      list(r[ZD_RUNES], 33, label + '.符文掉落率'),
+      percent(r[ZD_TICKET], label + '.邀請券掉落率'),
+      nonNeg(r[ZD_ESSENCE_COUNT], label + '.附魔精華數量', true),
+      percent(r[ZD_SOUL_ORIGIN], label + '.魔魂本源掉落率'),
+      percent(r[ZD_DEMON_SEED], label + '.魔種掉落率'),
+      (() => { const n = nonNeg(r[ZD_BOSS_ITEM_LEVEL], label + '.BOSS裝備等級', true); if (n < 1) throw new Error('Zone_Stage_Drops.csv ' + label + '.BOSS裝備等級 須 ≥ 1'); return n; })()
+    ];
+  });
+  for (let f = 1; f <= maxFloor; f++) if (!byFloor[f]) throw new Error('Zone_Stage_Drops.csv 封魔塔缺少第 ' + f + ' 層');
+  Object.keys(byFloor).forEach(f => { if (Number(f) > maxFloor) throw new Error('Zone_Stage_Drops.csv 封魔塔樓層 ' + f + ' 超過最高層 ' + maxFloor); });
+  return '\n' + Array.from({ length: maxFloor }, (_, i) => '  ' + JSON.stringify(byFloor[i + 1])).join(',\n') + '\n';
 }
 // 以「表頭名稱」定位欄位，而非寫死位置：日後在中間插欄（例如「變動」）也不會錯位。
 // 「編號」「變動」等註記欄一律忽略，只認「系統分類 / 名稱 / 參數a…」。
@@ -169,6 +216,11 @@ edits.push({
   re: /ZONE_STAGE_DROP_PROFILES\s*=\s*\{([\s\S]*?)\n\};/,
   grp: 1, value: zoneStageDropContent(), label: 'ZONE_STAGE_DROP_PROFILES（Zone_Stage_Drops.csv）', multiGroup: true
 });
+{
+  const m = /^\{\s*\d+\s*~\s*(\d+)\s*\}$/.exec(String(P('4-高塔BOSS', '試練之塔範圍', 2)).trim());
+  if (!m) throw new Error('game_parameters「試練之塔範圍」第三塔格式錯誤');
+  edits.push({ file: 'data', re: /(\bTOWER_BOSS_DROP_PROFILES\s*=\s*\[)([\s\S]*?)(\];)/, grp: 2, value: towerBossDropContent(Number(m[1])), label: 'TOWER_BOSS_DROP_PROFILES（Zone_Stage_Drops.csv tower）', multiGroup: true });
+}
 /* 功能解鎖條件：獨立表 config/CSV/system_unlock.csv（由 system_unlock.xlsx 轉出）。
    欄位：系統類型、系統名稱、解鎖等級(等級/轉生等級)、系統說明文字；第三欄格式「等級/轉生次數」，兩條件需同時滿足。
    表裡缺列或格式錯誤就中止，不靜默沿用舊值。 */
@@ -372,9 +424,6 @@ scalar('data', 'REROLL_CHAOS_ESSENCE_COST', '7-洗煉', '混沌精華費用', 0)
 scalar('data', 'REROLL_CHAOS_GODFORGED_ESSENCE_COST', '7-洗煉', '神鑄混沌精華費用', 0);
 scalar('data', 'REROLL_ESSENCE_LEVEL_DIVISOR', '7-洗煉', '精華費用', 3);
 // 太古常數（2026-07-23 改版：太古詞條產出時決定；野外掉落率由 Zone_Stage_Drops.csv 管理）
-scalar('data', 'ANCIENT_ESSENCE_BOSS_BASE_RATE', '5-太古詞條', '高塔太古精華機率', 1);
-scalar('data', 'ANCIENT_ESSENCE_BOSS_LEVEL_RATE', '5-太古詞條', '高塔太古精華機率', 3);
-scalar('data', 'ANCIENT_ESSENCE_BOSS_RATE_CAP', '5-太古詞條', '高塔太古精華機率', 0);
 scalar('data', 'ANCIENT_AFFIX_VALUE_MULT', '5-太古詞條', '太古詞條數值倍率', 0);
 // 太古詞條產生率表（詞條數量 2~10 各一列；參數a..= 0條,1條,…N條 權重 %）→ ANCIENT_COUNT_WEIGHTS 逐列重建
 scalar('data', 'ANCIENT_LUCK_WEIGHT_MULT', '5-太古詞條', '太古幸運權重倍率', 0);
@@ -482,10 +531,7 @@ objFieldML('data', 'DIVINE_FORGE = {', 'extraAffixWeight', '6-新版神鑄', '�
 objFieldML('data', 'DIVINE_FORGE = {', 'extraAncientWeight', '6-新版神鑄', '額外太古詞條刻印權重', 0, '神鑄.extraAncientWeight');
 objFieldML('data', 'DIVINE_FORGE = {', 'legendaryWeight', '6-新版神鑄', '額外傳奇特效刻印權重', 0, '神鑄.legendaryWeight');
 objFieldML('data', 'DIVINE_FORGE = {', 'refundWeight', '6-新版神鑄', '無效果刻印權重', 0, '神鑄.refundWeight');
-// 魔塵掉落由 Zone_Stage_Drops.csv 管理；高塔 BOSS 魔塵仍由 game_parameters 管理。
-scalar('data', 'DUST_BOSS_BASE', '4-高塔BOSS', '高塔 BOSS 魔塵', 1);
-scalar('data', 'DUST_BOSS_PER_LEVEL', '4-高塔BOSS', '高塔 BOSS 魔塵', 2);
-scalar('data', 'DUST_BOSS_CAP', '4-高塔BOSS', '高塔 BOSS 魔塵', 0);
+// 魔塵掉落（野外與封魔塔 BOSS）都由 Zone_Stage_Drops.csv 管理。
 // 高塔（2026-07-23 起三塔獨立：每列參數欄依「試煉→地獄→煉獄」順序攤平，
 // 錨定 data.js 的 TOWER_BOSS_TRIAL / TOWER_BOSS_HELL / TOWER_BOSS_PURGATORY 物件欄位）
 rangeBound('data', 'TOWER_TRIAL_MAX_FLOOR', '4-高塔BOSS', '試練之塔範圍', 0, 2);
@@ -519,11 +565,7 @@ if (towerCtrlLegacy) {
   objFieldML('data', anchor, 'enrageMult', '4-高塔BOSS', '戰鬥規則', t * 4 + 2, L('enrageMult'));
   objFieldML('data', anchor, 'chargePeriod', '4-高塔BOSS', '戰鬥規則', t * 4 + 3, L('chargePeriod'));
 });
-scalar('data', 'TOWER_HELL_SOUL_ORIGIN_BASE_RATE', '4-高塔BOSS', '魔魂本源(地獄之塔)', 0);
-scalar('data', 'TOWER_HELL_SOUL_ORIGIN_PER_FLOOR', '4-高塔BOSS', '魔魂本源(地獄之塔)', 1);
-scalar('data', 'DEMON_SEED_BOSS_RATE_CAP', '4-高塔BOSS', '魔種(煉獄之塔)', 0);
-scalar('data', 'DEMON_SEED_BOSS_BASE_RATE', '4-高塔BOSS', '魔種(煉獄之塔)', 1);
-scalar('data', 'DEMON_SEED_BOSS_PER_FLOOR', '4-高塔BOSS', '魔種(煉獄之塔)', 2);
+// 魔魂本源、魔種的封魔塔掉落率：Zone_Stage_Drops.csv（地圖識別碼 tower，每層一列）。
 scalarValue('data', 'TOWER_ENRAGE_HP', 50, 'TOWER_ENRAGE_HP'); // 狂暴血量門檻（無對應可調 CSV 欄，固定內嵌；全塔共用）
 // 寶石相關
 scalar('data', 'GEM_MAX_LEVEL', '表-固定參數', '寶石一般上限 / 神鑄上限', 0);
@@ -743,36 +785,6 @@ function levelGrowthContent(cat, name) {
   if (!brackets.length) throw new Error('CSV 缺少有效等級區間參數：' + cat + ' / ' + name);
   return brackets.join(',\n  ');
 }
-// 高塔裝備依每品質的實際樓層區間合併分界，不能用欄位序號代替樓層。
-{
-  const quals = ['普通', '精良', '稀有', '獨特', '史詩', '傳說', '神話', '創世', null, null, '混沌', null];
-  const bounds = new Set([1]);
-  const ranges = quals.map(q => {
-    if (!q) return null;
-    const cells = index['5-高塔裝備掉落'] && index['5-高塔裝備掉落'][q + '裝備'];
-    if (!cells) throw Error('高塔裝備掉落缺少品質：' + q);
-    const rows = cells.filter(cell => String(cell).trim() !== '' && Number(cell) !== 0).map(cell => {
-      const match = /^\{\s*(\d+)\s*(?:~\s*(\d+)|\+)\s*=\s*([\d.eE+-]+)\s*\}$/.exec(String(cell).trim());
-      if (!match) throw Error('高塔裝備掉落區間無法解析：' + q + ' ' + cell);
-      const min = Number(match[1]), max = match[2] ? Number(match[2]) : Infinity, rate = Number(match[3]);
-      if (!Number.isSafeInteger(min) || min < 1 || (max !== Infinity && !Number.isSafeInteger(max)) || max < min || !Number.isFinite(rate) || rate < 0) {
-        throw Error('高塔裝備掉落區間或機率無效：' + q + ' ' + cell);
-      }
-      return { min, max, rate };
-    }).sort((a, b) => a.min - b.min);
-    if (!rows.length || rows[0].min !== 1 || rows[rows.length - 1].max !== Infinity ||
-      rows.some((row, i) => i > 0 && row.min !== rows[i - 1].max + 1)) {
-      throw Error('高塔裝備掉落區間須由第1層連續至無上限，不得重疊或留空：' + q);
-    }
-    rows.forEach(row => { bounds.add(row.min); if (row.max !== Infinity) bounds.add(row.max + 1); });
-    return rows;
-  });
-  const content = [...bounds].sort((a, b) => b - a).map(min => {
-    const rates = ranges.map(rows => rows ? rows.find(row => min >= row.min && min <= row.max).rate : 0);
-    return '  { min: ' + min + ', rates: [' + rates.join(', ') + '] }';
-  }).join(',\n');
-  arrayContent('data', 'BOSS_DROP_TABLE', '\n' + content + '\n');
-}
 // 寶石標價
 [1,2,3,4,5,6,7,8,9,10].forEach((lv, i) => {
   edits.push({ file: 'data', re: new RegExp('lv: ' + lv + ', price: (\\d+)'), grp: 1, value: P('8-寶石商店', '寶石標價(Lv1~10)', i), label: '寶石標價Lv' + lv });
@@ -803,27 +815,7 @@ function rebuildPairTable(varName, group) {
 rebuildPairTable('GEM_SHOP_COUNT_TABLE', '8-商品刷出數量');
 rebuildPairTable('GEM_SHOP_TIER_TABLE', '8-寶店刷出階級');
 
-// 邀請券：Store 每格 {起始層,結束層,掉落率%}，區間兩端皆包含。
-{
-  const cells = index['神祕商人']['邀請券掉落率'];
-  if (!cells) throw new Error('Store 缺少邀請券掉落率');
-  const entries = cells.map(cell => cell.trim()).filter(cell => cell !== '' && cell !== '0');
-  const ratePattern = /^\d+(?:\.\d+)?$/;
-  const ranges = entries.length === 1 && ratePattern.test(entries[0])
-    ? [[1, Number.MAX_SAFE_INTEGER, storeNumber('邀請券掉落率', 0, 100)]] // 舊版單一機率
-    : entries.map(cell => {
-      const match = /^\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)\s*\}$/.exec(cell);
-      if (!match) throw new Error('Store 邀請券掉落率需填「{起始層,結束層,掉落率%}」：' + cell);
-      const [start, end, rate] = match.slice(1).map(Number);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || start > end || rate > 100) {
-        throw new Error('Store 邀請券掉落率樓層或百分比超出範圍：' + cell);
-      }
-      return [start, end, rate];
-    });
-  ranges.sort((a, b) => a[0] - b[0]);
-  if (ranges.some((range, i) => i > 0 && range[0] <= ranges[i - 1][1])) throw new Error('Store 邀請券掉落率樓層區間不得重疊');
-  arrayContent('data', 'MERCHANT_INVITATION_DROP_RANGES', '\n  ' + ranges.map(range => '[' + range.join(', ') + ']').join(',\n  ') + '\n');
-}
+// 邀請券的封魔塔掉落率：Zone_Stage_Drops.csv（地圖識別碼 tower）；遺物加成與重打遞減留在程式。
 
 // 商人太古詞條分佈以具名資料表錨點接線，不綁內嵌程式碼。
 const ancientCountPairs = index['神祕商人']['裝備太古詞條機率'].filter(x => x !== '' && x !== '0').map(text => {
@@ -1151,10 +1143,6 @@ arrayContent('formula', 'LOADOUT_SLOT_UNLOCKS', '\n' + [3, 4, 5, 6].map(n => {
 
 /* ---- Batch2a：補接 formula.js 內漏接的可調單值（多值行用正規式避免相依錨點失配） ---- */
 objFieldML('formula', 'TOWER_REWARD = {', 'goldPerFloor', '5-高塔獎勵', '金幣', 0, '高塔-金幣');
-objFieldML('formula', 'TOWER_REWARD = {', 'gemFloorsPerLevel', '5-高塔獎勵', '寶石', 0, '高塔-寶石');
-objFieldML('formula', 'TOWER_REWARD = {', 'essenceBase', '5-高塔獎勵', '附魔精華', 0, '高塔-附魔精華');
-objFieldML('formula', 'TOWER_REWARD = {', 'itemLevelBase', '5-高塔獎勵', '裝備戰利品等級', 0, '高塔-裝備等級底');
-objFieldML('formula', 'TOWER_REWARD = {', 'itemLevelPerFloor', '5-高塔獎勵', '裝備戰利品等級', 1, '高塔-裝備等級係數');
 scalar('formula', 'ITEM_SCORE_GODFORGED_PER_PASSIVE', '6-裝備', '戰力評分', 0);
 scalar('formula', 'ITEM_SCORE_PER_RARITY', '6-裝備', '戰力評分', 1);
 // 背包擴充費用：a + b × c^購買次數（具名常數；a/b/c＝參數 0/1/2）

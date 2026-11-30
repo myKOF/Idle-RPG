@@ -419,7 +419,7 @@ test('執行中讀取其他存檔會清除舊商人與期限',()=>{
 test('塔BOSS勝利按表掉券，敗北／撤退及重複結算不產生券',()=>{
   for(const [win,rate,want,reason] of [[true,100,1,null],[true,0,0,null],[false,100,0,'timeout'],[false,100,0,'flee']]) {
     const e=game(),c=e.ctx;
-    c.MERCHANT_INVITATION_DROP_RANGES=[[1,150,rate]];
+    for(let f=1;f<=150;f++)c.TOWER_BOSS_DROP_TABLE[f].invitationRate=rate;   // 邀請券機率逐層填在 Zone_Stage_Drops
     c.startTowerFight(1);c.endTowerFight(win,reason);
     assert.equal(c.merchantInvitationCount(e.state().player),want);
     if(win&&want)assert.ok(c.TOWER.result.rewards.some(s=>s.includes('神祕邀請券')));
@@ -430,7 +430,7 @@ test('塔BOSS勝利按表掉券，敗北／撤退及重複結算不產生券',()
 
 test('邀請券由最高通關層的區間機率往下遞減，首次挑戰讀取該層區間',()=>{
   const c=game().ctx;
-  c.MERCHANT_INVITATION_DROP_RANGES=[[1,50,20],[51,100,40]];
+  for(let f=1;f<=150;f++)c.TOWER_BOSS_DROP_TABLE[f].invitationRate=f<=50?20:(f<=100?40:0);
   assert.deepEqual([40,39,38,37,36,35,1].map(floor=>c.towerInvitationDropChance(floor,40)),[20,16,12,8,4,0,0]);
   assert.equal(c.towerInvitationDropChance(50,51),32);
   assert.equal(c.towerInvitationDropChance(51,50),40);
@@ -486,8 +486,6 @@ test('Store忽略全空白列後與原生Excel逐格一致，商店參數完整�
     const invalid = [
       [source.replace(/(神祕商人,存在時間\(秒\),[^\r\n]*?,)600,/, (_match, prefix) => prefix+'0,'),/存在時間/],
       [source.replace('3=20','3=-1'),/太古詞條機率/],
-      [source.replace(/\{51,100,[\d.]+\}/,'{50,100,10}'),/邀請券掉落率樓層區間不得重疊/],
-      [source.replace(/\{1,50,[\d.]+\}/,'{1,50,101}'),/邀請券掉落率樓層或百分比超出範圍/],
       [source.replace(/(8-商人刷出類別,商店 Lv\.1,[^\r\n]*?)裝備=30/, '$1裝備=-1'),/刷出類別.*有效項目/],
       [invalidRuneTier(false),/符文階級.*有效項目/],
       [invalidRuneTier(true),/符文階級.*不得重複/]

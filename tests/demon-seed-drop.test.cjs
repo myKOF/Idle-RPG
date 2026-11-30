@@ -29,7 +29,7 @@ test('魔種掉落只接在煉獄 BOSS 通關流程，且 tips 與資源欄已�
   const tower = readExpanded(path.join(root, 'js/tower.js'));
   const ui = readExpanded(path.join(root, 'js/ui.js'));
   const html = readExpanded(path.join(root, 'index.html'));
-  const csv = fs.readFileSync(path.join(root, 'config/CSV/game_parameters.csv'), 'utf8');
+  const csv = fs.readFileSync(path.join(root, 'config/CSV/Zone_Stage_Drops.csv'), 'utf8');
   const params = readExpanded(path.join(root, 'tools/apply_params.cjs'));
 
   assert.match(tower, /demonSeedDropChanceForBoss\(floor\)/);
@@ -37,8 +37,7 @@ test('魔種掉落只接在煉獄 BOSS 通關流程，且 tips 與資源欄已�
   assert.match(ui, /r-demon-seed/);
   assert.match(ui, /魔種.*煉獄之塔限定/);
   assert.match(html, /id="r-demon-seed"/);
-  assert.match(csv, /4-高塔BOSS,魔種\(煉獄之塔\)/);
-  assert.match(params, /DEMON_SEED_BOSS_RATE_CAP/);
-  assert.match(params, /DEMON_SEED_BOSS_BASE_RATE/);
-  assert.match(params, /DEMON_SEED_BOSS_PER_FLOOR/);
+  // 魔種掉落率逐層填在 Zone_Stage_Drops（封魔塔列的「魔種掉落率」），不再有公式常數
+  assert.match(csv, /魔種掉落率/);
+  assert.match(params, /ZD_DEMON_SEED/);
 });

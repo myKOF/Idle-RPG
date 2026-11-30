@@ -508,13 +508,13 @@ test('永久解鎖數量：正式／內測同值，忽略未知ID與預覽開關
     c.setPanels(snapshot);
     c.initRuneUi();
     c.renderRunes();
-    assert.equal(c.els['rune-unlocked'].textContent,'3/65');
+    assert.equal(c.els['rune-unlocked'].textContent,'3/69');
     c.runeUiState().tier=4;
     c.runeUiState().slots=[];
     c.renderRunes();
-    assert.equal(c.els['rune-unlocked'].textContent,'3/65');
+    assert.equal(c.els['rune-unlocked'].textContent,'3/69');
     if(internal)c.els['rune-detail-toggle'].listeners.click();
-    assert.equal(c.els['rune-unlocked'].textContent,'3/65');
+    assert.equal(c.els['rune-unlocked'].textContent,'3/69');
     assert.equal(Object.keys(seen).length,5,'顯示不可寫入解鎖記錄');
     assert.equal(c.runeUiRevealed(snapshot,'rw_firstcry'),true,'塔解鎖與自行成形共用永久揭露');
     assert.match(c.runeUiHelpText(),/通關指定的封魔塔層數/);

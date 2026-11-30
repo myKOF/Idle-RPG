@@ -1760,7 +1760,8 @@ function zoneStageDropConfigFor(zone, stage) {
   // 同一地圖同一關卡可由多列追加掉落；各欄位採加總，不互相覆蓋。
   var equipmentRates = [];
   var gemRates = [];
-  var materials = { gemRates: gemRates, bookRate: 0, ancientEssenceRate: 0, dustRate: 0 };
+  var runeRates = [];
+  var materials = { gemRates: gemRates, bookRate: 0, ancientEssenceRate: 0, dustRate: 0, runeRates: runeRates };
   for (var m = 0; m < matches.length; m++) {
     var row = matches[m];
     var equipment = Array.isArray(row.equipmentRates) ? row.equipmentRates : [];
@@ -1768,6 +1769,8 @@ function zoneStageDropConfigFor(zone, stage) {
     var rowMaterials = row.materials || {};
     var gems = Array.isArray(rowMaterials.gemRates) ? rowMaterials.gemRates : [];
     for (var g = 0; g < gems.length; g++) gemRates[g] = (gemRates[g] || 0) + (Number(gems[g]) || 0);
+    var runes = Array.isArray(rowMaterials.runeRates) ? rowMaterials.runeRates : [];
+    for (var ru = 0; ru < runes.length; ru++) runeRates[ru] = (runeRates[ru] || 0) + (Number(runes[ru]) || 0);
     materials.bookRate += Number(rowMaterials.bookRate) || 0;
     materials.ancientEssenceRate += Number(rowMaterials.ancientEssenceRate) || 0;
     materials.dustRate += Number(rowMaterials.dustRate) || 0;
@@ -1882,10 +1885,7 @@ function rollAncientAffixCount(affixCount, luck) {
   return wpick(pairs);
 }
 function ancientEssenceDropChanceForBoss(floor) {
-  floor = Number(floor) || 0;
-  if (floor < 40) return 0;
-  return Math.min(ANCIENT_ESSENCE_BOSS_RATE_CAP,
-    ANCIENT_ESSENCE_BOSS_BASE_RATE + (floor - 40) * ANCIENT_ESSENCE_BOSS_LEVEL_RATE);
+  return towerBossDropFor(floor).ancientEssenceRate;
 }
 function ancientEssenceSalvageChanceForRarity(rarity) {
   return ANCIENT_ESSENCE_SALVAGE_CHANCE[rarity] || 0;
@@ -1902,50 +1902,48 @@ function towerChallengeCost(floor) {
   return Math.round(t.a * Math.pow(f, t.b));
 }
 
-// 高塔 BOSS 魔塵掉落率 = min(上限, 基礎率 + 樓層 × 每層增量)
+/* ---- 封魔塔 BOSS 逐層掉落（Zone_Stage_Drops.csv，地圖識別碼 tower）----
+   每一層掉什麼全由表決定（TOWER_BOSS_DROP_TABLE，data.js），這裡只負責查表；表外的樓層一律不掉。 */
+var TOWER_NO_DROP = {
+  floor: 0, equipmentRates: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], gemRates: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bookRate: 0,
+  ancientEssenceRate: 0, dustRate: 0, runeRates: [], invitationRate: 0, essence: 0, soulOriginRate: 0, demonSeedRate: 0, itemLevel: 1
+};
+function towerBossDropFor(floor) {
+  return TOWER_BOSS_DROP_TABLE[Math.floor(Number(floor) || 0)] || TOWER_NO_DROP;
+}
+// 高塔 BOSS 魔塵（神性之石）掉落率（%）
 function bossDustRate(floor) {
-  return Math.min(DUST_BOSS_CAP, DUST_BOSS_BASE + floor * DUST_BOSS_PER_LEVEL);
+  return towerBossDropFor(floor).dustRate;
 }
-
-// 地獄之塔魔魂本源掉落率 = 基礎率 +（樓層 - 起始樓層）× 每層增量；只在地獄之塔區間生效。
+// 魔魂本源掉落率（%）
 function hellSoulOriginDropChance(floor) {
-  floor = Math.floor(Number(floor) || 0);
-  if (!isHellTowerFloor(floor) && !isPurgatoryTowerFloor(floor)) return 0;
-  return Math.min(100, TOWER_HELL_SOUL_ORIGIN_BASE_RATE +
-    (floor - TOWER_TRIAL_MAX_FLOOR - 1) * TOWER_HELL_SOUL_ORIGIN_PER_FLOOR);
+  return towerBossDropFor(floor).soulOriginRate;
 }
-
-// 野外魔塵掉落率 = min(上限, 基礎率 + (敵人等級 - 起始等級) × 每級增量)；起始等級以下不掉落
-// 煉獄之塔 BOSS 魔種掉落率 = min(上限, 基礎率 + (樓層 - 起始樓層) × 每層增量)
+// 魔種掉落率（%）
 function demonSeedDropChanceForBoss(floor) {
-  floor = Math.floor(Number(floor) || 0);
-  if (!isPurgatoryTowerFloor(floor)) return 0;
-  return Math.min(DEMON_SEED_BOSS_RATE_CAP,
-    DEMON_SEED_BOSS_BASE_RATE + (floor - TOWER_HELL_MAX_FLOOR - 1) * DEMON_SEED_BOSS_PER_FLOOR);
+  return towerBossDropFor(floor).demonSeedRate;
 }
 
 /* ---- 高塔通關獎勵 ----
-   金幣 = 200 × 樓層（首通 ×2）
-   寶石等級 = 1 + ⌊樓層/4⌋（上限 5，隨機種類 ×2 顆）
-   附魔精華依樓層計算；附魔書已停止發放。
-   裝備戰利品等級 = 4 + 樓層×5，經 makeEquipment 取裝備套級（equipmentTierLevel，依 BOSS 掉落表擲骰） */
-/* 高塔通關獎勵：金幣 = 每層金幣 × 樓層（首殺加倍）；寶石階級 = 1 + ⌊樓層 ÷ 每階層數⌋；精華 = 基底 + 樓層。 */
-var TOWER_REWARD = { goldPerFloor: 200, gemFloorsPerLevel: 4, essenceBase: 3, itemLevelBase: 4, itemLevelPerFloor: 5 };
+   金幣 = 每層金幣 × 樓層（首通 ×2）；其餘（裝備、寶石、精華、符文、邀請券、各種材料、BOSS 裝備等級）
+   全部逐層讀 TOWER_BOSS_DROP_TABLE，不走公式。裝備戰利品等級經 makeEquipment 取裝備套級（equipmentTierLevel）。 */
+var TOWER_REWARD = { goldPerFloor: 200 };
+/* 邀請券：基礎機率讀「該層（以已通關最高層為基準）」那一列；重打比最高通關層低的樓層，每低 1 層少 20%（相對基準）；遺物另乘。 */
 function towerInvitationDropChance(floor, highestCleared, relicBonus) {
   var referenceFloor = Math.max(floor, highestCleared || 0);
   var retainedPct = Math.max(0, 100 - 20 * (referenceFloor - floor));
-  var range = MERCHANT_INVITATION_DROP_RANGES.find(function (entry) {
-    return referenceFloor >= entry[0] && referenceFloor <= entry[1];
-  });
-  return range ? Math.min(100, range[2] * retainedPct / 100 * (1 + (relicBonus || 0))) : 0;
+  var base = towerBossDropFor(referenceFloor).invitationRate;
+  return base > 0 ? Math.min(100, base * retainedPct / 100 * (1 + (relicBonus || 0))) : 0;
 }
 
 function towerRewardFor(floor, firstClear) {
+  var row = towerBossDropFor(floor), gemLevel = 0;
+  for (var i = 0; i < row.gemRates.length; i++) if (row.gemRates[i] > 0) gemLevel = i + 1;   // 顯示用：掉得到的最高寶石等級
   return {
     gold: Math.round(TOWER_REWARD.goldPerFloor * floor * (firstClear ? 2 : 1)),
-    gemLevel: clamp(1 + Math.floor(floor / TOWER_REWARD.gemFloorsPerLevel), 1, GEM_MAX_LEVEL),
-    essence: TOWER_REWARD.essenceBase + floor,
-    itemLevel: TOWER_REWARD.itemLevelBase + floor * TOWER_REWARD.itemLevelPerFloor
+    gemLevel: gemLevel,
+    essence: row.essence,
+    itemLevel: row.itemLevel
   };
 }
 

@@ -959,53 +959,39 @@ function rwTryRevive(pEnt) {
 /* ============================================================
    §5 掉落
    ============================================================ */
-/* 進度＝（地圖序號 0 起算）＋（關卡 ÷ 該圖關卡上限）；解鎖的最高階 = 1 + 進度 × progressPerTier。 */
-function runeProgress(zone, stage) {
-  var keys = Object.keys(ZONES);
-  var zi = Math.max(0, keys.indexOf(zone));
-  var frac = clamp((Number(stage) || 1) / zoneMaxStage(zone), 0, 1);
-  return zi + frac;
-}
-function runeDropTierMax(zone, stage) {
-  return clamp(Math.floor(1 + runeProgress(zone, stage) * RUNE_DROP.progressPerTier), 1, RUNES.length);
-}
-/* 截斷幾何分佈：P(階 t) ∝ tierSpread^(t-1)，t = 1..tierMax。階越高越稀有，與進度無關（進度只決定能不能掉到）。
-   反函數取樣：u 均勻 → t = 1 + floor(ln(1 - u·(1-q^T)) / ln q)。 */
-function rollRuneTier(tierMax) {
-  var q = clamp(RUNE_DROP.tierSpread, 0.05, 0.98);
-  var top = Math.max(1, Math.floor(tierMax));
-  var u = Math.random();
-  var t = 1 + Math.floor(Math.log(1 - u * (1 - Math.pow(q, top))) / Math.log(q));
-  return clamp(t, 1, top);
-}
-
-/* 野外掉落：由 rollFieldDrops 呼叫，掉到的符文描述字串推進 drops。 */
+/* 野外掉落：由 rollFieldDrops 呼叫，掉到的符文描述字串推進 drops。
+   該地圖／關卡區間每個階數的掉落率直接讀 Zone_Stage_Drops 的「符文掉落率（階R1至R33）」，各階獨立擲骰（>100% 必掉＋餘數機率），
+   再乘掉寶加成、地圖獎勵倍率、敵種倍率與符文尋寶加成。回傳掉了幾顆。 */
 function rwRollFieldRuneDrops(zone, stage, lootBonus, rewardMult, eliteMult, drops) {
-  var pct = RUNE_DROP.basePct * (1 + (lootBonus || 0) / 100) * (rewardMult || 1) * (eliteMult || 1) *
-    (1 + rwRuneFindPct() / 100);
-  var n = rollDropCount(pct);
-  var tierMax = runeDropTierMax(zone, stage);
-  for (var i = 0; i < n; i++) {
-    var r = RUNES[rollRuneTier(tierMax) - 1];
-    addRune(r.id, 1);
-    if (drops) drops.push('🔷' + runeLabel(r.id));
+  var rates = (fieldMaterialConfigFor(zone, stage).runeRates) || [];
+  var mult = (1 + (lootBonus || 0) / 100) * (rewardMult || 1) * (eliteMult || 1) * (1 + rwRuneFindPct() / 100);
+  var total = 0;
+  for (var t = 0; t < rates.length && t < RUNES.length; t++) {
+    if (!rates[t]) continue;
+    for (var n = rollDropCount(rates[t] * mult); n > 0; n--) {
+      addRune(RUNES[t].id, 1);
+      if (drops) drops.push('🔷' + runeLabel(RUNES[t].id));
+      total++;
+    }
   }
-  return n;
+  return total;
 }
 function rwRuneFindPct() {
   var st = (typeof getStats === 'function') ? getStats() : null;
   return (st && st.rw && st.rw.fx.runeFindPct) || 0;
 }
-/* 封魔塔通關掉落（樓層越高階數越高）。 */
-function rwRollTowerRuneDrop(floor, lootBonus) {
-  var pct = RUNE_DROP.towerBossPct * (1 + (lootBonus || 0) / 100) * (1 + rwRuneFindPct() / 100);
-  var n = rollDropCount(pct);
-  var tierMax = clamp(Math.floor(RUNE_DROP.towerBaseTier + (Number(floor) || 1) / TOWER_MAX_FLOOR * RUNE_DROP.towerTierSpan), 1, RUNES.length);
+/* 封魔塔通關掉落：該層每個階數的掉落率直接讀 Zone_Stage_Drops（地圖識別碼 tower）的「符文掉落率」，各階獨立擲骰
+   （>100% 必掉＋餘數機率）；再乘掉寶加成與符文尋寶加成。scale＝獎勵比例（離線零頭用，省略＝1）。 */
+function rwRollTowerRuneDrop(floor, lootBonus, scale) {
+  var rates = towerBossDropFor(floor).runeRates;
+  var mult = (1 + (lootBonus || 0) / 100) * (1 + rwRuneFindPct() / 100) * (scale === undefined || scale === null ? 1 : scale);
   var got = [];
-  for (var i = 0; i < n; i++) {
-    var r = RUNES[rollRuneTier(tierMax) - 1];
-    addRune(r.id, 1);
-    got.push(r.id);
+  for (var t = 0; t < rates.length && t < RUNES.length; t++) {
+    if (!rates[t]) continue;
+    for (var n = rollDropCount(rates[t] * mult); n > 0; n--) {
+      addRune(RUNES[t].id, 1);
+      got.push(RUNES[t].id);
+    }
   }
   return got;
 }

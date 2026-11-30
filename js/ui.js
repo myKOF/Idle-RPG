@@ -6046,6 +6046,7 @@ function renderDetail() {
     pane.classList.remove('has-detail');
     var actionBar = $id('equip-action-bar');
     if (actionBar) {
+      actionBar._actionsKey = null;
       actionBar.innerHTML =
         '<button class="btn btn-primary" disabled>' + STR(1199) + '</button>' +
         '<button class="btn" disabled>' + STR(1200) + '</button>' +
@@ -6176,7 +6177,13 @@ function renderDetail() {
   if (matPanel) matPanel.innerHTML = '';
   var actionBar = $id('equip-action-bar');
   if (actionBar) {
-    actionBar.innerHTML = actionsHtml;
+    /* 內容沒變就不重建按鈕：equip／gems 面板在掛機掉落時一直送進來，每次都 innerHTML 會把正被按住的按鈕換成新節點，
+       mousedown 與 mouseup 落在不同元素上，瀏覽器就不送 click——表現成「按了沒反應、要按好幾下」（符文刻印最明顯）。 */
+    var actionsKey = actionsHtml + (bossFightConfigLocked() ? '|locked' : '');
+    if (actionBar._actionsKey !== actionsKey) {
+      actionBar.innerHTML = actionsHtml;
+      actionBar._actionsKey = actionsKey;
+    }
     actionBar.style.display = 'flex';
   }
   if (UI.affixPoolItemId && it && UI.sel && UI.affixPoolItemId === it.id) {
@@ -7286,13 +7293,30 @@ function bindTowerBossImageFallback(root) {
   }
 }
 
-// 通關獎勵與掉落（數值一律走 formula.js 的公式，不在這裡寫死）
+/* 封魔塔該層的寶石掉落文字：表內每個有機率的等級一段，例如「Lv3 ×2」「Lv4 50%」（≥100% 顯示必掉件數＋餘數機率）。 */
+function towerGemDropTexts(fl) {
+  var rates = towerBossDropFor(fl).gemRates, out = [];
+  for (var i = 0; i < rates.length; i++) {
+    if (!rates[i]) continue;
+    var rate = rates[i], txt = GEM_NAMES[i + 1] || ('Lv' + (i + 1));
+    if (rate >= 100) {
+      txt += ' ×' + Math.floor(rate / 100);
+      if (rate % 100 > 0) txt += ' +' + Number((rate % 100).toPrecision(6)) + '%';
+    } else {
+      txt += ' ' + Number(rate.toPrecision(6)) + '%';
+    }
+    out.push(txt);
+  }
+  return out;
+}
+
+// 通關獎勵與掉落（數值一律讀 Zone_Stage_Drops 封魔塔逐層表，不在這裡寫死）
 function towerRewardRows(fl, highest) {
   var rw = towerRewardFor(fl, false);
   var rows = [
     { icon: '✨', label: STR(1864), value: fmt(Math.round(bossStatsFor(fl).xp * demoMult(DEMO_ENEMY_XP_MULT))), note: STR(1865) },   // demo 版顯示乘上經驗倍率後的值
     { icon: '🔮', label: STR(99), value: '×' + fmt(rw.essence) },
-    { icon: '💎', label: STR(1866), value: GEM_NAMES[rw.gemLevel] + ' ×2' },
+    towerGemDropTexts(fl).length ? { icon: '💎', label: STR(1866), value: towerGemDropTexts(fl).join('、') } : null,
     { icon: divineStoneIconHTML(), label: STR(100), value: fmt1(bossDustRate(fl)) + '%', note: STR(1868) }
   ].filter(Boolean);
   var ticketRate = towerInvitationDropChance(fl, highest, typeof relicPct === 'function' ? relicPct('merchantTicketDrop') : 0);
@@ -7305,7 +7329,7 @@ function towerRewardRows(fl, highest) {
 }
 
 function towerEquipDropRows(fl) {
-  var bossRates = dropRatesFor(BOSS_DROP_TABLE, fl);
+  var bossRates = towerBossDropFor(fl).equipmentRates;
   var rows = [];
   for (var br = bossRates.length - 1; br >= 0; br--) {
     if (!bossRates[br]) continue;
@@ -10030,7 +10054,7 @@ function showEnemyTooltip(anchorEl) {
     towerEquipDropRows(floor).forEach(function (row) {
       rewardLines.push('⚔️ <span style="color:' + row.color + '; font-weight:bold;">' + esc(row.name) + '</span> <span style="color:var(--dim)">(' + esc(row.rate) + ')</span>');
     });
-    rewardLines.push(STR(650, rw.gemLevel));
+    towerGemDropTexts(floor).forEach(function (txt) { rewardLines.push('💎 ' + STR(1866) + ' ' + txt); });
     rewardLines.push(STR(652, rw.essence, ''));
     if (dustRate > 0) rewardLines.push(divineStoneTextHTML(STR(653, fmt1(dustRate))));
     if (soulOriginRate > 0) rewardLines.push(STR(654, fmt1(soulOriginRate)));

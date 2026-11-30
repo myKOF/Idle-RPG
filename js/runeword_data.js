@@ -108,14 +108,7 @@ var RUNE_BY_ID = (function () {
    dismantleYield 拆解 1 顆 → 低一階符文幾顆；必須小於 composeCount。≥2 會讓一顆高階符文拆出指數倍的低階符文、把低階稀有度整個破壞，
                   所以預設 1（高階符文可以降階頂替較低階的需求，但不會變多）
    statScale      全域縮放：符文與符文真言的 stats 一律乘此值（平衡用旋鈕）
-   drop           掉落（野外擊殺／封魔塔 BOSS）；公式 runeDropTierMax／rollRuneTier 在 js/runeword.js
-     basePct          野外每次擊殺的基礎掉落率（%），再乘掉寶率／地圖倍率（1～24 倍）／敵種倍率
-     towerBossPct     封魔塔通關時的基礎機率（%）
-     tierSpread       階數稀有度：第 t+1 階的出現機率是第 t 階的這個倍數（0~1，越小高階越稀有）。
-                      P(階 t) ∝ tierSpread^(t-1)，t 只能到「進度解鎖的最高階」；所以階越高越稀有，
-                      取得難度只由階數決定（不會因為解鎖了更高階，舊階就變難拿）
-     progressPerTier  進度（地圖序號＋關卡比例）每 1 對應的最高階增量（解鎖速度，不影響稀有度）
-     towerBaseTier／towerTierSpan  封魔塔掉落的最高階＝起點＋（通關層數 ÷ 塔最高層）× 跨度（取整數）
+   （符文掉落——野外擊殺與封魔塔 BOSS——全部由 Zone_Stage_Drops 表逐區間／逐層填寫，不在這裡）
    combat         符文真言的戰鬥機制數值（執行層 js/runeword.js §4 讀取，不在別處另寫數字）
      depthLimit       事件觸發的巢狀上限（擊殺 → 觸發 → 再擊殺…）
      hiHpPct／loHpPct 敵人生命高於／低於此 % 才算高血／低血（dmgHiHpPct／dmgLoHpPct）
@@ -136,7 +129,6 @@ var RUNE_SETTINGS = {
   composeMaxTier: 20,
   dismantleYield: 1,
   statScale: 1,
-  drop: { basePct: 0.3, towerBossPct: 35, tierSpread: 0.74, progressPerTier: 3.2, towerBaseTier: 2, towerTierSpan: 20 },
   combat: { depthLimit: 3, hiHpPct: 70, loHpPct: 30, selfFullPct: 90, selfLowPct: 35, perFoeMax: 10, dmgMultMin: 0.05, aspdMultMin: 0.2, cdFactorMin: 0.2, tickCatchUp: 3 }
 };
 /* 既有程式使用的具名常數：全部由上面的設定衍生（唯一來源），不要在別處另寫數字。 */
@@ -144,7 +136,6 @@ var RUNE_MAX_SLOTS = RUNE_SETTINGS.maxSlots;
 var RUNE_COMPOSE_COUNT = RUNE_SETTINGS.composeCount;
 var RUNE_COMPOSE_MAX_TIER = RUNE_SETTINGS.composeMaxTier;   // 第 composeMaxTier + 1 階起只掉落
 var RUNE_DISMANTLE_YIELD = RUNE_SETTINGS.dismantleYield;
-var RUNE_DROP = RUNE_SETTINGS.drop;
 
 /* ---- 裝備類型標記（bases）----
    any 任意；裝備欄位類型（weapon/helmet/…）；armor 八件防具；jewelry 戒指＋項鍊；
@@ -257,6 +248,22 @@ var RUNEWORDS = [
     stats: [['matkPct', 0.375], ['elemDmgFire', 0.375], ['mpFlat', 0.375]],
     procs: [{ on: 'cast', chance: 15, acts: [{ act: 'mana', pctMax: 6 }] }],
     flavor: '星火燎原，施法者的靈感湧現。' },
+  { id: 'rw_gripwind', name: '疾握', tier: 1, runes: ['r04', 'r02'], bases: ['gloves'],
+    towerUnlockFloor: 6,
+    stats: [['aspd', 0.375], ['atkFlat', 0.5], ['hit', 0.25]],
+    flavor: '指尖生風，出手先於念頭。' },
+  { id: 'rw_ceasefire', name: '止戈', tier: 1, runes: ['r07', 'r05'], bases: ['wrist'],
+    towerUnlockFloor: 12,
+    stats: [['blockRate', 0.375], ['defFlat', 0.5], ['tenacity', 0.25]],
+    flavor: '腕下一沉，來勢千鈞也化為無聲。' },
+  { id: 'rw_lightdust', name: '輕塵', tier: 1, runes: ['r08', 'r04'], bases: ['boots'],
+    towerUnlockFloor: 18,
+    stats: [['evasion', 0.5], ['hpFlat', 0.375], ['aspd', 0.25]],
+    flavor: '足不沾塵，來去皆不留痕。' },
+  { id: 'rw_ironwall', name: '鐵壁', tier: 1, runes: ['r05', 'r09'], bases: ['shield'],
+    towerUnlockFloor: 24,
+    stats: [['blockRate', 0.5], ['defPct', 0.3], ['resLight', 0.25]],
+    flavor: '盾面映著聖光，一步也不退。' },
 
   /* ===== 第二級　精良 ===== */
   { id: 'rw_galeblade', name: '疾風烈刃', tier: 2, runes: ['r04', 'r13', 'r14'], bases: ['sword1h', 'dagger1h', 'magicSword1h'],

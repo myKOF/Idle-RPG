@@ -748,48 +748,49 @@ test('死亡出口接線：野外 onPlayerFieldDeath 與高塔 endTowerFight 都
 
 /* ---------------- 掉落 ---------------- */
 
-test('掉落階數：進度越深上限越高、永遠在 1~33；階越高越稀有（與進度無關）', () => {
+test('野外符文掉落率：越深的地圖可掉的最高階越高、永遠在 1~33；階越高越稀有；每個區間總率對得上原本的 0.3%', () => {
   const c = loadRuneEnv();
-  assert.equal(c.runeDropTierMax('desert', 1) >= 1, true);
+  const top = (rates) => rates.reduce((m, r, i) => (r > 0 ? i + 1 : m), 0);
   let prev = 0;
   ['desert', 'Icefield', 'mist_forest', 'lava_mountain', 'swamp', 'thunder_peak', 'undead_mountains', 'god_battlefield', 'god_chaos', 'god_sanctuary'].forEach((z) => {
-    const t = c.runeDropTierMax(z, c.zoneMaxStage(z));
-    assert.ok(t > prev, `${z} 的最高階應高於前一張圖`);
-    prev = t;
+    const bands = c.ZONE_STAGE_DROP_TABLE[z];
+    const last = bands[bands.length - 1].materials.runeRates;
+    assert.equal(last.length, 33, z + ' 每列要有 33 階的符文掉落率');
+    assert.ok(top(last) > prev, `${z} 的最高階應高於前一張圖`);
+    assert.ok(top(last) <= 33);
+    prev = top(last);
+    bands.forEach((b) => {
+      const r = b.materials.runeRates;
+      const sum = r.reduce((s, x) => s + x, 0);
+      assert.ok(Math.abs(sum - 0.3) < 1e-3, `${z} ${b.min}~${b.max} 符文總掉落率 ${sum} 應為 0.3`);
+      for (let t = 1; t < top(r); t++) assert.ok(r[t - 1] > r[t], `${z} ${b.min}~${b.max} 階越高越稀有`);
+    });
   });
-  assert.equal(c.runeDropTierMax('god_sanctuary', 600), 33);
-  const counts = {};
-  let seed = 7;
-  c.Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 4000; i++) { const t = c.rollRuneTier(10); counts[t] = (counts[t] || 0) + 1; assert.ok(t >= 1 && t <= 10); }
-  assert.ok(counts[1] > counts[2] && counts[2] > counts[3] && counts[3] > counts[5] && counts[5] > (counts[10] || 0), '階越高越稀有：' + JSON.stringify(counts));
-  const rho = c.RUNE_SETTINGS.drop.tierSpread;
-  assert.ok(Math.abs(counts[2] / counts[1] - rho) < 0.06, '相鄰兩階的機率比 ≈ tierSpread：' + counts[2] / counts[1]);
-  // 解鎖更高階不會讓低階變難拿：第 1 階在上限 10 與上限 33 時的機率只差正規化項
-  let ones33 = 0;
-  for (let i = 0; i < 4000; i++) if (c.rollRuneTier(33) === 1) ones33++;
-  assert.ok(Math.abs(ones33 / 4000 - counts[1] / 4000) < 0.03);
+  assert.equal(prev, 33);
 });
 
-test('野外掉落：符文入庫並回報字串；符文掉落率加成會放大機率；封魔塔掉落依樓層', () => {
+test('野外掉落：符文入庫並回報字串；符文掉落率加成會放大機率；封魔塔掉落依該層逐階掉落率', () => {
   const c = loadRuneEnv();
   c.rollDropCount = () => 3;
   const drops = [];
-  assert.equal(c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, drops), 3);
+  assert.equal(c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, drops), 3);      // 荒漠第 1 關只有第 1 階有機率
   assert.equal(drops.length, 3);
   assert.equal(c.totalRunes(), 3);
   let seen = 0;
   c.rollDropCount = (pct) => { seen = pct; return 0; };
   c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, []);
   const basePct = seen;
+  assert.ok(Math.abs(basePct - 0.3) < 1e-9, '荒漠首區間第 1 階 = 表上的 0.3');
   pin(c, 'rw_scavenger', { fx: { runeFindPct: 8 } });
   equip(c, 'ring', wordItem(c, 'rw_scavenger'));                    // runeFindPct 8
   c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, []);
   assert.ok(Math.abs(seen / basePct - 1.08) < 1e-9);
   c.rollDropCount = () => 2;
   const got = c.rwRollTowerRuneDrop(150, 0);
-  assert.equal(got.length, 2);
+  const tiers = c.towerBossDropFor(150).runeRates.filter((r) => r > 0).length;
+  assert.equal(got.length, 2 * tiers);                              // 每個有機率的階各擲一次
   got.forEach((id) => assert.ok(c.RUNE_BY_ID[id].tier <= 22));
+  assert.deepEqual(Array.from(c.rwRollTowerRuneDrop(0, 0)), [], '表外樓層不掉');
 });
 
 /* ---------------- 顯示 ---------------- */

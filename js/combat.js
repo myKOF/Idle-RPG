@@ -2714,7 +2714,7 @@ function rollFieldDrops(m) {
             drops.push('💎' + gemLabel(gtype, lv));
         }
     }
-    // 符文（符文真言的素材）：掉落率與階數公式在 js/runeword.js，常數在 js/runeword_data.js RUNE_DROP
+    // 符文（符文真言的素材）：每個階數的掉落率讀 Zone_Stage_Drops（符文掉落率），擲骰在 js/runeword.js
     if (typeof rwRollFieldRuneDrops === 'function') {
         rwRollFieldRuneDrops(G.stage.zone, s, lootBonus, rw, eliteDropMult, drops);
     }

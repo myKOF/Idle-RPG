@@ -29,8 +29,9 @@ test('符文真言至少 40 組，前三級數量接近、傳說級不少於主�
   const byTier = [0, 0, 0, 0, 0];
   WORDS.forEach((w) => { byTier[w.tier]++; });
   for (let t = 1; t <= 4; t++) assert.ok(byTier[t] >= 10, `第 ${t} 級只有 ${byTier[t]} 組`);
+  // 2 孔的真言只能放第 1 級（符文數範圍 2～3），為了每個裝備部位都有 2 孔真言而補的第 1 級組數，讓差距放寬到 4
   const spread = Math.max(...byTier.slice(1, 4)) - Math.min(...byTier.slice(1, 4));
-  assert.ok(spread <= 2, '前三級數量應大約平均：' + byTier.slice(1, 4).join('/'));
+  assert.ok(spread <= 4, '前三級數量應大約平均：' + byTier.slice(1, 4).join('/'));
   // 傳說級（第 4 級）每個主技能至少要有一組帶它的傳奇特效，所以數量不得少於主技能數（23）
   assert.ok(byTier[4] >= Object.keys(c.SKILLS2).length, `傳說級 ${byTier[4]} 組，少於主技能數 ${Object.keys(c.SKILLS2).length}`);
   assert.equal(new Set(WORDS.map((w) => w.id)).size, WORDS.length);
@@ -89,7 +90,7 @@ test('傳說級（第 4 級）每組至少帶一個傳奇特效；符文真言�
 });
 
 test('越強的符文真言越難做：配方最高階符文落在各級距的區間，且級距間平均階數遞增', () => {
-  /* 取得難度只由「最高階那顆符文」決定（階越高越稀有，見 RUNE_SETTINGS.drop／rollRuneTier）。
+  /* 取得難度只由「最高階那顆符文」決定（階越高越稀有，見 Zone_Stage_Drops 的符文掉落率）。
      區間是設計目標（docs/RUNEWORD_DESIGN.md 的取得難度表）：第 1 級 ≤10、第 2 級 11～16、第 3 級 17～23、第 4 級 24～33。 */
   const band = { 1: [1, 10], 2: [11, 16], 3: [17, 23], 4: [24, 33] };
   const top = (w) => Math.max(...w.runes.map((id) => c.RUNE_BY_ID[id].tier));
@@ -161,13 +162,12 @@ test('RUNE_SETTINGS／RARITIES.runeSlots：孔數表對得上稀有度、單調�
   assert.ok(Number.isInteger(s.composeMaxTier) && s.composeMaxTier >= 1 && s.composeMaxTier <= c.RUNES.length);
   assert.ok(Number.isInteger(s.dismantleYield) && s.dismantleYield >= 1 && s.dismantleYield < s.composeCount, '拆解不得賺：產出須小於合成所需');
   assert.ok(s.statScale > 0);
-  ['basePct', 'towerBossPct', 'tierSpread', 'progressPerTier'].forEach((k) => assert.ok(s.drop[k] > 0, 'drop.' + k));
-  assert.ok(s.drop.tierSpread < 1);
+  assert.equal(s.drop, undefined, '符文掉落（野外與封魔塔）已全部搬到 Zone_Stage_Drops，設定表不再有 drop');
   // 具名常數都由設定衍生（唯一來源）
   assert.equal(c.RUNE_COMPOSE_COUNT, s.composeCount);
   assert.equal(c.RUNE_COMPOSE_MAX_TIER, s.composeMaxTier);
   assert.equal(c.RUNE_DISMANTLE_YIELD, s.dismantleYield);
-  assert.equal(c.RUNE_DROP, s.drop);
+  assert.equal(c.RUNE_DROP, undefined);
 });
 
 test('每一組符文真言都有對應的稀有度可以做出來；比一般裝備最多孔數還長的配方只給雙手武器', () => {
@@ -209,5 +209,14 @@ test('配方的說明文字能由資料產生，不含 undefined', () => {
     assert.ok(lines.length >= 1, w.id + ' 沒有任何說明');
     lines.slice(0, (w.stats || []).length).forEach((l) => assert.match(l, /（基礎值 ×[0-9.]+）$|（代價：基礎值 ×-/, w.id + '：屬性行要用「基礎值 ×N」，與符文同一寫法'));
     lines.concat([c.rwRecipeText(w), c.rwBasesText(w)]).forEach((l) => assert.doesNotMatch(l, /undefined|NaN/, w.id + '：' + l));
+  });
+});
+
+test('每個裝備部位（含各武器類型）至少有 1 組 2 孔的符文真言', () => {
+  const slots = ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'];
+  const parts = slots.map((s) => ({ k: s, it: { slot: s } }));
+  Object.keys(c.WEAPON_TYPES).forEach((t) => c.WEAPON_TYPES[t].slots.forEach((s) => parts.push({ k: s + '/' + t, it: { slot: s, weaponType: t } })));
+  parts.forEach((p) => {
+    assert.ok(WORDS.some((w) => w.runes.length === 2 && c.rwItemMatches(p.it, w.bases)), p.k + ' 沒有 2 孔的符文真言');
   });
 });

@@ -1855,15 +1855,15 @@ function buildGearTierPanel() {
 /* ============ 高塔刷裝面板（harness 專用） ============
 
    高塔 BOSS 的掉落裝等 ＝ equipmentTierLevel(towerRewardFor(樓層).itemLevel)，各品質的掉落機率（每場，%）看
-   BOSS_DROP_TABLE 該樓層的列。兩者都由遊戲函式算好，策略只做「選樓層」。唯讀。
+   Zone_Stage_Drops 封魔塔該樓層那一列（towerBossDropFor）。兩者都由遊戲函式算好，策略只做「選樓層」。唯讀。
    第 i 筆對應第 i+1 層，只列到已通關最高層＋1。 */
 function buildTowerFarmPanel() {
-  if (typeof towerRewardFor !== 'function' || typeof BOSS_DROP_TABLE === 'undefined') return null;
+  if (typeof towerRewardFor !== 'function' || typeof towerBossDropFor !== 'function') return null;
   var highest = Math.max(0, Math.floor(Number(G.tower && G.tower.highest) || 0));
   var tier = [], rateList = [];
   for (var f = 1; f <= highest + 1; f++) {
     tier.push(equipmentTierLevel(towerRewardFor(f, false).itemLevel));
-    rateList.push(dropRatesFor(BOSS_DROP_TABLE, f).slice());
+    rateList.push(towerBossDropFor(f).equipmentRates.slice());
   }
   return { highest: highest, itemTier: tier, rates: rateList };
 }

@@ -35,7 +35,7 @@ function readZoneDrops() {
   const lines = fs.readFileSync(path.join(ROOT, 'config/CSV/Zone_Stage_Drops.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
   const header = parseCsvLine(lines[0]);
   const idx = Object.fromEntries(header.map((name, i) => [name, i]));
-  return lines.slice(1).map(parseCsvLine).map((row) => ({
+  return lines.slice(1).map(parseCsvLine).filter((row) => row[idx['地圖識別碼']] !== 'tower').map((row) => ({   // tower＝封魔塔 BOSS 逐層掉落，另有測試
     zone: row[idx['地圖識別碼']],
     min: Number(row[idx['最低關卡']]),
     max: Number(row[idx['最高關卡']]),
@@ -107,7 +107,7 @@ test('重疊的地圖／關卡列按裝備、寶石與材料欄位逐欄相加',
   assert.deepEqual(
     plain(context.fieldMaterialConfigFor('overlap_fixture', 40)),
       // 野外零件掉落已移除，材料表不再提供 partRate。
-      { gemRates: [1, 1, 0, 0, 0], bookRate: 5, ancientEssenceRate: 7, dustRate: 9 }
+      { gemRates: [1, 1, 0, 0, 0], bookRate: 5, ancientEssenceRate: 7, dustRate: 9, runeRates: [] }
   );
 });
 
