@@ -1,3 +1,89 @@
+## RELIC-READY-DOT-SIZE-20261130 — 升級綠點加倍並壓住圓框
+
+- Owner：Codex；Done，單人處理。使用者指定綠點放大一倍，壓在遺物圓框右上方。允許css/relic.css、index對應CSS快取、LV及本段；將直徑10→20px、top／right各6px，使圓心落在104px圓框的右上45度邊緣。禁止改顯示條件／排版／拖曳／升級／來源表／素材及其他工作，不合併推送。
+- 前置：32664590；fetch及逐檔衝突預檢無外部來源，同副本參數平衡保留。驗收：正式CSS隔離靜音瀏覽器量測直徑20px、圓心落在框緣及目視，續驗既有拖曳／升級提示、必要回歸／Build／Git差異／自我Review後Commit，交使用者整合重載。低影響CSS調整不新增鏡像測試。
+- 已驗證：沿用前案隔離profile／靜音／看門狗及正式全CSS／渲染器預覽，綠點20px、圓框104px、兩圓心距50.9117px，與圓框邊線半徑51px差不到0.1px；截圖目視確實壓住右上圓框。真滑鼠拖曳、升級扣件後綠點收起、0.6縮放與窄屏水平捲動均保持，頁面例外／警告0；finally關閉全部測試資源，kill-test-browsers無殘留、無桌面擷取。前後PNG／report及重跑腳本保存於本聊天visualizations/relic-left-drag，未納入遊戲提交。
+- `node --test tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs`9/9；Git差異與自我Review通過。唯讀未改ui-relic的顯示條件／交易／拖曳、共用圖示、遺物資料與測試、其他主題CSS／縮放與Build／headless工具。只改CSS位置尺寸、首頁快取、LV及本段共4檔，無新字串或素材，不需素材庫提交；同副本game_parameters與data的使用者平衡完整保留。
+- `npm.cmd run build`790檔通過。無本案未完成實作或已知新增風險；未跑全庫／完整玩家存檔長時／實體裝置。本段所在`[Codex] fix: 放大遺物升級綠點並壓住圓框`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合後重載以套用CSS快取20261130-ready-dot-v2。
+
+## RELIC-LEFT-DRAG-20261130 — 遺物左鍵拖曳及可升級綠點
+
+- Owner：Codex；Done，單人處理。使用者要求遺物界面也能左鍵按住拖曳，追加可升級遺物圖示右上方亮綠圓點。前置：既有relic-list獨立捲動與點選／升級委派及ready條件；fetch及逐檔衝突預檢無外部來源。
+- 允許：js/ui-relic.js、css/relic.css、index對應快取、tests/relic-drag-scroll.test.cjs及relic-ui測試、LV及本段。新增滑鼠左鍵超過小位移後的清單拖曳、縮放換算／窄屏水平捲動、結束清理與防誤點；可升級且非等待中的卡片，圖示外側右上加綠點，不改格位／共用圖示。保留一般點選／升級、鍵盤與觸控／滾輪。禁止改遺物數值／取得／升級規則／配置／素材／玩家字串／其他任務，不合併推送。
+- 驗收：從卡片／空白左鍵拖曳、邊界及UI縮放、微動仍可點、拖完不選取／不升級、鍵盤與下一次點擊保持、取消／失焦／失去捕捉清理；既有遺物回歸、正式CSS及渲染器隔離靜音瀏覽器真滑鼠驗證、Build／Git差異／自我Review後Commit。index／LV／AI_TASKS與同副本符文批量操作及參數修改不同區段，保留並分段暫存；後續使用者整合重載。
+- 完成／6檔：ui-relic新增僅滑鼠左鍵的4螢幕px拖曳門檻，啟動後捕捉指標、兩軸按UiCanvas.scale換算並限邊界、收起提示；放開／取消／失去捕捉／失焦清理，捕捉階段阻止拖後click，鍵盤與下一次點擊保持。綠點沿用owned／maxed／件數及pending判斷，在獨立104px圖示包裝外右上放10px亮綠圓點，不受圓圖overflow裁切、不攔指標；滿級／未解鎖／不足／等待隱藏，重繪隨庫存同步。CSS、index兩份快取20261130-left-drag-v1、LV及本段同步，新增拖曳／綠點專項；沒有新圖片／玩家文字／素材庫變更。
+- 指令：`node --test tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs tests/relics.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/vfx-editor-cache-versions.test.cjs`30/30，涵蓋微動點選、拖後不選取／不升級、下一次及鍵盤點擊、1／0.5縮放、水平／垂直邊界、取消／失焦／捕捉清理、觸控／中右鍵／原生捲軸不攔截，以及綠點條件／pending／扣件及仍可再升。既有遺物35圖、Excel／CSV／JS及Worker資料快取／扣件回歸全過。`npm.cmd run build`790檔通過，Git差異檢查及自我Review通過；未跑全庫或安裝包。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／三分鐘看門狗，按正式index載全CSS與正式遺物渲染器，以合成狀態隔離測試，不載入玩家存檔或真Worker。真滑鼠先選3號，再從2號圖示左鍵拖80px，scrollTop連續16／32／48／64／80且仍選3號；從3號升級鈕起拖不送指令，下一次正常點擊2號升級只送一次、lv1→2扣件及綠點消失。0.6縮放拖60螢幕px＝100設計px；600px窄欄水平拖50px，五欄保持。綠點computed為rgb(99,255,115)、10px、50%圓角及pointer-events:none，首五件不足／可升／可升／滿級／未解鎖的顯示均符合；截圖已目視。例外／警告／缺素材0；finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留、無桌面擷取session。
+- QA初輪CDP拖曳move漏帶button:left，瀏覽器將按鍵視為放開，只有第一步16px；已修正測試輸入並從gotpointercapture／move／up trace確認整段left持續按住，再取得上述有效結果，未為測試改動產品。preview.png／report.json及可重跑verify.cjs保留於本聊天visualizations/relic-left-drag作審閱證據，不納入遊戲提交；先前遭拒清理的其他Temp未動。
+- 唯讀未改：共通規範／Workflow／Codex、relic／relic_data與來源表／升級交易、ui的提示／升級回饋、ui-scale及開箱拖曳、共用CSS／所有遺物圖與既有測試、Worker／存檔與headless／Build工具。初始同副本符文與成就成果已由其他聊天獨立提交，本案只動遺物段；其餘game_parameters與data平衡完整保留、不納入提交。無本案未完成實作或已知新增風險，限制為未使用真存檔長時遊玩／實體裝置。可供審閱合併，Commit為本段所在`[Codex] feat: 遺物支援左鍵拖曳及可升級綠點`，SHA見交付；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
+## SKILL-REGRESSION-AUDIT29-20261130 — 查修29項既有回歸失敗
+
+- Owner：Codex；Done，單人處理。使用者要求追查前案29項既有失敗，有產品問題一併修復。前置：原四套53項24過29失敗已重現；正式Skills2／Status配置、解鎖規則及UI樣式作為獨立判斷依據，不以放寬斷言接受功能缺失。
+- 初始允許：tests/defensive-precast.test.cjs、tests/reincarnate-ready-effect.test.cjs、tests/skill2-earth.test.cjs、tests/skill-cooldown-display.test.cjs及本段。若查出產品缺陷，先針對必要來源跑衝突預檢，再記錄擴充範圍並同步LV／必要快取。禁止改玩家平衡來源表、存檔、進行中修改、素材或合併推送。fetch及初始逐檔預檢無外部來源；同副本game_parameters.xlsx／CSV／formula的熟練度上限調整完整保留、不納入提交。
+- 驗收：逐項歸因並保留原行為覆蓋，補齊確實施法／進化生效的前置斷言；依來源表驗算護盾／承傷／法力比例，核對設計變更歷史、所有進化／塔戰／復活與UI選取器。四套全過、前案轉生與相關回歸、Build、自我Review與Git差異後Commit。後續交使用者整合；不因只改測試而略過產品缺陷調查。
+- 結論／5檔：四份測試及本段，沒有發現需修改產品的新缺陷。來源數值平衡a93d654d同步Skills2.xlsx／CSV／JS，測試殘留舊係數；進化已有塔層門檻、普通階只須全學習、不屈鬥魂已改保命續戰、玩家暈眩不封出手、String表顯示與共用CSS規則均有既有實作／任務紀錄可核。沒有修改來源表、遊戲數值／邏輯、玩家存檔、素材、快取或LV；測試修復不改系統功能／解鎖。
+- 測試修復：地系fixture改為明確0轉1000級、足額且一致的法力／法力上限，補齊resist／防禦欄位；統一包裝正式castSkill2並斷言確實成功，防止未施放卻驗後效。魔法盾逐級從獨立CSV驗配置接線，另明確固定50%承傷／50%減耗的記憶體fixture保留百分比例子／不足額／超傷／邊界公式；DoT先吃T1減傷再承傷。舊中文原始碼正則改成真doMonsterAttack及String507浮字驗證。進化測試補塔進度並斷言實際啟用，另遍歷全部配置的門檻前／通關後；9級普通階仍保留進化，0級才失效。
+- 逐項歸因如下，編號僅對應本輪原始29失敗；全部已保留或加強行為覆蓋：
+
+| # | 原失敗測試 | 原因與處理 |
+|---|---|---|
+| 1 | 提前防禦的復甦限制 | 不屈鬥魂不是倒地復甦；改以天地共生建立真復甦再驗停手 |
+| 2 | 可轉生按鈕高亮 | 按鈕與經驗條已共用逗號分隔選取器；解析所屬規則，仍嚴格驗兩組動畫及無旋轉框 |
+| 3 | 天霸風神斬開始／暫停時鐘 | 缺塔層、舊3秒及過期暈眩閘門；補進度、CSV節拍、以法力不足驗略過，保留死亡／倒地凍結 |
+| 4 | 天霸風神斬等級間隔 | 缺塔層、舊7.5秒；按CSV間隔實際放招並扣魔／進冷卻 |
+| 5 | 天地共生與逆轉乾坤充能 | 進化缺塔層；補通關後保留觸發／充能及獨立冷卻斷言 |
+| 6 | 不屈鬥魂冷卻與法力門檻 | 缺塔層、舊10000消耗；啟用後照CSV1000與真致命保命驗40秒冷卻 |
+| 7 | 風之痕受擊被動及降級 | 缺塔層、舊全滿級前置；保留9級有效及0級失效，驗恢復主動時鐘 |
+| 8 | 23群組全部進化時鐘 | 缺塔層致進化未啟用；補前置、每個選項斷言啟用後再驗模式／冷卻 |
+| 9 | 高塔計時與充能投影 | 逆轉乾坤未通過塔層；啟用後仍驗塔戰玩家而非野外值 |
+| 10 | 地系三群組定義與魔法盾配置 | earthguard表的cost不等於被動實際消耗；分驗CSV欄及實際0，魔法盾舊25／2.5改獨立CSV驗算 |
+| 11 | 岩甲T1＋T2護盾 | 舊33%＋22%，正式現為22%＋22%；按CSV獨立相加且驗RT分母 |
+| 12 | 岩之再生T5 | 法力不足、舊1.1係數；確實放岩甲後驗正式0.55及生命損失轉盾 |
+| 13 | 岩甲增幅T6 | 法力不足、舊550分母／30層；按實得護盾與CSV50層上限驗累積 |
+| 14 | 天地逆返T7 | 法力不足未產生RT；補法力並斷言施放後，保留滿盾／半盾／零盾減傷 |
+| 15 | 重力泥沼緩速 | 法力不足未施放高階；補法力後嚴格驗移速與攻速 |
+| 16 | 毒沼／熔岩DoT | 法力不足、熔岩仍期待舊77%／0.4秒；正式33%／0.5秒依CSV驗DPS，保留毒沼與魔攻來源 |
+| 17 | 沼澤高階持續與成長 | 法力不足場域未建立；確實施放後原持續／逐軸成長斷言通過 |
+| 18 | 沼澤持續不降級 | 法力不足場域未建立；足額後仍驗max規則 |
+| 19 | 毒沼增生與只傳染一次 | 法力不足未建立場域；足額後仍驗傳染次數與第二攤停止 |
+| 20 | 大地守護生命／屬傷乘區 | 舊生命22%／40%、屬傷27.5%；正式11%／20%、16.5%按CSV驗乘區 |
+| 21 | 生命乘區不可遞迴getStats | 舊生命22%；按CSV11%，仍以會拋錯的getStats替身防遞迴 |
+| 22 | 生命／法力再生與汲取 | 舊110%／55%；正式55%／22%，從CSV分驗回復與汲取獨立乘區及實際回復 |
+| 23 | 魔法盾逐級與不足額 | 舊27.5%～50%；正式22%～40%按CSV逐級；另固定50%案例保留不足額公式 |
+| 24 | 魔法盾命中／護盾／浮字 | 舊50%假設、String遷移後中文正則過期；固定50%例子，真敵人攻擊驗耗魔／String浮字 |
+| 25 | 魔法盾百分比例子與DoT | 固定50%例子未顯式配置、mock缺resist、DoT忽略T1減傷；補完整前置，驗減傷後才承傷 |
+| 26 | 魔法盾超額傷害／邊界 | 改base卻殘留正式每級成長導致非50%；明確固定完整fixture，保留零／100%／超傷／卸下邊界 |
+| 27 | 岩甲RT重置與投影清除 | 法力不足；真施放後仍驗RT及兩個buff清除、學習等級保留 |
+| 28 | 岩甲光殼與第七階 | 法力不足、正式T1已填藍紋光殼；依CSV階層繼承驗，不再強迫舊預設美術 |
+| 29 | 泥沼三階特效 | 高階法力不足；真施放後原三個核准特效斷言全部通過 |
+
+- 驗證：原53項24過29敗，修後原53項全過；新增全部進化塔層邊界一項，四套54/54。最終`node --test tests/defensive-precast.test.cjs tests/reincarnate-ready-effect.test.cjs tests/skill2-earth.test.cjs tests/skill-cooldown-display.test.cjs tests/reincarnation-skill-ready.test.cjs tests/skill-gcd.test.cjs tests/skill-cooldown-death.test.cjs tests/player-cast-act.test.cjs tests/reincarnation-mana-cost.test.cjs tests/reincarnate-gate.test.cjs tests/skill-loadout.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs`126/126，含前案21主動技能轉生回歸。另以data URL preload只在記憶體注入三種產品錯誤：岩甲漏第二階、魔法盾不承傷、忽略塔層；相應測試均如期失敗，證明未把錯誤放寬成通過。初輪護盾故障注入誤命中前面另一技能的同形片段，已改以sgCastRockarmor函式定位後才計入有效結果；磁碟產品未修改。
+- `npm.cmd run build`788檔通過，Git差異檢查與自我Review通過。提交僅四份測試及本段；同副本FORGE-UI-NOTICES的AI_TASKS末段與本段不同位置／無語意相依，以git merge-file三方試跑確認乾淨後分段暫存；其LV／CSS／ui／index／forge測試與使用者熟練度平衡均保留、不提交。
+- 唯讀未改：Skills2與Status的CSV／Excel來源歷史、skills2的施法／岩甲／泥沼／承傷／進化／被動／復甦／計時、combat的命中／DoT／控制免疫／浮字、formula與strings機制、ui及style的共用按鈕動畫、相關工具／測試。沒有本案產品功能未完成或新增風險；未跑全庫／瀏覽器長時或實體裝置。本案沒有新增臨時檔案、素材、瀏覽器或擷取工作階段，前案遭拒清理的Temp路徑未動。Commit為本段所在`[Codex] test: 修復技能回歸前置並依權威配置驗算`，可供審閱合併，不合併／推送develop或main。
+
+## REINC-SKILL-READY-20261130 — 轉生後技能自動施放恢復
+
+- Owner：Codex；Done，單人處理。使用者要求修復轉生後技能不再自動施放，並檢查其他技能。前置：已由遊玩紀錄及唯讀存檔重現：轉生清空skillCds但保留相同裝載簽章，冷卻中的岩甲／火狩／雷球遺失就緒項；重登恢復。
+- 允許：js/player.js轉生的技能就緒重建、index／Bridge／Worker對應快取、tests/reincarnation-skill-ready.test.cjs、LV及本段。禁止改護盾／傷害／效率公式、技能平衡／配置表／玩家存檔／解鎖／其他工作，不合併推送develop／main。fetch與逐檔衝突預檢無外部來源；同副本Equipment_Affix的Excel／CSV／data屬使用者進行中平衡，保留且不提交。
+- 驗收：轉生時全部裝載主動技能的冷卻／就緒／吟唱／空欄與重複施放、被動及技能條件保持；所有群組掃描、實際Worker轉生與後續自動施放／護盾面板、死亡／戰鬥重置及相關技能／轉生／快取回歸、修前失敗與修後通過、Build／Git差異／自我Review後Commit。後續交使用者整合重載；本案無新玩家文字或素材。
+- 完成／7檔：player轉生清空冷卻後只新增刪除就緒裝載簽章與說明，讓既有ensureSkillReadyOrder完整重建清單；不增加逐Tick掃描或改一般resetSkillRT的冷卻語意。index的player／bridge、Bridge的WORKER_ASSET_VERSION及Worker的player匯入快取同步20261130-reinc-skill-ready-v1；新增專項測試，LV與本段同步。無玩法數值／護盾效率／存檔／協議／素材變更。
+- 專項27/27：正式Worker的21個主動群組逐一從冷卻中轉生，再實際排程／完成施法、進入冷卻、不重放及冷卻後再放；混合吟唱／已就緒／冷卻與空欄、法力／目標限制、兩個主動型被動、一般戰鬥重置／中斷重試、simStep自動岩甲與battle面板、同局三次轉生，以及天霸風神斬／風之痕保持被動。新測試最初25項在修前24失敗1通過，修後25通過；兩項擴充後27通過。被動進化fixture初輪未建立ult物件，補齊fixture後通過，沒有為此修改產品判定。
+- 最終指令：`node --test tests/reincarnation-skill-ready.test.cjs tests/skill-gcd.test.cjs tests/skill-cooldown-death.test.cjs tests/player-cast-act.test.cjs tests/reincarnation-mana-cost.test.cjs tests/reincarnate-gate.test.cjs tests/skill-loadout.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs`72/72；`npm.cmd run build`787檔通過，Git差異檢查及自我Review通過。未寫死新顯示文字，不需Excel或素材庫Commit。
+- 擴大驗證：defensive-precast／reincarnate-ready-effect／skill2-earth共44項22過22既有失敗；skill-cooldown-display另9項2過7既有失敗，合計29項舊問題。以data URL preload在記憶體讀79dbe5a0的原player及必要原資產，比對修前後失敗名稱／數量完全相同；並記錄原player確實被載入，原專項仍重現24項失敗，未改磁碟產品或放寬舊斷言。初輪preload內嵌整份來源超過Windows命令列上限，改為preload按需唯讀git show；路徑正規化再以path.sep確認實際替換，才採計有效基線。沒有宣稱全庫通過。
+- 玩家重演：僅唯讀載入play_logs的20261130-121209_lv324.json至隔離Worker記憶體，設定轉生門檻及足額法力、重現五個主動技能原就緒列為空後送真正player.reincarnate；修後落雷／火狩／岩甲／血刃／雷球均實際完成施放，岩甲護盾61,980,686.8146且battle面板一致。數值依該快照與現行配置，不當作目前線上角色數值；未寫回玩家存檔或操作其遊戲。日誌確認原12:05轉生後岩甲／雷球／火狩消失、12:28重登恢復，與根因吻合。
+- 唯讀／交接：檢查所有skillCds整表重設與resetSkillRT呼叫，僅轉生保留舊實體又清空冷卻；死亡／換場保留倒數，新建野外／塔戰玩家自帶空就緒狀態，不需改其規則。未改skills／skills2／combat／tower／formula、來源表／data、配置與素材、既有測試、Worker協議／shim／save及sim工具。使用者同副本平衡已由a56679e3獨立提交，本案不包含其三檔改動；無本項未完成實作，已知限制為上述29項既有回歸與未跑全庫／完整瀏覽器長時／實體裝置。未啟動瀏覽器或擷取工作階段，沒有新增一次性檔案或待清理產物，先前遭拒的Temp路徑未動。本段所在`[Codex] fix: 轉生後重建技能就緒清單恢復自動施放`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載即可，沒有存檔遷移。
+
+## MYTHIC-ANCIENT-COLOR-20261130 — 神話太古標記提高對比
+
+- Owner：Codex；Done，單人處理。使用者要求神話品質太古星星換清楚的顏色。前置：既有裝備／背包及開箱菱形標記；fetch與逐檔衝突預檢無外部來源。
+- 允許：css/style.css、css/chest.css、index.html對應CSS快取、LV_upgrade_system.md及本段。只將eff-mythic（含共用外觀的神鑄神話）菱形改亮冰藍並加深色細邊，開箱超過七條的數字同色；禁止改其他品質／詞條文字／數量／玩法／存檔／配置表／素材或其他任務，不合併推送。
+- 驗收：正式CSS在隔離靜音瀏覽器檢查裝備／背包／開箱的1、7及超過7條、精鑄標記及非神話品質；既有相關回歸、Build、Git差異及自我Review後Commit，交使用者整合重載。index、LV及任務檔與同副本LEVELUP-ELITE-35不同區段，保留其修改、分段暫存。
+- 完成／5檔：style新增神話專用標記變數，菱形改#8fefff冰藍及#10242e深色細邊；chest共用變數，超過七條數字同色。index升兩份CSS快取，LV與本段同步。神鑄神話沿既有eff-mythic映射同色；其餘品質／星數／精鑄文字與玩法保持。純CSS，無新圖片、第三方素材或素材庫變更。
+- 驗證：`node --test tests/ancient-affix.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs`48項47過1既有失敗；太古精華掉落測試期待6、實際3，以唯讀preload從596895d2讀原JS／CSS在記憶體替換後，單獨重現同名同錯誤，未改測試或配置。`npm.cmd run build`786檔通過，Git差異檢查與自我Review通過，未新增低影響CSS鏡像測試。
+- 目視：launchHeadless隔離profile／預設靜音／看門狗，依index順序載全部正式CSS，以正式ancientStarBadgeHTML／chestEquipmentBadgesHTML及品質映射產生三入口×六品質×1／7／8條共54組。computed菱形6px、神話／神鑄神話冰藍與深邊、其他品質色及無額外陰影、星數及開箱×8均通過；切回舊變數重現紅色不清楚，前後截圖已目視，頁面例外／警告0。初輪fixture在1條時誤塞兩個精鑄詞條，已修正fixture後通過；無產品邏輯變更。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，無桌面擷取session。自動核准審查以blocked by policy拒絕刪除系統Temp/mythic-ancient-20261130，未重試或換工具；一次性腳本／PNG／report保留原處且不提交。
+- 協作／交接：同副本另一聊天已將升級修改獨立為e433336d，與本案index的CSS快取、LV太古段及任務首段不同區段、無語意相依；本提交僅包含上述五檔配色修改，不包含其升級戰鬥修改。唯讀未改共通規範／Workflow／Codex、ui／item／data與開箱渲染、品質與字串來源、素材、相關測試及headless／Build工具。無本案未完成實作，可審閱合併，未合併／推送develop或main；已知限制為上述既有失敗、未跑全庫或使用者真實存檔長時。Commit為本段所在`[Codex] fix: 提高神話太古標記的配色對比`，SHA見交付；使用者整合至實際啟動工作區後重載。
+
 ## REINC-UNLOCK-TIPS-20261130 — 轉生後隱藏0轉等級門檻並檢視其它提示
 
 - Owner：Codex；Done，單人處理。使用者回報死亡收割者提示仍列0轉250級，要求轉生後不再顯示，追加全面檢視其它tips。初始ai/codex為`17e613e0`且工作區乾淨；fetch及逐檔衝突預檢無其他副本／分支來源。
@@ -18347,3 +18433,73 @@ Worker 存活且頁面正常完成載入。
 - 素材庫：來源解析為本機Asset庫，乾淨master上獨立保存codex-authored/npc-skeleton-facing-20261130的npc.json、review.json、SOURCE.md與verify.cjs，並登錄PROVENANCE。遊戲／素材庫metadata SHA256皆1d29cca2951bb4ee5ae794a9f16acc635fbfb99b2b3b599fd22f055986a21490；verify確認只兩facing改動、其餘metadata相同，全部496個NPC PNG雜湊保持，重建來源朝左。初次產生review的before節點與去欄雜湊共用物件而被刪facing，驗證立即抓到；已從未改的原manifest補回並重跑通過，產品資料未受影響。無新增／改繪／複製第三方美術，沿既有購入授權，不需Mote／imagegen／Blender。素材庫Commit `4298f5b9800a0c313e8540491f26abab7d3174a4`，提交後驗證通過且乾淨。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、NPC.csv／data的骷髏與BOSS綁定、所有現用／退役骷髏PNG、hero3d／npc3d與三個boss1 GLB、正式轉向／插值／裝載／動作／階級與暫停流程、既有NPC3D與素材回歸、舊面向驗證包／素材PROVENANCE及匯出／Build／headless工具。無本案未完成實作，已知限制為上述2項既有回歸、未跑全庫／真實玩家長時存檔或實體裝置。
 - 交接：遊戲提交為本段所在`[Codex] fix: 骷髏依主角位置正確面向並同步同系列`（SHA見交付），可供審閱合併，未合併／推送develop或main。後續整合到實際啟動工作區後重載即可，沒有存檔遷移。保留本聊天visualizations/npc-skeleton-facing-20261130的四份原圖放大盤點、修前後畫面／JSON、三模型方向圖／報告及可重跑診斷腳本作審閱證據；不放進遊戲提交。沒有留下測試瀏覽器或螢幕擷取資源。
+
+## LEVELUP-ELITE-35-20261130 — 升級震懾菁英扣除目前生命35%
+
+- Owner：Codex；Done，單人處理。使用者要求小怪全清、菁英-35%血量、BOSS不受影響；承接查核中的「目前生命」語意，保留至少1點不致死。前置：現行settlePlayerXp／levelUpFieldPurge，ai/codex乾淨、fetch及逐檔衝突預檢無外部來源。
+- 允許：combat的既有LEVELUP_ELITE_HP_LOSS、player同步註解、levelup-purge回歸、index／Bridge／Worker必要快取、LV與本段；禁止改升級／掉落／技能／VFX／存檔／來源表或其他工作，不合併推送。
+- 驗收：1000→650、受傷400／1000→260、菁英至少1點、重複扣目前生命、小怪含進場直接死亡且統一清算、BOSS含菁英旗標仍保持、真實升級觸發與靜默不觸發、權威／面板HP一致；專項與相關經驗／Worker／快取回歸、Build／Git差異／自我Review後Commit，後續使用者整合重載。沒有新增玩家文字或素材。
+- 完成／8檔：combat的LEVELUP_ELITE_HP_LOSS由0.8改0.35，公式／小怪死亡清算／BOSS豁免／最低1點保持；combat與player註解改描述算法，避免寫死係數。index、Bridge與Worker的player／combat必要快取更新20261130-levelup-elite35-v1；LV同步新規則，levelup-purge回歸更新期望並增加受傷菁英、帶菁英旗標的BOSS、進場小怪、連續扣血不誤清算，以及實際Worker升級／靜默／battle面板權威血量。
+- 驗證：`node --test --test-reporter=tap tests/levelup-purge.test.cjs`4/4；`node --test --test-reporter=tap tests/levelup-purge.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs`25/25；`npm.cmd run build`786檔通過，Git差異檢查與自我Review通過。真Worker升1級時菁英1000→650且面板顯示650，BOSS5000保持，靜默升級不扣敵人生命；連續兩次1000→650→422.5，400／1000→260，至少1點不致死。日誌保留logs/levelup-elite35-20261130.tap與同名-build.log。
+- 唯讀未改：共通規範／Workflow／AI_TASKS、原升級與經驗公式、fieldEnemyList／onFieldDeaths／onFieldKill統一經驗／掉落清算、塔BOSS結算、apply_params／game_parameters中無此既有常數錨點、String／顯示路徑／升級Preset與原視覺及Worker協議。表現層沿battle面板權威HP，無另一套固定扣血比例。未新增文字／Excel／VFX或其他素材，不需素材庫Commit。
+- 交接：本段所在`[Codex] fix: 升級震懾改扣菁英目前生命35%`提交（SHA見交付），本案無未完成實作／已知新增風險，可供審閱合併；未合併或推送develop／main。後續使用者整合至啟動工作區後重載生效，無存檔遷移。未跑全庫／完整玩家存檔長時／實體裝置，沒有啟動瀏覽器或螢幕擷取。
+- 共用檔保護：收尾時另一聊天新增MYTHIC-ANCIENT-COLOR的CSS快取、LV段落及任務記錄，與本案不同區段且無語意相依；三檔以git merge-file驗證可乾淨合併並重建完整工作檔。已修正本案尚未推送提交的暫存範圍，對方工作檔完整保留；合併驗證快照留於logs/levelup-elite35-20261130-merge-proof。
+
+## FORGE-UI-NOTICES-20261130 — 零件核心加成提示與可新增熔爐角標
+
+- Owner：Codex；Done，單人處理。使用者要求熔爐核心對零件的額外效果以綠色括號數字顯示，並在尚可新增熔爐時於導覽icon右下角顯示驚嘆號。前置：既有newForgePartBonus、零件全域等級、newForgeMaxFurnaces與header／newforge快照；fetch與逐檔衝突預檢無外部來源。
+- 允許：js/ui.js零件tips與角標更新、css/style.css角標、index.html標記與對應快取、tests/forge-ui-notices.test.cjs及必要既有角標測試、LV與本段。禁止修改公式／平衡來源表、Worker／協議／存檔／解鎖、素材或其他進行中回歸稽核；不合併推送。現有參數表／formula與SKILL-REGRESSION-AUDIT29修改完整保留、不納入本案。
+- 驗收：逐爐已裝／待裝零件顯示原值與實際核心額外百分點、多核心／不同等級／機率折半／核心不自我放大／無核心不顯示、HTML屬性安全；數量低於目前上限顯示驚嘆號，滿額／最大值隱藏、轉生／增刪／非熔爐頁快照更新、寶箱角標共存。專項與相關回歸、字串稽核、Build及自我Review後Commit，後續使用者整合重載。
+
+- 完成／7檔：ui只改逐爐已裝／待裝tips及header／newforge回覆時更新角標；首頁新增右下驚嘆號並更新ui／style快取，沿用String1442讀屏名稱；CSS、兩份回歸、LV與本段同步。額外值是目前單顆零件效果乘該爐核心合計倍率，原值保留，百分比就地插入綠色括號；太古精華沿既有機率折半，多核心／不同等級及核心本身不自我放大。沒有新文案、Excel或素材修改，不需素材庫Commit。
+- 驗證：`node --test tests/forge-ui-notices.test.cjs tests/forge-chest-badge.test.cjs tests/factory-parts.test.cjs tests/part-upgrade.test.cjs tests/new-forge-ui.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`38/38；`node --test tests/new-forge.test.cjs`31項29過2既有失敗。以唯讀preload把HEAD ui／index只在記憶體替換，重現相同兩項金幣產出失敗及192≠191／70≠67，未改公式或舊斷言。新測試首輪僅浮點245與244.99999999999997嚴格比較失敗，改精度容差後通過，產品算式未動。`npm.cmd run build`788檔通過，字串稽核寫死0條，Git差異與自我Review通過。
+- 畫面：依cloud-desktop指引採專案launchHeadless隔離profile／預設靜音／看門狗；正式CSS、原導覽標記／零件HTML／tooltip函式與合成快照，顯示T7分解速度+175%(+35%)，括號含數字均為主題綠rgb(120,185,102)。右上657箱與右下驚嘆號不重疊，補滿隱藏、移除恢復。頁面例外0，已重開截圖目視。初輪QA漏nf.furnaces，及下一輪預期基礎CSS色而實際主題覆寫，修正隔離fixture／預期後才採計有效結果，無產品變更。finally關閉WebSocket／瀏覽器／HTTP，kill-test-browsers無殘留，未建立桌面擷取工作階段或操作使用者存檔。
+- 唯讀未改：共通規範／Workflow／prompts/codex、formula的零件與數量公式、item的partDesc、factory／newforge權威加成與增刪、data／String、Worker的投影／訂閱與Protocol、快取／Build／headless工具及原熔爐回歸。無本案未完成實作；限制為上述兩項既有失敗、隔離畫面驗證，未跑全庫／完整玩家長時或安裝包。可供使用者審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。Commit為本段所在`[Codex] feat: 顯示熔爐核心額外加成與可新增熔爐提示`，SHA見交付。
+
+## RUNEWORD-SLOT-FILTER-20261130 — 真言圖鑑部位複選與篩選列置頂
+
+- Owner：Codex；Done，單人處理。使用者指定移除材料／成形勾選，改12部位checkbox下拉並確定後套用，整列置頂。前置：既有UI快照與rwItemMatches；fetch及逐檔衝突預檢乾淨。同副本formula與game_parameters來源平衡不屬本案，保留不提交。
+- 允許：ui-runeword.js、runeword.css、index對應結構／快取、String.xlsx／CSV／strings_data必要文案、runeword-ui測試、LV／RUNEWORD_DESIGN及本段，VFX編輯器共用String資料快取同步。禁止改配方／判定／掉落／裝備規則／Worker協議／存檔／素材及其他工作，不合併推送。
+- 驗收：13欄位合併雙戒指為12部位，預設全選、多選任一符合、未確定不套用、取消／重開／快照重繪保持、零選空結果、品質交集與卡數、主副手類型／防具／飾品／通用相符、未知配方遮蔽保持；正式DOM操作與捲動置頂、相關回歸／String／Build及差異Review後Commit。後續使用者整合重載。
+- 完成／11檔：ui-runeword改12種部位（13格合併雙戒指）、沿rwItemMatches及equipSlotsForItem判斷任一適用部位（含雙持可能）；移除ready篩選，保留材料／穿戴中標記與未知配方遮蔽。原生details的12個checkbox先保留草稿，確定才套用，重繪不覆蓋草稿、關閉／Escape放棄、再次開啟還原已套用值，符文庫導航重置部位／品質。CSS置頂整列品質／部位／數量，窄視窗位置校正；index結構及UI／CSS／String快取、VFX編輯器共用String快取、LV／設計文件與測試同步。
+- String2586「鑲嵌部位（{0}/{1}）」：來源工作簿先取得FileShare.None獨占存取確認，從Excel匯出原表與CSV逐格一致後，使用tools/excel-update-sheets.ps1原生Excel API新增一列5格，正常重開逐格／繪圖物件驗證通過，再xlsx_to_csv及apply_strings產生資料；其它列及語言欄保持。確定按鈕沿String149、部位名稱沿SLOT_INFO。字串稽核寫死0條。沒有新素材／第三方素材／VFX或素材庫變動。
+- 驗證：`node --test tests/runeword-ui.test.cjs`25/25；`node --test tests/runeword-ui.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`42/42；`npm.cmd run build`788檔通過。完整本次相關六套111項102過9敗；擴大runeword-engine／data／seen共9項既有失敗，以唯讀preload將7b435af0原UI／CSS／index／String／原UI測試及編輯器頁僅在記憶體替換，109項100過9敗；失敗名稱與本次符文相關9項完全一致、無新增。初輪漏同步編輯器String快取，已補齊後相關42項全過；新測試產生時斜線regex轉義造成語法錯誤，立即改字串contains後專項全過，未改產品規則或放寬失敗斷言。
+- 實際DOM：launchHeadless隔離profile／預設靜音／GameSettings靜音／看門狗，沿正式index符文段落、全部正式CSS及原UI函式載入合成快照，真滑鼠／鍵盤驗證12選項、確認套用、點外／Escape關閉與還原；捲動1500px前後篩選top均110，900／650／500／360px四種視窗選單都在面板內，頁面例外／Warning0。首次500px換行時選單越左界，新增位置校正後四種寬度重跑通過。open／scrolled／narrow PNG已目視；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取工作階段。審閱證據／可重跑診斷與TAP留logs/runeword-slot-filter-*，不納入產品提交。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、runeword權威配方／匹配／成形／揭露、Runes及武器類型／欄位定義、Worker協議／存檔、String／Excel匯出／Build及headless工具。禁止來源均保持，formula／game_parameters／data等同副本使用者平衡保留不提交。本案無未完成實作；已知限制是上述9項舊回歸、隔離UI快照檢查，未跑全庫／玩家長時存檔／完整遊玩流程或實體裝置。
+- 交接：本段所在`[Codex] feat: 真言圖鑑改部位複選並固定篩選列`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## ACHIEVEMENT-SESSION-NEW-20261130 — 本次上線未檢視的新成就標記
+
+- Owner：Codex；Done，單人處理。使用者要求新達成成就於Esc選單成就按鈕及卡片右下角顯示黃色「新」；定義為本次上線且未開成就頁看過，開啟或下線清除。前置：既有achievementUnlocked通知／UI快照／GameMenu與enterGame；fetch及逐檔預檢無外部來源，同副本data／game_parameters平衡保留不提交。
+- 允許：ui-achievements.js、main的本次上線重置、achievements.css、index對應結構／快取、String.xlsx／CSV／strings_data新文案與編輯器共用快取、ui-achievement-sound必要快取斷言及ui-achievement-new回歸、LV與本段。禁止改成就達成／獎勵／Steam／音效／Worker協議／存檔／來源平衡或素材；不合併推送。
+- 驗收：只由本次通知累積、舊快照與存檔預覽不標新、選單右下黃色提示、首次開啟保留當次卡片提示而選單即已讀、關閉再開不再標、篩選／快照重繪不丟失、新事件與重複事件／批量超過toast上限、頁面離開或新上線歸零且不落地；相關回歸／靜音隔離瀏覽器畫面／String稽核／Build／差異自我Review後Commit，後續使用者整合重載。
+- 完成／12檔：ui-achievements以主執行緒記憶體的未讀、當次檢視與本次已收通知集合追蹤；有效通知點亮選單，首次開頁移交當批卡片且選單即已讀，關閉清卡片批次、重複通知不重點亮，舊快照／存檔預覽不誤標；開頁中的通知直接標卡片，批次不受原toast佇列上限影響。main成功啟動本局及pagehide清除臨時狀態。HTML把選單標題與提示分成子span，避免Strings套用抹掉標記；CSS沿原卡片相對定位加右下黃色字。index的main／UI／CSS／String與編輯器共用String快取同步，LV及回歸同步。
+- String2587「新」登記通用模塊，透過Excel原生插入列接在通用2580之後維持模塊相鄰。先取得來源FileShare.None獨占存取並確認原Excel匯出與CSV逐格一致，再tools/excel-update-sheets.ps1寫入4格、原生儲存／正常重開逐格與繪圖物件驗證通過，xlsx_to_csv及apply_strings同步。其餘內容／語言欄保留，String稽核寫死0條。沒有新圖像／音效／第三方素材／VFX或素材庫變更。
+- 驗證：`node --test tests/ui-achievement-new.test.cjs tests/ui-achievement-sound.test.cjs tests/achievements.test.cjs tests/game-menu.test.cjs tests/game-menu-save.test.cjs tests/game-menu-pause.test.cjs tests/start-menu.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`77/77；`node tools/string-table/build_string_csv.cjs --check`寫死0；`npm.cmd run build`789檔通過，Git差異與自我Review通過。新測試涵蓋舊快照、延遲面板、當次查看／再次打開、各篩選、預覽不消耗、同局重複／未知通知、11筆超過toast上限、pagehide及實際enterGame成功／失敗接線；初輪fixture漏uiTickGuarded，補齊宿主後全過，產品實作未為此調整。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗；正式選單／成就HTML、全部CSS與GameMenu／AchievementUI函式搭配115項合成快照，真滑鼠點選確認選單提示、首次卡片2筆、全部／已達成／未達成篩選、關閉再開清除、下一筆新成就再次提示、pagehide清除。1280／900／620／480px下，標記RGB255,226,74、完整在卡內、日期重疊面積0；menu／cards／narrow截圖及JSON保留logs/achievement-new-*並目視主畫面。頁面例外／Warning0；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取工作階段或操作玩家存檔。
+- 唯讀未改：規範／Workflow／Codex、成就表／achievements達成與永久儲存、UI事件分派、GameMenu暫停／存檔／離開與StartMenu預覽、Worker訂閱／協議／Steam、既有音效檔與佇列／音量、String與Excel工具及Build／headless工具。同副本使用者game_parameters.xlsx／CSV與data平衡完整保留不提交。沒有本案未完成或已知新增風險；未跑全庫／真實玩家長時存檔／實體裝置或Steam客戶端。
+- 交接：本段所在`[Codex] feat: 本次上線新成就顯示黃色提示`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至啟動工作區後重載即可。標記不落地、不更動成就／存檔格式，沒有存檔遷移，原提示音與Steam流程保持。審閱截圖／TAP／可重跑診斷腳本留logs，不納入產品提交。
+
+## RUNEWORD-SLOT-BULK-20261130 — 部位篩選全選取與全取消
+
+- Owner：Codex；Done，單人處理。使用者要求部位篩選增加「全選取／全取消」兩個勾選。前置：既有12部位草稿／確定套用；fetch及逐檔預檢乾淨，同副本game_parameters／data平衡完整保留不提交。
+- 允許：ui-runeword.js、runeword.css、index與必要快取、String.xlsx／CSV／strings_data兩文案與編輯器String快取、runeword-ui既有回歸、LV／RUNEWORD_DESIGN及本段。禁止改配方／鑲嵌／裝備／存檔／Worker協議／素材與其他工作，不合併推送。
+- 驗收：兩個checkbox一次設定12部位、全選／全空與部分選取狀態同步；只改草稿，確定才更新列表，關閉重開還原；相關回歸／字串／Build、靜音隔離瀏覽器操作與目視、自我Review後Commit，交使用者整合重載。
+- 完成／11檔：下拉頂端新增全選取／全取消兩個checkbox；change事件批次勾選12部位，只更新DOM草稿，全選／全空／部分狀態隨單項勾選同步（全選取支援indeterminate）。開啟還原已套用值並同步兩個控制，原確定／點外／Escape流程保持。CSS用既有深色選單增加分隔列；index結構與UI／CSS／String快取、編輯器共用String快取、LV／設計文件與既有UI回歸同步。
+- String2588／2589「全選取／全取消」：先取得String.xlsx FileShare.None獨占存取，原Excel匯出與CSV逐格一致，再用tools/excel-update-sheets.ps1原生插入2列、8格，接在符文2586之後維持模塊相鄰；正常重開逐格與繪圖物件驗證通過，xlsx_to_csv／apply_strings同步。原文案／語言欄保持，沒有新素材／音效／VFX或素材庫修改。
+- 驗證：`node --test tests/runeword-ui.test.cjs`26/26；`node --test tests/runeword-ui.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`43/43；`node tools/string-table/build_string_csv.cjs --check`寫死0條。覆蓋全選／取消／部分狀態、重繪不套用、草稿關閉還原、確定套用零項及重新全選，原部位／品質／遮蔽回歸保持。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗，沿正式index符文段、全部CSS及真UI函式／合成快照，以真滑鼠確認全取消12→0且列表保持65組、全選回12、單項取消後半選、再全選；原確定／點外／Escape／捲動與900／650／500／360px選單邊界回歸通過，頁面例外／Warning0。open及narrow PNG已目視，診斷／TAP／JSON留logs/runeword-slot-bulk-*作審閱，不納產品提交；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
+- 唯讀未改：規範／Workflow／Codex、部位與配方權威匹配、裝備／材料／成形與揭露、Worker／存檔／String與Excel工具、Build及headless工具；同副本game_parameters.xlsx／CSV與data使用者平衡保留不提交。沒有本案未完成實作或已知新增風險；未跑全庫／真實玩家長時／實體裝置。後續整合至啟動工作區重載即可，無存檔遷移。
+- 建置／交接：`npm.cmd run build`789檔通過，Git差異檢查及自我Review通過。本段所在`[Codex] feat: 符文部位篩選加入全選取與全取消`（SHA見交付）可供審閱合併，未合併／推送develop或main。
+
+## FORGE-GOLD-REGRESSION-20261130 — 查修兩項熔爐金幣測試
+
+- Owner：Codex；Done，單人處理。使用者要求確認前案兩項金幣失敗為過期預期或產品缺陷，查明後修正。前置：new-forge基線31項29過2失敗，192≠191及70≠67已重現；fetch及tests/new-forge與本檔衝突預檢無外部來源。
+- 允許：tests/new-forge.test.cjs與本段；若發現產品缺陷先預檢並記錄必要擴充範圍。禁止修改平衡來源表、其他進行中真言／轉生配置工作、存檔／協議／素材或合併推送。現有未提交修改保持、不納入本案。
+- 歸因／方案：原03f1109c8已明確分離裝備分解與當前關卡怪物金幣、包含地圖rewardMult；原測試起始plains，現為desert，Zones來源倍率1.1。普通怪基礎金幣351及913.6643603264149，原測試的3%額外值11／27漏乘地圖，正確為12／30。combat的實際敵人獎勵亦有同一倍率，未發現產品計算缺陷。測試從獨立Zones.csv讀預期倍率，涵蓋各地圖／品質與等級、未裝零件不套地圖、回傳與實際入帳；保留取回寶石／統計斷言。
+- 驗收：兩項修前確實失敗、修後原31項及相關熔爐／零件／離線回歸通過，移除／重複乘地圖倍率的記憶體變異可被新斷言擋下；只讀核對Excel／CSV／runtime地圖倍率、Build、Git差異與自我Review後Commit。後續使用者審閱測試修復，不改玩法／解鎖，因此不需LV／String／快取更新。
+
+- 完成／2檔：只修new-forge兩項過期測試及本段任務紀錄；原裝備品質／等級／取回寶石／工廠與熔爐統計保持，第二項擴大驗10張來源地圖×兩種品質等級、無零件與有零件共40次實際拆解，核對回傳與實際入帳。獎勵倍率獨立讀Zones.csv而非待測currentZoneDef；唯讀readXlsxRows核對Zones.xlsx／CSV／runtime全部10張一致。原03f1109c8的平原倍率為1，現荒漠1.1；兩個失敗均為起始地圖改版後測試漏乘倍率，產品程式符合怪物獎勵語意。
+- 測試：`node --test tests/new-forge.test.cjs tests/part-upgrade.test.cjs tests/factory-parts.test.cjs tests/forge-ui-notices.test.cjs tests/forge-chest-badge.test.cjs tests/new-forge-ui.test.cjs`52/52，原31項全部通過（包含既有離線補算／速度／核心／路由與存檔遷移）。另用子node在記憶體攔截factory讀取，分別移除與重複乘地圖倍率；兩種變異均只出現預期的2項金幣失敗，確認新斷言可抓真錯誤，磁碟產品與來源表未寫入。`npm.cmd run build`789檔通過，Git差異檢查與自我Review通過。
+- 唯讀未改：共通規範／Workflow／Codex、factory的doSalvage、formula的monsterStatsFor／salvageResult、newforge拆解入口、player新遊戲起始地圖、combat的makeFieldEnemy與實際金幣獎勵、data／Zones.xlsx／CSV、原歷史03f1109c8與地圖改名提交22c687a0、配置／Build工具及相關回歸。無玩法／平衡／解鎖／存檔／Worker／快取／新文字或素材修改，不需LV／String／素材庫Commit。
+- 交接：本案無未完成項或已知新增風險，可供審閱合併，未合併／推送develop或main；未跑全庫／玩家存檔長時或實體裝置。沒有開啟瀏覽器／桌面擷取，kill-test-browsers確認無測試瀏覽器；記憶體診斷未留暫存檔。其他聊天的真言／遺物及使用者game_parameters／data平衡保持、不納入提交。共用AI_TASKS分屬不同段落，三方試跑與內容核對後只暫存本段。Commit為本段所在`[Codex] test: 依地圖獎勵倍率修正熔爐金幣預期`，SHA見交付；後續整合此測試提交即可，遊戲無需資料遷移。

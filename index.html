@@ -9,18 +9,18 @@
   <link rel="icon" href="images/icon_avatar.png" type="image/png">
   <link rel="preload" as="image" href="images/ui/gem-resonance/hex-backplate.png" fetchpriority="low">
   <link rel="preload" as="image" href="images/ui/heaven-power/dark-gold-seal.png?v=1" fetchpriority="low">
-  <link rel="stylesheet" href="css/style.css?v=20261127-forge-chest-badge-v1">
+  <link rel="stylesheet" href="css/style.css?v=20261130-forge-ui-notices-v1">
   <link rel="stylesheet" href="css/inventory-offset.css">
   <link rel="stylesheet" href="css/ashen-forge.css?v=20261126-socket-action-scope-v2">
   <link rel="stylesheet" href="css/ashen-forge-flat.css?v=1.0.5">
   <link rel="stylesheet" href="css/brass-and-slate.css?v=20261119-inventory-dim-hide-frames">
   <link rel="stylesheet" href="css/battle-hud.css?v=1.0.19">
-  <link rel="stylesheet" href="css/runeword.css?v=20261118-ui-palette">
-  <link rel="stylesheet" href="css/relic.css?v=20261118-relic-temple-v4">
-  <link rel="stylesheet" href="css/chest.css?v=20261129-scroll-diamonds-v3">
+  <link rel="stylesheet" href="css/runeword.css?v=20261130-slot-bulk-v1">
+  <link rel="stylesheet" href="css/relic.css?v=20261130-ready-dot-v2">
+  <link rel="stylesheet" href="css/chest.css?v=20261130-mythic-ancient-color-v1">
   <link rel="stylesheet" href="css/gems.css?v=20261127-gem-compose-max-v1">
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
-  <link rel="stylesheet" href="css/achievements.css?v=20261118-ui-palette">
+  <link rel="stylesheet" href="css/achievements.css?v=20261130-session-new-v1">
   <link rel="stylesheet" href="css/world-map.css?v=20261127-world-map-black-text-v1">
   <link rel="stylesheet" href="css/divine-forge.css?v=20261118-ui-palette">
   <link rel="stylesheet" href="css/equipment-chaos.css?v=1.0.7">
@@ -101,7 +101,7 @@
         </button>
         <button class="tab-btn active" data-tab="equip"><span class="nav-tab-icon"><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/equip.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="46"></span></button>
         <button class="tab-btn" data-tab="skills"><span class="nav-tab-icon"><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/skills.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="41"></span></button>
-        <button class="tab-btn" data-tab="newforge"><span class="nav-tab-icon"><span id="forge-chest-badge" class="forge-chest-badge" hidden></span><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/newforge.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="64"></span></button>
+        <button class="tab-btn" data-tab="newforge"><span class="nav-tab-icon"><span id="forge-chest-badge" class="forge-chest-badge" hidden></span><span id="forge-add-badge" class="forge-add-badge" data-str-attr="aria-label:1442" hidden>!</span><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/newforge.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="64"></span></button>
         <button class="tab-btn" data-tab="gems"><span class="nav-tab-icon"><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/gems.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="122"></span></button>
         <button class="tab-btn" data-tab="relics"><span class="nav-tab-icon"><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/relics.png?v=20261109-relics" alt="" width="128" height="128" draggable="false"></span></span><span data-str="2455"></span></button>
         <button class="tab-btn" data-tab="runes"><span class="nav-tab-icon"><span class="af-nav-icon" aria-hidden="true"><img src="images/ui/enamel-nav/runes.png?v=20261014-single-rim" alt="" width="128" height="128" draggable="false"></span></span><span data-str="150"></span></button>
@@ -479,7 +479,17 @@
           <div class="rx-panel" data-rune-panel="codex">
             <div class="rx-filter">
               <div id="rune-tier-filter" class="gx-chips"></div>
-              <label class="gx-owned"><input type="checkbox" id="rune-ready-only"> <span data-str="1641"></span></label>
+              <details id="rune-slot-filter" class="rx-slot-filter">
+                <summary id="rune-slot-label"></summary>
+                <div class="rx-slot-menu">
+                  <div class="rx-slot-bulk">
+                    <label><input type="checkbox" id="rune-slot-all"><span data-str="2588"></span></label>
+                    <label><input type="checkbox" id="rune-slot-none"><span data-str="2589"></span></label>
+                  </div>
+                  <div id="rune-slot-choices" class="rx-slot-choices" role="group" aria-labelledby="rune-slot-label"></div>
+                  <button type="button" id="rune-slot-apply" class="btn" data-str="149"></button>
+                </div>
+              </details>
               <span id="rune-codex-count" class="dim-text"></span>
             </div>
             <div id="runeword-list" class="rx-list"></div>
@@ -794,7 +804,7 @@
       <div class="system-menu-actions">
         <button id="game-menu-save" type="button" data-str="1948"></button>
         <button id="game-menu-settings" type="button" data-str="1949"></button>
-        <button id="game-menu-achv" type="button" data-str="2228"></button>
+        <button id="game-menu-achv" type="button"><span data-str="2228"></span><span id="game-menu-achv-new" class="achv-new" hidden data-str="2587"></span></button>
         <button id="game-menu-reload" type="button" data-str="1946"></button>
         <button id="game-menu-exit" type="button" data-str="1947"></button>
         <button id="game-menu-ai-key" type="button" style="display:none; border:1px dashed #0284c7; color:#38bdf8;" data-str="1950"></button>
@@ -1256,7 +1266,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261119-background-v1"></script>
   <script src="js/util.js?v=1.0.4"></script>
-  <script src="js/strings_data.js?v=0e1edab0"></script>
+  <script src="js/strings_data.js?v=ee676297"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261129-audio-channels-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1315,9 +1325,9 @@
   <script src="js/talents.js?v=20261106-t4-talents"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
   <script src="js/save-schema.js?v=20261127-skill-zero-level-v1"></script>
-  <script src="js/player.js?v=20261127-skill-zero-level-v1"></script>
+  <script src="js/player.js?v=20261130-reinc-skill-ready-v1"></script>
   <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
-  <script src="js/combat.js?v=20261119-develop-merge-1"></script>
+  <script src="js/combat.js?v=20261130-levelup-elite35-v1"></script>
   <script src="js/tower.js?v=20261127-tower-player-spawn-v1"></script>
   <!-- 桌面版存檔資料夾的把手（只有 Electron 的 ApexHost 存在時才生效，網頁版為 null）；save.js 的 idbGetDir 會用到 -->
   <script src="js/desktop-save-dir.js?v=1.0.1"></script>
@@ -1325,14 +1335,14 @@
   <script src="js/ui-inventory-skin.js?v=1.0.2"></script>
   <script src="js/ui-sound.js?v=20261129-audio-channels-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261130-reinc-unlock-tips-v1"></script>
+  <script src="js/ui.js?v=20261130-forge-ui-notices-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261127-world-map-first-clear-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261126-task-tower-boss-v1"></script>
-  <script src="js/ui-runeword.js?v=1.0.16"></script>
-  <script src="js/ui-relic.js?v=20261129-key-icons-v1"></script>
+  <script src="js/ui-runeword.js?v=20261130-slot-bulk-v1"></script>
+  <script src="js/ui-relic.js?v=20261130-left-drag-v1"></script>
   <script src="js/ui-chest.js?v=20261129-scroll-diamonds-v3"></script>
-  <script src="js/ui-achievements.js?v=20261106-start-menu-v2"></script>
+  <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>
   <script src="js/ui-gem-resonance.js?v=20261120-upgrade-feedback-v1"></script>
   <script src="js/ui-gem-workshop.js?v=20261127-gem-compose-max-v1"></script>
   <script src="js/ui-newforge-visuals.js?v=1.0.8"></script>
@@ -1353,7 +1363,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261130-reinc-unlock-tips-v1"></script>
+  <script src="js/bridge.js?v=20261130-reinc-skill-ready-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->
@@ -1372,7 +1382,7 @@
   <script src="js/ai-key-setting.js?v=20261119-invite-v1"></script>
   <!-- 桌面版 Steam 成就轉發（網頁版為空操作）；main.js 的 enterGame 會用到 -->
   <script src="js/desktop-steam.js?v=1.0.0"></script>
-  <script src="js/main.js?v=20261118-quest-guide"></script>
+  <script src="js/main.js?v=20261130-session-new-v1"></script>
 </body>
 
 </html>

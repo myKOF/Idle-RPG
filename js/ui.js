@@ -1401,6 +1401,7 @@ function bindWorkerUiState() {
       requestPanelData(msg.name, true, queuedParams);
     }
     if (msg.name === 'header') updateForgeChestBadge(msg.data && msg.data.player);
+    if (msg.name === 'header' || msg.name === 'newforge') updateForgeAddBadge();
     if (msg.name === 'talents') updateTalentTabVisibility();
     if (msg.name === 'inv' && UI.pendingItemTooltip) {
       var pendingTooltip = UI.pendingItemTooltip;
@@ -2893,6 +2894,18 @@ function updateForgeChestBadge(player) {
   setTextIfChanged(badge, total >= 1000 ? STR(2583) : String(total));
   setAttrIfChanged(badge, 'aria-label', STR(2584, fmtFull(total)));
   badge.hidden = total === 0;
+}
+
+// 沿用新增按鈕的數量上限；header轉生資料與啟動時請求的熔爐快照皆可觸發更新。
+function updateForgeAddBadge() {
+  var badge = $id('forge-add-badge');
+  if (!badge) return;
+  var snapshot = peekUiPanelData('newforge');
+  var header = peekUiPanelData('header');
+  var nf = snapshot && snapshot.newForge;
+  var player = header && header.player;
+  var allowed = player && newForgeMaxFurnaces(Math.max(0, Math.floor(Number(player.reincarnations) || 0)));
+  badge.hidden = !(nf && Array.isArray(nf.furnaces) && player && nf.furnaces.length < allowed);
 }
 
 /* ---- 熔爐改版公告：頁籤閃爍＋一次性彈窗（合併版遷移，migrateSave 設旗標） ---- */
@@ -6633,6 +6646,23 @@ function nfBeltChipsHTML(fu) {
   return chips || STR(1423);
 }
 
+// 只在目標熔爐預覽核心的額外百分點；零件工坊的原始描述保持共用partDesc。
+function nfPartDescHTML(p, fu, nf, factory) {
+  var desc = esc(partDesc(p));
+  if (p.key === 'furnaceCore' || !fu || !Array.isArray(fu.parts)) return desc;
+  var levels = (nf && nf.partLevels) || (factory && factory.partLevels) || {};
+  var coreValue = partValueForLevel('furnaceCore', partLevelFor('furnaceCore', levels));
+  var coreBonus = fu.parts.reduce(function (sum, part) {
+    return sum + (part && part.key === 'furnaceCore' ? coreValue : 0);
+  }, 0);
+  var base = effectivePartEffectValue(p.key, partValue(p));
+  var extra = Math.round(base * coreBonus / 100 * 100) / 100;
+  if (extra <= 0) return desc;
+  var valueText = base < 1 ? String(Math.round(base * 100) / 100) : fmt1(base);
+  var bonusHTML = '<span style="color:var(--good)">(+' + extra + '%)</span>';
+  return esc(PART_TYPES[p.key].desc).replace('{v}%', valueText + '%' + bonusHTML);
+}
+
 // 零件置入格列：已裝＝零件晶片（點擊卸下）、空格＝零件N（點擊開啟零件列表）、
 // 下一格＝🔒解鎖（顯示金幣成本）、其餘＝🔒
 function nfPartSlotsHTML(fu, nf, factory, player) {
@@ -6644,7 +6674,7 @@ function nfPartSlotsHTML(fu, nf, factory, player) {
         var partLevels = (nf && nf.partLevels) || (factory && factory.partLevels) || {};
         var currentLevel = Number(partLevels[p.key]) || 1;
         // 已裝＝正方形小圖示（全稱在 tooltip；點擊依格位索引卸下）
-        cells += '<button class="nf-part-slot nf-part-filled nf-part-ico" data-nf-fid="' + fu.id + '" data-nf-partun="' + s + '"' + pendingUiButtonAttributes(furnacePendingKey(fu.id)) + ' data-tip="' + STR(1424, currentLevel, esc(partDesc({ key: p.key, level: currentLevel }))) + '">' + partIconHTML(p.key) + '</button>';
+        cells += '<button class="nf-part-slot nf-part-filled nf-part-ico" data-nf-fid="' + fu.id + '" data-nf-partun="' + s + '"' + pendingUiButtonAttributes(furnacePendingKey(fu.id)) + ' data-tip="' + esc(STR(1424, currentLevel, nfPartDescHTML({ key: p.key, level: currentLevel }, fu, nf, factory))) + '">' + partIconHTML(p.key) + '</button>';
       } else {
         cells += '<button class="nf-part-slot" data-nf-fid="' + fu.id + '" data-nf-partsopen="1" data-tip="' + STR(1425) + '">' + STR(1426, (s + 1)) + '</button>';
       }
@@ -6667,7 +6697,7 @@ function nfPartsListHTML(fu, factory, nf) {
   var keys = Object.keys(PART_TYPES).filter(function (key) { return PART_TYPES[key].node === 'salvage'; });
   var chips = keys.map(function (key) {
     var level = levels[key] || 1;
-    return '<span class="part-chip" style="cursor:pointer; border-color:var(--accent);" data-nf-fid="' + fu.id + '" data-nf-partinstall-key="' + key + '"' + pendingUiButtonAttributes(furnacePendingKey(fu.id)) + ' data-tip="' + STR(1428, level, esc(partDesc({ key: key, level: level }))) + '">' + partIconHTML(key) + esc(partName({ key: key, level: level })) + '</span>';
+    return '<span class="part-chip" style="cursor:pointer; border-color:var(--accent);" data-nf-fid="' + fu.id + '" data-nf-partinstall-key="' + key + '"' + pendingUiButtonAttributes(furnacePendingKey(fu.id)) + ' data-tip="' + esc(STR(1428, level, nfPartDescHTML({ key: key, level: level }, fu, nf, factory))) + '">' + partIconHTML(key) + esc(partName({ key: key, level: level })) + '</span>';
   }).join('');
   return '<div class="nf-parts-list"><div class="nf-parts-list-head">' + STR(1429, fu.id, fu.parts.length, fu.partSlots) + '<button class="btn sm" data-nf-fid="' + fu.id + '" data-nf-partsopen="1">' + STR(1430) + '</button></div><div class="chip-row">' + chips + '</div><div class="hint">' + STR(1431) + '</div></div>';
 }

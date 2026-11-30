@@ -17,7 +17,7 @@ function el(id) {
     addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelectorAll() { return []; }, querySelector() { return null; }
   };
-  Object.defineProperty(e, 'innerHTML', { get() { return this._html; }, set(v) { this._html = v; } });
+  Object.defineProperty(e, 'innerHTML', { get() { return this._html; }, set(v) { this._html = v; }, configurable: true });
   Object.defineProperty(e, 'textContent', { get() { return this._text; }, set(v) { this._text = v; } });
   return e;
 }
@@ -27,7 +27,7 @@ function el(id) {
 function mount(opts) {
   const internal = !opts || opts.internal !== false;
   const els = {};
-  ['tab-runes', 'rune-grid', 'rune-focus', 'rune-tier-filter', 'rune-ready-only', 'runeword-list',
+  ['tab-runes', 'rune-grid', 'rune-focus', 'rune-tier-filter', 'rune-slot-filter', 'rune-slot-choices', 'rune-slot-label', 'rune-slot-apply', 'rune-slot-all', 'rune-slot-none', 'runeword-list',
     'rune-total', 'rune-worn', 'rune-unlocked', 'rune-codex-count', 'rune-detail-toggle'].forEach((id) => { els[id] = el(id); });
   els['rune-detail-toggle'].hidden = true;
   const c = {
@@ -50,6 +50,24 @@ function mount(opts) {
     if (ok) ok();
   };
   c.els = els;
+  const inputs = [];
+  Object.defineProperty(els['rune-slot-choices'], 'innerHTML', {
+    get() { return this._html; },
+    set(v) {
+      this._html = v;
+      inputs.length = 0;
+      for (const m of v.matchAll(/data-rune-slot="([^"]+)"/g)) {
+        const input = el(m[1]);
+        input.setAttribute('data-rune-slot', m[1]);
+        inputs.push(input);
+      }
+    }, configurable: true
+  });
+  els['rune-slot-filter'].querySelectorAll = () => inputs;
+  els['rune-slot-filter'].getBoundingClientRect = () => ({left:0});
+  els['rune-slot-filter'].closest = () => ({getBoundingClientRect:()=>({left:0,right:900})});
+  els['rune-slot-filter'].querySelector = () => ({style:{},getBoundingClientRect:()=>({width:260})});
+  c.slotInputs = inputs;
   c.setPanels = (gems, equip) => {
     c.UI_WORKER_STATE.panels.gems = gems;
     c.UI_WORKER_STATE.panels.equip = equip || null;
@@ -127,7 +145,7 @@ test('圖鑑：全部配方、材料齊全旗標（含重複符文的數量需�
   assert.equal(c.els['rune-worn'].textContent, '1');
 });
 
-test('圖鑑篩選：級距與「只看材料齊全」', () => {
+test('圖鑑篩選：品質與裝備部位取交集，多部位為任一符合', () => {
   const c = mount();
   c.setPanels({ gems: {}, fusedGems: [], runes: { r06: 1, r08: 1 } });
   const st = c.runeUiState();
@@ -135,12 +153,15 @@ test('圖鑑篩選：級距與「只看材料齊全」', () => {
   c.renderRunes();
   let list = c.els['runeword-list'].innerHTML;
   assert.equal((list.match(/class="rx-word[ "]/g) || []).length, c.RUNEWORDS.filter((w) => w.tier === 4).length);
-  st.tier = 0; st.ready = true;
+  st.tier = 0; st.slots = ['helmet', 'boots'];
   c.renderRunes();
   list = c.els['runeword-list'].innerHTML;
-  assert.equal((list.match(/class="rx-word[ "]/g) || []).length, 1, '只剩材料齊全的蛇吻');
-  assert.match(list, /蛇吻/);
-  assert.match(c.els['rune-codex-count'].textContent, new RegExp('顯示 1 / ' + c.RUNEWORDS.length));
+  const expected = c.RUNEWORDS.filter(w => c.rwItemMatches({slot:'helmet'}, w.bases) || c.rwItemMatches({slot:'boots'}, w.bases));
+  assert.deepEqual([...list.matchAll(/id="rxw-([^"]+)"/g)].map(m=>m[1]), Array.from(expected, w=>w.id));
+  assert.match(c.els['rune-codex-count'].textContent, new RegExp('顯示 ' + expected.length + ' / ' + c.RUNEWORDS.length));
+  st.tier = 4;
+  c.renderRunes();
+  assert.deepEqual([...c.els['runeword-list'].innerHTML.matchAll(/id="rxw-([^"]+)"/g)].map(m=>m[1]), Array.from(expected.filter(w=>w.tier===4),w=>w.id));
 });
 
 test('按鈕送出對應的符文指令與二次確認彈窗邏輯', () => {
@@ -272,16 +293,20 @@ test('成形過一次（runewordSeen）才攤開：配方、效果與材料齊�
   assert.doesNotMatch(thunder, /雷屬性傷害提升/);
 });
 
-test('正式版：「只看材料齊全」只算已激活的；未激活的即使材料齊全也不出現', () => {
+test('正式版：部位篩選不依材料或激活狀態，未知配方維持遮蔽', () => {
   const c = mount({ internal: false });
   c.setPanels({ gems: {}, fusedGems: [], runes: { r06: 1, r08: 1 }, runewordSeen: {} });
   const st = c.runeUiState();
-  st.ready = true;
+  st.slots = ['chest'];
   c.renderRunes();
-  assert.equal((c.els['runeword-list'].innerHTML.match(/class="rx-word[ "]/g) || []).length, 0);
+  const unknown = c.els['runeword-list'].innerHTML;
+  const expected = c.RUNEWORDS.filter(w=>c.rwItemMatches({slot:'chest'}, w.bases));
+  assert.equal((unknown.match(/class="rx-word[ "]/g) || []).length, expected.length);
+  assert.match(unknown, /rx-unknown/);
+  assert.doesNotMatch(unknown, /材料齊全|data-rune-goto/);
   c.setPanels({ gems: {}, fusedGems: [], runes: { r06: 1, r08: 1 }, runewordSeen: { rw_viperkiss: 1 } });
   c.renderRunes();
-  assert.equal((c.els['runeword-list'].innerHTML.match(/class="rx-word[ "]/g) || []).length, 1);
+  assert.equal((c.els['runeword-list'].innerHTML.match(/class="rx-word[ "]/g) || []).length, expected.length);
 });
 
 test('符文庫：「用在這些符文真言」未激活的名稱換成問號（品質色、不可點）；已激活的照常可點', () => {
@@ -485,7 +510,7 @@ test('永久解鎖數量：正式／內測同值，忽略未知ID與預覽開關
     c.renderRunes();
     assert.equal(c.els['rune-unlocked'].textContent,'3/65');
     c.runeUiState().tier=4;
-    c.runeUiState().ready=true;
+    c.runeUiState().slots=[];
     c.renderRunes();
     assert.equal(c.els['rune-unlocked'].textContent,'3/65');
     if(internal)c.els['rune-detail-toggle'].listeners.click();
@@ -494,4 +519,77 @@ test('永久解鎖數量：正式／內測同值，忽略未知ID與預覽開關
     assert.equal(c.runeUiRevealed(snapshot,'rw_firstcry'),true,'塔解鎖與自行成形共用永久揭露');
     assert.match(c.runeUiHelpText(),/通關指定的封魔塔層數/);
   }
+});
+
+
+test('部位選單：12個獨立checkbox、確定才套用、未送出草稿不被快照重繪覆蓋', () => {
+  const c=mount();
+  c.setPanels({runes:{}}); c.initRuneUi(); c.renderRunes();
+  assert.equal(c.slotInputs.length,12);
+  assert.ok(c.slotInputs.every(i=>i.checked));
+  assert.equal(c.slotInputs.filter(i=>i.id==='ring').length,1);
+  assert.ok(!c.slotInputs.some(i=>i.id==='ring2'));
+  const menu=c.els['rune-slot-filter'], apply=c.els['rune-slot-apply'];
+  menu.open=true; menu.listeners.toggle();
+  c.slotInputs.forEach(i=>i.checked=i.id==='helmet');
+  const before=c.els['runeword-list'].innerHTML;
+  c.renderRunes();
+  assert.equal(c.els['runeword-list'].innerHTML,before);
+  assert.equal(c.slotInputs.filter(i=>i.checked).length,1);
+  apply.listeners.click();
+  assert.deepEqual(Array.from(c.runeUiState().slots),['helmet']);
+  assert.equal(menu.open,false);
+  assert.ok(c.els['rune-slot-label'].textContent.includes('1/12'));
+  menu.open=true; menu.listeners.toggle();
+  c.slotInputs.forEach(i=>i.checked=false);
+  menu.open=false; menu.open=true; menu.listeners.toggle();
+  assert.equal(c.slotInputs.find(i=>i.id==='helmet').checked,true,'關閉未確定的草稿會還原');
+  c.slotInputs.forEach(i=>i.checked=false); apply.listeners.click();
+  assert.match(c.els['runeword-list'].innerHTML,/沒有符合/);
+  assert.match(c.els['rune-codex-count'].textContent,/顯示 0/);
+  assert.ok(c.els['rune-slot-label'].textContent.includes('0/12'));
+});
+
+test('部位匹配共用裝備規則：武器類型、副手雙持、防具、飾品與通用', () => {
+  const c=mount();
+  const fits=(bases,slot)=>c.runeUiWordMatchesSlots({bases},[slot]);
+  assert.equal(fits(['offHand'],'weapon'),false);
+  assert.equal(fits(['offHand'],'weapon2'),true);
+  assert.equal(fits(['shield'],'weapon2'),true);
+  assert.equal(fits(['shield'],'weapon'),false);
+  assert.equal(fits(['mainHand'],'weapon'),true);
+  assert.equal(fits(['dagger1h'],'weapon2'),true);
+  assert.equal(fits(['twoHand'],'weapon2'),true,'圖鑑包含可經雙持裝入的部位');
+  assert.equal(fits(['sword1h'],'weapon2'),false);
+  assert.equal(fits(['armor'],'wrist'),true);
+  assert.equal(fits(['armor'],'ring'),false);
+  assert.equal(fits(['jewelry'],'ring'),true);
+  assert.equal(fits(['jewelry'],'amulet'),true);
+  assert.equal(fits(['chest'],'helmet'),false);
+  for(const slot of c.runeUiSlots()) assert.equal(fits(['any'],slot),true);
+  assert.equal(c.runeUiWordMatchesSlots({bases:['any']},[]),false);
+  for(const word of c.RUNEWORDS) assert.equal(c.runeUiWordMatchesSlots(word,c.runeUiSlots()),true,word.id+'全選時必須可見');
+});
+
+test('部位批次勾選：全選取／全取消與部分狀態同步，確定才套用且取消草稿可還原', () => {
+  const c=mount();c.setPanels({runes:{}});c.initRuneUi();c.renderRunes();
+  const menu=c.els['rune-slot-filter'],all=c.els['rune-slot-all'],none=c.els['rune-slot-none'];
+  const change=target=>menu.listeners.change({target});
+  menu.open=true;menu.listeners.toggle();
+  assert.equal(all.checked,true);assert.equal(none.checked,false);
+  const before=c.els['runeword-list'].innerHTML;
+  none.checked=true;change(none);
+  assert.ok(c.slotInputs.every(i=>!i.checked));assert.equal(all.checked,false);assert.equal(all.indeterminate,false);
+  c.renderRunes();assert.equal(c.els['runeword-list'].innerHTML,before);
+  assert.equal(c.runeUiState().slots.length,12);
+  menu.open=false;menu.open=true;menu.listeners.toggle();
+  assert.ok(c.slotInputs.every(i=>i.checked));assert.equal(all.checked,true);assert.equal(none.checked,false);
+  c.slotInputs[0].checked=false;change(c.slotInputs[0]);
+  assert.equal(all.checked,false);assert.equal(all.indeterminate,true);assert.equal(none.checked,false);
+  all.checked=true;change(all);assert.ok(c.slotInputs.every(i=>i.checked));assert.equal(all.indeterminate,false);
+  none.checked=true;change(none);c.els['rune-slot-apply'].listeners.click();
+  assert.equal(c.runeUiState().slots.length,0);assert.match(c.els['rune-codex-count'].textContent,/顯示 0/);
+  menu.open=true;menu.listeners.toggle();assert.equal(none.checked,true);
+  all.checked=true;change(all);c.els['rune-slot-apply'].listeners.click();
+  assert.equal(c.runeUiState().slots.length,12);assert.equal(c.els['runeword-list'].innerHTML,before);
 });

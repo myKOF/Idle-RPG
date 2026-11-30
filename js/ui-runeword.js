@@ -24,8 +24,62 @@ var RUNE_UNKNOWN_LINE = '？？？？？？？？';   // 未激活的一條效�
 var RUNE_LOCKED_TIP = STR(1765);
 
 function runeUiState() {
-  if (!UI.runeBrowse) UI.runeBrowse = { tool: 'library', sel: 'r01', tier: 0, ready: false, detail: null };
+  if (!UI.runeBrowse) UI.runeBrowse = { tool: 'library', sel: 'r01', tier: 0, detail: null };
+  if (!Array.isArray(UI.runeBrowse.slots)) UI.runeBrowse.slots = runeUiSlots();
   return UI.runeBrowse;
+}
+
+/* 圖鑑按裝備部位分類，兩個戒指欄共用同一個適用部位。 */
+function runeUiSlots() {
+  return SLOT_LIST.filter(function (slot) { return slot !== 'ring2'; });
+}
+function runeUiWordMatchesSlots(word, slots) {
+  return slots.some(function (slot) {
+    if (slot !== 'weapon' && slot !== 'weapon2') return rwItemMatches({ slot: slot }, word.bases);
+    return Object.keys(WEAPON_TYPES).some(function (type) {
+      var item = { slot: slot, weaponType: type };
+      // 圖鑑涵蓋可裝入此欄的所有武器，不隨角色當前的雙持解鎖狀態隱藏配方。
+      return equipSlotsForItem(item, true).indexOf(slot) >= 0 && rwItemMatches(item, word.bases);
+    });
+  });
+}
+function runeUiSyncSlotChecks() {
+  var menu = $id('rune-slot-filter');
+  if (!menu) return;
+  var slots = runeUiState().slots;
+  menu.querySelectorAll('[data-rune-slot]').forEach(function (input) {
+    input.checked = slots.indexOf(input.getAttribute('data-rune-slot')) >= 0;
+  });
+  runeUiSyncSlotBulk();
+}
+function runeUiSyncSlotBulk() {
+  var menu = $id('rune-slot-filter'), all = $id('rune-slot-all'), none = $id('rune-slot-none');
+  if (!menu || !all || !none) return;
+  var inputs = menu.querySelectorAll('[data-rune-slot]'), checked = 0;
+  inputs.forEach(function (input) { if (input.checked) checked++; });
+  all.checked = inputs.length > 0 && checked === inputs.length;
+  all.indeterminate = checked > 0 && checked < inputs.length;
+  none.checked = checked === 0;
+}
+function runeUiPositionSlotMenu() {
+  var menu = $id('rune-slot-filter');
+  if (!menu || !menu.open) return;
+  var popup = menu.querySelector('.rx-slot-menu');
+  var panel = menu.closest('.rx-panel').getBoundingClientRect();
+  var anchor = menu.getBoundingClientRect();
+  var left = Math.max(panel.left, Math.min(anchor.left, panel.right - popup.getBoundingClientRect().width));
+  popup.style.left = (left - anchor.left) + 'px';
+}
+function runeUiRenderSlotFilter() {
+  var choices = $id('rune-slot-choices');
+  if (choices && !choices._runeSlotsBuilt) {
+    choices.innerHTML = runeUiSlots().map(function (slot) {
+      return '<label><input type="checkbox" data-rune-slot="' + slot + '"><span>' + esc(SLOT_INFO[slot].name) + '</span></label>';
+    }).join('');
+    choices._runeSlotsBuilt = true;
+    runeUiSyncSlotChecks();
+  }
+  setTextIfChanged($id('rune-slot-label'), STR(2586, runeUiState().slots.length, runeUiSlots().length));
 }
 
 /* 開關只在內測版出現（與背包關鍵字篩選、屬性隱藏零值同一個判斷）；正式版 false。 */
@@ -62,7 +116,7 @@ function runesViewTotal(snapshot) {
   for (var i = 0; i < RUNES.length; i++) n += runesViewCount(snapshot, RUNES[i].id);
   return n;
 }
-/* 數量只看永久解鎖，與內測全部預覽、品質／材料篩選無關。 */
+/* 數量只看永久解鎖，與內測全部預覽、品質／部位篩選無關。 */
 function runeUiUnlockedCount(snapshot) {
   var seen = snapshot && snapshot.runewordSeen;
   var n = 0;
@@ -224,15 +278,14 @@ function renderRunes() {
   var chipsH = runeUiTierChipsHTML(st.tier);
   if (chips && chips._lastH !== chipsH) { chips._lastH = chipsH; chips.innerHTML = chipsH; }
   runeUiSyncToggle();
-  var readyOnly = $id('rune-ready-only');
-  if (readyOnly) readyOnly.checked = !!st.ready;
+  runeUiRenderSlotFilter();
   var list = $id('runeword-list');
   if (list) {
     var h = '', shown = 0;
     for (var i = 0; i < RUNEWORDS.length; i++) {
       var w = RUNEWORDS[i];
       if (st.tier && w.tier !== st.tier) continue;
-      if (st.ready && !worn[w.id] && !(runeUiRevealed(snapshot, w.id) && runeUiRecipeReady(w, snapshot))) continue;
+      if (!runeUiWordMatchesSlots(w, st.slots)) continue;
       h += runeUiWordHTML(w, snapshot, worn);
       shown++;
     }
@@ -361,7 +414,10 @@ function initRuneUi() {
     if (wordGo) {
       var wid = wordGo.getAttribute('data-word-goto');
       var st = runeUiState();
-      st.tier = 0; st.ready = false;
+      st.tier = 0; st.slots = runeUiSlots();
+      var slotMenu = $id('rune-slot-filter');
+      if (slotMenu) slotMenu.open = false;
+      runeUiSyncSlotChecks();
       setRuneTool('codex');
       renderRunes();
       var el = $id('rxw-' + wid);
@@ -382,11 +438,41 @@ function initRuneUi() {
       renderRunes();
     });
   }
-  var readyOnly = $id('rune-ready-only');
-  if (readyOnly) {
-    readyOnly.addEventListener('change', function () {
-      runeUiState().ready = !!readyOnly.checked;
+  var slotMenu = $id('rune-slot-filter');
+  var slotApply = $id('rune-slot-apply');
+  if (slotMenu && slotApply) {
+    slotMenu.addEventListener('change', function (e) {
+      var all = $id('rune-slot-all'), none = $id('rune-slot-none');
+      if (e.target === all || e.target === none) {
+        var checked = e.target === all ? all.checked : !none.checked;
+        slotMenu.querySelectorAll('[data-rune-slot]').forEach(function (input) { input.checked = checked; });
+      }
+      runeUiSyncSlotBulk();
+    });
+    slotMenu.addEventListener('toggle', function () {
+      if (slotMenu.open) {
+        runeUiSyncSlotChecks();
+        runeUiPositionSlotMenu();
+      }
+    });
+    slotApply.addEventListener('click', function () {
+      var selected = [];
+      slotMenu.querySelectorAll('[data-rune-slot]').forEach(function (input) {
+        if (input.checked) selected.push(input.getAttribute('data-rune-slot'));
+      });
+      runeUiState().slots = selected;
+      slotMenu.open = false;
       renderRunes();
     });
+    document.addEventListener('click', function (e) {
+      if (slotMenu.open && !slotMenu.contains(e.target)) slotMenu.open = false;
+    });
+    slotMenu.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      slotMenu.open = false;
+      slotMenu.querySelector('summary').focus();
+      e.preventDefault();
+    });
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', runeUiPositionSlotMenu);
   }
 }

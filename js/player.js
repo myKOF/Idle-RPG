@@ -239,7 +239,7 @@ function settlePlayerXp(options) {
       blog(STR(374, p.level, reward), 'good');
     }
     if (options.silent !== true && typeof emitPlayerLevelUp === 'function') emitPlayerLevelUp(p.level);
-    // 升級震懾：全屏小怪死亡、菁英 -80% 生命、BOSS 不受影響（js/combat.js）
+    // 升級震懾：全場小怪死亡、菁英按目前生命比例扣血、BOSS 不受影響（js/combat.js）
     if (options.silent !== true && typeof levelUpFieldPurge === 'function') levelUpFieldPurge();
     // 升級回滿血藍
     if (typeof getStats === 'function') {
@@ -306,6 +306,8 @@ function reincarnate() {
     FIELD.player.shieldMax = 0;
     FIELD.player.shieldMaxVersion = SHIELD_MAX_VERSION;
     FIELD.player.skillCds = {};
+    // 清空冷卻後讓就緒監視器重建清單，否則原本冷卻中的技能會永久漏排。
+    delete FIELD.player._skillReadyLoadoutSignature;
     // 轉生重置技能冷卻時，一併清空技能執行期狀態（比照 skillCds）
     if (typeof resetSkillRT === 'function') resetSkillRT();
   }

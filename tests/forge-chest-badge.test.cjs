@@ -14,7 +14,7 @@ function harness() {
     getAttribute(k) { return this.attrs[k]; },
     setAttribute(k, v) { this.attrs[k] = v; } };
   c.$id = id => id === 'forge-chest-badge' ? badge : null;
-  for (const name of ['setTextIfChanged', 'setAttrIfChanged', 'updateForgeChestBadge']) {
+  for (const name of ['setTextIfChanged', 'setAttrIfChanged', 'updateForgeChestBadge', 'updateForgeAddBadge']) {
     const start = ui.indexOf('function ' + name + '(');
     vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
   }
