@@ -1,3 +1,24 @@
+## GENESIS-ANCIENT-COLOR-20261130 — 創世裝備星星對比
+
+- Owner：Codex；Done，單人處理。使用者提供創世裝備格截圖，要求星星更清楚。前置：既有ancient-badge-color／outline共用變數；只為eff-genesis指定亮淡金#fff3ac及深紫輪廓#21102f，同步背包／裝備欄／開箱，不改太古數量、鍛造來源或品質外框。
+- 允許：css/style.css品質色變數區、index對應CSS快取、LV及本段共4檔；禁止改JS／資料表／存檔／協議／素材／其他任務，不合併推送。fetch衝突預檢CSS／LV／任務乾淨；index與Claude830069b4／d227c3a2同檔但分屬style與符文／ui快取，無語意相依，以候選index及共同基點／ai/claude做merge-file試跑exit0且保留雙側版本，確定可分段修改。
+- 驗收：正式CSS與星星渲染器隔離靜音瀏覽器，創世1～7顆、窄格／裝備欄／開箱及數量備援，縮放與其他品質回歸；相關既有測試、必要Build、Git差異及自我Review後Commit。不為低影響CSS調整新增鏡像測試；同副本使用者Equipment_Affix／NPC／Zones表修改保留、不納入本案。
+- 完成／4檔：style只增加創世兩個標記變數及註釋；index只更新style.css快取20261130-genesis-ancient-color-v1，LV及本段同步。既有背包／裝備欄／開箱星星與超七顆數量備援沿相同變數，不另複製顯示邏輯；沒有新增／修改美術、素材或玩家字串，不需素材庫Commit。
+- 指令：`node --test tests/ancient-affix.test.cjs tests/ancient-forge-limit.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs`51項50過1既有失敗：ancient-affix:142，god_battlefield第551關太古精華率實際3、舊測試期望6。`git diff HEAD --exit-code -- js tests`退出0，該項只載既有JS／掉落資料、不讀本案CSS；以`node --test --test-name-pattern='太古精華掉落改由地圖' tests/ancient-affix.test.cjs`獨立重現相同3≠6，未改掉率／測試期待。其餘精鑄來源、Worker投影／存讀、星星數量、所有開箱與快取回歸通過。`npm.cmd run build`791檔通過，Git差異及自我Review通過。
+- 瀏覽器：launchHeadless隔離profile／靜音／三分鐘看門狗，正式全CSS、itemCellHTML／ancientStarBadgeHTML／chestEquipmentBadgesHTML與合成裝備；不載玩家存檔、不啟動真Worker。1～7顆及75%縮放42px格、裝備欄／開箱、8顆備援逐一檢查；71顆星星computed均為rgb(255,243,172)及1px深紫輪廓，菱形仍6px，原數量保持。神話冰藍rgb(143,239,255)及傳說橘rgb(251,146,60)保持，圖檔完整、例外／警告0；前後截圖已目視。初輪QA預期傳說舊橘色#ff8c00，實際表色早已為#fb923c，僅修QA預期；另固定裝備欄fixture原絕對定位，未改產品。finally關閉WebSocket／HTTP／瀏覽器，任務末kill-test-browsers核對；可重跑verify.cjs及before／preview／report保留本聊天visualizations/genesis-stars審閱資料，不納入提交。
+- 唯讀未改：共通規範／Workflow／Codex、ui／ui-chest星星與裝備格渲染、chest.css、item／data的品質與太古計算／來源、相關既有測試與配置表、共用圖片與Build／headless工具。無本案未完成實作或已知新增風險；限制為未跑全庫／真存檔長時或安裝包，另有上述既有掉率測試失敗。Commit為本段所在`[Codex] fix: 提高創世裝備星星的配色對比`（SHA見交付），可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載生效。同檔index與Claude不同快取行，三方試跑乾淨。
+
+## RELIC-NAV-UPGRADE-20261130 — 遺物頁籤可升級驚嘆號
+
+- Owner：Codex；Done，單人處理。使用者要求任一遺物可升級時，側欄遺物icon右上顯示驚嘆號。前置：既有header.player.relics、費用／上限函式及單卡綠點；以常駐Worker header事件更新，離開遺物頁也可反映。
+- 允許：js/ui-relic.js、css/relic.css、index遺物頁籤標記與兩份快取、tests/relic-upgrade-badge.test.cjs、LV及本段。沿單卡相同升級條件／pending；無可升級者隱藏、不因開頁已讀消失。用CSS形狀繪製裝飾驚嘆號，不新增玩家字串／素材；禁止改資料表／升級規則／存檔／Worker協議或其他工作，不合併推送。
+- 衝突：fetch預檢ui-relic／CSS／文件／測試乾淨；Claude d227c3a2只改ui.js的renderDetail動作列，本案不碰ui.js，改由遺物UI自行訂閱既有事件。index與Claude830069b4／d227c3a2分屬遺物標記／CSS與ui-relic快取及符文／ui快取不同區段，無語意相依；修改前以候選index與共同基點／ai/claude做merge-file試跑乾淨，保留兩側快取及標記。
+- 驗收：未開遺物頁即更新、缺資料／未擁有／件數不足／滿級／pending與多件任一、取得與升級後header同步、重複綁定防護；正式側欄全CSS隔離靜音目視右上標記／不擋點擊，相關回歸／字串檢查／Build／Git差異／自我Review後Commit，交使用者整合重載。
+- 完成／6檔：ui-relic在DOMContentLoaded只訂閱一次既有Worker header面板，按相同升級條件判斷任一遺物，並由renderRelics即時同步升級等待／回覆；index增加預設隱藏的裝飾標記、兩份快取更新為20261130-upgrade-nav-v1。CSS使用20px紅底金邊圓形與白色線／點繪製驚嘆號，置於nav-tab-icon右上且pointer-events:none；新增專項測試、同步LV與本段，無新素材或玩家字串。
+- 指令：`node --test tests/relic-upgrade-badge.test.cjs tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs tests/relics.test.cjs tests/vfx-editor-cache-versions.test.cjs`31/31；涵蓋35件遺物各級邊界／只讀、未進頁及快取初始化、重複綁定、無資料／滿級／不足／pending／多件與正式Worker取得→解鎖→足額→升級扣件→再次足額。初輪新測試誤將engine.cmd的{ok,result}外封視為null；已按既有宿主契約分別驗ok與result，未改產品迎合測試。`node tools/string-table/build_string_csv.cjs --check`未登記／待遷移／寫死玩家文字均0。
+- 瀏覽器：launchHeadless隔離profile／靜音／三分鐘看門狗，以正式index側欄標記、全CSS、正式遺物渲染器與合成header驗證，未載真人存檔／真Worker。88px側欄下20px標記位於41.8px圖示右上，top=-4／right=-5，白色8px線與3px圓點；未進頁即顯示、無可升級隱藏、再足額恢復。原生滑鼠點擊標記中心只觸發一次頁籤選取且不消除仍可升級提示，截圖已目視；例外／警告0。finally關閉瀏覽器／WebSocket／HTTP，`node tools/kill-test-browsers.cjs`無殘留。可重跑verify.cjs、preview.png及report.json保留於本聊天visualizations/relic-nav-badge作審閱證據，不納入遊戲提交。
+- `npm.cmd run build`791檔語法／編譯／非空檢查通過，Git差異檢查及自我Review通過。唯讀未改：規範／Workflow／Codex、ui.js／bridge／main／協議與Worker／sim宿主、遺物來源表與relic.js／data、既有遺物／拖曳／快取測試、共用圖示／CSS及Build／headless工具。工作中同副本關卡數值由使用者獨立提交42a60160，沒有納入本案。未跑完整玩家存檔長時遊玩、全庫或安裝包；無本案已知新增風險／未完成實作。可供審閱合併，Commit為本段所在`[Codex] feat: 遺物可升級時顯示頁籤驚嘆號`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
 ## RELIC-READY-DOT-SIZE-20261130 — 升級綠點加倍並壓住圓框
 
 - Owner：Codex；Done，單人處理。使用者指定綠點放大一倍，壓在遺物圓框右上方。允許css/relic.css、index對應CSS快取、LV及本段；將直徑10→20px、top／right各6px，使圓心落在104px圓框的右上45度邊緣。禁止改顯示條件／排版／拖曳／升級／來源表／素材及其他工作，不合併推送。
@@ -18503,3 +18524,8 @@ Worker 存活且頁面正常完成載入。
 - 測試：`node --test tests/new-forge.test.cjs tests/part-upgrade.test.cjs tests/factory-parts.test.cjs tests/forge-ui-notices.test.cjs tests/forge-chest-badge.test.cjs tests/new-forge-ui.test.cjs`52/52，原31項全部通過（包含既有離線補算／速度／核心／路由與存檔遷移）。另用子node在記憶體攔截factory讀取，分別移除與重複乘地圖倍率；兩種變異均只出現預期的2項金幣失敗，確認新斷言可抓真錯誤，磁碟產品與來源表未寫入。`npm.cmd run build`789檔通過，Git差異檢查與自我Review通過。
 - 唯讀未改：共通規範／Workflow／Codex、factory的doSalvage、formula的monsterStatsFor／salvageResult、newforge拆解入口、player新遊戲起始地圖、combat的makeFieldEnemy與實際金幣獎勵、data／Zones.xlsx／CSV、原歷史03f1109c8與地圖改名提交22c687a0、配置／Build工具及相關回歸。無玩法／平衡／解鎖／存檔／Worker／快取／新文字或素材修改，不需LV／String／素材庫Commit。
 - 交接：本案無未完成項或已知新增風險，可供審閱合併，未合併／推送develop或main；未跑全庫／玩家存檔長時或實體裝置。沒有開啟瀏覽器／桌面擷取，kill-test-browsers確認無測試瀏覽器；記憶體診斷未留暫存檔。其他聊天的真言／遺物及使用者game_parameters／data平衡保持、不納入提交。共用AI_TASKS分屬不同段落，三方試跑與內容核對後只暫存本段。Commit為本段所在`[Codex] test: 依地圖獎勵倍率修正熔爐金幣預期`，SHA見交付；後續整合此測試提交即可，遊戲無需資料遷移。
+
+## SYNC-ZONE-STAGE-DROPS-20261130 — develop 合併衝突整合
+- Owner：Codex；Done，指定整合者。合併 HEAD `3f03b0d8` 與 MERGE_HEAD `fc22d6f3`，三方檢查原衝突為 `Zone_Stage_Drops.xlsx`／CSV 與 `js/data.js`；保留兩側獨立調整，由 Excel 權威資料統一重產衍生檔，不取整側覆蓋。
+- Excel 第二輪：控制器以原生 Excel 16.0 套用並正常重開，SHA256 `486ADEBDDAF94A8C1EA2292C894237E0DEAFA71917D8BA5CCBF0D1628162AD52`、`normal_open=true`、`corrupt_load=0`；本輪未啟動 COM、未修改 XLSX bytes。以 `xlsx_to_csv.cjs` 匯出「關卡掉落」230×14，再以 `apply_params.cjs --write` 同步 `js/data.js`。
+- 驗證：掉落表專項、生成錨點、語法、build 與完整合併差異 whitespace 檢查均於本輪執行；命令與實際結果見整合交付。包含 `new-battle-zones`／`stage-rework` 的擴大首輪為 32 項 26 過 6 個既有期待失敗（Zones/NPC 舊列數與欄位、舊掉落數值），未修改斷言；改以本次衝突直接相關專項作最終回歸。忽略診斷保留 `logs/sync-zone-apply-20261130.log`，不納入交付檔案。

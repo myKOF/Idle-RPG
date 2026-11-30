@@ -1,3 +1,16 @@
+/* 遺物頁籤：任一遺物可升級時顯示裝飾驚嘆號。 */
+#workspace-area #tabs .relic-upgrade-badge {
+  position:absolute; top:-4px; right:-5px; z-index:8; width:20px; height:20px;
+  box-sizing:border-box; border:1px solid #ffe6a3; border-radius:50%;
+  background:#e52323; box-shadow:0 1px 3px #000b; pointer-events:none;
+}
+#workspace-area #tabs .relic-upgrade-badge[hidden] { display:none; }
+#workspace-area #tabs .relic-upgrade-badge::before,
+#workspace-area #tabs .relic-upgrade-badge::after {
+  content:""; position:absolute; left:50%; width:3px; transform:translateX(-50%); background:#fff;
+}
+#workspace-area #tabs .relic-upgrade-badge::before { top:3px; height:8px; border-radius:1px; }
+#workspace-area #tabs .relic-upgrade-badge::after { bottom:3px; height:3px; border-radius:50%; }
 /* 固定五欄；小視窗保留五件一列並可水平捲動。 */
 #relic-list { cursor:grab; }
 #relic-list.is-dragging,
