@@ -3494,6 +3494,7 @@ function decide(state, policy, memo) {
       var tfCfg = r.talentFocus;
       var tfPanel = pathVal(state, tfCfg.panel || 'panels.talentPlan');
       var tfGold = Number(pathVal(state, tfCfg.gold || 'view.gold')) || 0;
+      var tfSoul = tfPanel && Number(tfPanel.soulOrigin) || 0; // 升級另需魔魂本源（數量＝目標等級）
       if (tfPanel && tfPanel.talents) {
         var tfBudget = (typeof tfCfg.maxPerDecision === 'number') ? tfCfg.maxPerDecision : 10;
         var tfIds = [];
@@ -3509,8 +3510,9 @@ function decide(state, policy, memo) {
           if (curLv >= (tfPanel.maxLevel || 10)) continue;
           /* 一輪可以連升好幾級（金幣夠的話），但只升眼前這一個。費用逐級增加，
              同一輪只知道下一級的價錢，所以一級一級來、下一個決策點再算。 */
-          if (tn.cost > tfGold) break;
+          if (tn.cost > tfGold || (Number(tn.soulCost) || 0) > tfSoul) break;
           tfGold -= tn.cost;
+          tfSoul -= Number(tn.soulCost) || 0;
           tfLv[tfIds[tfi]] = (tfLv[tfIds[tfi]] || 0) + 1;
           tfBudget--;
           out.push({ name: r.cmd, args: { id: tfIds[tfi] }, ruleId: r.id });

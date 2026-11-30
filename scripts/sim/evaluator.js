@@ -1738,10 +1738,11 @@ function buildTalentPlanPanel() {
       lv: lv,
       maxed: maxed,
       unlocked: !!talentUnlocked(id) && !(talentDef(id) && talentDef(id).disabled),
-      cost: maxed ? null : talentUpgradeCost(id, lv + 1)
+      cost: maxed ? null : talentUpgradeCost(id, lv + 1),
+      soulCost: maxed ? null : talentSoulCost(lv + 1)
     };
   }
-  return { talents: out, maxLevel: TALENT_MAX_LEVEL };
+  return { talents: out, maxLevel: TALENT_MAX_LEVEL, soulOrigin: Number(G.player.soulOrigin) || 0 };
 }
 
 /* ============ 戰場負載面板（harness 專用） ============

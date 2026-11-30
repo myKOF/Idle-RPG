@@ -41,7 +41,8 @@ function talentPanelSnapshot(context) {
   return {
     talents: context.G.player.talents,
     reincarnations: context.G.player.reincarnations,
-    gold: context.G.player.gold
+    gold: context.G.player.gold,
+    soulOrigin: context.G.player.soulOrigin
   };
 }
 
@@ -94,18 +95,20 @@ test('威能升級消耗金幣＝基數×倍率^(目標級-1)，降級與清除�
     assert.equal(c.talentUpgradeCost(id,1),def.goldBase,'Lv.1費用＝基數');
     assert.equal(c.talentUpgradeCost(id,0),0); assert.equal(c.talentUpgradeCost(id,11),0);
     assert.equal(c.talentTotalCost(id,10),total);
-    c.G.player.gold=total;
-    for(let lv=1;lv<=10;lv++) assert.equal(c.talentUpgrade(id),null);
-    assert.equal(c.G.player.gold,0);
+    c.G.player.gold=total; c.G.player.soulOrigin=55; // 魔魂本源＝目標等級：1+2+…+10
+    for(let lv=1;lv<=10;lv++) { assert.equal(c.talentSoulCost(lv),lv); assert.equal(c.talentUpgrade(id),null); }
+    assert.equal(c.G.player.gold,0); assert.equal(c.G.player.soulOrigin,0);
     assert.match(c.talentUpgrade(id),/最高/); assert.equal(c.talentDowngrade(id),null);
     assert.equal(c.G.player.gold,0,'降級不退金幣'); assert.equal(c.talentDelete(id),null);
     assert.equal(c.G.player.gold,0,'清除不退金幣');
     assert.equal(c.talentSpentGold(),0);
   }
   const def1=c.talentDef('t1_str');
-  c.G.player.gold=def1.goldBase+c.talentUpgradeCost('t1_str',2)+5; assert.equal(c.talentMax('t1_str'),null);
-  assert.equal(c.talentLevel('t1_str'),2); assert.equal(c.G.player.gold,5);
+  c.G.player.gold=def1.goldBase+c.talentUpgradeCost('t1_str',2)+5; c.G.player.soulOrigin=3+2; assert.equal(c.talentMax('t1_str'),null);
+  assert.equal(c.talentLevel('t1_str'),2); assert.equal(c.G.player.gold,5); assert.equal(c.G.player.soulOrigin,2);
   assert.match(c.talentUpgrade('t1_str'),/金幣不足/);
+  c.G.player.gold=1e15; c.G.player.soulOrigin=2; // 第 3 級要 3 個
+  assert.match(c.talentUpgrade('t1_str'),/魔魂本源不足，需要 3 個/); assert.equal(c.talentLevel('t1_str'),2); assert.equal(c.G.player.gold,1e15,'失敗不扣金幣');
   assert.equal(c.G.player.reincarnationTalentPoints,undefined,'不再有威能點');
 });
 
@@ -447,7 +450,7 @@ test('直接升降級依成本、鎖定、滿級與pending停用，不顯示舊�
   const def = c.talentDef('t6_boss');
   c.UI.selTalent = { kind:'talent', id:def.id };
   const html = () => c.talentInlineActionsHTML(def, talentPanelSnapshot(c));
-  c.G.player.reincarnations = 5; c.G.player.gold = 1e15;
+  c.G.player.reincarnations = 5; c.G.player.gold = 1e15; c.G.player.soulOrigin = 1e6;
   assert.match(html(), /data-talent-up="t6_boss"[^>]* disabled/);
   assert.match(html(), /data-talent-down="t6_boss"[^>]* disabled/);
   c.G.player.reincarnations = 6;
@@ -455,6 +458,10 @@ test('直接升降級依成本、鎖定、滿級與pending停用，不顯示舊�
   c.G.player.talents.levels.t6_boss = 9; const need = c.talentUpgradeCost('t6_boss', 10); c.G.player.gold = need - 1;
   assert.match(html(), /金幣不足，需要 [\d,]+ 金幣/); assert.match(html(), /data-talent-up="t6_boss"[^>]* disabled/);
   c.G.player.gold = need;
+  assert.doesNotMatch(html(), /data-talent-up="t6_boss"[^>]* disabled/);
+  c.G.player.soulOrigin = 9; // 升第 10 級要 10 個魔魂本源
+  assert.match(html(), /魔魂本源不足，需要 10 個/); assert.match(html(), /data-talent-up="t6_boss"[^>]* disabled/);
+  c.G.player.soulOrigin = 10;
   assert.doesNotMatch(html(), /data-talent-up="t6_boss"[^>]* disabled/);
   c.isUiCommandPending = () => true;
   assert.match(html(), /data-talent-up="t6_boss"[^>]* disabled/);
