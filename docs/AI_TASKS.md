@@ -1,3 +1,14 @@
+## RELIC-NAV-UPGRADE-20261130 — 遺物頁籤可升級驚嘆號
+
+- Owner：Codex；Done，單人處理。使用者要求任一遺物可升級時，側欄遺物icon右上顯示驚嘆號。前置：既有header.player.relics、費用／上限函式及單卡綠點；以常駐Worker header事件更新，離開遺物頁也可反映。
+- 允許：js/ui-relic.js、css/relic.css、index遺物頁籤標記與兩份快取、tests/relic-upgrade-badge.test.cjs、LV及本段。沿單卡相同升級條件／pending；無可升級者隱藏、不因開頁已讀消失。用CSS形狀繪製裝飾驚嘆號，不新增玩家字串／素材；禁止改資料表／升級規則／存檔／Worker協議或其他工作，不合併推送。
+- 衝突：fetch預檢ui-relic／CSS／文件／測試乾淨；Claude d227c3a2只改ui.js的renderDetail動作列，本案不碰ui.js，改由遺物UI自行訂閱既有事件。index與Claude830069b4／d227c3a2分屬遺物標記／CSS與ui-relic快取及符文／ui快取不同區段，無語意相依；修改前以候選index與共同基點／ai/claude做merge-file試跑乾淨，保留兩側快取及標記。
+- 驗收：未開遺物頁即更新、缺資料／未擁有／件數不足／滿級／pending與多件任一、取得與升級後header同步、重複綁定防護；正式側欄全CSS隔離靜音目視右上標記／不擋點擊，相關回歸／字串檢查／Build／Git差異／自我Review後Commit，交使用者整合重載。
+- 完成／6檔：ui-relic在DOMContentLoaded只訂閱一次既有Worker header面板，按相同升級條件判斷任一遺物，並由renderRelics即時同步升級等待／回覆；index增加預設隱藏的裝飾標記、兩份快取更新為20261130-upgrade-nav-v1。CSS使用20px紅底金邊圓形與白色線／點繪製驚嘆號，置於nav-tab-icon右上且pointer-events:none；新增專項測試、同步LV與本段，無新素材或玩家字串。
+- 指令：`node --test tests/relic-upgrade-badge.test.cjs tests/relic-drag-scroll.test.cjs tests/relic-ui.test.cjs tests/relics.test.cjs tests/vfx-editor-cache-versions.test.cjs`31/31；涵蓋35件遺物各級邊界／只讀、未進頁及快取初始化、重複綁定、無資料／滿級／不足／pending／多件與正式Worker取得→解鎖→足額→升級扣件→再次足額。初輪新測試誤將engine.cmd的{ok,result}外封視為null；已按既有宿主契約分別驗ok與result，未改產品迎合測試。`node tools/string-table/build_string_csv.cjs --check`未登記／待遷移／寫死玩家文字均0。
+- 瀏覽器：launchHeadless隔離profile／靜音／三分鐘看門狗，以正式index側欄標記、全CSS、正式遺物渲染器與合成header驗證，未載真人存檔／真Worker。88px側欄下20px標記位於41.8px圖示右上，top=-4／right=-5，白色8px線與3px圓點；未進頁即顯示、無可升級隱藏、再足額恢復。原生滑鼠點擊標記中心只觸發一次頁籤選取且不消除仍可升級提示，截圖已目視；例外／警告0。finally關閉瀏覽器／WebSocket／HTTP，`node tools/kill-test-browsers.cjs`無殘留。可重跑verify.cjs、preview.png及report.json保留於本聊天visualizations/relic-nav-badge作審閱證據，不納入遊戲提交。
+- `npm.cmd run build`791檔語法／編譯／非空檢查通過，Git差異檢查及自我Review通過。唯讀未改：規範／Workflow／Codex、ui.js／bridge／main／協議與Worker／sim宿主、遺物來源表與relic.js／data、既有遺物／拖曳／快取測試、共用圖示／CSS及Build／headless工具。工作中同副本關卡數值由使用者獨立提交42a60160，沒有納入本案。未跑完整玩家存檔長時遊玩、全庫或安裝包；無本案已知新增風險／未完成實作。可供審閱合併，Commit為本段所在`[Codex] feat: 遺物可升級時顯示頁籤驚嘆號`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
 ## RELIC-READY-DOT-SIZE-20261130 — 升級綠點加倍並壓住圓框
 
 - Owner：Codex；Done，單人處理。使用者指定綠點放大一倍，壓在遺物圓框右上方。允許css/relic.css、index對應CSS快取、LV及本段；將直徑10→20px、top／right各6px，使圓心落在104px圓框的右上45度邊緣。禁止改顯示條件／排版／拖曳／升級／來源表／素材及其他工作，不合併推送。

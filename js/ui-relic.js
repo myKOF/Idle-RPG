@@ -3,12 +3,32 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 /* 只讀 header.player；Worker 原子扣件。選取與昇華演出為本機暫態。 */
 var _relicUiSig = '', _relicUiBound = false, _relicUiSelected = 0;
 var _relicUiBusy = {}, _relicCelebrationTimer = 0, _relicCelebrationReturn = 0;
+var _relicUpgradeBadgeBound = false;
 function relicUiPlayer() {
   var h = typeof peekUiPanelData === 'function' ? peekUiPanelData('header') : null;
   return (h && h.player) || null;
 }
 function relicUiPending(id) {
   return !!_relicUiBusy[id] || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
+}
+function updateRelicUpgradeBadge(player) {
+  var badge = $id('relic-upgrade-badge');
+  if (!badge) return;
+  var store = (player && player.relics) || {};
+  badge.hidden = !RELICS.some(function (relic) {
+    var cur = relicEntry(relic.id, store);
+    return cur.lv > 0 && cur.lv < relicMaxLevel(relic) &&
+      cur.n >= relicNextCost(relic.id, store) && !relicUiPending(relic.id);
+  });
+}
+function bindRelicUpgradeBadge() {
+  if (_relicUpgradeBadgeBound || typeof WorkerBridge === 'undefined' ||
+      typeof WorkerBridge.on !== 'function' || typeof MSG_OUT === 'undefined') return;
+  _relicUpgradeBadgeBound = true;
+  WorkerBridge.on(MSG_OUT.PANEL, function (msg) {
+    if (msg && msg.name === 'header') updateRelicUpgradeBadge(msg.data && msg.data.player);
+  });
+  updateRelicUpgradeBadge(relicUiPlayer());
 }
 function relicUiEsc(s) { return esc(String(s)); }
 function relicIconPath(id) { return 'images/relics/relic-' + String(id).padStart(2, '0') + '.webp?v=20261129-v3'; }
@@ -54,10 +74,12 @@ function relicCardHTML(relic, store) {
   return h + '</div></article>';
 }
 function renderRelics(force) {
+  var p = relicUiPlayer();
+  updateRelicUpgradeBadge(p);
   var list = $id('relic-list');
   if (!list || typeof RELICS === 'undefined') return;
   bindRelicUi();
-  var p = relicUiPlayer(), store = (p && p.relics) || {}, until = Number(p && p.relicReturnUntil) || 0;
+  var store = (p && p.relics) || {}, until = Number(p && p.relicReturnUntil) || 0;
   var buffMin = until > Date.now() ? Math.ceil((until - Date.now()) / 60000) : 0;
   var sig = JSON.stringify(store) + '|' + buffMin + '|' + _relicUiSelected + '|' + RELICS.filter(function (r) { return relicUiPending(r.id); }).map(function (r) { return r.id; }).join(',');
   if (!force && sig === _relicUiSig) return;
@@ -160,6 +182,7 @@ function bindRelicDragScroll(list) {
   if (typeof window.addEventListener === 'function') window.addEventListener('blur', function () { endDrag(); });
 }
 function bindRelicUi() {
+  bindRelicUpgradeBadge();
   if (_relicUiBound) return;
   var list = $id('relic-list'); if (!list) return;
   _relicUiBound = true;
@@ -188,4 +211,8 @@ function bindRelicUi() {
   list.addEventListener('focusin', function (e) { if (e.target.matches('[data-relic-select]')) relicShowTooltip(e.target); });
   list.addEventListener('focusout', function (e) { if (e.target.matches('[data-relic-select]')) hideTooltip(); });
   list.addEventListener('scroll', function () { if (UI.tooltipAnchor && UI.tooltipAnchor.hasAttribute('data-relic-select')) hideTooltip(); }, { passive: true });
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUpgradeBadge, { once: true });
+  else bindRelicUpgradeBadge();
 }
