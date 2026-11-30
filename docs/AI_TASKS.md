@@ -1,3 +1,12 @@
+## REINC-UNLOCK-TIPS-20261130 — 轉生後隱藏0轉等級門檻並檢視其它提示
+
+- Owner：Codex；Done，單人處理。使用者回報死亡收割者提示仍列0轉250級，要求轉生後不再顯示，追加全面檢視其它tips。初始ai/codex為`17e613e0`且工作區乾淨；fetch及逐檔衝突預檢無其他副本／分支來源。
+- 範圍／8檔：js/skills2.js進度感知顯示及共用鎖定訊息、js/ui.js六個提示入口、js/worker/sim.worker.js一鍵滿級訊息／快取、index.html與js/bridge.js快取、tests/skill2-tower-unlock.test.cjs、LV_upgrade_system.md及本段。禁止變更解鎖判定／來源表／費用／技能效果／存檔／其他工作與素材，不合併推送develop／main。
+- 完成：技能清單、普通階短提示與鎖定原因、超神詳情／懸停提示以及Worker選擇／切換／升級／滿級失敗訊息，皆使用快照或權威G進度。轉生數>0只省略需求轉生數為0的人物等級條件；僅剩塔層時沿用String1900完整「需通關封魔塔第N層解鎖」，不留下逗號／連接詞。0轉、未知進度及正轉數等級條件保留；塔層仍獨立拒絕，沒有修改可學習與費用規則。使用既有String，無新增文字／Excel或素材。
+- 全面檢視：掃描全js的progressRequirementText／sgUnlockText、解鎖常數、角色等級字串及其UI呼叫點，涵蓋普通階／全部超神選項、技能群組清單／戰鬥技能提示、符文入口、寶石共鳴、系統入口與轉生提示。其餘系統已於開放後移除鎖定提示，無相同問題；再次轉生仍需達當轉等級，技能前置學習等級、裝備／寶石／孔等級不是0轉人物限制，保留原規則。原說明頁的一般玩法介紹未改寫。編輯器不載入本次兩支顯示腳本，不需改版，其共用快取回歸通過。
+- 驗證：新增4項回歸全通過，逐筆核對所有配置的0轉普通階／超神門檻，覆蓋0轉／1轉低等級／未知進度、正轉數門檻保留、普通階短提示／群組清單／超神詳情／懸停提示及真正Worker拒絕時金幣與投資保持。`node --test tests/skill2-tower-unlock.test.cjs tests/unlock-progress-rule.test.cjs tests/skill2-ui.test.cjs`55項54過1既有失敗；另10份技能／共鳴／裝備／Worker／String／快取回歸176項137過39失敗，未修改的Claude來源分支同指令亦176項137過39失敗，失敗名稱集合一致。單獨在來源重現tower-unlock耗魔預期3000但現配置1250；其餘39項涉及既有共鳴配置、GM與技能效果預期，未更改來源數值或測試斷言。`node --test tests/system-unlocks.test.cjs tests/equip-socket-ui.test.cjs tests/unlock-progress-rule.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48，`npm.cmd run build`786檔與Git差異檢查通過。紀錄位於`logs/reinc-unlock-tips-20261130/`。
+- 唯讀未改：共通規範／Workflow／Codex、data與progressReached、system-unlocks／ui-unlock-notices、共鳴／符文與相關配置、技能解鎖判定、字串／編輯器與現有測試。自我Review完成，無本項未完成實作，可供審閱合併；未實機重載使用者存檔、未跑全庫／長時遊戲。Commit為本段所在`[Codex] fix: 轉生後隱藏已越過的零轉等級提示`，SHA見交付。下一步整合至實際啟動工作區並重新載入，既有40項回歸失敗另依最新配置處理。
+
 ## CHEST-SCROLL-DIAMONDS-20261129 — 開箱菱形太古標記、順暢捲動與拖曳慣性
 
 - Owner：Codex；Done，單人處理。使用者要求開箱太古標記與背包相同的簡單菱形、修正下拉卡頓；追加初始每秒40件只用於演出，手動拖動後立即全顯示；確認捲動相當順暢後，再要求左鍵放開依拖動速度產生慣性、越快滑越遠。前置：既有十行虛擬格、25ms揭示、背包InventorySkin快取及rAF捲動。
@@ -18325,3 +18334,16 @@ Worker 存活且頁面正常完成載入。
 - 素材庫：八份Preset與八份未變layout存於解析Root的 `codex-authored/tornado-upright-20261129`；source.json記錄16份SHA256，逐位元核對遊戲／素材庫／已提交blob一致。套件內.gitattributes僅保留來源原始換行與正確CRLF檢查，避免Git轉換換行後雜湊失效；素材庫Commit `fd09df6671f42484414437cfca20b70955e3b2f1`，無外部素材或新圖。遊戲Commit為本段所在 `[Codex] fix: 火龍捲與水龍捲保持直立並保留遠近縮放`，SHA見交付。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、VFX工程規範、Skills2來源與事件／權威數值、Core／Pixi backend／battle-renderer及其投影、八份layout、shipped索引／匯出／定位／headless／Build工具及上述既有失敗測試。無玩法／Excel／字串／Worker／協議／存檔／解鎖變更。其他聊天遺物圖示／工具／文件與首頁ui-relic快取保持、不納入本案提交。
 - 交接：本案無未完成實作，可供審閱合併，未合併或推送develop／main；限制為隔離視覺驗證，未跑全庫、完整玩家存檔長時或安裝包／實體裝置。下一步整合至實際啟動工作區後重載遊戲；VFX編輯器若開著，先備份／另存未存工作，再重載，禁止用舊頁儲存覆蓋新版。保留修前後PNG及preview-report於本機Codex-Artifacts/tornado-upright-20261129供審閱，一次性QA／基線腳本與TAP清理，不納入專案。
+
+## NPC-SKELETON-FACING-20261130 — 骷髏面向主角與同系列盤點
+
+- Owner：Codex；Done，單人處理。使用者附熔岩山實拍燃燒骷髏背向主角，要求全面檢視其他骷髏並修正。前置：40e11536、現行npc.json原圖朝向／tickWorld依玩家位置翻面；ai/codex乾淨，fetch與8檔逐檔預檢無外部來源。
+- 允許：npc.json只改確定錯標的朝向、build_npc_sprites.py相同來源設定、renderer只必要NPC與script快取、index／scene-preview對應快取、npc-facing回歸、LV與本段；素材庫獨立metadata驗證包／PROVENANCE與必要雙庫Commit。禁止改PNG像素／造型／動作／3D模型、NPC來源表／戰鬥或移動／投影／數值／存檔及其他工作，不合併推送。
+- 驗收：盤點現用骷髏與頭顱／骸骨、退役骷髏及塔骷髏王；實際原圖各動作首末幀和metadata一致。左右／主角跨越／四階級尺寸／追擊／待機／出手均朝向玩家、死亡與貼身遲滯保持；所有NPC PNG雜湊保持、來源設定與manifest及相關回歸／Build／隔離靜音正式渲染目視一致，自我Review後先素材庫再遊戲Commit。後續使用者整合重載。
+- 完成／8檔：npc.json只改burning_skull與burning_skull_blue的facing 1→-1，build_npc_sprites.py同步兩項facing=-1；renderer只更新NPC_SPRITE_VER，index／scene-preview對應script快取20261130-skeleton-facing-v1。npc-facing擴充固定原圖朝左清單與12款×4階級×追擊／待機／出手×三次主角跨越、死亡最後朝向、來源重建設定回歸；LV與本段同步。沒有修改圖片／模型、渲染轉向公式、追蹤移動／命中／數值、來源表、文字或存檔。
+- 盤點：12款為burning_skull／burning_skull_blue／skull_candle／memento_skeleton（退役）／large_skull／skeleton_warrior_sword／skeleton_warrior_axe／skeleton_mage_staff／skeleton_mage_book／desert_skeleton／npc_icefield_11／npc_god_battlefield_6。逐款放大核對四動作首末幀，共96個畫格，僅火焰兩款錯標，其餘10款保持-1。另以正式Hero3D與原GLB渲染boss1／boss1_lv2／boss1_lv3，各Walk／Attack1～3／Die×左右／前後，共60姿態；朝向+Z與faceVector atan2(dx,dy)一致，模型／連續轉向不需修改。未將2D固定左右翻面套在3D模型上。
+- 測試：`node --test --test-reporter=tap tests/npc-facing.test.cjs`6/6；`node --test --test-reporter=tap tests/npc-facing.test.cjs tests/npc-ground-air.test.cjs tests/npc-complete-actions.test.cjs tests/npc-rank-glow.test.cjs tests/npc-idle-root-motion.test.cjs tests/battle-renderer-pause.test.cjs tests/npc3d-runtime.test.cjs tests/npc3d-config.test.cjs tests/npc3d-locomotion.test.cjs tests/vfx-editor-cache-versions.test.cjs`116項114過2既有失敗。唯讀preload把HEAD renderer只在記憶體替換，pause舊靜態正規式與NPC3D塔列round-trip的boss1／boss1_lv2期待皆原樣重現（13項11過2失敗），未改無關測試或數值。`npm.cmd run build`786檔通過，Git差異檢查與自我Review通過。TAP／Build／基線保留logs/npc-skeleton-facing-20261130*。
+- 實機隔離驗證：launchHeadless隔離profile／預設靜音／看門狗，正式Pixi／完整Renderer／地形／NPC與UI，僅HTTP測試側暴露S供讀取與替換原manifest。兩款各左右普通／菁英共八實體，修前0/8面向主角、修後8/8；主角移到右側跨越所有敵人後亦0/8與8/8，四種實際顯示尺寸的絕對縮放完全保持。兩次例外／警告0，修前後截圖均直接重開目視。初輪QA頁缺base使Pixi材質相對路徑錯誤、下一輪缺正式enemyNameText依賴，已補base與ui／status後才取得有效結果，沒有把失敗輪算作重現。3D三模型另走正式Hero3D、無錯誤／警告；finally關閉所有瀏覽器與HTTP，kill-test-browsers無殘留、無桌面擷取session。未啟動使用者存檔或完整遊戲掛機。
+- 素材庫：來源解析為本機Asset庫，乾淨master上獨立保存codex-authored/npc-skeleton-facing-20261130的npc.json、review.json、SOURCE.md與verify.cjs，並登錄PROVENANCE。遊戲／素材庫metadata SHA256皆1d29cca2951bb4ee5ae794a9f16acc635fbfb99b2b3b599fd22f055986a21490；verify確認只兩facing改動、其餘metadata相同，全部496個NPC PNG雜湊保持，重建來源朝左。初次產生review的before節點與去欄雜湊共用物件而被刪facing，驗證立即抓到；已從未改的原manifest補回並重跑通過，產品資料未受影響。無新增／改繪／複製第三方美術，沿既有購入授權，不需Mote／imagegen／Blender。素材庫Commit `4298f5b9800a0c313e8540491f26abab7d3174a4`，提交後驗證通過且乾淨。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、NPC.csv／data的骷髏與BOSS綁定、所有現用／退役骷髏PNG、hero3d／npc3d與三個boss1 GLB、正式轉向／插值／裝載／動作／階級與暫停流程、既有NPC3D與素材回歸、舊面向驗證包／素材PROVENANCE及匯出／Build／headless工具。無本案未完成實作，已知限制為上述2項既有回歸、未跑全庫／真實玩家長時存檔或實體裝置。
+- 交接：遊戲提交為本段所在`[Codex] fix: 骷髏依主角位置正確面向並同步同系列`（SHA見交付），可供審閱合併，未合併／推送develop或main。後續整合到實際啟動工作區後重載即可，沒有存檔遷移。保留本聊天visualizations/npc-skeleton-facing-20261130的四份原圖放大盤點、修前後畫面／JSON、三模型方向圖／報告及可重跑診斷腳本作審閱證據；不放進遊戲提交。沒有留下測試瀏覽器或螢幕擷取資源。

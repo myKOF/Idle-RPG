@@ -393,9 +393,20 @@ function sgTierUnlockedBy(unlock, level, reinc, towerHighest) {
 }
 
 /* 解鎖門檻的顯示文字（升級失敗訊息與技能面板共用同一份措辭）。 */
-function sgUnlockText(unlock) {
+function sgUnlockText(unlock, prog) {
   if (!unlock) return '';
-  return progressRequirementText(unlock.lv, unlock.reinc) + (unlock.tower > 0 ? STR(681, unlock.tower) : '');
+  var prg = sgUnlockProgress(prog);
+  var hideZeroReincLevel = !(Number(unlock.reinc) > 0) && prg && prg.reinc > 0;
+  var text = hideZeroReincLevel ? '' : progressRequirementText(unlock.lv, unlock.reinc);
+  return text + (unlock.tower > 0 ? (text ? STR(681, unlock.tower) : STR(1901, unlock.tower)) : '');
+}
+/* 只剩塔層門檻時使用完整的「需通關」字串，避免省略等級後仍留下連接詞。 */
+function sgUnlockMessage(unlock, prog, stringId) {
+  var prg = sgUnlockProgress(prog);
+  if (unlock && !(Number(unlock.reinc) > 0) && prg && prg.reinc > 0 && unlock.tower > 0) {
+    return STR(1900, unlock.tower);
+  }
+  return STR(stringId || 761, sgUnlockText(unlock, prg));
 }
 
 /* 解鎖進度來源：Worker 端讀 G；主執行緒沒有 G，由呼叫端傳面板快照的等級／轉生數／最高通關塔層。
@@ -1525,7 +1536,7 @@ function skills2UltPick(group, optIdx) {
   optIdx = Math.floor(Number(optIdx));
   var opt = sgUltOption(group, optIdx);
   if (!opt) return STR(685);
-  if (!sgUltOptionUnlockedBy(group, optIdx, lvs)) return STR(686, sgUnlockText(opt.unlock));
+  if (!sgUltOptionUnlockedBy(group, optIdx, lvs)) return sgUnlockMessage(opt.unlock, null, 686);
   var cost = skills2UltCost(group, optIdx, 0);
   if (skills2PointView().available < 1) return STR(2134);
   if ((G.player.gold || 0) < cost) return STR(91);
@@ -1550,7 +1561,7 @@ function skills2UltSwitch(group, optIdx, fromOpt, fromLv, quotedCost) {
   if (!cur || cur.idx !== fromOpt || cur.lv !== fromLv) return STR(688);
   var opt = sgUltOption(group, optIdx);
   if (!Number.isInteger(optIdx) || !opt) return STR(685);
-  if (!sgUltOptionUnlockedBy(group, optIdx, skills2Levels(group))) return STR(686, sgUnlockText(opt.unlock));
+  if (!sgUltOptionUnlockedBy(group, optIdx, skills2Levels(group))) return sgUnlockMessage(opt.unlock, null, 686);
   if (cur.idx === optIdx) return STR(689);
   var cost = skills2UltCost(group, optIdx, 0);
   if (cost !== quotedCost) return STR(690);
@@ -1572,7 +1583,7 @@ function skills2UltLearn(group) {
   if (!sgUltUnlockedBy(group, lvs)) return STR(691, g.tiers.length);
   var cur = sgUltPickOf(sgUltStore(), group);
   if (!cur) return STR(692);
-  if (!sgUltOptionUnlockedBy(group, cur.idx, lvs)) return STR(686, sgUnlockText(cur.def.unlock));
+  if (!sgUltOptionUnlockedBy(group, cur.idx, lvs)) return sgUnlockMessage(cur.def.unlock, null, 686);
   if (cur.lv >= SG_TIER_MAX_LV) return STR(693);
   var cost = skills2UltCost(group, cur.idx, cur.lv);
   if (skills2PointView().available < 1) return STR(2134);
@@ -1616,7 +1627,7 @@ function skills2Learn(group, tier) {
   var unlock = g.tiers[tier].unlock;
   var prg = sgUnlockProgress(null);
   if (prg && !sgTierUnlockedBy(unlock, prg.level, prg.reinc, prg.towerHighest)) {
-    return STR(94, sgUnlockText(unlock));
+    return sgUnlockMessage(unlock, null, 94);
   }
   if (lvs[tier] >= SG_TIER_MAX_LV) return STR(693);
   var cost = skills2UpgradeCost(group, tier, lvs[tier]);

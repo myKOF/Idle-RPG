@@ -201,6 +201,74 @@ test('各選項UI獨立鎖定；Tips末行橘色、通關後Tips不再提示（�
   assert.match(css, /\.skill-tower-hint\.is-cleared \{[^}]*color: #999;[^}]*font-size: 11px/);
 });
 
+test('轉生後只省略0轉等級條件，未知進度與仍有效的轉生門檻保持', () => {
+  const c = uiContext(), need = { reinc: 0, lv: 250, tower: 40 };
+  assert.match(c.sgUnlockText(need), /250 級/);
+  assert.match(c.sgUnlockMessage(need, { level: 1, reinc: 0, towerHighest: 0 }), /250 級/);
+  assert.equal(c.sgUnlockMessage(need, { level: 1, reinc: 1, towerHighest: 0 }), c.STR(1900, 40));
+  assert.equal(c.sgUnlockText({ reinc: 0, lv: 250 }, { level: 1, reinc: 1 }), '');
+  assert.match(c.sgUnlockMessage({ reinc: 1, lv: 250, tower: 40 }, { level: 1, reinc: 1 }), /1 轉 250 級/);
+  assert.equal(JSON.stringify(need), JSON.stringify({ reinc: 0, lv: 250, tower: 40 }));
+});
+
+test('全面核對普通階與所有超神選項的0轉門檻：轉生後提示無等級，塔層仍鎖定', () => {
+  const c = uiContext(), progress = { level: 1, reinc: 1, towerHighest: 0 };
+  let checked = 0;
+  for (const group of Object.values(c.SKILLS2)) {
+    for (const row of [...group.tiers, ...(group.ult || [])]) {
+      const u = row.unlock;
+      if (!u || Number(u.reinc) > 0) continue;
+      checked++;
+      const text = c.sgUnlockText(u, progress);
+      assert.doesNotMatch(text, /\d+\s*級|0\s*轉|，並/);
+      if (u.tower > 0) {
+        assert.equal(c.sgUnlockMessage(u, progress), c.STR(1900, u.tower));
+        assert.equal(c.sgTierUnlockedBy(u, 1, 1, 0), false);
+        assert.equal(c.sgTierUnlockedBy(u, 1, 1, u.tower), true);
+      } else {
+        assert.equal(text, '');
+        assert.equal(c.sgTierUnlockedBy(u, 1, 1, 0), true);
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});
+
+test('普通階短提示／技能清單／超神詳情與懸停提示都使用面板轉生進度', () => {
+  const c = uiContext(), low = snap(c, 39);
+  low.skills2.progress = { level: 1, reinc: 1, towerHighest: 39 };
+  c.SKILLS2.thrust.ult[0].unlock = { reinc: 0, lv: 250, tower: 40 };
+  const hover = c.skill2UltOptionTooltipHTML('thrust', 0, low);
+  assert.match(hover, /需通關封魔塔第40層解鎖/);
+  assert.doesNotMatch(hover, /250 級|，並/);
+  c.UI.sgBrowse.focus = 'ult'; c.UI.sgBrowse.ultFocus = 0;
+  const detail = c.sgbUltHTML('thrust', Array(7).fill(10), low, 1e12, '');
+  assert.match(detail, /需通關封魔塔第40層解鎖/);
+  assert.doesNotMatch(detail, /250 級|，並/);
+  const zero = plain(low); zero.skills2.progress.reinc = 0; zero.skills2.progress.level = 250;
+  assert.match(c.skill2UltOptionTooltipHTML('thrust', 0, zero), /250 級/);
+  c.SKILLS2.thrust.tiers[1].unlock = { reinc: 0, lv: 250, tower: 40 };
+  assert.equal(c.sgStageLockReason('thrust', 1, low), c.STR(1900, 40));
+  assert.equal(c.sgStageLockShort('thrust', 1, low), c.STR(1900, 40));
+  c.SKILLS2.thrust.tiers[0].unlock = { reinc: 0, lv: 250, tower: 40 };
+  const item = c.sgbListItemHTML('thrust', low, [], false);
+  assert.match(item, /需通關封魔塔第40層解鎖/);
+  assert.doesNotMatch(item, /250 級|，並/);
+});
+
+test('Worker的選擇／學習／一鍵滿級失敗訊息同樣省略0轉等級，仍拒絕未通關者', () => {
+  const { e, c } = setup();
+  c.G.player.level = 1; c.G.player.reincarnations = 1; c.G.tower.highest = 39;
+  c.SKILLS2.thrust.ult[0].unlock = { reinc: 0, lv: 250, tower: 40 };
+  const before = plain(c.G.player.skills2), gold = c.G.player.gold;
+  assert.equal(e.cmd('skill2.ultPick', { group: 'thrust', opt: 0 }).result, c.STR(1900, 40));
+  c.SKILLS2.thrust.tiers[1].unlock = { reinc: 0, lv: 250, tower: 40 };
+  assert.equal(e.cmd('skill2.learn', { group: 'thrust', tier: 1 }).result, c.STR(1900, 40));
+  assert.equal(e.cmd('skill2.max', { group: 'thrust', tier: 1 }).result.err, c.STR(1900, 40));
+  assert.deepEqual(plain(c.G.player.skills2), before);
+  assert.equal(c.G.player.gold, gold);
+});
+
 test('塔BOSS獎勵最下方獨立框支援同層多技能，沒有解鎖技能完全隱藏', () => {
   const c = uiContext();
   c.SKILLS2.thrust.ult[1].unlock.tower = 30;
