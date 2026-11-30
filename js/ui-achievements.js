@@ -10,6 +10,20 @@ var ACH_ICON_VER = '1';
 var AchievementUI = (function () {
   var filter = 'all', timer = null, toastQueue = [], toastShowing = false;
   var savedAchievements = null;
+  // 只在本頁記憶體保存；進入成就頁時，未讀批次轉為這次檢視的卡片標記。
+  var unread = Object.create(null), viewingNew = Object.create(null), sessionNotices = Object.create(null);
+
+  function syncNewBadge() {
+    var badge = el('game-menu-achv-new');
+    if (badge) badge.hidden = Object.keys(unread).length === 0;
+  }
+  function resetSession() {
+    unread = Object.create(null);
+    viewingNew = Object.create(null);
+    sessionNotices = Object.create(null);
+    syncNewBadge();
+    if (isOpen()) render();
+  }
 
   function el(id) { return document.getElementById(id); }
   function byId() {
@@ -49,7 +63,8 @@ var AchievementUI = (function () {
         '<div class="achv-icon">' + iconHtml(def, 'achv-img') + '</div>' +
         '<div class="achv-body"><div class="achv-name">' + esc(def.name) + '</div>' +
         '<div class="achv-desc">' + esc(def.desc) + '</div>' +
-        '<div class="achv-foot">' + foot + '</div></div></div>';
+        '<div class="achv-foot">' + foot + '</div></div>' +
+        (done && !savedAchievements && viewingNew[def.id] ? '<span class="achv-new">' + esc(STR(2587)) + '</span>' : '') + '</div>';
     }
     setHtmlIfChanged(list, html);
     var sum = el('achv-summary');
@@ -70,6 +85,11 @@ var AchievementUI = (function () {
     if (!modal) return;
     savedAchievements = saved || null;
     if (!savedAchievements) {
+      if (!UI.achvPanelOpen) {
+        viewingNew = unread;
+        unread = Object.create(null);
+        syncNewBadge();
+      }
       UI.achvPanelOpen = true;
       if (typeof refreshUiPanelSubscriptions === 'function') refreshUiPanelSubscriptions();
       requestPanelData('achv', true);
@@ -87,6 +107,7 @@ var AchievementUI = (function () {
     if (modal) { modal.style.display = 'none'; modal.setAttribute('aria-hidden', 'true'); }
     if (timer) { clearInterval(timer); timer = null; }
     savedAchievements = null;
+    viewingNew = Object.create(null);
     if (UI.achvPanelOpen) {
       UI.achvPanelOpen = false;
       if (typeof refreshUiPanelSubscriptions === 'function') refreshUiPanelSubscriptions();
@@ -116,6 +137,12 @@ var AchievementUI = (function () {
   function onUnlocked(data) {
     var def = byId()[data && data.id];
     if (!def) return;
+    if (!sessionNotices[def.id]) {
+      sessionNotices[def.id] = true;
+      if (UI.achvPanelOpen && !savedAchievements) viewingNew[def.id] = true;
+      else unread[def.id] = true;
+      syncNewBadge();
+    }
     if (toastQueue.length < 8) toastQueue.push(def);
     if (!toastShowing) nextToast();
     if (isOpen()) requestPanelData('achv', true);
@@ -125,6 +152,8 @@ var AchievementUI = (function () {
     var modal = el('achv-modal');
     if (!modal || modal.getAttribute('data-bound')) return;
     modal.setAttribute('data-bound', '1');
+    syncNewBadge();
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', resetSession);
     ['all', 'done', 'todo'].forEach(function (k) {
       var b = el('achv-filter-' + k);
       if (b) b.addEventListener('click', function () { setFilter(k); });
@@ -134,5 +163,5 @@ var AchievementUI = (function () {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   }
 
-  return { open: open, close: close, isOpen: isOpen, render: render, onUnlocked: onUnlocked, setFilter: setFilter, init: init };
+  return { open: open, close: close, isOpen: isOpen, render: render, onUnlocked: onUnlocked, setFilter: setFilter, init: init, resetSession: resetSession };
 })();

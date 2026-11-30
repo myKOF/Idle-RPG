@@ -18448,3 +18448,15 @@ Worker 存活且頁面正常完成載入。
 - 實際DOM：launchHeadless隔離profile／預設靜音／GameSettings靜音／看門狗，沿正式index符文段落、全部正式CSS及原UI函式載入合成快照，真滑鼠／鍵盤驗證12選項、確認套用、點外／Escape關閉與還原；捲動1500px前後篩選top均110，900／650／500／360px四種視窗選單都在面板內，頁面例外／Warning0。首次500px換行時選單越左界，新增位置校正後四種寬度重跑通過。open／scrolled／narrow PNG已目視；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取工作階段。審閱證據／可重跑診斷與TAP留logs/runeword-slot-filter-*，不納入產品提交。
 - 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、runeword權威配方／匹配／成形／揭露、Runes及武器類型／欄位定義、Worker協議／存檔、String／Excel匯出／Build及headless工具。禁止來源均保持，formula／game_parameters／data等同副本使用者平衡保留不提交。本案無未完成實作；已知限制是上述9項舊回歸、隔離UI快照檢查，未跑全庫／玩家長時存檔／完整遊玩流程或實體裝置。
 - 交接：本段所在`[Codex] feat: 真言圖鑑改部位複選並固定篩選列`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## ACHIEVEMENT-SESSION-NEW-20261130 — 本次上線未檢視的新成就標記
+
+- Owner：Codex；Done，單人處理。使用者要求新達成成就於Esc選單成就按鈕及卡片右下角顯示黃色「新」；定義為本次上線且未開成就頁看過，開啟或下線清除。前置：既有achievementUnlocked通知／UI快照／GameMenu與enterGame；fetch及逐檔預檢無外部來源，同副本data／game_parameters平衡保留不提交。
+- 允許：ui-achievements.js、main的本次上線重置、achievements.css、index對應結構／快取、String.xlsx／CSV／strings_data新文案與編輯器共用快取、ui-achievement-sound必要快取斷言及ui-achievement-new回歸、LV與本段。禁止改成就達成／獎勵／Steam／音效／Worker協議／存檔／來源平衡或素材；不合併推送。
+- 驗收：只由本次通知累積、舊快照與存檔預覽不標新、選單右下黃色提示、首次開啟保留當次卡片提示而選單即已讀、關閉再開不再標、篩選／快照重繪不丟失、新事件與重複事件／批量超過toast上限、頁面離開或新上線歸零且不落地；相關回歸／靜音隔離瀏覽器畫面／String稽核／Build／差異自我Review後Commit，後續使用者整合重載。
+- 完成／12檔：ui-achievements以主執行緒記憶體的未讀、當次檢視與本次已收通知集合追蹤；有效通知點亮選單，首次開頁移交當批卡片且選單即已讀，關閉清卡片批次、重複通知不重點亮，舊快照／存檔預覽不誤標；開頁中的通知直接標卡片，批次不受原toast佇列上限影響。main成功啟動本局及pagehide清除臨時狀態。HTML把選單標題與提示分成子span，避免Strings套用抹掉標記；CSS沿原卡片相對定位加右下黃色字。index的main／UI／CSS／String與編輯器共用String快取同步，LV及回歸同步。
+- String2587「新」登記通用模塊，透過Excel原生插入列接在通用2580之後維持模塊相鄰。先取得來源FileShare.None獨占存取並確認原Excel匯出與CSV逐格一致，再tools/excel-update-sheets.ps1寫入4格、原生儲存／正常重開逐格與繪圖物件驗證通過，xlsx_to_csv及apply_strings同步。其餘內容／語言欄保留，String稽核寫死0條。沒有新圖像／音效／第三方素材／VFX或素材庫變更。
+- 驗證：`node --test tests/ui-achievement-new.test.cjs tests/ui-achievement-sound.test.cjs tests/achievements.test.cjs tests/game-menu.test.cjs tests/game-menu-save.test.cjs tests/game-menu-pause.test.cjs tests/start-menu.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`77/77；`node tools/string-table/build_string_csv.cjs --check`寫死0；`npm.cmd run build`789檔通過，Git差異與自我Review通過。新測試涵蓋舊快照、延遲面板、當次查看／再次打開、各篩選、預覽不消耗、同局重複／未知通知、11筆超過toast上限、pagehide及實際enterGame成功／失敗接線；初輪fixture漏uiTickGuarded，補齊宿主後全過，產品實作未為此調整。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗；正式選單／成就HTML、全部CSS與GameMenu／AchievementUI函式搭配115項合成快照，真滑鼠點選確認選單提示、首次卡片2筆、全部／已達成／未達成篩選、關閉再開清除、下一筆新成就再次提示、pagehide清除。1280／900／620／480px下，標記RGB255,226,74、完整在卡內、日期重疊面積0；menu／cards／narrow截圖及JSON保留logs/achievement-new-*並目視主畫面。頁面例外／Warning0；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取工作階段或操作玩家存檔。
+- 唯讀未改：規範／Workflow／Codex、成就表／achievements達成與永久儲存、UI事件分派、GameMenu暫停／存檔／離開與StartMenu預覽、Worker訂閱／協議／Steam、既有音效檔與佇列／音量、String與Excel工具及Build／headless工具。同副本使用者game_parameters.xlsx／CSV與data平衡完整保留不提交。沒有本案未完成或已知新增風險；未跑全庫／真實玩家長時存檔／實體裝置或Steam客戶端。
+- 交接：本段所在`[Codex] feat: 本次上線新成就顯示黃色提示`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至啟動工作區後重載即可。標記不落地、不更動成就／存檔格式，沒有存檔遷移，原提示音與Steam流程保持。審閱截圖／TAP／可重跑診斷腳本留logs，不納入產品提交。

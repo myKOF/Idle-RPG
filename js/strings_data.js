@@ -2,7 +2,7 @@
 /* 自動產生，請勿手改。來源：config/Excel/String.xlsx（Excel 是唯一來源）。
    重新產生：node tools/string-table/apply_strings.cjs（套用參數.bat 會自動執行）。
    每列＝[繁體中文, 簡體中文, 英文]；後面的空欄已省略。讀取請用 js/strings.js 的 STR()。 */
-var STRING_DATA_VERSION = 'f8c66820';
+var STRING_DATA_VERSION = 'f643d58b';
 var STRING_DATA = {
   "1": ["冰霜"],
   "2": ["毒霧"],
@@ -2572,5 +2572,6 @@ var STRING_DATA = {
   "2583": ["999+"],
   "2584": ["未開啟寶箱：{0} 個"],
   "2585": ["界面音效"],
-  "2586": ["鑲嵌部位（{0}/{1}）"]
+  "2586": ["鑲嵌部位（{0}/{1}）"],
+  "2587": ["新"]
 };
