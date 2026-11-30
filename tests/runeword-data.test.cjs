@@ -29,8 +29,9 @@ test('符文真言至少 40 組，前三級數量接近、傳說級不少於主�
   const byTier = [0, 0, 0, 0, 0];
   WORDS.forEach((w) => { byTier[w.tier]++; });
   for (let t = 1; t <= 4; t++) assert.ok(byTier[t] >= 10, `第 ${t} 級只有 ${byTier[t]} 組`);
+  // 2 孔的真言只能放第 1 級（符文數範圍 2～3），為了每個裝備部位都有 2 孔真言而補的第 1 級組數，讓差距放寬到 4
   const spread = Math.max(...byTier.slice(1, 4)) - Math.min(...byTier.slice(1, 4));
-  assert.ok(spread <= 2, '前三級數量應大約平均：' + byTier.slice(1, 4).join('/'));
+  assert.ok(spread <= 4, '前三級數量應大約平均：' + byTier.slice(1, 4).join('/'));
   // 傳說級（第 4 級）每個主技能至少要有一組帶它的傳奇特效，所以數量不得少於主技能數（23）
   assert.ok(byTier[4] >= Object.keys(c.SKILLS2).length, `傳說級 ${byTier[4]} 組，少於主技能數 ${Object.keys(c.SKILLS2).length}`);
   assert.equal(new Set(WORDS.map((w) => w.id)).size, WORDS.length);
@@ -209,5 +210,14 @@ test('配方的說明文字能由資料產生，不含 undefined', () => {
     assert.ok(lines.length >= 1, w.id + ' 沒有任何說明');
     lines.slice(0, (w.stats || []).length).forEach((l) => assert.match(l, /（基礎值 ×[0-9.]+）$|（代價：基礎值 ×-/, w.id + '：屬性行要用「基礎值 ×N」，與符文同一寫法'));
     lines.concat([c.rwRecipeText(w), c.rwBasesText(w)]).forEach((l) => assert.doesNotMatch(l, /undefined|NaN/, w.id + '：' + l));
+  });
+});
+
+test('每個裝備部位（含各武器類型）至少有 1 組 2 孔的符文真言', () => {
+  const slots = ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'];
+  const parts = slots.map((s) => ({ k: s, it: { slot: s } }));
+  Object.keys(c.WEAPON_TYPES).forEach((t) => c.WEAPON_TYPES[t].slots.forEach((s) => parts.push({ k: s + '/' + t, it: { slot: s, weaponType: t } })));
+  parts.forEach((p) => {
+    assert.ok(WORDS.some((w) => w.runes.length === 2 && c.rwItemMatches(p.it, w.bases)), p.k + ' 沒有 2 孔的符文真言');
   });
 });
