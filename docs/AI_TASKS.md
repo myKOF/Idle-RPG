@@ -18529,3 +18529,12 @@ Worker 存活且頁面正常完成載入。
 - Owner：Codex；Done，指定整合者。合併 HEAD `3f03b0d8` 與 MERGE_HEAD `fc22d6f3`，三方檢查原衝突為 `Zone_Stage_Drops.xlsx`／CSV 與 `js/data.js`；保留兩側獨立調整，由 Excel 權威資料統一重產衍生檔，不取整側覆蓋。
 - Excel 第二輪：控制器以原生 Excel 16.0 套用並正常重開，SHA256 `486ADEBDDAF94A8C1EA2292C894237E0DEAFA71917D8BA5CCBF0D1628162AD52`、`normal_open=true`、`corrupt_load=0`；本輪未啟動 COM、未修改 XLSX bytes。以 `xlsx_to_csv.cjs` 匯出「關卡掉落」230×14，再以 `apply_params.cjs --write` 同步 `js/data.js`。
 - 驗證：掉落表專項、生成錨點、語法、build 與完整合併差異 whitespace 檢查均於本輪執行；命令與實際結果見整合交付。包含 `new-battle-zones`／`stage-rework` 的擴大首輪為 32 項 26 過 6 個既有期待失敗（Zones/NPC 舊列數與欄位、舊掉落數值），未修改斷言；改以本次衝突直接相關專項作最終回歸。忽略診斷保留 `logs/sync-zone-apply-20261130.log`，不納入交付檔案。
+
+## ACHIEVEMENT-NEW-FONT-20261130 — 新成就標記統一放大三號
+
+- Owner：Codex；Done，單人處理。使用者圈選Esc選單及成就卡片右下「新」，要求統一放大3號；沿兩處共用achv-new，字級12→15px。前置為既有本次上線新成就提示；fetch及逐檔衝突預檢無外部來源。
+- 允許：css/achievements.css、index對應CSS快取、LV_upgrade_system.md與本段。禁止修改顯示／已讀條件、玩家字串、成就資料／規則、存檔、Worker、素材及其他工作；不合併推送。
+- 驗收：兩處computed font-size均15px、保留右下黃色提示且無日期重疊／裁切，正式CSS靜音隔離瀏覽器量測及目視，相關既有回歸／Build／Git差異與自我Review後Commit。低影響CSS修改不新增鏡像測試；後續使用者整合重載。
+- 驗證：`node --test tests/ui-achievement-new.test.cjs tests/ui-achievement-sound.test.cjs tests/game-menu.test.cjs`17/17；沿正式選單／成就HTML、全部CSS、ui-scale／String／AchievementUI與115項合成快照，launchHeadless隔離profile／預設靜音／兩分鐘看門狗，選單及1920／1280／900／620／480px下卡片computed均15px、RGB255,226,74，標記在框內且日期重疊面積0。1280px截圖已目視；頁面例外／相關警告0。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，無桌面擷取session；一次性命令未落盤，臨時截圖驗後已刪除。
+- 唯讀未改：共通規範／Workflow／prompts、ui-achievements的標記／已讀／通知與渲染、achievement_data、String資料、ui-scale、主題CSS及既有回歸／Build／headless工具。本案只改字級、CSS快取、LV與任務紀錄共4檔，沒有新玩家文字／素材或素材庫變更；未跑全庫、玩家存檔長時或安裝包。
+- `npm.cmd run build`791檔通過，Git差異檢查及自我Review通過。無本案未完成項或已知新增風險，可供審閱合併；Commit為本段所在`[Codex] fix: 新成就標記統一放大三號字`（SHA見交付）。未合併／推送develop或main；後續使用者整合至實際啟動工作區並重載，CSS快取20261130-session-new-v2生效。
