@@ -18472,3 +18472,15 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／看門狗，沿正式index符文段、全部CSS及真UI函式／合成快照，以真滑鼠確認全取消12→0且列表保持65組、全選回12、單項取消後半選、再全選；原確定／點外／Escape／捲動與900／650／500／360px選單邊界回歸通過，頁面例外／Warning0。open及narrow PNG已目視，診斷／TAP／JSON留logs/runeword-slot-bulk-*作審閱，不納產品提交；finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
 - 唯讀未改：規範／Workflow／Codex、部位與配方權威匹配、裝備／材料／成形與揭露、Worker／存檔／String與Excel工具、Build及headless工具；同副本game_parameters.xlsx／CSV與data使用者平衡保留不提交。沒有本案未完成實作或已知新增風險；未跑全庫／真實玩家長時／實體裝置。後續整合至啟動工作區重載即可，無存檔遷移。
 - 建置／交接：`npm.cmd run build`789檔通過，Git差異檢查及自我Review通過。本段所在`[Codex] feat: 符文部位篩選加入全選取與全取消`（SHA見交付）可供審閱合併，未合併／推送develop或main。
+
+## FORGE-GOLD-REGRESSION-20261130 — 查修兩項熔爐金幣測試
+
+- Owner：Codex；Done，單人處理。使用者要求確認前案兩項金幣失敗為過期預期或產品缺陷，查明後修正。前置：new-forge基線31項29過2失敗，192≠191及70≠67已重現；fetch及tests/new-forge與本檔衝突預檢無外部來源。
+- 允許：tests/new-forge.test.cjs與本段；若發現產品缺陷先預檢並記錄必要擴充範圍。禁止修改平衡來源表、其他進行中真言／轉生配置工作、存檔／協議／素材或合併推送。現有未提交修改保持、不納入本案。
+- 歸因／方案：原03f1109c8已明確分離裝備分解與當前關卡怪物金幣、包含地圖rewardMult；原測試起始plains，現為desert，Zones來源倍率1.1。普通怪基礎金幣351及913.6643603264149，原測試的3%額外值11／27漏乘地圖，正確為12／30。combat的實際敵人獎勵亦有同一倍率，未發現產品計算缺陷。測試從獨立Zones.csv讀預期倍率，涵蓋各地圖／品質與等級、未裝零件不套地圖、回傳與實際入帳；保留取回寶石／統計斷言。
+- 驗收：兩項修前確實失敗、修後原31項及相關熔爐／零件／離線回歸通過，移除／重複乘地圖倍率的記憶體變異可被新斷言擋下；只讀核對Excel／CSV／runtime地圖倍率、Build、Git差異與自我Review後Commit。後續使用者審閱測試修復，不改玩法／解鎖，因此不需LV／String／快取更新。
+
+- 完成／2檔：只修new-forge兩項過期測試及本段任務紀錄；原裝備品質／等級／取回寶石／工廠與熔爐統計保持，第二項擴大驗10張來源地圖×兩種品質等級、無零件與有零件共40次實際拆解，核對回傳與實際入帳。獎勵倍率獨立讀Zones.csv而非待測currentZoneDef；唯讀readXlsxRows核對Zones.xlsx／CSV／runtime全部10張一致。原03f1109c8的平原倍率為1，現荒漠1.1；兩個失敗均為起始地圖改版後測試漏乘倍率，產品程式符合怪物獎勵語意。
+- 測試：`node --test tests/new-forge.test.cjs tests/part-upgrade.test.cjs tests/factory-parts.test.cjs tests/forge-ui-notices.test.cjs tests/forge-chest-badge.test.cjs tests/new-forge-ui.test.cjs`52/52，原31項全部通過（包含既有離線補算／速度／核心／路由與存檔遷移）。另用子node在記憶體攔截factory讀取，分別移除與重複乘地圖倍率；兩種變異均只出現預期的2項金幣失敗，確認新斷言可抓真錯誤，磁碟產品與來源表未寫入。`npm.cmd run build`789檔通過，Git差異檢查與自我Review通過。
+- 唯讀未改：共通規範／Workflow／Codex、factory的doSalvage、formula的monsterStatsFor／salvageResult、newforge拆解入口、player新遊戲起始地圖、combat的makeFieldEnemy與實際金幣獎勵、data／Zones.xlsx／CSV、原歷史03f1109c8與地圖改名提交22c687a0、配置／Build工具及相關回歸。無玩法／平衡／解鎖／存檔／Worker／快取／新文字或素材修改，不需LV／String／素材庫Commit。
+- 交接：本案無未完成項或已知新增風險，可供審閱合併，未合併／推送develop或main；未跑全庫／玩家存檔長時或實體裝置。沒有開啟瀏覽器／桌面擷取，kill-test-browsers確認無測試瀏覽器；記憶體診斷未留暫存檔。其他聊天的真言／遺物及使用者game_parameters／data平衡保持、不納入提交。共用AI_TASKS分屬不同段落，三方試跑與內容核對後只暫存本段。Commit為本段所在`[Codex] test: 依地圖獎勵倍率修正熔爐金幣預期`，SHA見交付；後續整合此測試提交即可，遊戲無需資料遷移。

@@ -4,8 +4,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { csvParse } = require('../tools/config_tables.cjs');
 
 const root = path.resolve(__dirname, '..');
+// 預期倍率讀來源表，避免以待測的currentZoneDef反算自身結果。
+const zoneRows = csvParse(fs.readFileSync(path.join(root, 'config/CSV/Zones.csv'), 'utf8'));
+const zoneRewardColumn = zoneRows[0].indexOf('經驗金幣獎勵倍率');
+assert.ok(zoneRewardColumn >= 0, 'Zones來源表缺少獎勵倍率欄');
+const zoneRewardMultipliers = Object.fromEntries(zoneRows.slice(1)
+  .filter(row => row[1]).map(row => [row[1], Number(row[zoneRewardColumn])]));
 
 // vm 沙箱物件與本 realm 原型不同，深度比較前先 JSON 正規化
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -314,7 +321,8 @@ test('入爐拆解：doSalvage 依裝備分解與淘金濾網規則產出並取�
   const expScrap = Math.max(1, Math.round((2 + it.level * 0.6) * salv * 1));
   assert.equal(G.player.scrap - scrapBefore, expScrap, '碎片依 salvageResult 公式');
   const expectedBaseGold = Math.round((3 + it.level) * salv * 10);
-  const expectedExtraGold = Math.round(c.monsterStatsFor(G.stage.current, false, false).gold * 0.03);
+  const expectedExtraGold = Math.round(c.monsterStatsFor(G.stage.current, false, false).gold *
+    zoneRewardMultipliers[G.stage.zone] * 0.03);
   assert.equal(G.player.gold - goldBefore, expectedBaseGold + expectedExtraGold, '裝備分解金幣與淘金濾網額外金幣應分開計算');
   assert.equal(G.player.gems.ruby[2], 1, '鑲嵌寶石應取回');
   assert.equal(G.newForge.stats.salvaged, 1);
@@ -374,19 +382,33 @@ test('新增零件效果：知識核心、寶石採集器、幸運之心與熔�
   assert.equal(c.newForgePartBonus(fu, 'furnaceCore'), 10, '熔爐核心本身不應自我放大，且多顆直接疊加');
 });
 
-test('淘金濾網額外金幣不依裝備品質與等級，且不取代裝備分解金幣', () => {
+test('淘金濾網依當前地圖怪物金幣給額外產出，裝備分解金幣不套地圖倍率', () => {
   const c = loadContext(LOGIC_FILES);
   const G = freshG(c);
   c.rnd = () => 1;
   c.chance = () => false;
   G.stage.current = 50;
   const bonus = (key) => key === 'goldSluice' ? 3 : 0;
-  const low = c.doSalvage({ rarity: 0, level: 1, affixes: [] }, true, bonus);
-  const high = c.doSalvage({ rarity: 5, level: 500, affixes: [] }, true, bonus);
-  const enemyGold = Math.round(c.monsterStatsFor(50, false, false).gold * 0.03);
-  assert.equal(low.gold, Math.round((3 + 1) * c.RARITIES[0].salv * 10) + enemyGold);
-  assert.equal(high.gold, Math.round((3 + 500) * c.RARITIES[5].salv * 10) + enemyGold);
-  assert.equal(high.gold - Math.round((3 + 500) * c.RARITIES[5].salv * 10), enemyGold);
+  const items = [{ rarity: 0, level: 1, affixes: [] }, { rarity: 5, level: 500, affixes: [] }];
+  for (const [zone, rewardMult] of Object.entries(zoneRewardMultipliers)) {
+    assert.ok(Number.isFinite(rewardMult) && rewardMult > 0, zone + '來源倍率應有效');
+    assert.equal(c.ZONES[zone].rewardMult, rewardMult, zone + '執行資料與來源一致');
+    G.stage.zone = zone;
+    const expectedExtraGold = Math.round(c.monsterStatsFor(50, false, false).gold * rewardMult * 0.03);
+    for (const item of items) {
+      const label = zone + ' R' + item.rarity + ' Lv.' + item.level;
+      const expectedBaseGold = Math.round((3 + item.level) * c.RARITIES[item.rarity].salv * 10);
+      const beforeBase = G.player.gold;
+      const base = c.doSalvage(item, true);
+      assert.equal(base.gold, expectedBaseGold, label + '未裝零件只給裝備分解金幣');
+      assert.equal(G.player.gold - beforeBase, expectedBaseGold, label + '基礎金幣入帳');
+      const beforeBoosted = G.player.gold;
+      const boosted = c.doSalvage(item, true, bonus);
+      assert.equal(boosted.gold, expectedBaseGold + expectedExtraGold, label + '兩種金幣分開相加');
+      assert.equal(boosted.gold - base.gold, expectedExtraGold, label + '額外金幣只依關卡及地圖');
+      assert.equal(G.player.gold - beforeBoosted, boosted.gold, label + '回傳與實際入帳一致');
+    }
+  }
 });
 
 /* ============ 6. 熔爐數量＝轉生連動 ============ */
