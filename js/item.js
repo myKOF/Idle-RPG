@@ -359,7 +359,7 @@ function merchantEquipmentProgressLevel() {
 function merchantEquipmentRarityRange() {
   // 已通關最高層只決定品質上限，不看目前選取層數；尚未通關以首層為基準。
   var floor = Math.max(1, Math.floor(Number(G.tower && G.tower.highest) || 0));
-  var rates = dropRatesFor(BOSS_DROP_TABLE, floor), cap = 0;
+  var rates = towerBossDropFor(floor).equipmentRates, cap = 0;
   for (var i = 0; i < rates.length; i++) if (rates[i] > 0) cap = i;
   var max = Math.min(cap, MYSTERY_MERCHANT_SETTINGS.equipmentMaxRarity, RARITIES.length - 1);
   return { min: Math.min(MYSTERY_MERCHANT_SETTINGS.equipmentMinRarity, max), max: max };

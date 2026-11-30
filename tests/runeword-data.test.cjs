@@ -90,7 +90,7 @@ test('傳說級（第 4 級）每組至少帶一個傳奇特效；符文真言�
 });
 
 test('越強的符文真言越難做：配方最高階符文落在各級距的區間，且級距間平均階數遞增', () => {
-  /* 取得難度只由「最高階那顆符文」決定（階越高越稀有，見 RUNE_SETTINGS.drop／rollRuneTier）。
+  /* 取得難度只由「最高階那顆符文」決定（階越高越稀有，見 Zone_Stage_Drops 的符文掉落率）。
      區間是設計目標（docs/RUNEWORD_DESIGN.md 的取得難度表）：第 1 級 ≤10、第 2 級 11～16、第 3 級 17～23、第 4 級 24～33。 */
   const band = { 1: [1, 10], 2: [11, 16], 3: [17, 23], 4: [24, 33] };
   const top = (w) => Math.max(...w.runes.map((id) => c.RUNE_BY_ID[id].tier));
@@ -162,13 +162,12 @@ test('RUNE_SETTINGS／RARITIES.runeSlots：孔數表對得上稀有度、單調�
   assert.ok(Number.isInteger(s.composeMaxTier) && s.composeMaxTier >= 1 && s.composeMaxTier <= c.RUNES.length);
   assert.ok(Number.isInteger(s.dismantleYield) && s.dismantleYield >= 1 && s.dismantleYield < s.composeCount, '拆解不得賺：產出須小於合成所需');
   assert.ok(s.statScale > 0);
-  ['basePct', 'towerBossPct', 'tierSpread', 'progressPerTier'].forEach((k) => assert.ok(s.drop[k] > 0, 'drop.' + k));
-  assert.ok(s.drop.tierSpread < 1);
+  assert.equal(s.drop, undefined, '符文掉落（野外與封魔塔）已全部搬到 Zone_Stage_Drops，設定表不再有 drop');
   // 具名常數都由設定衍生（唯一來源）
   assert.equal(c.RUNE_COMPOSE_COUNT, s.composeCount);
   assert.equal(c.RUNE_COMPOSE_MAX_TIER, s.composeMaxTier);
   assert.equal(c.RUNE_DISMANTLE_YIELD, s.dismantleYield);
-  assert.equal(c.RUNE_DROP, s.drop);
+  assert.equal(c.RUNE_DROP, undefined);
 });
 
 test('每一組符文真言都有對應的稀有度可以做出來；比一般裝備最多孔數還長的配方只給雙手武器', () => {

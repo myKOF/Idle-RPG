@@ -113,7 +113,6 @@ test('設定檢查：孔數超過上限、隨稀有度變少、雙手加成超�
   assert.doesNotThrow(() => rebuildFrom(mutate((rows, c) => { findRow(rows, '設定', 'twoHandBonusSlots')[c('設定值')] = '1'; })), '雙手加成 1 合法（之後把雙手武器調到 5 孔就是改這格）');
   assert.throws(() => rebuildFrom(mutate((rows, c) => { findRow(rows, '設定', 'dismantleYield')[c('設定值')] = '3'; })), /拆解產出必須/);
   assert.throws(() => rebuildFrom(mutate((rows) => { rows.splice(rows.indexOf(findRow(rows, '設定', 'statScale')), 1); })), /缺少設定列「statScale」/);
-  assert.throws(() => rebuildFrom(mutate((rows, c) => { findRow(rows, '設定', 'drop_tierSpread')[c('設定值')] = '1.2'; })), /小於 1/);
   assert.throws(() => rebuildFrom(mutate((rows, c) => { findRow(rows, '設定', 'composeCount')[c('設定值')] = 'abc'; })), /必須是數字/);
 });
 

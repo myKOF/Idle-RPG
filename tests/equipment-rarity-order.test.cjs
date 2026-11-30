@@ -46,7 +46,7 @@ test('掉落與拆解表完整涵蓋12品質，R8預設不自然掉落且混沌�
   assert.equal(c.fieldDropRatesFor(413,1,'god_battlefield')[10],1);
   assert.deepEqual(plain(c.ESSENCE_SALVAGE_CHANCE_BY_RARITY),[5,7.5,10,15,20,25,30,100,100,100,100,100]);
   assert.deepEqual(keys.map((_,r)=>c.ancientEssenceSalvageChanceForRarity(r)),[0,0,0,0,0.5,1,10,100,10,100,0,0]);
-  c.BOSS_DROP_TABLE.forEach(row=>assert.equal(row.rates.length,12));
+  Object.values(c.TOWER_BOSS_DROP_TABLE).forEach(row=>assert.equal(row.equipmentRates.length,12));
 });
 
 test('舊檔每個裝備容器與品質設定一次性轉換；相同引用不重複轉換', () => {

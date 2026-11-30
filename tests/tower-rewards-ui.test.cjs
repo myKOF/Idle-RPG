@@ -17,7 +17,7 @@ function uiContext() {
   c.talentViewLevels = () => ({});
   c.talentThreatTotal = () => 0;
   for (const name of ['divineStoneIconHTML', 'divineStoneTextHTML', 'towerTiers', 'towerTierOf', 'towerBossOf', 'towerBossIconHTML',
-    'towerRewardRows', 'towerEquipDropRows', 'towerFloorRowHTML', 'towerDetailHTML']) {
+    'towerGemDropTexts', 'towerRewardRows', 'towerEquipDropRows', 'towerFloorRowHTML', 'towerDetailHTML']) {
     const start = ui.indexOf('function ' + name + '(');
     assert.ok(start >= 0, name);
     vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
@@ -136,7 +136,7 @@ test('BOSS三個提示入口列出當層裝備品質與機率，支援必掉加�
   }
   const rates = Array(c.RARITIES.length).fill(0);
   rates[0] = 250; rates[1] = 100; rates[2] = 12.5;
-  c.BOSS_DROP_TABLE = [{ min: 1, rates }];
+  c.TOWER_BOSS_DROP_TABLE[150] = Object.assign({}, c.TOWER_BOSS_DROP_TABLE[150], { equipmentRates: rates });
   c.showEnemyTooltip(anchors[0]);
   let text = tooltip.innerHTML.replace(/<[^>]*>/g, '');
   assert.ok(text.includes(c.RARITIES[0].name + '裝備 (必定 2 件 + 50% 再 1 件)'));
@@ -150,7 +150,7 @@ test('BOSS三個提示入口列出當層裝備品質與機率，支援必掉加�
 
 test('塔層獎勵和BOSS提示使用相同邀請券機率，零機率時隱藏', () => {
   const c = uiContext();
-  c.MERCHANT_INVITATION_DROP_RANGES = [[1, 50, 20]];
+  c.TOWER_BOSS_DROP_TABLE[40] = Object.assign({}, c.TOWER_BOSS_DROP_TABLE[40], { invitationRate: 20 });
   c.relicPct = () => 0.5;
   const tooltip = { style: {} };
   const snapshot = { tower: { highest: 40 }, runtime: { floor: 39, boss: c.makeBoss(39) } };

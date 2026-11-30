@@ -31,7 +31,7 @@ function readZoneDrops() {
   const lines = fs.readFileSync(path.join(ROOT, 'config/CSV/Zone_Stage_Drops.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
   const header = parseCsvLine(lines[0]);
   const idx = Object.fromEntries(header.map((name, i) => [name, i]));
-  return lines.slice(1).map(parseCsvLine).map((row) => ({
+  return lines.slice(1).map(parseCsvLine).filter((row) => row[idx['地圖識別碼']] !== 'tower').map((row) => ({   // tower＝封魔塔 BOSS 逐層掉落，另有測試
     zone: row[idx['地圖識別碼']],
     min: Number(row[idx['最低關卡']]),
     max: Number(row[idx['最高關卡']]),
