@@ -239,7 +239,7 @@ function settlePlayerXp(options) {
       blog(STR(374, p.level, reward), 'good');
     }
     if (options.silent !== true && typeof emitPlayerLevelUp === 'function') emitPlayerLevelUp(p.level, gained);
-    // 升級震懾：全場小怪死亡、菁英按目前生命比例扣血、BOSS 不受影響（js/combat.js）
+    // 升級震懾：全場普通怪與菁英從目前生命扣除最大生命的各自比例、BOSS 不受影響（js/combat.js）
     if (options.silent !== true && typeof levelUpFieldPurge === 'function') levelUpFieldPurge();
     // 升級回滿血藍
     if (typeof getStats === 'function') {

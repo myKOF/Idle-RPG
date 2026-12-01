@@ -18661,3 +18661,14 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／2分鐘看門狗，正式全CSS與itemDetailHTML、350級+40創世小刀與霜痕→霜痕→靈泉合成狀態。相同物品以HEAD／新版runeword各渲染一張正式裝備卡：修前無真言，修後顯示凜冬使者、3個符文光暈、魔法攻擊／冰傷／冷卻及兩條機制文字，所有真言行在卡內；PNG已目視，頁面例外0。未啟動遊戲或接觸玩家存檔；瀏覽器只驗正式卡片呈現，真鑲嵌／換裝／抹除與暈眩以原生Worker引擎回歸驗證。
 - 唯讀未改：AI規範／Workflow／prompts、WEAPON_TYPES／equipSlotsForItem、formula裝備迴圈與屬性聚合、itemRuneHTML／itemDetailHTML、player換裝、save既有已讀補記、Runes.xlsx／CSV／runeword_data、Worker命令／協議／面板投影、UI圖鑑篩選、Status暈眩與戰鬥觸發、String與Build／headless工具。無本案未完成項或已知新增風險；上述3項既有回歸保留，未跑全庫／玩家存檔長時／完整戰鬥或安裝包。
 - 交接：本段所在`[Codex] fix: 小刀支援副手符文真言`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區重載即可，既有小刀不需重新刻印。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次preload／診斷腳本／TAP／PNG驗後清除。
+
+## LEVELUP-HP-LOSS-20261201 — 升級普通敵人扣35%與菁英扣10%最大生命
+
+- Owner：Codex；Done，單人處理。使用者要求升級震懾改為從目前生命扣除普通敵人最大生命35%、菁英最大生命10%、BOSS不受影響；至少1點不直接致死、含進場中敵人及靜默升級不觸發。
+- 前置：既有levelUpFieldPurge與Worker面板；fetch及逐檔衝突預檢無外部來源，同副本混沌外觀任務已獨立提交，不修改其成果。
+- 允許：js/combat.js、js/player.js同步註解、tests/levelup-purge.test.cjs、index／Bridge／sim.worker必要快取、LV_upgrade_system.md及本段。禁止改經驗、連升觸發次數、技能／掉落／特效／音效／存檔／協議／配置表／其他任務；不合併推送。
+- 驗收：一般／受傷／低血／進場／連續扣血、菁英與高級菁英、BOSS旗標優先及無擊殺清算；正式Worker升級／靜默與battle面板權威生命、相關回歸／Build／Git差異自我Review後Commit。交使用者審閱整合重載；無新玩家文字或素材。
+- 完成／8檔：combat以目前生命減最大生命×普通／菁英各自係數，移除不再需要的震懾擊殺清算；player同步算法註解。主頁player／combat／bridge與Worker匯入／資源快取同步20261201-levelup-hp-loss-v1，LV與既有levelup-purge回歸同步。滿血1000普通→650／菁英→900，受傷400／1000普通→50／菁英→300，連續兩次滿血普通→300／菁英→800；不足扣除保留1點，死怪不復活、BOSS含菁英旗標豁免，最大生命不變。
+- 測試指令：`node --test tests/levelup-purge.test.cjs tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；含正式Worker升級／靜默與battle面板血量、原特效佇列／Preset／協議及快取。需求初版回歸在改前3敗1過；使用者澄清最大生命基準後產品／受傷與連續扣血斷言一起修正，未以測試放寬產品規則。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、Worker的markCombatDirty與battle面板投影、原生模擬宿主、fieldEnemyList與onFieldDeaths其他呼叫、升級特效／Preset與協議／shim、Build及清理工具；所有Excel／CSV／String／素材皆無修改，不需素材庫Commit。未跑瀏覽器目視／頁面Console、全庫或玩家存檔長時；無瀏覽器或桌面擷取session，kill-test-browsers無殘留。
+- `npm.cmd run build`796檔通過，Git差異／whitespace與自我Review通過。無本案未完成項或已知新增風險；本段所在`[Codex] fix: 升級扣血改按敵人最大生命計算`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
