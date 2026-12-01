@@ -9111,6 +9111,7 @@ function sgUiUltUnlocked(gid, lvs, skillsSnapshot, idx) {
 /* lockedOnly：懸停提示用——門檻已達成（已通行或 GM 解鎖）就不顯示，只在還沒解鎖時提示條件；
    升級面板的詳細區不傳，維持顯示「已通行第 N 層」。 */
 function skillTowerUnlockHintHTML(row, skillsSnapshot, lockedOnly) {
+  if (typeof isDemoEdition === 'function' && isDemoEdition()) return '';
   var floor = row && row.unlock && Number(row.unlock.tower);
   if (!(floor > 0)) return '';
   var prg = sgUiUnlockProgress(skillsSnapshot);

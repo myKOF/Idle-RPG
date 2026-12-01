@@ -382,6 +382,7 @@ resetSkill2RT(); // 載入即建立初始狀態
    使用者決策 2026-08-16：達到 1 轉即視為 0 轉的門檻全部通過，2 轉視為 1 轉以前全通過，以此類推。
    要卡「1 轉之後才開放」的玄階，門檻就填 1|200。 */
 function sgTierUnlockedBy(unlock, level, reinc, towerHighest) {
+  if (typeof isDemoEdition === 'function' && isDemoEdition()) return true;
   if (typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.skillUnlock) return true;
   if (!unlock) return true;                                    // 留白＝無門檻
   var needR = Math.max(0, Number(unlock.reinc) || 0);
@@ -481,9 +482,10 @@ function skills2Levels(gid) {
   var reinc = hasPlayer ? G.player.reincarnations : undefined;
   var towerHighest = hasPlayer && G.tower ? G.tower.highest : undefined;
   var isSkillUnlock = !!(typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.skillUnlock);
+  var isDemo = typeof isDemoEdition === 'function' && isDemoEdition();
   var tiers = g.tiers, n = tiers.length, i;
   var e = SG_LEVELS_CACHE[gid];
-  if (e && e.skillUnlock === isSkillUnlock && e.g === g && e.tiers === tiers && e.n === n && e.src === src && e.level === level && e.reinc === reinc && e.towerHighest === towerHighest) {
+  if (e && e.demo === isDemo && e.skillUnlock === isSkillUnlock && e.g === g && e.tiers === tiers && e.n === n && e.src === src && e.level === level && e.reinc === reinc && e.towerHighest === towerHighest) {
     var same = true;
     for (i = 0; i < n; i++) {
       var u = tiers[i] && tiers[i].unlock;
@@ -503,7 +505,7 @@ function skills2Levels(gid) {
     needTower.push(ui ? ui.tower : undefined);
   }
   SG_LEVELS_CACHE[gid] = { g: g, tiers: tiers, n: n, src: src, level: level, reinc: reinc,
-    towerHighest: towerHighest, skillUnlock: isSkillUnlock, copy: copy, unlock: unlock, needR: needR, needLv: needLv, needTower: needTower, out: out.slice() };
+    towerHighest: towerHighest, skillUnlock: isSkillUnlock, demo: isDemo, copy: copy, unlock: unlock, needR: needR, needLv: needLv, needTower: needTower, out: out.slice() };
   return out;
 }
 function clearSkills2LevelsCache() {

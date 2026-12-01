@@ -1,3 +1,15 @@
+## DEMO-SKILL-UNLOCK-20261201 — Demo 預設解除技能進度門檻
+
+- Owner：Codex；Done，單人處理。使用者要求 Demo 技能預設全解鎖，不受角色等級或封魔塔 BOSS 通關等條件限制，仍需技能點數。
+- 前置：既有 isDemoEdition、共載技能門檻與正式 Worker 指令；fetch 與逐檔衝突預檢乾淨。允許：js/skills2.js、js/ui.js 的塔層提示、index／bridge／sim.worker 必要快取、tests/demo-skill-unlock.test.cjs、LV_upgrade_system.md 與本段。
+- 範圍：Demo 跳過角色等級／轉生／塔層進度；普通階循序學習、終極進化三選一、技能點／金幣費用與等級上限沿用原規則，不免費發點或升級。禁止改配置來源、GM 行為、正式版規則、存檔／協議格式、素材與其他任務；不合併推送。
+- 驗收：Demo 低等／零通關下全群組與全部終極選項可依序投資；單級／批次／終極仍扣點與金幣，點數不足拒絕；主端 UI 與 Worker 一致、耗魔使用真實轉數、存讀保持投資且正式版恢復原門檻。相關回歸、Build、差異自我 Review 後 Commit；交使用者審閱整合。
+- 完成／8檔：skills2 的 sgTierUnlockedBy 在 Demo 放行配置的角色等級／轉生／塔層要求，普通階快取納入版本；UI 在 Demo 隱藏已不適用的塔層提示，避免誤稱 GM 解鎖或未通關。index 的 skills2／UI／Bridge 與 Worker 匯入／資源快取同步 20261201-demo-skill-unlock-v1；LV 與本段同步。沿既有技能點與金幣權威操作，不寫入 GM 旗標、不改真實角色進度、初始技能或存檔格式。
+- 新增 tests/demo-skill-unlock.test.cjs 共5項：1級0轉零塔層逐一透過正式Worker指令學習23組全部普通階及69個終極選項，逐筆核對扣點／扣金幣及降級返點；新局不免費發點或升級、點數不足、金幣不足、循序前置、普通／終極批次只升可負擔數量與滿級上限；無G主端全部階／選項解鎖與耗魔同Worker、提示隱藏、面板唯讀；Demo存讀保持投資，同存檔正式版仍鎖角色／塔門檻並保留已花點數；版本與GM旗標變更快取正確且Demo不依賴GM。
+- 測試指令：`node --test --test-reporter=tap tests/demo-skill-unlock.test.cjs tests/demo-edition.test.cjs tests/skill2-tower-unlock.test.cjs tests/gm-skill-unlock.test.cjs tests/skill-unlock-toggle.test.cjs tests/skills2-levels-memo.test.cjs tests/skills2-mana-cost.test.cjs tests/unlock-progress-rule.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/skill2-points.test.cjs tests/skill2-ult-learned.test.cjs tests/skill2-ult-switch.test.cjs tests/skill-loadout.test.cjs`：146項141過5個既有失敗；新增5/5通過。5敗為Demo參數表舊欄位split、GM fixture未學前一階、塔解鎖耗魔1250與舊3000期待、技能耗魔15與舊25期待、自動施放舊fixture。唯讀preload僅在記憶體換回HEAD原skills2／UI／Bridge／Worker／index，重跑四個相關舊套件38項33過，完全相同5敗；未放寬測試或修改來源平衡。
+- `npm.cmd run build`797檔通過、String稽核寫死0條、Git差異／whitespace與自我Review通過。唯讀檢查AI規範／AGENTS／Workflow／prompts、data版本判斷、game-edition／player初始技能、GM指令、Worker協議／命令／原生模擬宿主、save存讀及既有點數／終極／耗魔回歸；沒有修改來源表、玩家文字、素材或素材庫，不需素材庫Commit。
+- 交接：本案無未完成實作或已知新增風險，可供使用者審閱合併；限制為上述5個既有回歸失敗，未跑全庫、瀏覽器畫面／Console、真人存檔長時或桌面安裝包。Commit為本段所在`[Codex] feat: Demo 預設解除技能進度門檻`，SHA見交付；未合併／推送develop或main。整合至實際啟動工作區後重載Demo生效，無存檔遷移。本次未開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留。清理例外：自動核准審查以「blocked by policy」拒絕刪除tmp/demo-skill-unlock-20261201內baseline.cjs與final.tap，整段命令未執行；不換工具重試，兩檔原位保留、不提交。
+
 ## CHAOS-ANCIENT-CONTRAST-20261201 — 混沌太古標記對比
 
 - Owner：Codex；Done，單人處理。使用者提供混沌裝備背包圖，要求太古星星更明顯。前置：既有共用品質外觀與ancient-badge-color／outline；fetch及四檔衝突預檢乾淨。
