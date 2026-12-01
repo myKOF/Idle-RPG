@@ -1266,7 +1266,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261119-background-v1"></script>
   <script src="js/util.js?v=1.0.4"></script>
-  <script src="js/strings_data.js?v=8ae9c8e1"></script>
+  <script src="js/strings_data.js?v=e97995f3"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1339,7 +1339,7 @@
   <script src="js/ui-unlock-notices.js?v=20261127-world-map-first-clear-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261126-task-tower-boss-v1"></script>
-  <script src="js/ui-runeword.js?v=20261130-slot-bulk-v1"></script>
+  <script src="js/ui-runeword.js?v=20261201-rune-compose-hold-v1"></script>
   <script src="js/ui-relic.js?v=20261130-upgrade-nav-v1"></script>
   <script src="js/ui-chest.js?v=20261129-scroll-diamonds-v3"></script>
   <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>
@@ -1353,7 +1353,7 @@
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
-  <script src="js/worker/protocol.js?v=20261127-gem-compose-max-v1"></script>
+  <script src="js/worker/protocol.js?v=20261201-rune-compose-hold-v1"></script>
   <script src="js/storage.js?v=1.0.4"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
@@ -1363,7 +1363,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261130-task-owned-slots-v1"></script>
+  <script src="js/bridge.js?v=20261201-rune-compose-hold-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

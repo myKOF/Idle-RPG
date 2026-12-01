@@ -1,3 +1,15 @@
+## RUNE-COMPOSE-HOLD-20261201 — 符文單次／十次與長按連續合成
+
+- Owner：Codex；Done，單人處理。使用者要求原合成改「合成1次」、右側新增「合成10」，兩者左鍵長按每秒執行10批。前置：既有符文合成／Worker面板與指令；fetch及逐檔衝突預檢乾淨。
+- 允許：ui-runeword.js、sim.worker.js的rune.composeAll可選批次上限、protocol.js及WORKER_PROTOCOL文件、Bridge與index必要快取、String.xlsx／CSV／strings_data與共用String快取、runeword-ui／rune-compose-bulk／worker-protocol回歸、LV／RUNEWORD_DESIGN與本段。禁止修改合成配方／遺物機率、裝備／存檔／其他系統或素材，不合併推送。
+- 驗收：1次／最多10次走原權威合成，長按100ms一批、無重複click或命令堆積、快照重繪不中斷；放開／失焦／頁面隱藏／換頁／換符文與材料耗盡停止。相關回歸、String稽核、Build、隔離靜音瀏覽器操作與目視、自我Review及Commit；後續交使用者整合重載。
+- 完成／16檔：js/ui-runeword.js、js/worker/sim.worker.js、js/worker/protocol.js、js/bridge.js、index.html、config/Excel/String.xlsx、config/CSV/String.csv、js/strings_data.js、tools/vfx/editor/index.html、tests/runeword-ui.test.cjs、tests/rune-compose-bulk.test.cjs、tests/worker-protocol.test.cjs、LV_upgrade_system.md、docs/RUNEWORD_DESIGN.md、docs/WORKER_PROTOCOL.md與本檔。前兩個按鈕立即執行並每100ms重複，委派事件不受詳情重建影響；ACK與面板pending皆未完成時跳過該節拍、不堆積命令，錯誤停止，保留鍵盤／觸控單擊與原全部合成／拆解確認。Worker既有rune.composeAll新增maxCount=10，逐次呼叫原composeRune；協議85→86，主頁／Worker／Bridge快取同步。
+- 字串2591／2592：來源獨占存取確認後，先核對原Excel／CSV逐格一致，再以tools/excel-update-sheets.ps1原生插入2列8格，接在符文2589之後；正常重開全部儲存格與繪圖物件驗證通過，xlsx_to_csv／apply_strings同步。保留其他字串及語言欄；主頁／編輯器共用String快取e97995f3一致。無新圖像／音效／第三方引用／VFX或素材庫修改，不需素材庫Commit。
+- 測試：`node --test tests/runeword-ui.test.cjs tests/rune-compose-bulk.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`74/74；新增長按兩模式、100ms邊界、重繪、重複click、鍵盤／觸控、右鍵／停用、全部停止條件、延遲ACK與面板pending／錯誤／晚到回覆，原生Worker驗十次／部分產出／不足／上限／單次／全部、遺物逐次省料與成就、參數型別。`node tools/string-table/build_string_csv.cjs --check`寫死0條；`npm.cmd run build`794檔通過；Excel／CSV逐格一致、Git差異檢查與自我Review通過。
+- 擴大回歸：`node --test tests/runeword-engine.test.cjs tests/runeword-seen.test.cjs`57項47過10個既有失敗：rwCandidates、兩項掉落、符文孔HTML、舊任務表與五項成形／塔解鎖期待。以唯讀preload在記憶體換回HEAD原ui-runeword／sim.worker／protocol／strings_data／index重跑，仍57項47過且失敗名稱完全一致；未放寬舊斷言。首輪新測試誤把引擎ACK包裝當result，修正fixture讀.result並同步必要協議版本斷言後74項全過，未為此更改產品行為。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／150秒看門狗，正式符文HTML及全部CSS、真ui-runeword／sendGemUiCommand／Bridge與瀏覽器Worker，合成測試存檔（未操作玩家存檔）。真滑鼠分別長按1050ms均11批：單次扣33顆、十次扣330顆，間隔100～113ms；放開後兩次等待仍不追加，r01有8顆時僅一批產2顆、餘2顆並停止，失焦停止。1100／696／500／360px兩鈕均同排且十次在右；696px PNG已目視，保留原換行版型；頁面例外／警告與Worker錯誤0、協議86。初輪QA誤用Bridge.boot與漏釋放startup hold，改沿正式start／releaseStartupHold後通過；產品未為測試改動。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次暫存腳本／JSON／日誌／PNG交付前清理。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、runeword的composeRune／遺物機率／成就與存檔、rune資料表、ui的命令pending／面板回覆、Excel／String工具、模擬引擎／Build／headless工具及原有符文回歸。無本案未完成實作或已知新增風險；上述10項為既有測試限制，未跑全庫／真實玩家長時／桌面安裝包。可供使用者審閱合併；Commit為本段所在`[Codex] feat: 符文新增十次合成與長按快速連續操作`（SHA見交付）。未合併／推送develop或main；後續整合至實際啟動工作區後重載，無存檔遷移。
+
 ## NEW-GAME-DEFAULT-SETTINGS-20261130 — 各版本新遊戲恢復預設設定
 
 - Owner：Codex；Done，單人處理。使用者要求任何版本開始新遊戲都用預設設定，包含音樂與音效開啟。前置：既有StartMenu確認／序章、GameSettings單一預設、UI獨立偏好及桌面顯示API；fetch與逐檔衝突預檢乾淨。

@@ -35,6 +35,22 @@ function mount(opts) {
     document: { addEventListener() {}, getElementById: (id) => els[id] || null, querySelectorAll() { return []; }, querySelector() { return null; } },
     blog() {}, flog() {}, GT: 0
   };
+  let clock = 0, timerId = 0;
+  const timers = new Map();
+  c.setTimeout = (fn, delay) => { timers.set(++timerId, { fn, at: clock + delay }); return timerId; };
+  c.clearTimeout = id => timers.delete(id);
+  c.advance = ms => {
+    const end = clock + ms;
+    while (true) {
+      const next = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) break;
+      clock = next[1].at; timers.delete(next[0]); next[1].fn();
+    }
+    clock = end;
+  };
+  c.events = {}; c.document.events = {};
+  c.addEventListener = (type, fn) => { c.events[type] = fn; };
+  c.document.addEventListener = (type, fn) => { c.document.events[type] = fn; };
   c.window = c;
   const store = {};
   c.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
@@ -44,6 +60,7 @@ function mount(opts) {
     vm.runInContext(readExpanded(path.join(root, 'js', f)), c, { filename: 'js/' + f });
   });
   c.isInternalServer = () => internal;   // ui.js 的版本在 vm 裡讀不到 location，直接蓋掉
+  c.UI.tab = 'runes';
   c.confirmHistory = [];
   c.showConfirmDialog = (msg, ok, opts) => {
     c.confirmHistory.push({ msg, opts });
@@ -85,16 +102,17 @@ test('符文庫：33 格、持有量與選中符文的合成／拆解狀態', ()
   assert.equal((grid.match(/data-rune-pick=/g) || []).length, 33);
   assert.match(grid, /×7/);
   assert.equal(c.els['rune-total'].textContent, '8');
-  // 預設選第 1 階：可合成（7 ≥ 3）、不可拆解（第 1 階）；合成按鈕顯示下一階「餘燼」、拆解純顯示「拆解」
+  // 預設選第 1 階：可合成（7 ≥ 3）、不可拆解；十次合成緊接單次右側，材料不足十次仍可操作。
   const focus = c.els['rune-focus'].innerHTML;
-  assert.match(focus, /data-rune-act="compose"(?![^>]*disabled)>合成「餘燼」</);
+  assert.match(focus, /data-rune-act="compose">合成1次<\/button><button[^>]*data-rune-act="compose10">合成10</);
   assert.match(focus, /data-rune-act="composeAll"(?![^>]*disabled)>全部合成</);
   assert.match(focus, /data-rune-act="dismantle" disabled>拆解</);
   assert.match(focus, /用在這些符文真言/);
-  // 選第 5 階（持有 1）：不可合成、可拆解；合成按鈕顯示下一階「毒牙」
+  // 選第 5 階（持有 1）：兩種合成皆停用、可拆解。
   c.selectRune('r05');
   const f5 = c.els['rune-focus'].innerHTML;
-  assert.match(f5, /data-rune-act="compose" disabled>合成「毒牙」</);
+  assert.match(f5, /data-rune-act="compose" disabled>合成1次</);
+  assert.match(f5, /data-rune-act="compose10" disabled>合成10</);
   assert.match(f5, /data-rune-act="dismantle"(?![^>]*disabled)>拆解</);
   // 符文庫詳情：寫法與真言一致用「基礎值 ×N」；下方是形容這顆符文的文字（不是每顆都一樣的制式說明）；拆解只寫獲得哪一顆
   c.selectRune('r04');
@@ -108,10 +126,11 @@ test('符文庫：33 格、持有量與選中符文的合成／拆解狀態', ()
   assert.match(f4, /rx-flavor[^>]*>「風的聲息稍縱即逝，發出嘆息之悲鳴。」/);
   assert.doesNotMatch(f4, /rx-stat-note|與詞條同一套算法|只能降階頂替/);
   assert.match(f4, /拆解：可獲得 [0-9]+ 顆「霜痕」/);
-  // 第 20 階起只能掉落：合成按鈕退回「合成」且 disabled
+  // 達合成上限後兩個合成按鈕皆停用。
   c.setPanels({ gems: {}, fusedGems: [], runes: { r21: 9 } });
   c.selectRune('r21');
-  assert.match(c.els['rune-focus'].innerHTML, /data-rune-act="compose" disabled>合成</);
+  assert.match(c.els['rune-focus'].innerHTML, /data-rune-act="compose" disabled>合成1次</);
+  assert.match(c.els['rune-focus'].innerHTML, /data-rune-act="compose10" disabled>合成10</);
   assert.match(c.els['rune-focus'].innerHTML, /只能靠擊殺與封魔塔掉落/);
 });
 
@@ -193,6 +212,79 @@ test('按鈕送出對應的符文指令與二次確認彈窗邏輯', () => {
   assert.deepEqual(c.sent[1].args, { runeId: 'r02' });
   assert.deepEqual(c.sent[2].args, { runeId: 'r02' });
   assert.deepEqual(c.sent[3].args, { runeId: 'r19' });
+});
+
+function composePointer(c, act, extra) {
+  const btn = el('compose-button');
+  btn.setAttribute('data-rune-act', act);
+  btn.closest = selector => selector === '[data-rune-act]' ? btn : null;
+  return Object.assign({ target: btn, button: 0, pointerType: 'mouse', detail: 1, preventDefault() {} }, extra);
+}
+
+test('兩種合成左鍵長按每100ms一批，快照重繪保持且放開不追加click', () => {
+  for (const act of ['compose', 'compose10']) {
+    const c = mount();
+    c.setPanels({ runes: { r01: 1000 } }); c.initRuneUi(); c.renderRunes();
+    const e = composePointer(c, act), tab = c.els['tab-runes'];
+    tab.listeners.pointerdown(e);
+    assert.equal(c.sent.length, 1);
+    c.advance(99); assert.equal(c.sent.length, 1);
+    c.advance(1); assert.equal(c.sent.length, 2);
+    c.setPanels({ runes: { r01: 900 } }); c.renderRunes();
+    c.advance(900); assert.equal(c.sent.length, 11, '按下立即一批，其後每秒10批');
+    assert.ok(c.sent.every(s => s.name === (act === 'compose' ? 'rune.compose' : 'rune.composeAll')));
+    assert.ok(c.sent.every(s => s.args.maxCount === (act === 'compose' ? undefined : 10)));
+    c.events.pointerup({button:0}); tab.listeners.click(e); c.advance(1000);
+    assert.equal(c.sent.length, 11);
+    tab.listeners.click(composePointer(c, act, {detail:0}));
+    assert.equal(c.sent.length, 12, '鍵盤click仍可單次執行');
+  }
+});
+
+test('長按只接受左鍵滑鼠；停用、觸控與右鍵不啟動，觸控click仍單次操作', () => {
+  const c = mount(); c.setPanels({runes:{r01:30}}); c.initRuneUi();
+  for (const extra of [{button:2}, {pointerType:'touch'}, {pointerType:'pen'}]) {
+    c.els['tab-runes'].listeners.pointerdown(composePointer(c, 'compose10', extra));
+    c.advance(1000); assert.equal(c.sent.length, 0);
+  }
+  const disabled = composePointer(c, 'compose'); disabled.target.disabled = true;
+  c.els['tab-runes'].listeners.pointerdown(disabled); c.advance(500);
+  assert.equal(c.sent.length, 0);
+  c.els['tab-runes'].listeners.click(composePointer(c, 'compose10', {pointerType:'touch'}));
+  assert.equal(c.sent.length, 1); assert.equal(c.sent[0].args.maxCount, 10);
+});
+
+test('長按在失焦、取消、離頁、切換工具／符文及材料耗盡停止', () => {
+  const stops = [
+    c => c.events.blur(), c => c.events.pointercancel(), c => c.events.pagehide(),
+    c => { c.document.hidden = true; c.document.events.visibilitychange(); },
+    c => { c.UI.tab = 'equip'; }, c => c.setRuneTool('codex'), c => c.selectRune('r02'),
+    c => c.setPanels({runes:{r01:2}}), c => c.setPanels(null)
+  ];
+  for (const stop of stops) {
+    const c = mount(); c.setPanels({runes:{r01:100}}); c.initRuneUi();
+    c.els['tab-runes'].listeners.pointerdown(composePointer(c, 'compose10'));
+    stop(c); c.advance(1000);
+    assert.equal(c.sent.length, 1); assert.equal(c.RUNE_COMPOSE_HOLD, null);
+  }
+});
+
+test('等待ACK略過重複批次，成功後恢復節拍，失敗清除長按且不自動重試', () => {
+  const c = mount(); c.setPanels({runes:{r01:100}}); c.initRuneUi();
+  const callbacks = [];
+  c.sendGemUiCommand = (name, args, ref, panels, ok, fail) => { c.sent.push({name,args}); callbacks.push({ok,fail}); };
+  c.els['tab-runes'].listeners.pointerdown(composePointer(c, 'compose10'));
+  c.advance(500); assert.equal(c.sent.length, 1);
+  callbacks[0].ok({made:10});
+  c.UI_COMMAND_PENDING.byKey[c.nodePendingKey('rune:r01')] = {};
+  c.advance(500); assert.equal(c.sent.length, 1, 'ACK後面板未到時仍跳過，不送重複指令或停止長按');
+  delete c.UI_COMMAND_PENDING.byKey[c.nodePendingKey('rune:r01')];
+  c.advance(100); assert.equal(c.sent.length, 2);
+  callbacks[1].fail('offline'); c.advance(1000); assert.equal(c.sent.length, 2);
+  assert.equal(c.RUNE_COMPOSE_HOLD, null); assert.equal(c.RUNE_COMPOSE_BUSY, false);
+  c.els['tab-runes'].listeners.pointerdown(composePointer(c, 'compose'));
+  c.events.pointerup({button:0}); callbacks[2].ok(null); c.advance(500);
+  assert.equal(c.sent.length, 3, '放開後晚到ACK不重啟');
 });
 
 test('全部合成與史詩拆解：取消時不送出指令', () => {
