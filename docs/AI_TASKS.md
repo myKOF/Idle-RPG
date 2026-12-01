@@ -1,3 +1,14 @@
+## CHAOS-ANCIENT-CONTRAST-20261201 — 混沌太古標記對比
+
+- Owner：Codex；Done，單人處理。使用者提供混沌裝備背包圖，要求太古星星更明顯。前置：既有共用品質外觀與ancient-badge-color／outline；fetch及四檔衝突預檢乾淨。
+- 允許：css/style.css品質標記色區、index的style快取、LV與本段，共4檔。以混沌亮薄荷綠及深紫細輪廓改善紫底對比，同步神鑄混沌、裝備欄／背包／神鑄槽／開箱共用標記；禁止改JS／數值／太古數量／排列／素材／String／存檔／其他品質與其他任務，不合併推送。
+- 驗收：正式CSS與真裝備／太古渲染函式、1～7顆及窄格／縮放、共用裝備／神鑄槽／開箱與超額數量、其他品質保持；隔離靜音瀏覽器前後目視及量測、相關既有回歸／Build／差異自我Review後Commit。低影響CSS修改不新增鏡像測試，後續交使用者整合重載。
+- 完成／4檔：css/style.css僅在既有品質變數區新增eff-chaos的亮薄荷綠#c8ffe2及1px深紫輪廓#21102f；index.html僅更新style.css快取20261201-chaos-ancient-contrast-v1，LV_upgrade_system.md與本段同步。混沌與神鑄混沌沿原共用類別套色，背包／裝備欄／神鑄槽／開箱與超過七條的×數量同色；星星仍6px空心菱形，無新filter、動畫、圖片、玩家文字／String、VFX或素材庫變更。
+- 測試：`node --test tests/item-ancient-count-location.test.cjs tests/ancient-forge-limit.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs tests/equipment-two-hand-display.test.cjs tests/vfx-editor-cache-versions.test.cjs`56/56；`npm.cmd run build`796檔通過。Git差異檢查與自我Review通過；不為低影響CSS新增鏡像測試。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗，正式全套CSS與真itemCellHTML／ancientStarBadgeHTML／chestEquipmentBadgesHTML及原品質映射，合成450級投影裝備，不讀寫玩家存檔。共48組204個標記，涵蓋混沌／神鑄混沌1～7顆、64／42px與60%縮放、裝備欄／神鑄槽／開箱及12條數量備援；前後每個標記x／y／寬／高完全相同，其他五品質對照的全部量測不變。混沌由rgb(192,132,252)／無輪廓改為rgb(200,255,226)／1px深紫，偽元素6px、filter:none；缺圖／例外／警告0，before／after PNG已目視確認小格對比改善。初輪QA部位fixture誤用shoulders／bracers／pants，改沿正式shoulder／wrist／legs後通過，未為此改產品。
+- 唯讀未改：共通規範／Workflow／prompts、ui的標記數量／精鑄順序／品質映射／裝備圖示、ui-chest標記及數量備援、chest.css與equipment-chaos.css及其餘正式CSS、item／data與來源表、相關既有回歸／Build／headless工具。未新增獨立美術或引用第三方素材，不需素材庫Commit。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次QA腳本與前後PNG交付前清理。
+- 交接：無本案未完成項或已知新增風險，可供使用者審閱合併；未跑全庫／玩家真實存檔長時或安裝包。Commit為本段所在`[Codex] fix: 提高混沌裝備太古標記對比`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
 ## LEVELUP-FX-QUEUE-20261201 — 多級升級特效每0.2秒播放與十次待播上限
 
 - Owner：Codex；Done，單人處理。使用者要求一次連升多級時逐次播放升級特效，每0.2秒一次；待播數量最多10次，播放期間新升級可補入但仍以10次為上限。前置：既有levelup事件／level-up Preset，fetch及逐檔衝突預檢乾淨。

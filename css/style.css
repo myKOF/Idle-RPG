@@ -3023,13 +3023,17 @@ textarea#save-io {
   top: 2px;
 }
 
-/* 神話用冰藍、創世用亮淡金，搭配深色輪廓；開箱共用此變數。 */
+/* 神話用冰藍、創世用亮淡金、混沌用亮薄荷綠，搭配深色輪廓；開箱共用此變數。 */
 .eff-mythic {
   --ancient-badge-color: #8fefff;
   --ancient-badge-outline: 0 0 0 1px #10242e;
 }
 .eff-genesis {
   --ancient-badge-color: #fff3ac;
+  --ancient-badge-outline: 0 0 0 1px #21102f;
+}
+.eff-chaos {
+  --ancient-badge-color: #c8ffe2;
   --ancient-badge-outline: 0 0 0 1px #21102f;
 }
 
