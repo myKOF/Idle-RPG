@@ -18586,3 +18586,16 @@ Worker 存活且頁面正常完成載入。
 - 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／150秒看門狗，正式全部CSS、itemCellHTML／增量DOM／scroll listener與合成700／1200件快照，連續120幀捲動並同步Canvas心跳，對比HEAD原UI及CSS。700件3排每幀8px：render累計98.5→15.7ms；1200件3排75.0→11.4ms、HTML13090→990；1200件9排每幀64px：TaskDuration3053.9→1010.1ms、Layout454.8→112.7ms、RecalcStyle1253.1→257.7ms。修後三情境表頭節點身份保持、頭尾物件可見、scrollHeight全程及到底相同，欄數快取與computed相符；頁面例外0。另開同條件1200件9排截圖目視，格子／圖示／等級／品質框完整；不是玩家真實存檔或完整Pixi戰鬥FPS基準，不將時間百分比解讀為戰鬥FPS增幅。
 - `npm.cmd run build`793檔通過；String稽核寫死0條，差異／自我Review通過。唯讀檢查規範／Workflow／prompts、Worker面板與詳細資料回覆／pending／節流、item外觀與部位、裝備選取與雙手、神鑄共用背包、所有正式CSS及相關既有測試、Build／headless與清理工具。沒有新字串／素材／第三方引用或素材庫修改；沒有操作玩家存檔。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，沒有桌面擷取session；本次臨時診斷／TAP／JSON／PNG交付前清除，關鍵結果完整保存在本段。
 - 交接：無本案未完成實作或已知新增風險，可供審閱合併；限制為上述8項既有回歸失敗，未跑全庫／實際玩家存檔戰鬥／安裝包／實體裝置。Commit為本段所在`[Codex] fix: 降低大量裝備捲動的重繪與版面成本`，SHA見交付。未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## GEM-RESONANCE-FEEDBACK-20261201 — 首次共鳴提示、材料品質色與鑲孔升級光效
+
+- Owner：Codex；Done，單人處理。使用者要求首次解鎖共鳴後切頁按鈕黃色高亮閃爍直到點擊、升級材料名稱與數量依寶石品質著色、成功升級於原鑲孔播放約2秒光點發散。
+- 前置：既有systemUnlocks／uiUnlockSeen、共鳴面板與正式升級成功回覆、合成CSS光效；fetch與逐檔預檢無外部衝突來源。
+- 允許：js/ui.js、js/ui-gem-resonance.js、js/ui-unlock-notices.js、css/gems.css、index對應快取、tests/gem-resonance-ui.test.cjs、tests/system-unlocks.test.cjs、LV與本段。禁止改解鎖門檻／費用／公式／配置表／存檔格式／Worker協議／素材及其他任務，不合併推送。
+- 驗收：未解鎖不提示、刷新／其他操作不消除、點擊後沿正式已讀存檔保存；材料各階品質色含不足／泛用材料；升級成功才播放於原孔、重繪不打斷、失敗／離頁不補播、2秒清理且不攔操作。相關回歸、隔離靜音瀏覽器操作／目視、Build與差異自我Review後Commit；後續使用者整合重載。
+- 完成／9檔：renderGems原先每次覆寫共鳴頁籤class會清掉未讀提示，改由同份header.systemUnlocks投影；共鳴排除任意操作自動已讀，只接受正式切頁點擊，沿既有已讀命令與存檔。CSS亮黃底黑字持續閃爍，減少動態時靜態黃色；Tooltip以GEM_TIER_COLORS包住既有String材料文字與數量。成功回覆在點擊時孔座標建立獨立SVG群組，18個金白光點向外發散加聖光，2秒清除，不攔操作，孔位重繪／選孔不移位；失敗及回覆時已離頁不播放。對應3支JS／CSS快取與LV同步。
+- 測試：`node --test tests/gem-resonance-ui.test.cjs tests/system-unlocks.test.cjs tests/gem-workshop.test.cjs tests/unlock-progress-rule.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`70/70。新增4項涵蓋50次刷新保留、已讀／未解鎖、所需1～10階品質色與不足／泛用材料、成功前不播放／原孔座標／18個方向／2秒清理／重繪換孔／失敗離頁、真點擊與程式事件／其他操作／存檔獨立；原Tooltip文字斷言忽略新著色標籤但保留文字與數量驗證。
+- 擴大回歸另含gem-resonance與upgrade-feedback共101項90過11敗；用唯讀preload在記憶體換回HEAD原3支UI／CSS／index重跑該兩套31項20過，完全相同11項失敗。共鳴10項包括舊fixture固定4轉（現來源6轉）、TABLE_ORDER過期正規式與相關Worker屬性期待；另1項是既有威能升級浮字期待。未修改來源平衡或舊斷言。`npm.cmd run build`794檔通過、String稽核寫死0條、Git差異與自我Review通過。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／3分鐘看門狗，正式寶石HTML、全CSS與正式UI及共鳴規則、合成快照，1980×1020真滑鼠點共鳴與升級。40次刷新後仍亮黃RGB255,226,75／黑字且持續動畫；點擊記已讀並切頁；材料名稱／數量computed RGB154,165,177與1階品質一致；成功實際扣3寶石、孔lv0→1，18光點／2s／pointer-events:none、換孔保留原節點與2秒後清理，減少動態時動畫none且黃底保持。兩張PNG目視通過、頁面例外0。初輪隔離容器缺main且寬度不足，按鈕落於視窗外，補齊正式main與寬畫布後重新真點驗證，未改產品迎合fixture。
+- 唯讀檢查：AI規範／Workflow／prompts、system-unlocks索引／player已讀存檔／Worker已讀指令、gem_resonance與資料表／升級與屬性計算、合成工坊CSS／時間、Tooltip與升級成功契約、String資料及Build／headless工具。沒有新增文字／配置／存檔／協議或獨立素材；純SVG／CSS演出無Preset引用，素材庫無變更。未跑全庫、玩家存檔長時／完整戰鬥或安裝包；除上述既有回歸外無已知新增風險或本案未完成項。
+- 交接：本段所在`[Codex] feat: 補齊寶石共鳴提示與鑲孔升級光效`（SHA見交付）可供審閱合併，未合併／推送develop或main；使用者整合至實際啟動工作區重載即可，無存檔遷移。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；臨時preload／診斷腳本／TAP／PNG驗收後清除。

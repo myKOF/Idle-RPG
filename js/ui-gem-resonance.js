@@ -14,6 +14,35 @@ var GRES_VIEW_BOX = '-257 -230 514 450';                 // 收去母圖外透�
 var GRES_REGION_COLORS = [266, 214, 176, 37, 132, 355, 46]; // 各區色相（與區域順序一致）
 var GRES_BACKPLATE_SRC = 'images/ui/gem-resonance/hex-backplate.png';
 var GRES_BACKPLATE_IMAGE = null;
+var GRES_UPGRADE_FX_MS = 2000;
+
+/* 光效獨立於會隨快照更新的孔位群組，座標沿用盤面，選孔不會移走光點。 */
+function gresPlayUpgradeFx(region, hole) {
+  if (UI.tab !== 'gems' || UI.gemBrowse.tool !== 'resonance') return;
+  var board = $id('gres-board'), svg = board && board.querySelector('.gres-svg');
+  if (!svg) return;
+  var ns = 'http://www.w3.org/2000/svg', c = gresHoleCenter(region, hole);
+  var fx = document.createElementNS(ns, 'g');
+  fx.setAttribute('class', 'gres-upgrade-fx');
+  fx.setAttribute('aria-hidden', 'true');
+  fx.setAttribute('transform', 'scale(' + GRES_BOARD_SCALE + ') translate(' + c.x + ' ' + c.y + ')');
+  fx.style.setProperty('--gres-fx-duration', GRES_UPGRADE_FX_MS + 'ms');
+  var halo = document.createElementNS(ns, 'circle');
+  halo.setAttribute('class', 'gres-upgrade-halo');
+  halo.setAttribute('r', '24');
+  fx.appendChild(halo);
+  for (var i = 0; i < 18; i++) {
+    var angle = i * Math.PI * 2 / 18, distance = i % 2 ? 47 : 62;
+    var dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('class', 'gres-upgrade-spark');
+    dot.setAttribute('r', i % 3 ? '1.3' : '2');
+    dot.style.setProperty('--spark-x', (Math.cos(angle) * distance).toFixed(2) + 'px');
+    dot.style.setProperty('--spark-y', (Math.sin(angle) * distance).toFixed(2) + 'px');
+    fx.appendChild(dot);
+  }
+  svg.appendChild(fx);
+  UI_GAME_TIMING.setTimeout(function () { fx.remove(); }, GRES_UPGRADE_FX_MS);
+}
 
 /* 方位 i（0＝正上方，順時針每 60°）的單位向量。 */
 function gresDir(i) {
@@ -250,7 +279,8 @@ function gresDetailHTML(snapshot, headerSnapshot, state, sel) {
     var gemText = type
       ? STR(1569, GEM_NAMES[cost.gemLv] + GEM_TYPES[type].name, cost.gemCount, fmt(have))
       : STR(1570, GEM_NAMES[cost.gemLv], cost.gemCount);
-    upgradeTip = STR(1571, (locked ? esc(locked) + '<br>' : ''), fmt(cost.gold), fmt(gold), esc(gemText));
+    var gemMaterial = '<span style="color:' + GEM_TIER_COLORS[cost.gemLv] + '">' + esc(gemText) + '</span>';
+    upgradeTip = STR(1571, (locked ? esc(locked) + '<br>' : ''), fmt(cost.gold), fmt(gold), gemMaterial);
     if (!locked && !ok) upgradeTip += STR(1572);
   }
   return '' + h + '<div class="gres-upgrade" tabindex="0" data-gres-upgrade-tip="1" data-tt-title="' + STR(1573) + '" data-tt-desc="' + esc(upgradeTip) + '"><button type="button" class="btn" data-gres-upgrade="1"' + (ok ? '' : ' disabled') + '>' + STR(1573) + '</button></div>';
@@ -428,7 +458,11 @@ function initGemResonanceUi() {
       }
       var upgrade = t.closest('[data-gres-upgrade]');
       if (upgrade && !upgrade.disabled && resonanceRegionUnlocked(gresSnapshotState(uiGemsPanelSnapshot()), sel[0])) {
-        sendGemUiCommand('gem.resonanceUpgrade', base, 'gem-resonance', ['gems', 'header'], makeUpgradeSuccessFeedback(upgrade, 'gem.resonanceUpgrade'));
+        var feedback = makeUpgradeSuccessFeedback(upgrade, 'gem.resonanceUpgrade');
+        sendGemUiCommand('gem.resonanceUpgrade', base, 'gem-resonance', ['gems', 'header'], function (result) {
+          feedback(result);
+          if (isSuccessfulUpgradeResult('gem.resonanceUpgrade', result)) gresPlayUpgradeFx(base.region, base.hole);
+        });
       }
     });
   }

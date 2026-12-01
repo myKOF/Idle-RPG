@@ -226,7 +226,7 @@ test('精簡資訊仍提供正確費用Tooltip、禁用／滿級／鎖定原因�
  assert.match(detail(),/防禦型6級以上寶石/);assert.match(detail(),/等級 Lv\.0/);assert.match(detail(),/獲得相鄰寶石能力\+0%/);
  assert.equal((detail().match(/>鑲孔<\/div>/g)||[]).length,2);
  assert.doesNotMatch(detail(),/gres-sub|gres-cost|gres-lvrow|gres-library-hint|gres-lock-note|外圈孔|容量|共鳴總加成/);
- assert.match(detail(),/data-tt-title="升級鑲孔"/);assert.match(detail(),/金幣：5000/);assert.match(detail(),/材料：一級鑽石 ×3/);
+ assert.match(detail(),/data-tt-title="升級鑲孔"/);assert.match(detail(),/金幣：5000/);assert.match(detail().replace(/<[^>]*>/g,''),/材料：一級鑽石 ×3/);
  assert.doesNotMatch(detail(),/data-gres-upgrade="1" disabled/);
  nodes['gem-focus'].handlers.click({target:element({'data-gres-gem':'diamond:6'})});
  assert.match(detail(),/aria-label="六級鑽石，點擊取下"/);
@@ -342,4 +342,46 @@ test('共鳴頁籤未達解鎖條件：無法切入，頁籤以 tips 顯示條�
   assert.equal(tab.attrs['data-tt-desc'], undefined);
   f.c.setGemTool('resonance');
   assert.equal(f.c.UI.gemBrowse.tool, 'resonance');
+});
+
+test('共鳴未讀提示在renderGems持續刷新後保留，已讀與未解鎖才清除', () => {
+ const {c,nodes,element}=ui();const tab=element();tab.removeAttribute=k=>delete tab.attrs[k];nodes['gem-tool-resonance']=tab;
+ c.setAttrIfChanged=(n,k,v)=>n.setAttribute(k,String(v));
+ const header={player:c.G.player,systemUnlocks:{available:['gems.resonance'],seen:[]}};
+ c.uiHeaderPanelSnapshot=()=>header;
+ for(let i=0;i<50;i++){c.renderGems();assert.match(tab.className,/unlock-tab-pending/);}
+ header.systemUnlocks.seen.push('gems.resonance');c.renderGems();assert.doesNotMatch(tab.className,/unlock-tab-pending/);
+ header.systemUnlocks.seen=[];header.player.reincarnations=0;header.player.level=1;c.renderGems();
+ assert.match(tab.className,/is-locked/);assert.doesNotMatch(tab.className,/unlock-tab-pending/);
+});
+
+test('升級材料名稱與數量使用每個所需階級品質色，含不足及中央泛用材料', () => {
+ const {c}=ui({diamond:{1:10}});
+ for(let lv=0;lv<10;lv++){
+  c.G.player.resonance.holes['1:0']={lv,gems:[{type:'diamond',level:6}]};const cost=c.resonanceUpgradeCost(lv);
+  const html=c.gresDetailHTML(c.uiGemsPanelSnapshot(),c.uiHeaderPanelSnapshot(),c.G.player.resonance,[1,0]);
+  assert.ok(html.includes('<span style="color:'+c.GEM_TIER_COLORS[cost.gemLv]+'">'+c.STR(1569,c.GEM_NAMES[cost.gemLv]+c.GEM_TYPES.diamond.name,cost.gemCount,String(c.gemsViewCount(c.uiGemsPanelSnapshot(),'diamond',cost.gemLv)))+'</span>'));
+ }
+ maxOuter(c);c.G.player.gems={};const html=c.gresDetailHTML(c.uiGemsPanelSnapshot(),c.uiHeaderPanelSnapshot(),c.G.player.resonance,[6,0]);
+ const cost=c.resonanceUpgradeCost(0);assert.ok(html.includes('<span style="color:'+c.GEM_TIER_COLORS[cost.gemLv]+'">'));
+ assert.match(html,/任意/);
+});
+
+test('成功升級在點擊時的孔發散兩秒，快照重繪與選孔不移位；失敗／離頁不播放', () => {
+ const {c,nodes,element}=ui({diamond:{1:30}});const timers=[];
+ function svgNode(tag){return {tag,attrs:{},children:[],style:{values:{},setProperty(k,v){this.values[k]=v;}},setAttribute(k,v){this.attrs[k]=v;},appendChild(n){this.children.push(n);},remove(){this.removed=true;}};}
+ const svg=svgNode('svg');nodes['gres-board'].querySelector=s=>s==='.gres-svg'?svg:null;
+ c.document.createElementNS=(_ns,tag)=>svgNode(tag);c.UI_GAME_TIMING={setTimeout(fn,ms){timers.push({fn,ms});}};
+ const pending=[];c.sendGemUiCommand=(_name,args,_key,_panels,success)=>pending.push({args,success});
+ c.gresSelectHole(1,0);nodes['gres-detail'].handlers.click({target:element({'data-gres-upgrade':'1'})});
+ assert.equal(svg.children.length,0,'等正式成功回覆');c.gresSelectHole(0,1);
+ pending[0].success(null);assert.equal(svg.children.length,1);const fx=svg.children[0],center=c.gresHoleCenter(1,0);
+ assert.equal(fx.attrs.transform,'scale('+c.GRES_BOARD_SCALE+') translate('+center.x+' '+center.y+')');
+ assert.equal(fx.children.length,19);assert.equal(timers[0].ms,2000);
+ const ends=new Set(fx.children.slice(1).map(n=>n.style.values['--spark-x']+','+n.style.values['--spark-y']));assert.equal(ends.size,18);
+ c.renderGems();c.gresSelectHole(5,6);assert.equal(fx.removed,undefined);assert.equal(svg.children[0],fx);
+ timers[0].fn();assert.equal(fx.removed,true);
+ pending[0].success('failed');assert.equal(svg.children.length,1);
+ c.UI.tab='equip';pending[0].success(null);assert.equal(svg.children.length,1);
+ c.UI.tab='gems';c.UI.gemBrowse.tool='compose';pending[0].success(null);assert.equal(svg.children.length,1);
 });

@@ -166,6 +166,37 @@
 .gres-help { position: absolute; top: 8px; left: -36px; z-index: 1; }
 .gres-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .36fr); flex: 1 1 auto; gap: 14px; grid-template-rows: minmax(0, 1fr); align-items: stretch; min-height: 0; }
 .gres-board { position: relative; width: 100%; min-width: 0; min-height: 0; }
+/* 首次共鳴提示沿用存檔已讀，亮黃底配深字，重繪不重置動畫。 */
+#game-layout #workspace-area #gem-tool-resonance.unlock-tab-pending {
+  background: #ffe24b !important; border-color: #ffef87 !important; color: #000 !important;
+  text-shadow: none !important; animation: gres-unlock-pulse 1.4s ease-in-out infinite !important;
+}
+@keyframes gres-unlock-pulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+.gres-upgrade-fx { pointer-events: none; }
+.gres-upgrade-halo {
+  fill: #fff3bc; filter: drop-shadow(0 0 7px #ffd477);
+  transform-box: fill-box; transform-origin: center;
+  animation: gres-upgrade-halo var(--gres-fx-duration) linear both;
+}
+.gres-upgrade-spark {
+  fill: #fff8df; filter: drop-shadow(0 0 2px #ffcf68);
+  animation: gres-upgrade-spark var(--gres-fx-duration) ease-out both;
+}
+@keyframes gres-upgrade-halo {
+  0% { opacity: .1; transform: scale(.1); }
+  25% { opacity: .75; }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+@keyframes gres-upgrade-spark {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10%, 35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-layout #workspace-area #gem-tool-resonance.unlock-tab-pending { animation: none !important; }
+  .gres-upgrade-halo { animation: none; opacity: .25; }
+  .gres-upgrade-spark { animation: none; opacity: 0; }
+}
 .gres-side-wrap { position: relative; display: flex; min-width: 0; min-height: 0; }
 .gres-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; padding: 8px 0 0; overflow-wrap: anywhere; }
 .gres-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: hidden; }

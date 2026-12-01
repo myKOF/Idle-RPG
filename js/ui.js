@@ -10410,7 +10410,9 @@ function renderGems() {
   var resonanceOpen = gemResonanceUiUnlocked(headerSnapshot);
   var resonanceTab = $id('gem-tool-resonance');
   if (resonanceTab) {
-    var resonanceTabClass = 'gx-tab' + (resonanceOpen ? '' : ' is-locked');
+    var unlocks = headerSnapshot.systemUnlocks;
+    var resonanceUnread = resonanceOpen && unlocks && unlocks.available.indexOf('gems.resonance') >= 0 && unlocks.seen.indexOf('gems.resonance') < 0;
+    var resonanceTabClass = 'gx-tab' + (resonanceOpen ? '' : ' is-locked') + (resonanceUnread ? ' unlock-tab-pending' : '');
     if (resonanceTab.className !== resonanceTabClass) resonanceTab.className = resonanceTabClass;
     setAttrIfChanged(resonanceTab, 'aria-disabled', String(!resonanceOpen));
     if (resonanceOpen) {
