@@ -2797,6 +2797,8 @@ textarea#save-io {
   height: var(--inventory-visible-height, 378px);
   max-height: 570px;
   overflow-y: auto;
+  /* 首次渲染就預留捲軸寬度，避免掛入大量格子後少一欄，使虛擬視窗與實際格線不符。 */
+  scrollbar-gutter: stable;
 }
 
 .item-cell {
@@ -2831,6 +2833,9 @@ textarea#save-io {
    數量都是個位數。不支援的瀏覽器會忽略這一行，行為與加之前相同。 */
 #inventory-grid .item-cell {
   content-visibility: auto;
+  /* 自動分欄會把格寬略微拉大；高度仍須服從固定列軌，避免aspect-ratio溢出末排。 */
+  height: 100%;
+  min-height: 0;
 }
 
 /* 重複格共用一張背景快取；文字、選取與置灰仍由原 DOM／CSS 即時呈現。 */
