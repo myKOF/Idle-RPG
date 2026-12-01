@@ -7194,7 +7194,7 @@ function renderForge() {
       content += ancientStarBadgeHTML(it) + '<span class="ic-lv">' + it.level + '</span>';
       attrs += ' data-id="' + esc(it.id) + '"';
       var rarityColor = itemFrameColor(it.rarity);
-      attrs = attrs.replace('style="', 'style="border-color:' + rarityColor + ';box-shadow:inset 0 0 10px ' + rarityColor + '33;');
+      attrs = attrs.replace('style="', 'style="--item-frame-color:' + rarityColor + ';border-color:' + rarityColor + ';box-shadow:inset 0 0 10px ' + rarityColor + '33;');
     }
     if (!it) attrs += ' data-tip="' + esc(active ? STR(2198, i + 1) : STR(2199)) + '"';
     keys.push('slot:' + i);

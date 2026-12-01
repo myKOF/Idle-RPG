@@ -2996,8 +2996,8 @@ textarea#save-io {
   --ancient-badge-outline: 0 0 0 1px #21102f;
 }
 
-/* 裝備欄與背包共用標記色；窄格縮短菱形間距，尾顆仍保留完整寬度。 */
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge {
+/* 裝備欄、背包與神鑄槽共用標記色；窄格縮短菱形間距，尾顆仍保留完整寬度。 */
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge {
   inset: 3px auto auto 4px;
   transform: none;
   display: flex;
@@ -3012,7 +3012,7 @@ textarea#save-io {
   top: 20px;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star {
   width: 9px;
   min-width: 0;
   height: 9px;
@@ -3020,11 +3020,11 @@ textarea#save-io {
   font-size: 0;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star:last-child {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star:last-child {
   flex-shrink: 0;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star::after {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star::after {
   inset: 1.5px auto auto 1.5px;
   box-sizing: border-box;
   width: 6px;

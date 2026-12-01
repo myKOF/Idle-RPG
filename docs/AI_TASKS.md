@@ -18599,3 +18599,15 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／3分鐘看門狗，正式寶石HTML、全CSS與正式UI及共鳴規則、合成快照，1980×1020真滑鼠點共鳴與升級。40次刷新後仍亮黃RGB255,226,75／黑字且持續動畫；點擊記已讀並切頁；材料名稱／數量computed RGB154,165,177與1階品質一致；成功實際扣3寶石、孔lv0→1，18光點／2s／pointer-events:none、換孔保留原節點與2秒後清理，減少動態時動畫none且黃底保持。兩張PNG目視通過、頁面例外0。初輪隔離容器缺main且寬度不足，按鈕落於視窗外，補齊正式main與寬畫布後重新真點驗證，未改產品迎合fixture。
 - 唯讀檢查：AI規範／Workflow／prompts、system-unlocks索引／player已讀存檔／Worker已讀指令、gem_resonance與資料表／升級與屬性計算、合成工坊CSS／時間、Tooltip與升級成功契約、String資料及Build／headless工具。沒有新增文字／配置／存檔／協議或獨立素材；純SVG／CSS演出無Preset引用，素材庫無變更。未跑全庫、玩家存檔長時／完整戰鬥或安裝包；除上述既有回歸外無已知新增風險或本案未完成項。
 - 交接：本段所在`[Codex] feat: 補齊寶石共鳴提示與鑲孔升級光效`（SHA見交付）可供審閱合併，未合併／推送develop或main；使用者整合至實際啟動工作區重載即可，無存檔遷移。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；臨時preload／診斷腳本／TAP／PNG驗收後清除。
+
+## FORGE-ANCIENT-BADGE-20261201 — 神鑄槽同步新版太古菱形標記
+
+- Owner：Codex；Done，單人處理。使用者截圖回報神鑄裝備槽上緣太古星星仍為舊版。前置：既有ancientStarBadgeHTML及背包／裝備欄新版6px菱形樣式；fetch與逐檔衝突預檢乾淨。
+- 允許：css/style.css共用badge四組選擇器、js/ui.js的renderForge孔位品質色變數、index對應CSS／UI快取、LV與本段。禁止改標記數量／來源分色邏輯、神鑄／裝備規則、存檔／配置／玩家文字／素材及其他任務，不合併推送。
+- 必要接線：神鑄槽原本只寫border-color，欠缺新版菱形讀取的--item-frame-color，需在同處沿既有rarityColor補該變數，避免一般品質回退白色；新增範圍js/ui.js預檢無外部來源。
+- 驗收：神鑄槽共用新版菱形而非舊PNG、品質色與創世亮淡金／神話冰藍一致，1～7顆／窄格／精鑄來源與停用狀態可讀；相關既有回歸、正式CSS隔離靜音瀏覽器量測及目視、Build與Git差異自我Review後Commit。低影響CSS接線不新增鏡像測試；後續使用者整合重載。
+- 完成／5檔：共用新版badge的容器／星格／尾顆／偽元素四組選擇器納入.forge-slot.filled，修正神鑄槽漏接而仍顯示烘焙PNG的問題；renderForge沿既有rarityColor補--item-frame-color，混沌等無特殊覆色品質亦正確。index的style／UI兩快取、LV與本段同步；不另複製菱形樣式，不改星數／精鑄來源資料／Tooltip簡易字形。
+- 測試指令：`node --test tests/ancient-forge-limit.test.cjs tests/divine-forge-interaction.test.cjs tests/forge-equipped-inventory.test.cjs tests/forge-item-origin.test.cjs tests/forge-shared-inventory.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs`87/87通過。`npm.cmd run build`794檔通過，差異／whitespace與自我Review通過；沒有新增回歸失敗。
+- 畫面：launchHeadless隔離profile／預設靜音／3分鐘看門狗，正式全CSS、正式renderForge孔位產生段與ancientStarBadgeHTML及引擎合成裝備，不啟動遊戲或讀玩家存檔。HEAD舊CSS確實引用ancient-star-gold-glow.png；修改後6個正式舞台槽＋42／64px的1～7顆測例及一般品質，共21槽80標記，全部偽元素background-image:none、6×6px、font-size:0、filter:none，窄格尾顆保持9px且badge不超槽。創世RGB255,243,172／深紫輪廓，神話RGB143,239,255／深藍輪廓，混沌RGB192,132,252；與裝備欄相同。停用樣式不改標記，精鑄來源class保留，預覽PNG目視完整，頁面例外0。初輪QA把混沌10當創世7，修正fixture後重新通過；產品品質對應未改。
+- 唯讀未改：AI規範／Workflow／prompts、item／data品質與太古數量／精鑄來源、forge規則、背包／裝備與chest標記渲染、equipment-tooltip簡易星號、divine-forge與其他主題CSS、相關回歸／Build／headless工具及既有PNG素材。無新玩家文字、配置／存檔／協議或素材／素材庫變更；本案無未完成項或已知新增風險，未跑全庫／真人存檔長時／安裝包。
+- 交接：本段所在`[Codex] fix: 神鑄槽同步新版太古菱形標記`（SHA見交付）可供審閱合併；未合併／推送develop或main。使用者整合至實際啟動工作區重載即可，無資料遷移。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers確認無殘留；未建立桌面擷取session。臨時瀏覽器診斷腳本／TAP／PNG驗後清除。
