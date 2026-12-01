@@ -2660,6 +2660,8 @@ var BattleRenderer = (function () {
   /* 升級演出：唯一定義是可在 VFX Editor 編輯的 level-up Preset。
      獨立螢幕表面沿用 float 層與 addFx 的暫停／清場生命週期，Core 與 Editor 共用。 */
   var levelUpPresetPromise = null;
+  var LEVEL_UP_QUEUE_MAX = 10;
+  var LEVEL_UP_GAP_MS = 200;
   function loadLevelUpPreset() {
     if (levelUpPresetPromise) return levelUpPresetPromise;
     levelUpPresetPromise = fetch('vfx/presets/level-up.json?v=20261125-playlog-demo-music-v1', { cache: 'no-store' }).then(function (response) {
@@ -2679,18 +2681,39 @@ var BattleRenderer = (function () {
     return levelUpPresetPromise;
   }
   function onLevelUp(ev) {
-    if (!ev || !S.ready || documentHidden() || !S.layers) return;
-    if (!ev._buffered) {
-      ev._buffered = true;
-      laterFrame(function () { onLevelUp(ev); }, POS_BUFFER_MS, 1);
+    if (!ev || !S.ready || documentHidden() || !S.layers || !S.player || S.player.dead) return;
+    if (!(S.levelUpPending > 0) && !S.levelUpLoading) {
+      S.levelUpNextAt = Math.max(S.levelUpNextAt || 0, nowMs() + POS_BUFFER_MS);
+    }
+    var count = Math.max(1, Math.floor(Number(ev.count)) || 1);
+    S.levelUpPending = Math.min(LEVEL_UP_QUEUE_MAX, (S.levelUpPending || 0) + count);
+  }
+  function tickLevelUpQueue() {
+    if (!(S.levelUpPending > 0)) return;
+    if (!S.ready || !S.layers || !S.player || S.player.dead || documentHidden()) {
+      S.levelUpGeneration = (S.levelUpGeneration || 0) + 1;
+      S.levelUpPending = 0;
+      S.levelUpLoading = false;
+      S.levelUpNextAt = 0;
       return;
     }
-    if (!S.player || S.player.dead) return;
+    if (S.levelUpLoading || S.paused || nowMs() < S.levelUpNextAt) return;
+    S.levelUpLoading = true;
     var generation = S.levelUpGeneration || 0;
     loadLevelUpPreset().then(function (preset) {
-      if (!S.ready || !S.player || S.player.dead || documentHidden() || generation !== (S.levelUpGeneration || 0)) return;
+      if (generation !== (S.levelUpGeneration || 0)) return;
+      S.levelUpLoading = false;
+      if (!S.ready || !S.player || S.player.dead || documentHidden()) { S.levelUpPending = 0; return; }
+      if (S.paused) return;
       spawnLevelUpPreset(preset);
-    }).catch(function (err) { console.warn('[battle-renderer] level-up preset unavailable:', err); });
+      S.levelUpPending--;
+      S.levelUpNextAt = nowMs() + LEVEL_UP_GAP_MS;
+    }).catch(function (err) {
+      if (generation !== (S.levelUpGeneration || 0)) return;
+      S.levelUpLoading = false;
+      S.levelUpPending = 0;
+      console.warn('[battle-renderer] level-up preset unavailable:', err);
+    });
   }
   function levelUpAnchor() {
     var p = S.player;
@@ -3278,6 +3301,9 @@ var BattleRenderer = (function () {
   /* 全部清空：分頁切背景、Worker 重啟、暫停解除後的補救都用這支。 */
   function clearAllFx() {
     S.levelUpGeneration = (S.levelUpGeneration || 0) + 1;
+    S.levelUpPending = 0;
+    S.levelUpLoading = false;
+    S.levelUpNextAt = 0;
     if (S.pendingVfx) S.pendingVfx.length = 0;
     for (var i = 0; i < S.fx.length; i++) killFx(S.fx[i]);
     S.fx.length = 0;
@@ -7419,6 +7445,7 @@ var BattleRenderer = (function () {
     if (S.paused) dt = 0;
     var t = nowMs();
     var rClock = renderClock();      // 這一幀要播放的模擬時刻（見內插緩衝）
+    tickLevelUpQueue();
     /* 到期的延遲事件（特效、飄字、施法姿勢）在這裡一次處理，見 laterFrame。
        背景分頁不畫（與原本計時器回呼裡的 documentHidden 守門同義），直接清掉，避免回前景時一次補播。 */
     if (S.later.q.length) {

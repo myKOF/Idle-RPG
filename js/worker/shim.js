@@ -340,8 +340,9 @@ function emitEnemyAct(act, source, seconds) {
 }
 
 /* ---- 玩家升級（協議 EVENT_KINDS.LEVELUP）---- */
-function emitPlayerLevelUp(level) {
-  shimPushEvent('levelup', { level: Math.max(1, Math.floor(Number(level)) || 1) });
+function emitPlayerLevelUp(level, count) {
+  shimPushEvent('levelup', { level: Math.max(1, Math.floor(Number(level)) || 1),
+    count: Math.max(1, Math.floor(Number(count)) || 1) });
 }
 
 /* ---- 其餘 ui.js 函式替身 ----

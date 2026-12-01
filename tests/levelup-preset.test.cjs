@@ -126,8 +126,10 @@ test('LEVELUP lazy load retries errors, bypasses browser cache and clear cancels
  await assert.rejects(c.loadLevelUpPreset(),/offline/);assert.equal(await c.loadLevelUpPreset(),preset);assert.equal(attempts,3);
  await c.loadLevelUpPreset();assert.equal(attempts,3);
  let resolve,played=0;const queued=new Promise(r=>{resolve=r;});
- Object.assign(c,{S:{ready:true,layers:{},player:{}},documentHidden:()=>false,loadLevelUpPreset:()=>queued,spawnLevelUpPreset:()=>{played++;},console});
- vm.runInContext(extractFunction(source,'onLevelUp'),c);c.onLevelUp({_buffered:true});c.S.levelUpGeneration=1;resolve(preset);
+ Object.assign(c,{S:{ready:true,layers:{},player:{}},documentHidden:()=>false,loadLevelUpPreset:()=>queued,spawnLevelUpPreset:()=>{played++;},console,
+  nowMs:()=>0,POS_BUFFER_MS:0,LEVEL_UP_QUEUE_MAX:10,LEVEL_UP_GAP_MS:200});
+ for(const f of ['onLevelUp','tickLevelUpQueue'])vm.runInContext(extractFunction(source,f),c);
+ c.onLevelUp({});c.tickLevelUpQueue();c.S.levelUpGeneration=1;resolve(preset);
  await new Promise(setImmediate);assert.equal(played,0);
 });
 

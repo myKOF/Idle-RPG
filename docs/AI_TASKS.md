@@ -1,3 +1,15 @@
+## LEVELUP-FX-QUEUE-20261201 — 多級升級特效每0.2秒播放與十次待播上限
+
+- Owner：Codex；Done，單人處理。使用者要求一次連升多級時逐次播放升級特效，每0.2秒一次；待播數量最多10次，播放期間新升級可補入但仍以10次為上限。前置：既有levelup事件／level-up Preset，fetch及逐檔衝突預檢乾淨。
+- 允許：js/player.js事件數量、worker/shim.js／protocol.js與WORKER_PROTOCOL文件、battle-renderer.js特效待播佇列、Bridge／sim.worker／index必要快取、levelup-queue／levelup-preset／worker-protocol回歸、LV／VFX用途紀錄及本段。禁止改經驗／升級／震懾／提示音數值與規則、Preset或其他素材、String、存檔與其他任務；不合併推送。
+- 驗收：一次1／10／100級、播出期間追加與十次上限、200ms間隔、冷載入不齊發、掉幀不追播爆量、暫停／隱藏／清場／死亡／重啟及延遲載入清理；原生Worker與顯示回歸、隔離靜音瀏覽器實際Preset、Build／差異自我Review後Commit。後續交使用者整合重載。
+- 完成／14檔：js/player.js、js/worker/shim.js、js/worker/protocol.js、js/worker/sim.worker.js、js/bridge.js、js/battle-renderer.js、index.html、tests/levelup-queue.test.cjs、tests/levelup-preset.test.cjs、tests/worker-protocol.test.cjs、LV_upgrade_system.md、docs/WORKER_PROTOCOL.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本檔。settlePlayerXp仍單次結算／單則通知，事件新增實際count；協議86→87，省略count沿舊事件一次。畫面端用既有tickWorld輪詢純數字待播數，最多10次、成功啟動一次扣一次、每200ms一次；第一個保留原240ms位置緩衝，不建立逐事件Timer。單次冷載入、掉幀不補齊發，暫停保留；隱藏／清場／死亡及Worker重啟取消，generation避免晚到載入污染新場次。經驗、升級震懾及原音效規則不變；主頁／Worker／Bridge快取20261201-levelup-queue-v1同步。
+- 回歸：`node --test tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/levelup-purge.test.cjs tests/intro-game-audio.test.cjs tests/ui-worker-events.test.cjs tests/game-menu-pause.test.cjs tests/game-clock.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`115/115。新增8項涵蓋1／10／100級、200ms邊界、待播上限／追加、冷載入與掉幀、暫停／載入途中暫停、死亡／隱藏／清場與舊新場次回覆競態、錯誤重試，以及原生Worker實際count與靜默升級。原Preset幾何／文字／回收、震懾、音效及UI轉送回歸保持；`node tools/string-table/build_string_csv.cjs --check`寫死0，`npm.cmd run build`796檔通過，Git差異與自我Review通過。
+- 擴大首輪117項116過1個既有失敗：tests/xp-levelup-overflow.test.cjs:59預期72級，當前公式實際122級。唯讀preload在記憶體換回HEAD原player.js重跑該檔，仍3項2過1同樣122≠72；不改來源平衡或放寬斷言。最後115項為排除此既有問題並加入跨場次冷載入競態的結果。無新玩家文字／圖像／音效／Preset／外部素材或素材庫修改，不需String及素材庫Commit。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗，正式Core／celebration／Pixi backend／level-up Preset及從renderer抽取的真佇列、載入、播放與清理函式，以Pixi ticker服務。10／100級各恰好10次，待播最高10；播3次後再補100，待播補到10、共13次；暫停期間次數不增、恢復續播、清理後待播與float子節點0。實測暖機後間隔207～251ms，首輪冷GPU編譯另有757ms與一次280ms掉幀；均不齊發追播，200ms名義節拍由確定性測試精確驗證，不宣稱在主機卡頓時保證牆鐘200ms。PNG目視原光圈與粒子保持，頁面例外／警告0；最初QA誤排celebration在Core後造成generator missing，改沿正式載入順序後通過，未為此改產品。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、ui.handleWorkerUiEvents及Sfx音效群組、player經驗公式與combat震懾、GameClock／暫停與renderer清場呼叫、VFX Core／celebration／backend／level-up Preset及來源／素材索引、原生模擬引擎與相關既有回歸／Build／headless工具。沒有操作玩家存檔或建立桌面擷取session；finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留。本次QA腳本／PNG／TAP交付前清除。
+- 交接：本案無未完成實作或已知新增風險，可供使用者審閱合併；已知限制為上述既有XP測試、未跑全庫／玩家真實存檔長時／完整遊戲或安裝包畫面。Commit為本段所在`[Codex] feat: 多級升級特效以限量佇列連續播放`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區重載生效，無存檔遷移。
+
 ## GODFORGED-FLOW-FRAME-20261201 — 神鑄裝備沿品質外框流光
 
 - Owner：Codex；Done，單人處理。使用者要求神鑄裝備外框採寶箱材料／寶石的流動效果以區隔非神鑄。前置：既有三品質底框、神鑄品質映射與寶箱遮罩旋轉光框；fetch及逐檔預檢無外部衝突來源。
