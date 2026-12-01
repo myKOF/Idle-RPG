@@ -1,3 +1,26 @@
+## CHAOS-ANCIENT-CONTRAST-20261201 — 混沌太古標記對比
+
+- Owner：Codex；Done，單人處理。使用者提供混沌裝備背包圖，要求太古星星更明顯。前置：既有共用品質外觀與ancient-badge-color／outline；fetch及四檔衝突預檢乾淨。
+- 允許：css/style.css品質標記色區、index的style快取、LV與本段，共4檔。以混沌亮薄荷綠及深紫細輪廓改善紫底對比，同步神鑄混沌、裝備欄／背包／神鑄槽／開箱共用標記；禁止改JS／數值／太古數量／排列／素材／String／存檔／其他品質與其他任務，不合併推送。
+- 驗收：正式CSS與真裝備／太古渲染函式、1～7顆及窄格／縮放、共用裝備／神鑄槽／開箱與超額數量、其他品質保持；隔離靜音瀏覽器前後目視及量測、相關既有回歸／Build／差異自我Review後Commit。低影響CSS修改不新增鏡像測試，後續交使用者整合重載。
+- 完成／4檔：css/style.css僅在既有品質變數區新增eff-chaos的亮薄荷綠#c8ffe2及1px深紫輪廓#21102f；index.html僅更新style.css快取20261201-chaos-ancient-contrast-v1，LV_upgrade_system.md與本段同步。混沌與神鑄混沌沿原共用類別套色，背包／裝備欄／神鑄槽／開箱與超過七條的×數量同色；星星仍6px空心菱形，無新filter、動畫、圖片、玩家文字／String、VFX或素材庫變更。
+- 測試：`node --test tests/item-ancient-count-location.test.cjs tests/ancient-forge-limit.test.cjs tests/inventory-ancient-filter-sort.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs tests/equipment-two-hand-display.test.cjs tests/vfx-editor-cache-versions.test.cjs`56/56；`npm.cmd run build`796檔通過。Git差異檢查與自我Review通過；不為低影響CSS新增鏡像測試。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗，正式全套CSS與真itemCellHTML／ancientStarBadgeHTML／chestEquipmentBadgesHTML及原品質映射，合成450級投影裝備，不讀寫玩家存檔。共48組204個標記，涵蓋混沌／神鑄混沌1～7顆、64／42px與60%縮放、裝備欄／神鑄槽／開箱及12條數量備援；前後每個標記x／y／寬／高完全相同，其他五品質對照的全部量測不變。混沌由rgb(192,132,252)／無輪廓改為rgb(200,255,226)／1px深紫，偽元素6px、filter:none；缺圖／例外／警告0，before／after PNG已目視確認小格對比改善。初輪QA部位fixture誤用shoulders／bracers／pants，改沿正式shoulder／wrist／legs後通過，未為此改產品。
+- 唯讀未改：共通規範／Workflow／prompts、ui的標記數量／精鑄順序／品質映射／裝備圖示、ui-chest標記及數量備援、chest.css與equipment-chaos.css及其餘正式CSS、item／data與來源表、相關既有回歸／Build／headless工具。未新增獨立美術或引用第三方素材，不需素材庫Commit。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次QA腳本與前後PNG交付前清理。
+- 交接：無本案未完成項或已知新增風險，可供使用者審閱合併；未跑全庫／玩家真實存檔長時或安裝包。Commit為本段所在`[Codex] fix: 提高混沌裝備太古標記對比`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區後重載生效。
+
+## LEVELUP-FX-QUEUE-20261201 — 多級升級特效每0.2秒播放與十次待播上限
+
+- Owner：Codex；Done，單人處理。使用者要求一次連升多級時逐次播放升級特效，每0.2秒一次；待播數量最多10次，播放期間新升級可補入但仍以10次為上限。前置：既有levelup事件／level-up Preset，fetch及逐檔衝突預檢乾淨。
+- 允許：js/player.js事件數量、worker/shim.js／protocol.js與WORKER_PROTOCOL文件、battle-renderer.js特效待播佇列、Bridge／sim.worker／index必要快取、levelup-queue／levelup-preset／worker-protocol回歸、LV／VFX用途紀錄及本段。禁止改經驗／升級／震懾／提示音數值與規則、Preset或其他素材、String、存檔與其他任務；不合併推送。
+- 驗收：一次1／10／100級、播出期間追加與十次上限、200ms間隔、冷載入不齊發、掉幀不追播爆量、暫停／隱藏／清場／死亡／重啟及延遲載入清理；原生Worker與顯示回歸、隔離靜音瀏覽器實際Preset、Build／差異自我Review後Commit。後續交使用者整合重載。
+- 完成／14檔：js/player.js、js/worker/shim.js、js/worker/protocol.js、js/worker/sim.worker.js、js/bridge.js、js/battle-renderer.js、index.html、tests/levelup-queue.test.cjs、tests/levelup-preset.test.cjs、tests/worker-protocol.test.cjs、LV_upgrade_system.md、docs/WORKER_PROTOCOL.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本檔。settlePlayerXp仍單次結算／單則通知，事件新增實際count；協議86→87，省略count沿舊事件一次。畫面端用既有tickWorld輪詢純數字待播數，最多10次、成功啟動一次扣一次、每200ms一次；第一個保留原240ms位置緩衝，不建立逐事件Timer。單次冷載入、掉幀不補齊發，暫停保留；隱藏／清場／死亡及Worker重啟取消，generation避免晚到載入污染新場次。經驗、升級震懾及原音效規則不變；主頁／Worker／Bridge快取20261201-levelup-queue-v1同步。
+- 回歸：`node --test tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/levelup-purge.test.cjs tests/intro-game-audio.test.cjs tests/ui-worker-events.test.cjs tests/game-menu-pause.test.cjs tests/game-clock.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`115/115。新增8項涵蓋1／10／100級、200ms邊界、待播上限／追加、冷載入與掉幀、暫停／載入途中暫停、死亡／隱藏／清場與舊新場次回覆競態、錯誤重試，以及原生Worker實際count與靜默升級。原Preset幾何／文字／回收、震懾、音效及UI轉送回歸保持；`node tools/string-table/build_string_csv.cjs --check`寫死0，`npm.cmd run build`796檔通過，Git差異與自我Review通過。
+- 擴大首輪117項116過1個既有失敗：tests/xp-levelup-overflow.test.cjs:59預期72級，當前公式實際122級。唯讀preload在記憶體換回HEAD原player.js重跑該檔，仍3項2過1同樣122≠72；不改來源平衡或放寬斷言。最後115項為排除此既有問題並加入跨場次冷載入競態的結果。無新玩家文字／圖像／音效／Preset／外部素材或素材庫修改，不需String及素材庫Commit。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗，正式Core／celebration／Pixi backend／level-up Preset及從renderer抽取的真佇列、載入、播放與清理函式，以Pixi ticker服務。10／100級各恰好10次，待播最高10；播3次後再補100，待播補到10、共13次；暫停期間次數不增、恢復續播、清理後待播與float子節點0。實測暖機後間隔207～251ms，首輪冷GPU編譯另有757ms與一次280ms掉幀；均不齊發追播，200ms名義節拍由確定性測試精確驗證，不宣稱在主機卡頓時保證牆鐘200ms。PNG目視原光圈與粒子保持，頁面例外／警告0；最初QA誤排celebration在Core後造成generator missing，改沿正式載入順序後通過，未為此改產品。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、ui.handleWorkerUiEvents及Sfx音效群組、player經驗公式與combat震懾、GameClock／暫停與renderer清場呼叫、VFX Core／celebration／backend／level-up Preset及來源／素材索引、原生模擬引擎與相關既有回歸／Build／headless工具。沒有操作玩家存檔或建立桌面擷取session；finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留。本次QA腳本／PNG／TAP交付前清除。
+- 交接：本案無未完成實作或已知新增風險，可供使用者審閱合併；已知限制為上述既有XP測試、未跑全庫／玩家真實存檔長時／完整遊戲或安裝包畫面。Commit為本段所在`[Codex] feat: 多級升級特效以限量佇列連續播放`（SHA見交付）；未合併／推送develop或main，整合至實際啟動工作區重載生效，無存檔遷移。
+
 ## GODFORGED-FLOW-FRAME-20261201 — 神鑄裝備沿品質外框流光
 
 - Owner：Codex；Done，單人處理。使用者要求神鑄裝備外框採寶箱材料／寶石的流動效果以區隔非神鑄。前置：既有三品質底框、神鑄品質映射與寶箱遮罩旋轉光框；fetch及逐檔預檢無外部衝突來源。
@@ -18638,3 +18661,14 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／2分鐘看門狗，正式全CSS與itemDetailHTML、350級+40創世小刀與霜痕→霜痕→靈泉合成狀態。相同物品以HEAD／新版runeword各渲染一張正式裝備卡：修前無真言，修後顯示凜冬使者、3個符文光暈、魔法攻擊／冰傷／冷卻及兩條機制文字，所有真言行在卡內；PNG已目視，頁面例外0。未啟動遊戲或接觸玩家存檔；瀏覽器只驗正式卡片呈現，真鑲嵌／換裝／抹除與暈眩以原生Worker引擎回歸驗證。
 - 唯讀未改：AI規範／Workflow／prompts、WEAPON_TYPES／equipSlotsForItem、formula裝備迴圈與屬性聚合、itemRuneHTML／itemDetailHTML、player換裝、save既有已讀補記、Runes.xlsx／CSV／runeword_data、Worker命令／協議／面板投影、UI圖鑑篩選、Status暈眩與戰鬥觸發、String與Build／headless工具。無本案未完成項或已知新增風險；上述3項既有回歸保留，未跑全庫／玩家存檔長時／完整戰鬥或安裝包。
 - 交接：本段所在`[Codex] fix: 小刀支援副手符文真言`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區重載即可，既有小刀不需重新刻印。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次preload／診斷腳本／TAP／PNG驗後清除。
+
+## LEVELUP-HP-LOSS-20261201 — 升級普通敵人扣35%與菁英扣10%最大生命
+
+- Owner：Codex；Done，單人處理。使用者要求升級震懾改為從目前生命扣除普通敵人最大生命35%、菁英最大生命10%、BOSS不受影響；至少1點不直接致死、含進場中敵人及靜默升級不觸發。
+- 前置：既有levelUpFieldPurge與Worker面板；fetch及逐檔衝突預檢無外部來源，同副本混沌外觀任務已獨立提交，不修改其成果。
+- 允許：js/combat.js、js/player.js同步註解、tests/levelup-purge.test.cjs、index／Bridge／sim.worker必要快取、LV_upgrade_system.md及本段。禁止改經驗、連升觸發次數、技能／掉落／特效／音效／存檔／協議／配置表／其他任務；不合併推送。
+- 驗收：一般／受傷／低血／進場／連續扣血、菁英與高級菁英、BOSS旗標優先及無擊殺清算；正式Worker升級／靜默與battle面板權威生命、相關回歸／Build／Git差異自我Review後Commit。交使用者審閱整合重載；無新玩家文字或素材。
+- 完成／8檔：combat以目前生命減最大生命×普通／菁英各自係數，移除不再需要的震懾擊殺清算；player同步算法註解。主頁player／combat／bridge與Worker匯入／資源快取同步20261201-levelup-hp-loss-v1，LV與既有levelup-purge回歸同步。滿血1000普通→650／菁英→900，受傷400／1000普通→50／菁英→300，連續兩次滿血普通→300／菁英→800；不足扣除保留1點，死怪不復活、BOSS含菁英旗標豁免，最大生命不變。
+- 測試指令：`node --test tests/levelup-purge.test.cjs tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；含正式Worker升級／靜默與battle面板血量、原特效佇列／Preset／協議及快取。需求初版回歸在改前3敗1過；使用者澄清最大生命基準後產品／受傷與連續扣血斷言一起修正，未以測試放寬產品規則。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、Worker的markCombatDirty與battle面板投影、原生模擬宿主、fieldEnemyList與onFieldDeaths其他呼叫、升級特效／Preset與協議／shim、Build及清理工具；所有Excel／CSV／String／素材皆無修改，不需素材庫Commit。未跑瀏覽器目視／頁面Console、全庫或玩家存檔長時；無瀏覽器或桌面擷取session，kill-test-browsers無殘留。
+- `npm.cmd run build`796檔通過，Git差異／whitespace與自我Review通過。無本案未完成項或已知新增風險；本段所在`[Codex] fix: 升級扣血改按敵人最大生命計算`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。

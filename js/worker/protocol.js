@@ -120,7 +120,8 @@
 // v84：飛刀 area.knifeId 串接重鎖，knifeStop 結束刀身；保留 preserveDeadTargets／loopReturn。
 // v85：gem.composeAll可選toMax，一個命令將同種類自1階一路合成至最高階。
 // v86：rune.composeAll可選maxCount，限制單批合成次數（1至2500）；省略仍為全部合成。
-var WORKER_PROTOCOL_VERSION = 86;
+// v87：levelup新增count，傳遞本次連升級數；顯示端最多保留10次待播、每200ms一次。
+var WORKER_PROTOCOL_VERSION = 87;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -271,7 +272,8 @@ var EVENT_KINDS = {
              顯示層用它把施法動作的「釋放」那一幀對到特效出現的那一刻；0＝特效同時出現。
      走低延遲的 visual 訊息（與 VFX 同一條），否則施法姿勢會比特效晚一個 tick。 */
   ACT: 'act',
-  /* { level }  玩家升級（目前等級，連升多級只送一則、帶最終等級）。
+  /* { level, count? } 玩家升級（目前等級，連升多級只送一則、帶最終等級與本次升級數）。
+     count省略時視為1；特效待播最多10次，每200ms播放一次，播放中可追加至上限。
      顯示層（js/ui.js → BattleRenderer.onLevelUp、Sfx）據此播放升級音效、聚光／氣旋特效與「等級提升」大字。
      與傷害數字開關無關：關閉戰鬥數字也照常顯示。補進度（快轉）期間與 act／vfx／float 同樣靜默。
      走低延遲的 visual 訊息，音效與特效才不會比升級晚一個 tick。 */

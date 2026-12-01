@@ -2595,24 +2595,18 @@ function reviveFieldEnemy(m) {
     UI.dirty.battle = true;
 }
 
-/* 玩家升級的震懾：全場小怪直接擊殺、菁英扣除目前生命的指定比例（至少留下 1 點，不會直接死）、
-   BOSS 不受影響。擊殺走統一清算 onFieldDeaths（經驗、掉落、擊殺統計與正常擊殺相同）；
-   settlePlayerXp 可能正在某隻怪的擊殺結算裡被呼叫，那隻怪 _rewarded 已設，不會重複結算。 */
-var LEVELUP_ELITE_HP_LOSS = 0.35;
+/* 玩家升級的震懾：普通怪與菁英從目前生命扣除最大生命的指定比例，至少留下 1 點；
+   BOSS 不受影響，不觸發擊殺清算。 */
+var LEVELUP_NORMAL_HP_LOSS = 0.35;
+var LEVELUP_ELITE_HP_LOSS = 0.10;
 function levelUpFieldPurge() {
     var enemies = fieldEnemyList().slice();   // 含還在進場的敵人：全屏都算
-    var killed = false;
     for (var i = 0; i < enemies.length; i++) {
         var m = enemies[i];
         if (!m || !(m.hp > 0) || m.isBoss) continue;
-        if (m.elite) {
-            m.hp = Math.max(1, m.hp * (1 - LEVELUP_ELITE_HP_LOSS));
-        } else {
-            m.hp = 0;
-            killed = true;
-        }
+        var hpLoss = m.elite ? LEVELUP_ELITE_HP_LOSS : LEVELUP_NORMAL_HP_LOSS;
+        m.hp = Math.max(1, m.hp - m.maxHp * hpLoss);
     }
-    if (killed) onFieldDeaths();
 }
 
 function onFieldDeaths() {
