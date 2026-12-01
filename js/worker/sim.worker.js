@@ -11,7 +11,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    模擬層檔案一律原封不動載入，不得在此改寫其行為——那 17 支同時是 116 支
    既有測試的受測對象。 */
 
-  importScripts('protocol.js?v=20261127-gem-compose-max-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261126-knife-retarget-v1');
+  importScripts('protocol.js?v=20261201-rune-compose-hold-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261126-knife-retarget-v1');
 // 離線結算等分批工作亦共用暫停時鐘；訊息與loop仍能回應存檔及PING。
 if (typeof GameClock !== 'undefined') {
   globalThis.setTimeout = GameClock.setTimeout;
@@ -21,7 +21,7 @@ if (typeof GameClock !== 'undefined') {
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
   '../util.js?v=20261023-str-fallback', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261130-drop-table', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261112-chest-v1', '../chest_data.js?v=20261112-sync-chest-v3', '../chest.js?v=20261127-forge-chest-badge-v1', '../status.js?v=20261028-develop-merge-a8acfe', '../formula.js?v=20261130-drop-table', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261120-integrated-v1', '../stats.js?v=20261109-mystery-merchant',
-  '../item.js?v=20261130-drop-table', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261130-drop-table',
+  '../item.js?v=20261130-drop-table', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261201-offhand-dagger-v1',
   '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261130-reinc-unlock-tips-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261130-soul-cost',
   '../save-schema.js?v=20261127-skill-zero-level-v1', '../player.js?v=20261130-reinc-skill-ready-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261130-drop-table', '../elite.js?v=20261120-integrated-v1', '../elite_boss.js?v=20261110-boss-indomitable-ground-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261106-ai-integration', '../tower.js?v=20261130-drop-table',
@@ -1623,7 +1623,8 @@ var COMMAND_IMPL = {
   /* 符文全部合成：與 gem.composeAll 同樣在 Worker 內一次跑完（上限 2500 次）。 */
   'rune.composeAll': function (a) {
     var made = 0, err = null;
-    while (made < 2500 && !(err = composeRune(a.runeId))) made++;
+    var limit = a.maxCount === undefined ? 2500 : Math.max(1, Math.min(2500, Math.floor(Number(a.maxCount) || 1)));
+    while (made < limit && !(err = composeRune(a.runeId))) made++;
     if (made > 0) {
       var r = RUNE_BY_ID[a.runeId];
       blog(STR(1764, runeLabel(a.runeId), (made * RUNE_COMPOSE_COUNT), runeLabel(RUNES[r.tier].id), made), 'good', 'factory');

@@ -247,3 +247,27 @@ test('世界地圖提示跨主面板，只能點擊按鈕解除，其他操作�
   c.refreshSystemUnlockHints();
   assert.ok(classes.has('unlock-tab-pending'), '載入另一未讀存檔再次提示');
 });
+
+test('共鳴必須真實點擊切頁才已讀，其他操作／程式切頁不消除；存檔各自保留', async () => {
+  const c=context(), listeners={}, requests=[], classes=new Set();
+  const selector='[data-gem-tool-btn="resonance"]';
+  const button={disabled:false,getAttribute:k=>k==='aria-selected'?'true':null,classList:{contains:()=>false,toggle(k,on){on?classes.add(k):classes.delete(k);}}};
+  c.document={querySelector:s=>s===selector?button:null,querySelectorAll:s=>s===selector?[button]:[],addEventListener:(k,fn)=>listeners[k]=fn};
+  const saved=state(c.GEM_RESONANCE_UNLOCK_REINCARNATION,c.GEM_RESONANCE_UNLOCK_LEVEL);
+  const header={systemUnlocks:c.systemUnlockSnapshot(saved)};c.uiHeaderPanelSnapshot=()=>header;
+  c.sendUiCommand=(_name,args)=>{requests.push(args.id);saved.uiUnlockSeen={[args.id]:true};header.systemUnlocks=c.systemUnlockSnapshot(saved);return Promise.resolve(true);};
+  vm.runInContext(read('js/ui-unlock-notices.js'),c);c.UI.tab='gems';
+  const unrelated={isTrusted:true,target:{closest:()=>null}};
+  for(let i=0;i<25;i++){
+    c.refreshSystemUnlockHints();for(const kind of ['pointerdown','keydown','wheel','click'])listeners[kind](unrelated);
+    assert.ok(classes.has('unlock-tab-pending'));
+  }
+  assert.deepEqual(requests,[]);
+  const click={isTrusted:true,target:{closest:s=>s===selector?button:null}};
+  listeners.click({...click,isTrusted:false});button.disabled=true;listeners.click(click);button.disabled=false;
+  c.UI.tab='equip';listeners.click(click);c.UI.tab='gems';assert.deepEqual(requests,[]);
+  listeners.click(click);await new Promise(setImmediate);c.refreshSystemUnlockHints();
+  assert.deepEqual(requests,['gems.resonance']);assert.ok(!classes.has('unlock-tab-pending'));
+  const restored=plain(saved);assert.ok(c.systemUnlockSnapshot(restored).seen.includes('gems.resonance'));
+  assert.ok(!c.systemUnlockSnapshot(state(c.GEM_RESONANCE_UNLOCK_REINCARNATION)).seen.includes('gems.resonance'));
+});

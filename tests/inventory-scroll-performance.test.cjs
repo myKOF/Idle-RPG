@@ -1,0 +1,191 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '../js/ui.js'), 'utf8');
+
+function mount(count = 1200) {
+  const calls = { html: 0, grid: 0, detail: 0, selection: 0, writes: 0 };
+  const nodes = new Map();
+  function node(id) {
+    if (nodes.has(id)) return nodes.get(id);
+    const attrs = new Map();
+    const el = { value: '', scrollTop: 0, clientWidth: 640, offsetParent: {},
+      style: { setProperty() { calls.writes++; } },
+      setAttribute(k, v) { attrs.set(k, v); calls.writes++; },
+      getAttribute: k => attrs.get(k) || null,
+      removeAttribute(k) { attrs.delete(k); calls.writes++; },
+      querySelectorAll: () => [] };
+    for (const key of ['innerHTML', 'textContent', 'disabled', 'hidden']) {
+      let value;
+      Object.defineProperty(el, key, { get: () => value, set(v) { value = v; calls.writes++; } });
+    }
+    nodes.set(id, el); return el;
+  }
+  const items = Array.from({ length: count }, (_, i) => ({ id: 'i' + i, rarity: i % 2 + 5, slot: 'weapon' }));
+  const c = {
+    UI: { tab: 'equip', inventoryVisibleRows: 3, inventorySortIndex: 0, inventoryScrolling: true },
+    UI_WORKER_STATE: { panelVersions: { inv: 1 } },
+    snapshot: { items, count, cap: 2000 }, header: { player: {} },
+    $id: node, STR: n => String(n), fmt: String,
+    inventoryExpandMax: () => 2000, inventoryExpandCost: () => 1,
+    isUiCommandPending: () => false, nodePendingKey: String, itemPendingKey: String,
+    isInternalServer: () => false, forgeShowsEquipped: () => false,
+    forgeInventoryItems: snap => snap.items, forgeViewState: s => s,
+    uiInventoryPanelSnapshot: () => c.snapshot, uiHeaderPanelSnapshot: () => c.header,
+    forgeSnapshot: { operation: 'equip', quality: 6 },
+    uiForgePanelSnapshot: () => c.forgeSnapshot,
+    INVENTORY_VISIBLE_ROWS_DEFAULT: 3, INVENTORY_VISIBLE_ROWS_MAX: 9,
+    INVENTORY_GRID_ROW_HEIGHT: 58, INVENTORY_GRID_ROW_GAP: 6,
+    INVENTORY_VIRTUAL_MIN_ITEMS: 150, INVENTORY_VIRTUAL_BUFFER_ROWS: 4,
+    getItemAncientCount: () => 0, divineForgeBaseRarity: n => n,
+    divineForgeItemEligible: () => true, forgeViewMode: () => 'equip',
+    itemCellHTML(it, src) { calls.html++; return it.id + ':' + src; },
+    syncItemGridCells(box, keys, htmls) { calls.grid++; box.keys = Array.from(keys); box.htmls = Array.from(htmls); },
+    updateSelectionUI() { calls.selection++; }, renderDetail() { calls.detail++; }
+  };
+  const names = ['inventoryVisibleRows', 'inventoryGridRowCount', 'invalidateInventoryGridColumns',
+    'inventoryForgeMode', 'inventoryBoxVisible', 'cachedInventoryGridColumnCount', 'inventoryGridColumnCount',
+    'inventoryGridTotalRowCount', 'virtualGridWindow', 'inventoryVirtualSpacerHTML',
+    'applyInventoryVisibleRows', 'renderInventory'];
+  vm.createContext(c);
+  vm.runInContext(names.map(name => {
+    const match = source.match(new RegExp('^function ' + name + '\\([^]*?^}', 'm'));
+    assert.ok(match, name); return match[0];
+  }).join('\n'), c);
+  const box = node('inventory-grid'); box._invGridColumns = 10;
+  const reset = () => Object.keys(calls).forEach(k => { calls[k] = 0; });
+  return { c, box, calls, node, reset };
+}
+
+test('700／1200件：同一虛擬區間的逐像素捲動不重建格子或寫入DOM', () => {
+  for (const count of [700, 1200]) {
+    const m = mount(count); m.c.renderInventory(); m.reset();
+    for (let i = 1; i < 64 * 5; i++) { m.box.scrollTop = i; m.c.renderInventory(true); }
+    assert.equal(m.calls.html, 0); assert.equal(m.calls.grid, 0);
+    assert.equal(m.calls.selection, 0); assert.equal(m.calls.writes, 0);
+    m.box.scrollTop = 64 * 5; m.c.renderInventory(true);
+    assert.equal(m.calls.grid, 1); assert.equal(m.box.keys[0], '__inv-spacer-top');
+    assert.equal(m.box.keys[1], 'i10');
+    assert.equal(m.calls.html, 110); assert.equal(m.box.scrollTop, 320);
+    assert.equal(m.calls.detail, 0, '捲動不重繪詳情');
+  }
+});
+
+test('正常刷新不能被捲動快取吞掉：資料／篩選／pending／選取仍由完整渲染處理', () => {
+  const m = mount(); m.c.renderInventory(); m.reset();
+  m.c.renderInventory(); assert.equal(m.calls.grid, 1);
+  m.node('inv-rarity-filter').value = '6'; m.c.renderInventory();
+  assert.ok(m.box.keys.filter(k => !k.startsWith('__')).every(k => Number(k.slice(1)) % 2 === 1));
+  m.reset(); m.c.renderInventory(true); assert.equal(m.calls.grid, 0);
+  m.c.snapshot = { ...m.c.snapshot, items: m.c.snapshot.items.slice(1), count: 1199 };
+  m.c.UI_WORKER_STATE.panelVersions.inv++; m.c.renderInventory(true);
+  assert.equal(m.calls.grid, 1, '新快照必須失效');
+});
+
+test('展開／縮放／切神鑄／空篩選結果再還原會重算視窗，底部與回頂不跳格', () => {
+  const m = mount(); m.c.renderInventory(); m.reset();
+  m.c.UI.inventoryVisibleRows = 9; m.c.renderInventory(true);
+  assert.equal(m.calls.html, 170);
+  m.c.invalidateInventoryGridColumns(); m.box.clientWidth = 320; m.c.renderInventory(true);
+  assert.ok(m.box.keys.includes('i84'), '縮窄後仍覆蓋9排與緩衝');
+  m.c.UI.tab = 'forge'; m.c.renderInventory(true);
+  assert.ok(m.box.htmls.some(h => h.endsWith(':forgeinv')));
+  m.c.UI.tab = 'equip'; m.node('inv-rarity-filter').value = '10'; m.c.renderInventory();
+  m.node('inv-rarity-filter').value = ''; m.c.renderInventory();
+  m.box.scrollTop = 999999; m.c.renderInventory(true);
+  assert.ok(m.box.keys.includes('i1199')); assert.equal(m.box.keys.at(-1), 'i1199');
+  m.box.scrollTop = 0; m.c.renderInventory(true);
+  assert.equal(m.box.keys[0], 'i0');
+  m.reset(); m.c.renderInventory(true); assert.equal(m.calls.grid, 0);
+});
+
+test('小背包不走虛擬捲動快取', () => {
+  const m = mount(20); m.c.renderInventory(); m.reset(); m.c.renderInventory(true);
+  assert.equal(m.calls.html, 20); assert.equal(m.calls.grid, 1);
+});
+
+test('捲軸或容器改變實際寬度時，沒有resize事件也會重新量欄數', () => {
+  const m = mount(); m.c.renderInventory(); assert.equal(m.box._invGridColumns, 10);
+  m.box.clientWidth = 630; m.c.renderInventory(true);
+  assert.equal(m.box._invGridColumns, 9);
+  assert.equal(m.box.keys.filter(k => !k.startsWith('__')).length, 99);
+});
+
+test('神鑄共用捲動快取，切換操作或穿戴裝備來源時必須刷新', () => {
+  const m = mount(); m.c.UI.tab = 'forge'; m.c.renderInventory(); m.reset();
+  m.box.scrollTop = 80; m.c.renderInventory(true); assert.equal(m.calls.grid, 0);
+  m.c.forgeSnapshot = { operation: 'ancient', quality: 6 }; m.c.renderInventory(true);
+  assert.equal(m.calls.grid, 1);
+  m.c.UI.forgeEquipment = true; m.c.renderInventory(true); assert.equal(m.calls.grid, 2);
+  m.reset(); m.c.renderInventory(true); assert.equal(m.calls.grid, 0);
+});
+
+test('正式scroll繫結合併同幀事件並走捲動路徑，停止後仍補選取詳情', () => {
+  const frames = [], timers = new Map(), calls = [];
+  let handler, serial = 0;
+  const box = { hasAttribute: () => true, addEventListener(name, fn, options) {
+    assert.equal(name, 'scroll'); assert.equal(options.passive, true); handler = fn;
+  } };
+  const c = { UI: {}, $id: () => box, inventoryBoxVisible: () => true,
+    setTimeout(fn) { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id),
+    requestAnimationFrame(fn) { frames.push(fn); return frames.length; },
+    hideTooltip() {}, renderInventory: arg => calls.push(arg), renderDetail: () => calls.push('detail') };
+  vm.createContext(c); vm.runInContext(source.slice(source.indexOf("  var inventoryGrid = $id('inventory-grid');"),
+    source.indexOf('  /* 主捲動區捲動期間')), c);
+  handler(); handler(); assert.equal(frames.length, 1); assert.equal(c.UI.inventoryScrolling, true);
+  frames.shift()(); assert.deepEqual(calls, [true]);
+  c.UI.inventoryDetailRefreshPending = true;
+  assert.equal(timers.size, 1); [...timers.values()][0]();
+  assert.equal(c.UI.inventoryScrolling, false); assert.equal(c.UI.inventoryDetailRefreshPending, false);
+  assert.deepEqual(calls, [true, 'detail']);
+});
+
+test('視窗跨排只移除離開的格子並新增進入的格子，不搬動所有保留節點', () => {
+  const children = [], ops = { insert: 0, remove: 0 };
+  const box = {
+    get firstElementChild() { return children[0] || null; },
+    insertBefore(node, cursor) {
+      ops.insert++;
+      const old = children.indexOf(node); if (old >= 0) children.splice(old, 1);
+      children.splice(cursor ? children.indexOf(cursor) : children.length, 0, node);
+    },
+    removeChild(node) { ops.remove++; children.splice(children.indexOf(node), 1); },
+    replaceChild(node, old) { children[children.indexOf(old)] = node; }
+  };
+  const c = { supportsIncrementalCells: () => true, itemCellNodeFromHtml(html) {
+    return { _cellHtml: html, get nextElementSibling() { return children[children.indexOf(this) + 1] || null; } };
+  } };
+  vm.createContext(c); vm.runInContext(source.match(/^function syncItemGridCells\([^]*?^}/m)[0], c);
+  c.syncItemGridCells(box, ['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']);
+  const retained = children.slice(1); ops.insert = ops.remove = 0;
+  c.syncItemGridCells(box, ['b', 'c', 'd', 'e'], ['b', 'c', 'd', 'e']);
+  assert.deepEqual(children.map(n => n._cellKey), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(children.slice(0, 3), retained);
+  assert.equal(ops.insert, 1); assert.equal(ops.remove, 1);
+  c.syncItemGridCells(box, ['e', 'b', 'b'], ['E', 'B', 'B']);
+  assert.deepEqual(children.map(n => n._cellHtml), ['E', 'B', 'B']);
+  assert.notEqual(children[1], children[2], '重複key仍建立獨立節點');
+  c.syncItemGridCells(box, [], []); assert.equal(children.length, 0);
+});
+
+test('選取狀態相同時不反覆改class，取消與神鑄切換仍清除舊標記', () => {
+  let writes = 0;
+  const classes = new Set(['item-cell', 'dimmed']);
+  const el = { getAttribute: n => n === 'data-slot' ? 'ring' : 'i1', classList: {
+    contains: n => classes.has(n),
+    add(...ns) { writes++; ns.forEach(n => classes.add(n)); },
+    remove(...ns) { writes++; ns.forEach(n => classes.delete(n)); }
+  } };
+  const c = { UI: { tab: 'equip', sel: { source: 'equip-slot', slot: 'weapon' } },
+    selectionItemForGrid: () => null, selectionSlotForItem: () => 'weapon',
+    selectionEquipSlotsForItem: () => ['weapon'], cellMatchesEquipSlot: () => false,
+    document: { querySelectorAll: () => [el] } };
+  vm.createContext(c); vm.runInContext(source.match(/^function updateSelectionUI\([^]*?^}/m)[0], c);
+  c.updateSelectionUI(); assert.equal(writes, 0); assert.ok(classes.has('dimmed'));
+  c.UI.sel = null; c.updateSelectionUI(); assert.equal(writes, 1); assert.ok(!classes.has('dimmed'));
+  c.UI.sel = { source: 'equip-slot', slot: 'weapon' }; c.updateSelectionUI();
+  c.UI.tab = 'forge'; c.updateSelectionUI(); assert.ok(!classes.has('dimmed'));
+});

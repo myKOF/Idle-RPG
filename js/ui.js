@@ -5066,7 +5066,7 @@ function itemCellHTML(it, source, extraClass, pendingKey) {
   return '<div class="item-cell' + effClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
     (pendingKey ? pendingUiButtonAttributes(pendingKey) : '') + ' ' +
     'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33">' +
-    iconHtml +
+    itemForgedFrameHTML(it.rarity) + iconHtml +
     ancientStarBadgeHTML(it) +
     (it.upgrade ? '<span class="ic-up">+' + it.upgrade + '</span>' : '') +
     (itemEnchants(it).length ? '<span class="ic-enc">' + (ENCHANTS[itemEnchants(it)[0].key] || {}).emoji +
@@ -5119,11 +5119,17 @@ function syncItemGridCells(box, keys, htmls) {
   if (!box) return;
   if (!supportsIncrementalCells(box)) { box.innerHTML = htmls.join(''); return; }
 
+  var wanted = Object.create(null);
+  for (var k = 0; k < keys.length; k++) wanted[keys[k]] = true;
   var existing = Object.create(null);
   var scan = box.firstElementChild;
   while (scan) {
-    if (scan._cellKey && !existing[scan._cellKey]) existing[scan._cellKey] = scan;
-    scan = scan.nextElementSibling;
+    var nextScan = scan.nextElementSibling;
+    // 先移除離開視窗的格子。若留到尾端才移除，cursor會停在過期的第一排，
+    // 後面每一個保留節點都得insertBefore搬過去，單純捲一排卻搬動整個視窗。
+    if (!scan._cellKey || !wanted[scan._cellKey] || existing[scan._cellKey]) box.removeChild(scan);
+    else existing[scan._cellKey] = scan;
+    scan = nextScan;
   }
 
   var cursor = box.firstElementChild;
@@ -5166,6 +5172,12 @@ function itemRarityEffectClass(rarity) {
 }
 function itemFrameColor(rarity) {
   return RARITIES[divineForgeBaseRarity(rarity)].color;
+}
+// 沿用寶箱的雙光頭遮罩外框；獨立於品質底圖，點陣化背包仍可保留流光。
+function itemForgedFrameHTML(rarity) {
+  if (divineForgeBaseRarity(rarity) === rarity) return '';
+  return '<span class="item-forged-fx" style="--item-forged-color:' + itemFrameColor(rarity) +
+    '" aria-hidden="true"><i></i></span>';
 }
 function itemDetailClass(it) {
   var rarity = it && divineForgeBaseRarity(it.rarity);
@@ -5215,7 +5227,7 @@ function renderEquip() {
       var iconHtml = iconFile ? '<img src="images/' + iconFile + '" class="eq-icon">' : '<div class="eq-emoji">' + info.emoji + '</div>';
       var flashHtml = equipFlashActive(slot) ? '<span class="equip-flash-overlay" aria-hidden="true"></span>' : '';
       h += '<div class="eq-slot filled' + effClass + (twoHandDuplicate ? ' twohand-duplicate' : '') + (inert ? ' eq-inert' : '') + ' slot-' + slot + '" data-id="' + it.id + '" data-src="equip" data-slot="' + slot + '" style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 15px ' + frameColor + '40">' +
-        iconHtml + ancientStarBadgeHTML(it) + flashHtml +
+        itemForgedFrameHTML(it.rarity) + iconHtml + ancientStarBadgeHTML(it) + flashHtml +
         (twoHandDuplicate ? twoHandSharedBadgeHTML(false) : '') +
         (inert ? '<span class="th-occupied-mark" title="' + STR(1186) + '">🚫</span>' : '') +
         '</div>';
@@ -5496,7 +5508,7 @@ function applyInventoryVisibleRows(box) {
 /* itemMatchesEquipSlot() 已移除：唯一的呼叫點是 renderInventory 內自己算 dimmed 的那段，
    而那段已交還給 updateSelectionUI（它用 DOM 版的 cellMatchesEquipSlot，讀 data-eqslots）。 */
 
-function renderInventory() {
+function renderInventory(scrollOnly) {
   var invSnapshot = uiInventoryPanelSnapshot();
   var headerSnapshot = uiHeaderPanelSnapshot();
   if (!invSnapshot || !headerSnapshot || !headerSnapshot.player) return;
@@ -5508,12 +5520,31 @@ function renderInventory() {
   // 同一批讀完：可視寬度與是否已排版，後面的虛擬捲動守衛用得到
   var entryClientWidth = gridBox ? gridBox.clientWidth : 0;
   var entryLaidOut = !!(gridBox && gridBox.offsetParent);
+  if (gridBox && gridBox._invGridClientWidth !== entryClientWidth) {
+    gridBox._invGridColumns = 0;
+    gridBox._invGridClientWidth = entryClientWidth;
+  }
+  if (gridBox && entryLaidOut) cachedInventoryGridColumnCount(gridBox);
+  // 捲動只改變視窗。仍在同一區間時連表頭／選取 class 都不碰，避免每幀使版面失效。
+  // 一般刷新永遠走完整路徑；資料、尺寸、展開排數與神鑄模式變動也不得沿用舊視窗。
+  var previousWindow = gridBox && gridBox._invVirtualRender;
+  var scrollWindowOnly = scrollOnly === true && previousWindow && entryLaidOut &&
+    previousWindow.snapshot === invSnapshot && previousWindow.width === entryClientWidth &&
+    previousWindow.columns === gridBox._invGridColumns &&
+    previousWindow.visibleRows === UI.inventoryVisibleRows && previousWindow.tab === UI.tab &&
+    previousWindow.forgeEquipment === UI.forgeEquipment &&
+    previousWindow.forgeSnapshot === (inventoryForgeMode() ? uiForgePanelSnapshot() : null);
+  if (scrollWindowOnly) {
+    var nextWindow = virtualGridWindow(gridBox, previousWindow.itemCount, previousWindow.rows, entryScrollTop);
+    if (nextWindow.first === previousWindow.first && nextWindow.last === previousWindow.last) return;
+  }
+  if (gridBox) gridBox._invVirtualRender = null;
   var cap = Number(invSnapshot.cap) || 0;
   var player = headerSnapshot.player;
   var btn = $id('inv-expand');
   var expandPending = typeof isUiCommandPending === 'function' &&
     isUiCommandPending(nodePendingKey('inv-expand'));
-  if (btn) {
+  if (btn && !scrollWindowOnly) {
     if (cap >= inventoryExpandMax()) {
       btn.textContent = STR(1193, inventoryExpandMax());
       btn.disabled = true;
@@ -5524,13 +5555,13 @@ function renderInventory() {
   }
 
   var box = $id('inventory-grid');
-  $id('inv-count').textContent = invSnapshot.count + '/' + cap;
+  if (!scrollWindowOnly) $id('inv-count').textContent = invSnapshot.count + '/' + cap;
   var fullNotice = $id('inv-full-notice');
-  if (fullNotice) fullNotice.hidden = !(cap > 0 && invSnapshot.count >= cap);
+  if (fullNotice && !scrollWindowOnly) fullNotice.hidden = !(cap > 0 && invSnapshot.count >= cap);
 
   var kwInput = $id('inv-keyword-filter');
   var isInternal = isInternalServer();
-  if (kwInput) {
+  if (kwInput && !scrollWindowOnly) {
     kwInput.style.display = isInternal ? 'inline-block' : 'none';
   }
   var filterKeyword = (!inventoryForgeMode() && kwInput && isInternal && kwInput.style.display !== 'none') ? kwInput.value.trim() : '';
@@ -5657,10 +5688,22 @@ function renderInventory() {
         box.removeAttribute('data-inventory-total-rows');
       }
       syncItemGridCells(box, cellKeys, cellsHtmlList);
+      if (window_) {
+        box._invVirtualRender = {
+          snapshot: invSnapshot, width: entryClientWidth, columns: window_.columns,
+          visibleRows: UI.inventoryVisibleRows, tab: UI.tab, forgeEquipment: UI.forgeEquipment,
+          forgeSnapshot: forgeMode ? uiForgePanelSnapshot() : null,
+          itemCount: displayedItems.length,
+          rows: inventoryVisibleRows(totalRows, UI.inventoryVisibleRows),
+          first: window_.first, last: window_.last
+        };
+      }
     }
   }
-  applyInventoryVisibleRows(box);
-  if (typeof InventorySkin !== 'undefined') InventorySkin.prepare(box, entryClientWidth);
+  if (!scrollWindowOnly) {
+    applyInventoryVisibleRows(box);
+    if (typeof InventorySkin !== 'undefined') InventorySkin.prepare(box, entryClientWidth);
+  }
   // 神鑄頁沒有詳情面板，格子也不套選取標示（updateSelectionUI 會跳過）
   if (inventoryForgeMode()) return;
   if (UI.inventoryScrolling) updateSelectionUI();
@@ -6341,35 +6384,25 @@ function updateSelectionUI() {
   var forgeMode = UI.tab === 'forge';
 
   document.querySelectorAll('.item-cell, .eq-slot').forEach(function (el) {
-    el.classList.remove('selected', 'dimmed', 'inventory-selection-match');
-    if (forgeMode && el.classList.contains('item-cell')) return;
-
-    if (selectedSlot && selectedEquipSlots.indexOf(el.getAttribute('data-slot')) >= 0 && el.classList.contains('eq-slot')) {
-      if (highlightEquipByInventory) {
-        el.classList.add('inventory-selection-match');
-      } else {
-        el.classList.add('selected');
+    var isItem = el.classList.contains('item-cell');
+    var selected = false, dimmed = false, match = false;
+    if (!(forgeMode && isItem)) {
+      if (selectedSlot && selectedEquipSlots.indexOf(el.getAttribute('data-slot')) >= 0 && el.classList.contains('eq-slot')) {
+        match = highlightEquipByInventory;
+        selected = !highlightEquipByInventory;
+      }
+      if (selItem && isItem && UI.sel && UI.sel.source === 'inv') {
+        selected = el.getAttribute('data-id') === selItem.id;
+        dimmed = !selected && el.getAttribute('data-slot') !== selItem.slot;
+      }
+      if (highlightInventoryBySlot && selectedSlot && !forgeMode && isItem) {
+        dimmed = !cellMatchesEquipSlot(el, selectedSlot);
       }
     }
-
-    if (!selItem) return;
-
-    var elId = el.getAttribute('data-id');
-    if (elId && elId === selItem.id && UI.sel && UI.sel.source === 'inv' && el.classList.contains('item-cell')) {
-      el.classList.add('selected');
-    } else if (el.classList.contains('item-cell') && UI.sel && UI.sel.source === 'inv') {
-      var elSlot = el.getAttribute('data-slot');
-      if (elSlot !== selItem.slot) {
-        el.classList.add('dimmed');
-      }
-    }
-  });
-
-  if (!highlightInventoryBySlot || !selectedSlot || forgeMode) return;
-  document.querySelectorAll('.item-cell').forEach(function (el) {
-    if (!cellMatchesEquipSlot(el, selectedSlot)) {
-      el.classList.add('dimmed');
-    }
+    // 先算最終狀態再寫；remove後再add同名class仍會讓每個保留格重新算樣式／繪製。
+    if (el.classList.contains('selected') !== selected) el.classList[selected ? 'add' : 'remove']('selected');
+    if (el.classList.contains('dimmed') !== dimmed) el.classList[dimmed ? 'add' : 'remove']('dimmed');
+    if (el.classList.contains('inventory-selection-match') !== match) el.classList[match ? 'add' : 'remove']('inventory-selection-match');
   });
 }
 
@@ -7164,10 +7197,10 @@ function renderForge() {
     else if (it) {
       var info = SLOT_INFO[it.slot], icon = itemIconFile(it, info);
       content = icon ? '<img class="item-icon" src="images/' + icon + '" alt="">' : info.emoji;
-      content += ancientStarBadgeHTML(it) + '<span class="ic-lv">' + it.level + '</span>';
+      content += itemForgedFrameHTML(it.rarity) + ancientStarBadgeHTML(it) + '<span class="ic-lv">' + it.level + '</span>';
       attrs += ' data-id="' + esc(it.id) + '"';
       var rarityColor = itemFrameColor(it.rarity);
-      attrs = attrs.replace('style="', 'style="border-color:' + rarityColor + ';box-shadow:inset 0 0 10px ' + rarityColor + '33;');
+      attrs = attrs.replace('style="', 'style="--item-frame-color:' + rarityColor + ';border-color:' + rarityColor + ';box-shadow:inset 0 0 10px ' + rarityColor + '33;');
     }
     if (!it) attrs += ' data-tip="' + esc(active ? STR(2198, i + 1) : STR(2199)) + '"';
     keys.push('slot:' + i);
@@ -10383,7 +10416,9 @@ function renderGems() {
   var resonanceOpen = gemResonanceUiUnlocked(headerSnapshot);
   var resonanceTab = $id('gem-tool-resonance');
   if (resonanceTab) {
-    var resonanceTabClass = 'gx-tab' + (resonanceOpen ? '' : ' is-locked');
+    var unlocks = headerSnapshot.systemUnlocks;
+    var resonanceUnread = resonanceOpen && unlocks && unlocks.available.indexOf('gems.resonance') >= 0 && unlocks.seen.indexOf('gems.resonance') < 0;
+    var resonanceTabClass = 'gx-tab' + (resonanceOpen ? '' : ' is-locked') + (resonanceUnread ? ' unlock-tab-pending' : '');
     if (resonanceTab.className !== resonanceTabClass) resonanceTab.className = resonanceTabClass;
     setAttrIfChanged(resonanceTab, 'aria-disabled', String(!resonanceOpen));
     if (resonanceOpen) {
@@ -10811,6 +10846,7 @@ function renderGemShop(merchant, player) {
     var unavailable = item.kind === 'gem' && !isGemEnabled(item.type);
     purchaseUnavailable[i] = player.gold < price || unavailable;
     return '<div class="shop-card' + effClass + (item.sold ? ' sold' : '') + '"' + tipAttrs + (item.kind === 'equipment' ? ' data-merchant-equipment="' + i + '" data-merchant-equipment-id="' + esc(item.equipment.id || '') + '" tabindex="0"' : '') + ' style="border-color:' + (frameColor || c) + '">' +
+      (item.kind === 'equipment' && !item.sold ? itemForgedFrameHTML(item.equipment.rarity) : '') +
       '<div class="shop-emoji">' + icon + '</div>' +
       '<div class="shop-name" title="' + esc(name) + '" style="color:' + c + '">' + esc(name) + '</div>' +
       '<div class="shop-stat">' + stat + '</div>' +
@@ -12138,7 +12174,7 @@ function initUI() {
       var schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (fn) { return setTimeout(fn, 0); };
       inventoryGrid.__virtualScrollFrame = schedule(function () {
         inventoryGrid.__virtualScrollFrame = 0;
-        renderInventory();
+        renderInventory(true);
       });
     }, { passive: true });
   }

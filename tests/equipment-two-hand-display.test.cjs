@@ -50,7 +50,7 @@ test('雙手武器在副手欄顯示同一把武器，但仍以視覺 duplicate 
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8').match(/^function divineForgeBaseRarity[^\n]+/m)[0], context);
-  vm.runInContext(['itemRarityEffectClass', 'itemFrameColor', 'twoHandSharedBadgeHTML', 'renderEquip'].map(functionBody).join('\n'), context);
+  vm.runInContext(['itemRarityEffectClass', 'itemFrameColor', 'itemForgedFrameHTML', 'twoHandSharedBadgeHTML', 'renderEquip'].map(functionBody).join('\n'), context);
   context.renderEquip();
 
   const html = equipGrid.innerHTML;
@@ -65,9 +65,12 @@ test('雙手武器在副手欄顯示同一把武器，但仍以視覺 duplicate 
     twoHand.rarity = base;
     context.renderEquip();
     const original = equipGrid.innerHTML;
+    assert.doesNotMatch(original, /item-forged-fx/);
     twoHand.rarity = forged;
     context.renderEquip();
-    assert.equal(equipGrid.innerHTML, original, 'main/off-hand appearance must match base rarity ' + base);
+    const glow = '<span class="item-forged-fx" style="--item-forged-color:rarity-' + base + '" aria-hidden="true"><i></i></span>';
+    assert.equal(equipGrid.innerHTML.split(glow).length - 1, 2, 'both main/off-hand godforged slots have a flowing frame');
+    assert.equal(equipGrid.innerHTML.split(glow).join(''), original, 'base frame, icons and shared-slot badges stay unchanged for rarity ' + base);
   }
 });
 

@@ -119,7 +119,8 @@
 // v83：tower.merchant.expiresAt 為實際時鐘截止毫秒，成功耗券重置會話時間。
 // v84：飛刀 area.knifeId 串接重鎖，knifeStop 結束刀身；保留 preserveDeadTargets／loopReturn。
 // v85：gem.composeAll可選toMax，一個命令將同種類自1階一路合成至最高階。
-var WORKER_PROTOCOL_VERSION = 85;
+// v86：rune.composeAll可選maxCount，限制單批合成次數（1至2500）；省略仍為全部合成。
+var WORKER_PROTOCOL_VERSION = 86;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -379,7 +380,7 @@ var COMMANDS = {
   'rune.socket':           { fn: 'socketRune',       args: { itemId: 'id', runeId: 'str', index: 'int?' }, limit: { index: { min: 0 } }, resolve: ['itemId'], dirty: ['inv', 'equip', 'gems', 'header'] },
   'rune.erase':            { fn: 'eraseRune',        args: { itemId: 'id', index: 'int' }, limit: { index: { min: 0 } }, resolve: ['itemId'], dirty: ['inv', 'equip', 'gems', 'header'] },
   'rune.compose':          { fn: 'composeRune',      args: { runeId: 'str' },                      dirty: ['gems'] },
-  'rune.composeAll':       { fn: null,               args: { runeId: 'str' },                      dirty: ['gems', 'header'] },
+  'rune.composeAll':       { fn: null,               args: { runeId: 'str', maxCount: 'int?' },    dirty: ['gems', 'header'] },
   'rune.dismantle':        { fn: 'dismantleRune',    args: { runeId: 'str' },                      dirty: ['gems', 'header'] },
   /* -- 寶石共鳴（js/gem_resonance.js）--
      孔位以版面編號定址：region 0~6（6＝中央區）、hole 0~6（0＝中心）。鑲嵌 level 省略＝取庫存中達最低階的最低一階。

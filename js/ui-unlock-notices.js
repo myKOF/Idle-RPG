@@ -31,6 +31,8 @@ function markVisibleSystemUnlocksSeen(event) {
   var header = uiHeaderPanelSnapshot(), snapshot = header && header.systemUnlocks;
   if (!snapshot) return;
   systemUnlockEntries().forEach(function (entry) {
+    // 共鳴必須點擊切頁才已讀；程式切頁後的滾輪／鍵盤或其他操作不算。
+    if (entry.id === 'gems.resonance') return;
     if (!entry.tab || entry.tab !== UI.tab || snapshot.available.indexOf(entry.id) < 0 || snapshot.seen.indexOf(entry.id) >= 0) return;
     var button = document.querySelector(entry.selector);
     if (!button) return;

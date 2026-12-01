@@ -2797,6 +2797,8 @@ textarea#save-io {
   height: var(--inventory-visible-height, 378px);
   max-height: 570px;
   overflow-y: auto;
+  /* 首次渲染就預留捲軸寬度，避免掛入大量格子後少一欄，使虛擬視窗與實際格線不符。 */
+  scrollbar-gutter: stable;
 }
 
 .item-cell {
@@ -2831,6 +2833,9 @@ textarea#save-io {
    數量都是個位數。不支援的瀏覽器會忽略這一行，行為與加之前相同。 */
 #inventory-grid .item-cell {
   content-visibility: auto;
+  /* 自動分欄會把格寬略微拉大；高度仍須服從固定列軌，避免aspect-ratio溢出末排。 */
+  height: 100%;
+  min-height: 0;
 }
 
 /* 重複格共用一張背景快取；文字、選取與置灰仍由原 DOM／CSS 即時呈現。 */
@@ -2842,6 +2847,43 @@ textarea#save-io {
 #inventory-grid.inventory-mythic-skin-ready .item-cell.eff-mythic:not(.item-cell-dimmed)::before,
 #inventory-grid.inventory-mythic-skin-ready .item-cell.eff-mythic:not(.item-cell-dimmed)::after {
   display: none;
+}
+
+/* 神鑄圖示疊加寶箱式流光；旋轉層只穿過邊緣遮罩，不覆蓋圖示與品質雕飾。 */
+.item-forged-fx {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 5px color-mix(in srgb, var(--item-forged-color) 55%, transparent);
+  pointer-events: none;
+}
+.item-forged-fx i {
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--item-forged-color) 25%, transparent);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.item-forged-fx i::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(transparent 0deg, var(--item-forged-color) 55deg, #fff 72deg,
+    transparent 90deg 180deg, var(--item-forged-color) 235deg, #fff 252deg, transparent 270deg);
+  animation: item-forged-light-spin 3.2s linear infinite;
+}
+#inventory-grid .item-cell[data-slot].dimmed > .item-forged-fx,
+.item-cell.item-cell-dimmed > .item-forged-fx {
+  display: none;
+}
+@keyframes item-forged-light-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item-forged-fx i::before { animation: none; }
 }
 
 .item-cell:hover {
@@ -2991,8 +3033,8 @@ textarea#save-io {
   --ancient-badge-outline: 0 0 0 1px #21102f;
 }
 
-/* 裝備欄與背包共用標記色；窄格縮短菱形間距，尾顆仍保留完整寬度。 */
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge {
+/* 裝備欄、背包與神鑄槽共用標記色；窄格縮短菱形間距，尾顆仍保留完整寬度。 */
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge {
   inset: 3px auto auto 4px;
   transform: none;
   display: flex;
@@ -3007,7 +3049,7 @@ textarea#save-io {
   top: 20px;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star {
   width: 9px;
   min-width: 0;
   height: 9px;
@@ -3015,11 +3057,11 @@ textarea#save-io {
   font-size: 0;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star:last-child {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star:last-child {
   flex-shrink: 0;
 }
 
-:is(.eq-slot, .item-cell[data-slot]) > .ancient-star-badge > .ancient-star::after {
+:is(.eq-slot, .item-cell[data-slot], .forge-slot.filled) > .ancient-star-badge > .ancient-star::after {
   inset: 1.5px auto auto 1.5px;
   box-sizing: border-box;
   width: 6px;

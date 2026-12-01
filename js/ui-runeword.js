@@ -22,6 +22,31 @@ var RUNE_TOOLS = ['library', 'codex'];
 var RUNE_DETAIL_KEY = 'idle-rpg.runeDetail.v1';
 var RUNE_UNKNOWN_LINE = '？？？？？？？？';   // 未激活的一條效果：8 個問號
 var RUNE_LOCKED_TIP = STR(1765);
+var RUNE_COMPOSE_REPEAT_MS = 100;
+var RUNE_COMPOSE_HOLD = null;
+var RUNE_COMPOSE_BUSY = false;
+var RUNE_COMPOSE_POINTER_CLICK = false;
+
+function runeUiStopComposeHold() {
+  if (RUNE_COMPOSE_HOLD) clearTimeout(RUNE_COMPOSE_HOLD.timer);
+  RUNE_COMPOSE_HOLD = null;
+}
+function runeUiCanCompose(id) {
+  var r = RUNE_BY_ID[id];
+  return !!(r && r.tier < RUNE_COMPOSE_MAX_TIER &&
+    runesViewCount(uiGemsPanelSnapshot(), id) >= RUNE_COMPOSE_COUNT);
+}
+function runeUiRepeatCompose() {
+  var hold = RUNE_COMPOSE_HOLD;
+  if (!hold) return;
+  if (UI.tab !== 'runes' || runeUiState().tool !== 'library' || runeUiState().sel !== hold.id ||
+      document.hidden || !runeUiCanCompose(hold.id)) {
+    runeUiStopComposeHold();
+    return;
+  }
+  runeUiAction(hold.act);
+  if (RUNE_COMPOSE_HOLD === hold) hold.timer = setTimeout(runeUiRepeatCompose, RUNE_COMPOSE_REPEAT_MS);
+}
 
 function runeUiState() {
   if (!UI.runeBrowse) UI.runeBrowse = { tool: 'library', sel: 'r01', tier: 0, detail: null };
@@ -196,8 +221,7 @@ function runeUiFocusHTML(snapshot, id) {
   h += '<div class="rx-stats">' +
     runeUiStatLine(STR(1773), r.w) + runeUiStatLine(STR(1774), r.a) + runeUiStatLine(STR(1775), r.j) +
     (r.flavor ? '<div class="rx-flavor">「' + esc(r.flavor) + '」</div>' : '') + '</div>';
-  var composeLabel = (next && r.tier < RUNE_COMPOSE_MAX_TIER) ? (STR(1776, esc(next.name))) : STR(107);
-  h += '<div class="rx-actions"><button type="button" class="btn" data-rune-act="compose"' + (canCompose ? '' : ' disabled') + '>' + composeLabel + '</button><button type="button" class="btn" data-rune-act="composeAll"' + (canCompose ? '' : ' disabled') + '>' + STR(108) + '</button><button type="button" class="btn warn" data-rune-act="dismantle"' + (canDismantle ? '' : ' disabled') + '>' + STR(109) + '</button></div>';
+  h += '<div class="rx-actions"><button type="button" class="btn" data-rune-act="compose"' + (canCompose ? '' : ' disabled') + '>' + STR(2591) + '</button><button type="button" class="btn" data-rune-act="compose10"' + (canCompose ? '' : ' disabled') + '>' + STR(2592) + '</button><button type="button" class="btn" data-rune-act="composeAll"' + (canCompose ? '' : ' disabled') + '>' + STR(108) + '</button><button type="button" class="btn warn" data-rune-act="dismantle"' + (canDismantle ? '' : ' disabled') + '>' + STR(109) + '</button></div>';
   var note = [];
   if (next && r.tier < RUNE_COMPOSE_MAX_TIER) note.push(STR(1777, RUNE_COMPOSE_COUNT, r.name, next.name));
   else if (r.tier >= RUNE_COMPOSE_MAX_TIER) note.push(STR(1778, RUNE_COMPOSE_MAX_TIER));
@@ -310,6 +334,7 @@ function runeUiSyncToggle() {
 
 function setRuneTool(tool) {
   if (RUNE_TOOLS.indexOf(tool) < 0) return;
+  if (tool !== 'library') runeUiStopComposeHold();
   runeUiState().tool = tool;
   var sec = $id('tab-runes');
   if (sec && sec.setAttribute) sec.setAttribute('data-rune-tool', tool);
@@ -322,6 +347,7 @@ function setRuneTool(tool) {
 
 function selectRune(id) {
   if (!RUNE_BY_ID[id]) return;
+  runeUiStopComposeHold();
   runeUiState().sel = id;
   renderRunes();
 }
@@ -330,15 +356,24 @@ function runeUiAction(act) {
   var id = runeUiState().sel;
   var r = RUNE_BY_ID[id];
   if (!r) return;
+  var quickCompose = act === 'compose' || act === 'compose10';
+  if (quickCompose && (RUNE_COMPOSE_BUSY || isUiCommandPending(nodePendingKey('rune:' + id)) || !runeUiCanCompose(id))) return;
 
   var doSend = function () {
-    var cmd = act === 'compose' ? 'rune.compose' : (act === 'composeAll' ? 'rune.composeAll' : 'rune.dismantle');
-    sendGemUiCommand(cmd, { runeId: id }, 'rune:' + id, ['gems', 'header'], function (result) {
+    var cmd = act === 'compose' ? 'rune.compose' : (act === 'composeAll' || act === 'compose10' ? 'rune.composeAll' : 'rune.dismantle');
+    var args = { runeId: id };
+    if (act === 'compose10') args.maxCount = 10;
+    if (quickCompose) RUNE_COMPOSE_BUSY = true;
+    sendGemUiCommand(cmd, args, 'rune:' + id, ['gems', 'header'], function (result) {
+      if (quickCompose) RUNE_COMPOSE_BUSY = false;
       if (act === 'compose') {
         blog(STR(1788, runeLabel(id), RUNE_COMPOSE_COUNT, runeLabel(RUNES[r.tier].id)), 'info', 'factory');
       } else if (act === 'dismantle' && result && result.id) {
         blog(STR(1789, runeLabel(id), runeLabel(result.id), result.n), 'info', 'factory');
       }
+    }, function () {
+      if (quickCompose) RUNE_COMPOSE_BUSY = false;
+      runeUiStopComposeHold();
     });
   };
 
@@ -399,6 +434,26 @@ function initRuneUi() {
   var tab = $id('tab-runes');
   if (!tab || !tab.addEventListener || tab._runeUiBound) return;
   tab._runeUiBound = true;
+  tab.addEventListener('pointerdown', function (e) {
+    RUNE_COMPOSE_POINTER_CLICK = false;
+    if (e.button !== 0 || e.pointerType !== 'mouse') return;
+    var btn = e.target.closest && e.target.closest('[data-rune-act]');
+    if (!btn || btn.disabled) return;
+    var act = btn.getAttribute('data-rune-act');
+    if (act !== 'compose' && act !== 'compose10') return;
+    runeUiStopComposeHold();
+    RUNE_COMPOSE_POINTER_CLICK = true;
+    RUNE_COMPOSE_HOLD = { id: runeUiState().sel, act: act, timer: null };
+    e.preventDefault();
+    runeUiRepeatCompose();
+  });
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('pointerup', function (e) { if (e.button === 0) runeUiStopComposeHold(); });
+    window.addEventListener('pointercancel', runeUiStopComposeHold);
+    window.addEventListener('blur', runeUiStopComposeHold);
+    window.addEventListener('pagehide', runeUiStopComposeHold);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) runeUiStopComposeHold(); });
   var helpBtn = tab.querySelector ? tab.querySelector('.pg-help') : null;
   if (helpBtn && helpBtn.setAttribute) helpBtn.setAttribute('data-tt-desc', runeUiHelpText());
   tab.addEventListener('click', function (e) {
@@ -427,7 +482,14 @@ function initRuneUi() {
     var tier = t.closest('[data-rune-tier]');
     if (tier) { runeUiState().tier = parseInt(tier.getAttribute('data-rune-tier'), 10) || 0; renderRunes(); return; }
     var actBtn = t.closest('[data-rune-act]');
-    if (actBtn && !actBtn.disabled) runeUiAction(actBtn.getAttribute('data-rune-act'));
+    if (actBtn && !actBtn.disabled) {
+      var act = actBtn.getAttribute('data-rune-act');
+      if (RUNE_COMPOSE_POINTER_CLICK && e.detail !== 0 && (act === 'compose' || act === 'compose10')) {
+        RUNE_COMPOSE_POINTER_CLICK = false;
+        return;
+      }
+      runeUiAction(act);
+    }
   });
   var detailBtn = $id('rune-detail-toggle');
   if (detailBtn && runeUiCanToggle()) {

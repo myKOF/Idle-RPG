@@ -1,3 +1,28 @@
+## GODFORGED-FLOW-FRAME-20261201 — 神鑄裝備沿品質外框流光
+
+- Owner：Codex；Done，單人處理。使用者要求神鑄裝備外框採寶箱材料／寶石的流動效果以區隔非神鑄。前置：既有三品質底框、神鑄品質映射與寶箱遮罩旋轉光框；fetch及逐檔預檢無外部衝突來源。
+- 允許：js/ui.js共用神鑄圖示光框與背包／裝備／神鑄槽／商人接線、css/style.css、index對應快取、equipment-two-hand-display測試依賴與神鑄外觀期待、LV及本段。禁止改裝備數值／品質／掉落／神鑄規則、來源表／存檔／Worker協議、素材及其他任務；不合併推送。
+- 方案／驗收：只對R8／R9／R11疊加品質色雙光頭沿邊流動，保留原底框、圖示、標記、選取與置灰；寶箱沿既有獨立光框不重複。沿虛擬格生命週期、不新增Timer，售出商品不播，減少動態保留靜態外框。相關既有回歸／Build／正式CSS與真渲染函式隔離靜音瀏覽器目視及動態驗證、自我Review後Commit；後續使用者整合重載。
+- 完成／6檔：js/ui.js以itemForgedFrameHTML共用裝備光框，接至itemCellHTML／renderEquip／renderForge／renderGemShop；css/style.css新增獨立邊緣遮罩與3.2秒旋轉光頭，品質色沿itemFrameColor；index同步兩支快取；tests/equipment-two-hand-display.test.cjs補載共用函式，將舊「神鑄完全同外觀」改為精確驗證主副手各多一層流光、移除該層後原HTML完全相同，另守普通品質無光；LV及本段同步。沒有新增圖像／音效／Preset或第三方引用，全部為參考專案既有寶箱光框原理的自製CSS；素材庫無本案修改、不需Commit。
+- 測試指令：`node --test tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-tooltip-compare.test.cjs tests/equipment-weapon-icons.test.cjs tests/inventory-scroll-performance.test.cjs tests/forge-shared-inventory.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，80/80。`npm.cmd run build`795檔通過；`git diff --check`與自我Review通過。包含背包700／1200件節點重用、選取與雙手複製提示、十二品質比較、寶箱獎勵／虛擬化／關閉清理、String與共用快取。
+- 商人擴大回歸`node --test tests/merchant-cards-ui.test.cjs`14項13過1個既有失敗：第93行預期當前設定與seed會產遺物商品，實際沒有，尚未進入本次渲染。以唯讀preload攔截fs讀取、記憶體替換HEAD原ui.js重跑同檔，仍14項13過、同一斷言失敗；不改來源配置或放寬斷言。首輪整組94項另有雙手外觀舊期待失敗，依本次明確需求改成精確驗證新增光框後，該組與上述80項全過。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／3分鐘看門狗，正式全套CSS、真ui.js的itemCellHTML／renderEquip／renderForge／renderGemShop與ui-chest，使用引擎生成450級／4太古的六品質合成裝備，未啟動遊戲局或讀寫玩家存檔。64／42px背包配對只R8／R9／R11各一層，雙手主副手2層、法陣3層、未售商品3層、售出0層；原寶箱裝備／寶石維持各1層、無新增重複層。480ms前後三框矩陣均改變、圖示transform皆none、pointer-events皆none、缺圖／頁面例外／警告0；點陣化神話底圖隱藏原偽元素時光框仍可播，dimmed隱藏光框，系統減少動態時動畫皆none。法陣光框尺寸實測>20px並目視，沒有壓縮或漂移。QA最初雙手fixture誤用單手、漏favicon及隔離舞台高度被正式高優先CSS覆蓋，修正fixture後完整通過，產品未為測試調整。
+- 預覽／清理：16張正式DOM時間定格、每200ms共3.2秒循環GIF及全頁PNG／驗證JSON存本機`C:/Users/user/Codex-Artifacts/godforged-flow-20261201`供聊天查看，不提交。finally關閉WebSocket／瀏覽器／HTTP，`node tools/kill-test-browsers.cjs`無殘留；沒有桌面擷取session。清理例外：自動核准審查以「blocked by policy」拒絕本輪tmp/godforged-flow-20261201的診斷腳本／影格清理，整段命令未執行；不重試或換工具，原位保留且不提交，其他聊天暫存未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、data神鑄品質映射與item數值／圖示、ui-chest／chest.css既有外框、ui-inventory-skin點陣化、equipment-chaos／brass-and-slate／divine-forge主題與太古標記、商人／寶箱／背包既有回歸及Build／headless工具。其他聊天小刀真言已自行提交bf255de4；index與LV／任務檔各改不同區段，本次不重提其增量。其後出現的Zone_Stage_Drops.xlsx使用者修改保留、不納入提交。
+- 交接：任務GODFORGED-FLOW-FRAME-20261201，本段所在`[Codex] feat: 神鑄裝備加入品質流動外框`Commit（SHA見交付），可供使用者審閱合併；未合併／推送develop或main。本案無未完成實作或已知新增風險；限制為商人上述既有失敗、未跑全庫／真人存檔長時／行動真機／桌面安裝包。下一步整合到實際啟動工作區並重新載入遊戲，無存檔遷移或VFX編輯器更新。
+
+## RUNE-COMPOSE-HOLD-20261201 — 符文單次／十次與長按連續合成
+
+- Owner：Codex；Done，單人處理。使用者要求原合成改「合成1次」、右側新增「合成10」，兩者左鍵長按每秒執行10批。前置：既有符文合成／Worker面板與指令；fetch及逐檔衝突預檢乾淨。
+- 允許：ui-runeword.js、sim.worker.js的rune.composeAll可選批次上限、protocol.js及WORKER_PROTOCOL文件、Bridge與index必要快取、String.xlsx／CSV／strings_data與共用String快取、runeword-ui／rune-compose-bulk／worker-protocol回歸、LV／RUNEWORD_DESIGN與本段。禁止修改合成配方／遺物機率、裝備／存檔／其他系統或素材，不合併推送。
+- 驗收：1次／最多10次走原權威合成，長按100ms一批、無重複click或命令堆積、快照重繪不中斷；放開／失焦／頁面隱藏／換頁／換符文與材料耗盡停止。相關回歸、String稽核、Build、隔離靜音瀏覽器操作與目視、自我Review及Commit；後續交使用者整合重載。
+- 完成／16檔：js/ui-runeword.js、js/worker/sim.worker.js、js/worker/protocol.js、js/bridge.js、index.html、config/Excel/String.xlsx、config/CSV/String.csv、js/strings_data.js、tools/vfx/editor/index.html、tests/runeword-ui.test.cjs、tests/rune-compose-bulk.test.cjs、tests/worker-protocol.test.cjs、LV_upgrade_system.md、docs/RUNEWORD_DESIGN.md、docs/WORKER_PROTOCOL.md與本檔。前兩個按鈕立即執行並每100ms重複，委派事件不受詳情重建影響；ACK與面板pending皆未完成時跳過該節拍、不堆積命令，錯誤停止，保留鍵盤／觸控單擊與原全部合成／拆解確認。Worker既有rune.composeAll新增maxCount=10，逐次呼叫原composeRune；協議85→86，主頁／Worker／Bridge快取同步。
+- 字串2591／2592：來源獨占存取確認後，先核對原Excel／CSV逐格一致，再以tools/excel-update-sheets.ps1原生插入2列8格，接在符文2589之後；正常重開全部儲存格與繪圖物件驗證通過，xlsx_to_csv／apply_strings同步。保留其他字串及語言欄；主頁／編輯器共用String快取e97995f3一致。無新圖像／音效／第三方引用／VFX或素材庫修改，不需素材庫Commit。
+- 測試：`node --test tests/runeword-ui.test.cjs tests/rune-compose-bulk.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`74/74；新增長按兩模式、100ms邊界、重繪、重複click、鍵盤／觸控、右鍵／停用、全部停止條件、延遲ACK與面板pending／錯誤／晚到回覆，原生Worker驗十次／部分產出／不足／上限／單次／全部、遺物逐次省料與成就、參數型別。`node tools/string-table/build_string_csv.cjs --check`寫死0條；`npm.cmd run build`794檔通過；Excel／CSV逐格一致、Git差異檢查與自我Review通過。
+- 擴大回歸：`node --test tests/runeword-engine.test.cjs tests/runeword-seen.test.cjs`57項47過10個既有失敗：rwCandidates、兩項掉落、符文孔HTML、舊任務表與五項成形／塔解鎖期待。以唯讀preload在記憶體換回HEAD原ui-runeword／sim.worker／protocol／strings_data／index重跑，仍57項47過且失敗名稱完全一致；未放寬舊斷言。首輪新測試誤把引擎ACK包裝當result，修正fixture讀.result並同步必要協議版本斷言後74項全過，未為此更改產品行為。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／150秒看門狗，正式符文HTML及全部CSS、真ui-runeword／sendGemUiCommand／Bridge與瀏覽器Worker，合成測試存檔（未操作玩家存檔）。真滑鼠分別長按1050ms均11批：單次扣33顆、十次扣330顆，間隔100～113ms；放開後兩次等待仍不追加，r01有8顆時僅一批產2顆、餘2顆並停止，失焦停止。1100／696／500／360px兩鈕均同排且十次在右；696px PNG已目視，保留原換行版型；頁面例外／警告與Worker錯誤0、協議86。初輪QA誤用Bridge.boot與漏釋放startup hold，改沿正式start／releaseStartupHold後通過；產品未為測試改動。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次暫存腳本／JSON／日誌／PNG交付前清理。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、runeword的composeRune／遺物機率／成就與存檔、rune資料表、ui的命令pending／面板回覆、Excel／String工具、模擬引擎／Build／headless工具及原有符文回歸。無本案未完成實作或已知新增風險；上述10項為既有測試限制，未跑全庫／真實玩家長時／桌面安裝包。可供使用者審閱合併；Commit為本段所在`[Codex] feat: 符文新增十次合成與長按快速連續操作`（SHA見交付）。未合併／推送develop或main；後續整合至實際啟動工作區後重載，無存檔遷移。
+
 ## NEW-GAME-DEFAULT-SETTINGS-20261130 — 各版本新遊戲恢復預設設定
 
 - Owner：Codex；Done，單人處理。使用者要求任何版本開始新遊戲都用預設設定，包含音樂與音效開啟。前置：既有StartMenu確認／序章、GameSettings單一預設、UI獨立偏好及桌面顯示API；fetch與逐檔衝突預檢乾淨。
@@ -18563,3 +18588,53 @@ Worker 存活且頁面正常完成載入。
 - 驗證：`node --test tests/ui-achievement-new.test.cjs tests/ui-achievement-sound.test.cjs tests/game-menu.test.cjs`17/17；沿正式選單／成就HTML、全部CSS、ui-scale／String／AchievementUI與115項合成快照，launchHeadless隔離profile／預設靜音／兩分鐘看門狗，選單及1920／1280／900／620／480px下卡片computed均15px、RGB255,226,74，標記在框內且日期重疊面積0。1280px截圖已目視；頁面例外／相關警告0。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，無桌面擷取session；一次性命令未落盤，臨時截圖驗後已刪除。
 - 唯讀未改：共通規範／Workflow／prompts、ui-achievements的標記／已讀／通知與渲染、achievement_data、String資料、ui-scale、主題CSS及既有回歸／Build／headless工具。本案只改字級、CSS快取、LV與任務紀錄共4檔，沒有新玩家文字／素材或素材庫變更；未跑全庫、玩家存檔長時或安裝包。
 - `npm.cmd run build`791檔通過，Git差異檢查及自我Review通過。無本案未完成項或已知新增風險，可供審閱合併；Commit為本段所在`[Codex] fix: 新成就標記統一放大三號字`（SHA見交付）。未合併／推送develop或main；後續使用者整合至實際啟動工作區並重載，CSS快取20261130-session-new-v2生效。
+## INVENTORY-SCROLL-PERF-20261201 — 大量裝備捲動造成戰鬥畫面延遲
+
+- Owner：Codex；Done，單人處理。使用者回報700件以上裝備時捲動背包使戰鬥畫面明顯delay。前置為既有共用虛擬背包與增量格線；fetch及逐檔衝突預檢乾淨（追加CSS亦先預檢）。
+- 允許：js/ui.js捲動／增量格線／選取樣式、css/style.css格線尺寸與捲軸空間、index對應快取、tests/inventory-scroll-performance.test.cjs、LV_upgrade_system.md及本段。禁止修改戰鬥／裝備規則、Worker協議、存檔、配置／String／素材，不合併或推送。
+- 驗收：相同虛擬區間不重繪、跨排正確更新、資料／篩選／選取／神鑄及尺寸變更不殘留舊格、捲動高度與位置穩定；相關回歸、隔離靜音瀏覽器700／1200件捲動前後量測、Build、差異自我Review及Commit。後續使用者整合重載。
+- 完成／6檔：scroll callback顯式傳true，只在相同快照、容器尺寸、排數與神鑄模式且視窗範圍不變時跳過渲染；一般刷新不套此快取。跨排不重寫表頭／高度／底圖快取；共用syncItemGridCells先移除過期格，再排序／補入，只移動真正換位的節點。選取計算先得最終selected／dimmed／match，只有class真變才寫入；保留雙手／空欄／穿戴／神鑄語意。預留捲軸寬度，實際clientWidth改變即於DOM寫入前重量欄數；固定列高內限制格子高度，防aspect-ratio末排溢出。UI／CSS快取同步，LV與本段同步。
+- 新增9項行為回歸：修前同區間319次捲動重做35090格HTML，修後0；跨排／頂底／篩選／新快照／正常刷新／小背包／展開／寬度／神鑄模式與來源、正式scroll同幀合併及停止後詳情補送、節點身份／重複key／移除／重排、選取class無效寫入與清除。跨排增量回歸修前4次insertBefore，修後只1次新增且3個保留節點完全不搬動。
+- 驗證：最終背包／選取／神鑄／Worker面板／捲動／String相關17套94/94。命令為`node --test`搭配inventory-scroll-performance、equipment-slot-selection、inventory-visible-rows／request-throttle／command-pending／keyword-filter／rarity-filter／ancient-filter-sort／mythic-skin／detail-params／expand-display、forge-shared-inventory／equipped-inventory、newforge-panel-performance、panel-scroll-hover-suppress、ui-worker-panels與string-table的test.cjs。擴大首輪134項126過8敗；另以唯讀preload在記憶體換回HEAD原UI／CSS／index，兩次共41項33過，完全相同8項失敗：forge-auto-menu舊命令字串、init-ui-smoke兩個fixture缺navigator、inventory-detail-preservation缺inventoryForgeMode、merchant-cards遺物購買舊區段、ui-performance兩個過期原始碼期待、CV-1既有String主頁8ae9c8e1／編輯器ee676297不一致。未改舊斷言或其他功能消除失敗。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／GameSettings全靜音／150秒看門狗，正式全部CSS、itemCellHTML／增量DOM／scroll listener與合成700／1200件快照，連續120幀捲動並同步Canvas心跳，對比HEAD原UI及CSS。700件3排每幀8px：render累計98.5→15.7ms；1200件3排75.0→11.4ms、HTML13090→990；1200件9排每幀64px：TaskDuration3053.9→1010.1ms、Layout454.8→112.7ms、RecalcStyle1253.1→257.7ms。修後三情境表頭節點身份保持、頭尾物件可見、scrollHeight全程及到底相同，欄數快取與computed相符；頁面例外0。另開同條件1200件9排截圖目視，格子／圖示／等級／品質框完整；不是玩家真實存檔或完整Pixi戰鬥FPS基準，不將時間百分比解讀為戰鬥FPS增幅。
+- `npm.cmd run build`793檔通過；String稽核寫死0條，差異／自我Review通過。唯讀檢查規範／Workflow／prompts、Worker面板與詳細資料回覆／pending／節流、item外觀與部位、裝備選取與雙手、神鑄共用背包、所有正式CSS及相關既有測試、Build／headless與清理工具。沒有新字串／素材／第三方引用或素材庫修改；沒有操作玩家存檔。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，沒有桌面擷取session；本次臨時診斷／TAP／JSON／PNG交付前清除，關鍵結果完整保存在本段。
+- 交接：無本案未完成實作或已知新增風險，可供審閱合併；限制為上述8項既有回歸失敗，未跑全庫／實際玩家存檔戰鬥／安裝包／實體裝置。Commit為本段所在`[Codex] fix: 降低大量裝備捲動的重繪與版面成本`，SHA見交付。未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## GEM-RESONANCE-FEEDBACK-20261201 — 首次共鳴提示、材料品質色與鑲孔升級光效
+
+- Owner：Codex；Done，單人處理。使用者要求首次解鎖共鳴後切頁按鈕黃色高亮閃爍直到點擊、升級材料名稱與數量依寶石品質著色、成功升級於原鑲孔播放約2秒光點發散。
+- 前置：既有systemUnlocks／uiUnlockSeen、共鳴面板與正式升級成功回覆、合成CSS光效；fetch與逐檔預檢無外部衝突來源。
+- 允許：js/ui.js、js/ui-gem-resonance.js、js/ui-unlock-notices.js、css/gems.css、index對應快取、tests/gem-resonance-ui.test.cjs、tests/system-unlocks.test.cjs、LV與本段。禁止改解鎖門檻／費用／公式／配置表／存檔格式／Worker協議／素材及其他任務，不合併推送。
+- 驗收：未解鎖不提示、刷新／其他操作不消除、點擊後沿正式已讀存檔保存；材料各階品質色含不足／泛用材料；升級成功才播放於原孔、重繪不打斷、失敗／離頁不補播、2秒清理且不攔操作。相關回歸、隔離靜音瀏覽器操作／目視、Build與差異自我Review後Commit；後續使用者整合重載。
+- 完成／9檔：renderGems原先每次覆寫共鳴頁籤class會清掉未讀提示，改由同份header.systemUnlocks投影；共鳴排除任意操作自動已讀，只接受正式切頁點擊，沿既有已讀命令與存檔。CSS亮黃底黑字持續閃爍，減少動態時靜態黃色；Tooltip以GEM_TIER_COLORS包住既有String材料文字與數量。成功回覆在點擊時孔座標建立獨立SVG群組，18個金白光點向外發散加聖光，2秒清除，不攔操作，孔位重繪／選孔不移位；失敗及回覆時已離頁不播放。對應3支JS／CSS快取與LV同步。
+- 測試：`node --test tests/gem-resonance-ui.test.cjs tests/system-unlocks.test.cjs tests/gem-workshop.test.cjs tests/unlock-progress-rule.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`70/70。新增4項涵蓋50次刷新保留、已讀／未解鎖、所需1～10階品質色與不足／泛用材料、成功前不播放／原孔座標／18個方向／2秒清理／重繪換孔／失敗離頁、真點擊與程式事件／其他操作／存檔獨立；原Tooltip文字斷言忽略新著色標籤但保留文字與數量驗證。
+- 擴大回歸另含gem-resonance與upgrade-feedback共101項90過11敗；用唯讀preload在記憶體換回HEAD原3支UI／CSS／index重跑該兩套31項20過，完全相同11項失敗。共鳴10項包括舊fixture固定4轉（現來源6轉）、TABLE_ORDER過期正規式與相關Worker屬性期待；另1項是既有威能升級浮字期待。未修改來源平衡或舊斷言。`npm.cmd run build`794檔通過、String稽核寫死0條、Git差異與自我Review通過。
+- 畫面：launchHeadless隔離profile／預設靜音／GameSettings全靜音／3分鐘看門狗，正式寶石HTML、全CSS與正式UI及共鳴規則、合成快照，1980×1020真滑鼠點共鳴與升級。40次刷新後仍亮黃RGB255,226,75／黑字且持續動畫；點擊記已讀並切頁；材料名稱／數量computed RGB154,165,177與1階品質一致；成功實際扣3寶石、孔lv0→1，18光點／2s／pointer-events:none、換孔保留原節點與2秒後清理，減少動態時動畫none且黃底保持。兩張PNG目視通過、頁面例外0。初輪隔離容器缺main且寬度不足，按鈕落於視窗外，補齊正式main與寬畫布後重新真點驗證，未改產品迎合fixture。
+- 唯讀檢查：AI規範／Workflow／prompts、system-unlocks索引／player已讀存檔／Worker已讀指令、gem_resonance與資料表／升級與屬性計算、合成工坊CSS／時間、Tooltip與升級成功契約、String資料及Build／headless工具。沒有新增文字／配置／存檔／協議或獨立素材；純SVG／CSS演出無Preset引用，素材庫無變更。未跑全庫、玩家存檔長時／完整戰鬥或安裝包；除上述既有回歸外無已知新增風險或本案未完成項。
+- 交接：本段所在`[Codex] feat: 補齊寶石共鳴提示與鑲孔升級光效`（SHA見交付）可供審閱合併，未合併／推送develop或main；使用者整合至實際啟動工作區重載即可，無存檔遷移。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；臨時preload／診斷腳本／TAP／PNG驗收後清除。
+
+## FORGE-ANCIENT-BADGE-20261201 — 神鑄槽同步新版太古菱形標記
+
+- Owner：Codex；Done，單人處理。使用者截圖回報神鑄裝備槽上緣太古星星仍為舊版。前置：既有ancientStarBadgeHTML及背包／裝備欄新版6px菱形樣式；fetch與逐檔衝突預檢乾淨。
+- 允許：css/style.css共用badge四組選擇器、js/ui.js的renderForge孔位品質色變數、index對應CSS／UI快取、LV與本段。禁止改標記數量／來源分色邏輯、神鑄／裝備規則、存檔／配置／玩家文字／素材及其他任務，不合併推送。
+- 必要接線：神鑄槽原本只寫border-color，欠缺新版菱形讀取的--item-frame-color，需在同處沿既有rarityColor補該變數，避免一般品質回退白色；新增範圍js/ui.js預檢無外部來源。
+- 驗收：神鑄槽共用新版菱形而非舊PNG、品質色與創世亮淡金／神話冰藍一致，1～7顆／窄格／精鑄來源與停用狀態可讀；相關既有回歸、正式CSS隔離靜音瀏覽器量測及目視、Build與Git差異自我Review後Commit。低影響CSS接線不新增鏡像測試；後續使用者整合重載。
+- 完成／5檔：共用新版badge的容器／星格／尾顆／偽元素四組選擇器納入.forge-slot.filled，修正神鑄槽漏接而仍顯示烘焙PNG的問題；renderForge沿既有rarityColor補--item-frame-color，混沌等無特殊覆色品質亦正確。index的style／UI兩快取、LV與本段同步；不另複製菱形樣式，不改星數／精鑄來源資料／Tooltip簡易字形。
+- 測試指令：`node --test tests/ancient-forge-limit.test.cjs tests/divine-forge-interaction.test.cjs tests/forge-equipped-inventory.test.cjs tests/forge-item-origin.test.cjs tests/forge-shared-inventory.test.cjs tests/inventory-mythic-skin.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs`87/87通過。`npm.cmd run build`794檔通過，差異／whitespace與自我Review通過；沒有新增回歸失敗。
+- 畫面：launchHeadless隔離profile／預設靜音／3分鐘看門狗，正式全CSS、正式renderForge孔位產生段與ancientStarBadgeHTML及引擎合成裝備，不啟動遊戲或讀玩家存檔。HEAD舊CSS確實引用ancient-star-gold-glow.png；修改後6個正式舞台槽＋42／64px的1～7顆測例及一般品質，共21槽80標記，全部偽元素background-image:none、6×6px、font-size:0、filter:none，窄格尾顆保持9px且badge不超槽。創世RGB255,243,172／深紫輪廓，神話RGB143,239,255／深藍輪廓，混沌RGB192,132,252；與裝備欄相同。停用樣式不改標記，精鑄來源class保留，預覽PNG目視完整，頁面例外0。初輪QA把混沌10當創世7，修正fixture後重新通過；產品品質對應未改。
+- 唯讀未改：AI規範／Workflow／prompts、item／data品質與太古數量／精鑄來源、forge規則、背包／裝備與chest標記渲染、equipment-tooltip簡易星號、divine-forge與其他主題CSS、相關回歸／Build／headless工具及既有PNG素材。無新玩家文字、配置／存檔／協議或素材／素材庫變更；本案無未完成項或已知新增風險，未跑全庫／真人存檔長時／安裝包。
+- 交接：本段所在`[Codex] fix: 神鑄槽同步新版太古菱形標記`（SHA見交付）可供審閱合併；未合併／推送develop或main。使用者整合至實際啟動工作區重載即可，無資料遷移。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers確認無殘留；未建立桌面擷取session。臨時瀏覽器診斷腳本／TAP／PNG驗後清除。
+
+## RUNEWORD-OFFHAND-DAGGER-20261201 — 小刀補上副手真言適用資格
+
+- Owner：Codex；Done，單人處理。使用者回報副手小刀無法啟用副手真言。前置：小刀WEAPON_TYPES原生可裝主副手，但rwItemMatches的offHand僅接受offHand分類、caster僅接受固定施法武器；目前霜痕×2→靈泉的凜冬使者等8組實際使用caster。fetch及逐檔預檢無外部衝突來源。
+- 允許：js/runeword.js共用裝備匹配、index／Worker import／bridge必要快取、tests/runeword-offhand-dagger.test.cjs與runeword-ui既有部位期待、LV／RUNEWORD_DESIGN與本段。禁止改配方／符文／數值來源表、裝備欄位與武器分類、存檔／協議格式、素材及其他任務；不合併推送。
+- 規則：以武器原生slots同時包含weapon與weapon2確認雙用途小刀，保留主手／單手／近戰資格，補offHand與caster（施法類武器／副手）資格；成形仍依裝備類型，不讀當前穿戴位置，背包／主副手與Tooltip／圖鑑／實際聚合同源。盾等其他原有武器分類與修羅雙持雙手武器限制維持。
+- 驗收：先新增回歸重現修前失敗；8組caster配方在小刀成形、實際屬性／機制／觸發與Tooltip一致；一般主手及盾類限制、順序／孔數、重複機制、正式Worker鑲嵌／換主副手／抹除及存讀／舊存檔恢復、UI部位篩選、快取一致；相關回歸／Build／差異自我Review後Commit，交使用者整合重載。
+- 完成／9檔：rwItemMatches從weaponDef.slots辨識原生雙用途小刀，offHand及caster接受該資格，mainHand／oneHand／melee與其他武器／明確類型保持。所有成形、屬性、觸發、候選、發現、裝備說明與圖鑑沿同一入口；圖鑑主手可因小刀顯示副手配方，更新該既有UI斷言。index主端runeword、Worker import、Bridge資源及index的Bridge快取全部更新20261201-offhand-dagger-v1，協議未變，不需版本遷移；LV／設計文件同步。
+- 新增6項回歸：原生主副手／分類與排除條件、全部8組caster配方的成形／數值與法器一致／機制／Tooltip、350級+40小刀的凜冬使者實際增加魔攻與普攻暈眩、錯序失效、正式Worker鑲嵌扣庫存／穿副手／換主手／抹除即時生效與解除、已刻好舊存檔載入自動恢復／發現、雙持同配方屬性各算而機制只計一次，以及主端／Worker快取成對一致。唯讀preload在記憶體換回HEAD原程式後6項為1過5敗（快取一致過），修後6/6；首輪fixture誤用hasStatus，改用正式statusActive後驗到真暈眩，產品未為測試調整。
+- 通過指令：`node --test tests/runeword-offhand-dagger.test.cjs tests/runeword-ui.test.cjs tests/runeword-all-words.test.cjs tests/equipment-slot-selection.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`141/141。擴大加入runeword-data／config-runes-table／rune-slots-config共172項169過3個既有失敗：塔解鎖仍預期每3層、參數表舊321～331編號、獨特雙手原孔數期待；同preload換回HEAD重跑這三套31項28過，失敗名稱／原因完全相同。未改配置表或放寬舊斷言。
+- `npm.cmd run build`795檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死0條，Git差異／whitespace與自我Review通過。沒有新文案／素材／VFX，沒有素材庫變更；配方與倍率／符文資料未修改，不需來源表或String修改。
+- 畫面：launchHeadless隔離profile／預設靜音／2分鐘看門狗，正式全CSS與itemDetailHTML、350級+40創世小刀與霜痕→霜痕→靈泉合成狀態。相同物品以HEAD／新版runeword各渲染一張正式裝備卡：修前無真言，修後顯示凜冬使者、3個符文光暈、魔法攻擊／冰傷／冷卻及兩條機制文字，所有真言行在卡內；PNG已目視，頁面例外0。未啟動遊戲或接觸玩家存檔；瀏覽器只驗正式卡片呈現，真鑲嵌／換裝／抹除與暈眩以原生Worker引擎回歸驗證。
+- 唯讀未改：AI規範／Workflow／prompts、WEAPON_TYPES／equipSlotsForItem、formula裝備迴圈與屬性聚合、itemRuneHTML／itemDetailHTML、player換裝、save既有已讀補記、Runes.xlsx／CSV／runeword_data、Worker命令／協議／面板投影、UI圖鑑篩選、Status暈眩與戰鬥觸發、String與Build／headless工具。無本案未完成項或已知新增風險；上述3項既有回歸保留，未跑全庫／玩家存檔長時／完整戰鬥或安裝包。
+- 交接：本段所在`[Codex] fix: 小刀支援副手符文真言`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區重載即可，既有小刀不需重新刻印。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次preload／診斷腳本／TAP／PNG驗後清除。
