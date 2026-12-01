@@ -1,3 +1,16 @@
+## GODFORGED-FLOW-FRAME-20261201 — 神鑄裝備沿品質外框流光
+
+- Owner：Codex；Done，單人處理。使用者要求神鑄裝備外框採寶箱材料／寶石的流動效果以區隔非神鑄。前置：既有三品質底框、神鑄品質映射與寶箱遮罩旋轉光框；fetch及逐檔預檢無外部衝突來源。
+- 允許：js/ui.js共用神鑄圖示光框與背包／裝備／神鑄槽／商人接線、css/style.css、index對應快取、equipment-two-hand-display測試依賴與神鑄外觀期待、LV及本段。禁止改裝備數值／品質／掉落／神鑄規則、來源表／存檔／Worker協議、素材及其他任務；不合併推送。
+- 方案／驗收：只對R8／R9／R11疊加品質色雙光頭沿邊流動，保留原底框、圖示、標記、選取與置灰；寶箱沿既有獨立光框不重複。沿虛擬格生命週期、不新增Timer，售出商品不播，減少動態保留靜態外框。相關既有回歸／Build／正式CSS與真渲染函式隔離靜音瀏覽器目視及動態驗證、自我Review後Commit；後續使用者整合重載。
+- 完成／6檔：js/ui.js以itemForgedFrameHTML共用裝備光框，接至itemCellHTML／renderEquip／renderForge／renderGemShop；css/style.css新增獨立邊緣遮罩與3.2秒旋轉光頭，品質色沿itemFrameColor；index同步兩支快取；tests/equipment-two-hand-display.test.cjs補載共用函式，將舊「神鑄完全同外觀」改為精確驗證主副手各多一層流光、移除該層後原HTML完全相同，另守普通品質無光；LV及本段同步。沒有新增圖像／音效／Preset或第三方引用，全部為參考專案既有寶箱光框原理的自製CSS；素材庫無本案修改、不需Commit。
+- 測試指令：`node --test tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-tooltip-compare.test.cjs tests/equipment-weapon-icons.test.cjs tests/inventory-scroll-performance.test.cjs tests/forge-shared-inventory.test.cjs tests/chest-opening.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，80/80。`npm.cmd run build`795檔通過；`git diff --check`與自我Review通過。包含背包700／1200件節點重用、選取與雙手複製提示、十二品質比較、寶箱獎勵／虛擬化／關閉清理、String與共用快取。
+- 商人擴大回歸`node --test tests/merchant-cards-ui.test.cjs`14項13過1個既有失敗：第93行預期當前設定與seed會產遺物商品，實際沒有，尚未進入本次渲染。以唯讀preload攔截fs讀取、記憶體替換HEAD原ui.js重跑同檔，仍14項13過、同一斷言失敗；不改來源配置或放寬斷言。首輪整組94項另有雙手外觀舊期待失敗，依本次明確需求改成精確驗證新增光框後，該組與上述80項全過。
+- 瀏覽器：launchHeadless隔離profile／預設靜音／3分鐘看門狗，正式全套CSS、真ui.js的itemCellHTML／renderEquip／renderForge／renderGemShop與ui-chest，使用引擎生成450級／4太古的六品質合成裝備，未啟動遊戲局或讀寫玩家存檔。64／42px背包配對只R8／R9／R11各一層，雙手主副手2層、法陣3層、未售商品3層、售出0層；原寶箱裝備／寶石維持各1層、無新增重複層。480ms前後三框矩陣均改變、圖示transform皆none、pointer-events皆none、缺圖／頁面例外／警告0；點陣化神話底圖隱藏原偽元素時光框仍可播，dimmed隱藏光框，系統減少動態時動畫皆none。法陣光框尺寸實測>20px並目視，沒有壓縮或漂移。QA最初雙手fixture誤用單手、漏favicon及隔離舞台高度被正式高優先CSS覆蓋，修正fixture後完整通過，產品未為測試調整。
+- 預覽／清理：16張正式DOM時間定格、每200ms共3.2秒循環GIF及全頁PNG／驗證JSON存本機`C:/Users/user/Codex-Artifacts/godforged-flow-20261201`供聊天查看，不提交。finally關閉WebSocket／瀏覽器／HTTP，`node tools/kill-test-browsers.cjs`無殘留；沒有桌面擷取session。清理例外：自動核准審查以「blocked by policy」拒絕本輪tmp/godforged-flow-20261201的診斷腳本／影格清理，整段命令未執行；不重試或換工具，原位保留且不提交，其他聊天暫存未動。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts/codex、data神鑄品質映射與item數值／圖示、ui-chest／chest.css既有外框、ui-inventory-skin點陣化、equipment-chaos／brass-and-slate／divine-forge主題與太古標記、商人／寶箱／背包既有回歸及Build／headless工具。其他聊天小刀真言已自行提交bf255de4；index與LV／任務檔各改不同區段，本次不重提其增量。其後出現的Zone_Stage_Drops.xlsx使用者修改保留、不納入提交。
+- 交接：任務GODFORGED-FLOW-FRAME-20261201，本段所在`[Codex] feat: 神鑄裝備加入品質流動外框`Commit（SHA見交付），可供使用者審閱合併；未合併／推送develop或main。本案無未完成實作或已知新增風險；限制為商人上述既有失敗、未跑全庫／真人存檔長時／行動真機／桌面安裝包。下一步整合到實際啟動工作區並重新載入遊戲，無存檔遷移或VFX編輯器更新。
+
 ## RUNE-COMPOSE-HOLD-20261201 — 符文單次／十次與長按連續合成
 
 - Owner：Codex；Done，單人處理。使用者要求原合成改「合成1次」、右側新增「合成10」，兩者左鍵長按每秒執行10批。前置：既有符文合成／Worker面板與指令；fetch及逐檔衝突預檢乾淨。

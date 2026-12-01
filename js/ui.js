@@ -5066,7 +5066,7 @@ function itemCellHTML(it, source, extraClass, pendingKey) {
   return '<div class="item-cell' + effClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
     (pendingKey ? pendingUiButtonAttributes(pendingKey) : '') + ' ' +
     'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33">' +
-    iconHtml +
+    itemForgedFrameHTML(it.rarity) + iconHtml +
     ancientStarBadgeHTML(it) +
     (it.upgrade ? '<span class="ic-up">+' + it.upgrade + '</span>' : '') +
     (itemEnchants(it).length ? '<span class="ic-enc">' + (ENCHANTS[itemEnchants(it)[0].key] || {}).emoji +
@@ -5173,6 +5173,12 @@ function itemRarityEffectClass(rarity) {
 function itemFrameColor(rarity) {
   return RARITIES[divineForgeBaseRarity(rarity)].color;
 }
+// 沿用寶箱的雙光頭遮罩外框；獨立於品質底圖，點陣化背包仍可保留流光。
+function itemForgedFrameHTML(rarity) {
+  if (divineForgeBaseRarity(rarity) === rarity) return '';
+  return '<span class="item-forged-fx" style="--item-forged-color:' + itemFrameColor(rarity) +
+    '" aria-hidden="true"><i></i></span>';
+}
 function itemDetailClass(it) {
   var rarity = it && divineForgeBaseRarity(it.rarity);
   return rarity === 6 ? ' mythic-detail' : rarity === 7 ? ' genesis-detail' : rarity === 10 ? ' chaos-detail' : '';
@@ -5221,7 +5227,7 @@ function renderEquip() {
       var iconHtml = iconFile ? '<img src="images/' + iconFile + '" class="eq-icon">' : '<div class="eq-emoji">' + info.emoji + '</div>';
       var flashHtml = equipFlashActive(slot) ? '<span class="equip-flash-overlay" aria-hidden="true"></span>' : '';
       h += '<div class="eq-slot filled' + effClass + (twoHandDuplicate ? ' twohand-duplicate' : '') + (inert ? ' eq-inert' : '') + ' slot-' + slot + '" data-id="' + it.id + '" data-src="equip" data-slot="' + slot + '" style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 15px ' + frameColor + '40">' +
-        iconHtml + ancientStarBadgeHTML(it) + flashHtml +
+        itemForgedFrameHTML(it.rarity) + iconHtml + ancientStarBadgeHTML(it) + flashHtml +
         (twoHandDuplicate ? twoHandSharedBadgeHTML(false) : '') +
         (inert ? '<span class="th-occupied-mark" title="' + STR(1186) + '">🚫</span>' : '') +
         '</div>';
@@ -7191,7 +7197,7 @@ function renderForge() {
     else if (it) {
       var info = SLOT_INFO[it.slot], icon = itemIconFile(it, info);
       content = icon ? '<img class="item-icon" src="images/' + icon + '" alt="">' : info.emoji;
-      content += ancientStarBadgeHTML(it) + '<span class="ic-lv">' + it.level + '</span>';
+      content += itemForgedFrameHTML(it.rarity) + ancientStarBadgeHTML(it) + '<span class="ic-lv">' + it.level + '</span>';
       attrs += ' data-id="' + esc(it.id) + '"';
       var rarityColor = itemFrameColor(it.rarity);
       attrs = attrs.replace('style="', 'style="--item-frame-color:' + rarityColor + ';border-color:' + rarityColor + ';box-shadow:inset 0 0 10px ' + rarityColor + '33;');
@@ -10840,6 +10846,7 @@ function renderGemShop(merchant, player) {
     var unavailable = item.kind === 'gem' && !isGemEnabled(item.type);
     purchaseUnavailable[i] = player.gold < price || unavailable;
     return '<div class="shop-card' + effClass + (item.sold ? ' sold' : '') + '"' + tipAttrs + (item.kind === 'equipment' ? ' data-merchant-equipment="' + i + '" data-merchant-equipment-id="' + esc(item.equipment.id || '') + '" tabindex="0"' : '') + ' style="border-color:' + (frameColor || c) + '">' +
+      (item.kind === 'equipment' && !item.sold ? itemForgedFrameHTML(item.equipment.rarity) : '') +
       '<div class="shop-emoji">' + icon + '</div>' +
       '<div class="shop-name" title="' + esc(name) + '" style="color:' + c + '">' + esc(name) + '</div>' +
       '<div class="shop-stat">' + stat + '</div>' +
