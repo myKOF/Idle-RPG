@@ -645,7 +645,7 @@ test('部位選單：12個獨立checkbox、確定才套用、未送出草稿不�
 test('部位匹配共用裝備規則：武器類型、副手雙持、防具、飾品與通用', () => {
   const c=mount();
   const fits=(bases,slot)=>c.runeUiWordMatchesSlots({bases},[slot]);
-  assert.equal(fits(['offHand'],'weapon'),false);
+  assert.equal(fits(['offHand'],'weapon'),true,'原生可裝主副手的小刀可成形副手真言');
   assert.equal(fits(['offHand'],'weapon2'),true);
   assert.equal(fits(['shield'],'weapon2'),true);
   assert.equal(fits(['shield'],'weapon'),false);

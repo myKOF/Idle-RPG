@@ -270,6 +270,8 @@ function rwItemMatches(it, bases) {
   if (!it) return false;
   if (!bases || !bases.length) return true;
   var wd = (typeof weaponDef === 'function') ? weaponDef(it) : null;
+  // 小刀原生可裝主副手：保留主手分類，同時適用副手配方；不把修羅雙持解鎖當原生資格。
+  var dualSlot = !!(wd && wd.slots && wd.slots.indexOf('weapon') >= 0 && wd.slots.indexOf('weapon2') >= 0);
   var slot = it.slot;
   for (var i = 0; i < bases.length; i++) {
     var b = bases[i];
@@ -281,9 +283,9 @@ function rwItemMatches(it, bases) {
       if (b === 'mainHand' && (wd.cat === 'oneHand' || wd.cat === 'twoHand')) return true;
       if (b === 'oneHand' && wd.cat === 'oneHand') return true;
       if (b === 'twoHand' && wd.cat === 'twoHand') return true;
-      if (b === 'offHand' && wd.cat === 'offHand') return true;
+      if (b === 'offHand' && (wd.cat === 'offHand' || dualSlot)) return true;
       if (b === 'melee' && RW_MELEE_TYPES.indexOf(it.weaponType) >= 0) return true;
-      if (b === 'caster' && RW_CASTER_TYPES.indexOf(it.weaponType) >= 0) return true;
+      if (b === 'caster' && (RW_CASTER_TYPES.indexOf(it.weaponType) >= 0 || dualSlot)) return true;
       if (b === it.weaponType) return true;
     }
   }

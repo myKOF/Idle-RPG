@@ -18611,3 +18611,17 @@ Worker 存活且頁面正常完成載入。
 - 畫面：launchHeadless隔離profile／預設靜音／3分鐘看門狗，正式全CSS、正式renderForge孔位產生段與ancientStarBadgeHTML及引擎合成裝備，不啟動遊戲或讀玩家存檔。HEAD舊CSS確實引用ancient-star-gold-glow.png；修改後6個正式舞台槽＋42／64px的1～7顆測例及一般品質，共21槽80標記，全部偽元素background-image:none、6×6px、font-size:0、filter:none，窄格尾顆保持9px且badge不超槽。創世RGB255,243,172／深紫輪廓，神話RGB143,239,255／深藍輪廓，混沌RGB192,132,252；與裝備欄相同。停用樣式不改標記，精鑄來源class保留，預覽PNG目視完整，頁面例外0。初輪QA把混沌10當創世7，修正fixture後重新通過；產品品質對應未改。
 - 唯讀未改：AI規範／Workflow／prompts、item／data品質與太古數量／精鑄來源、forge規則、背包／裝備與chest標記渲染、equipment-tooltip簡易星號、divine-forge與其他主題CSS、相關回歸／Build／headless工具及既有PNG素材。無新玩家文字、配置／存檔／協議或素材／素材庫變更；本案無未完成項或已知新增風險，未跑全庫／真人存檔長時／安裝包。
 - 交接：本段所在`[Codex] fix: 神鑄槽同步新版太古菱形標記`（SHA見交付）可供審閱合併；未合併／推送develop或main。使用者整合至實際啟動工作區重載即可，無資料遷移。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers確認無殘留；未建立桌面擷取session。臨時瀏覽器診斷腳本／TAP／PNG驗後清除。
+
+## RUNEWORD-OFFHAND-DAGGER-20261201 — 小刀補上副手真言適用資格
+
+- Owner：Codex；Done，單人處理。使用者回報副手小刀無法啟用副手真言。前置：小刀WEAPON_TYPES原生可裝主副手，但rwItemMatches的offHand僅接受offHand分類、caster僅接受固定施法武器；目前霜痕×2→靈泉的凜冬使者等8組實際使用caster。fetch及逐檔預檢無外部衝突來源。
+- 允許：js/runeword.js共用裝備匹配、index／Worker import／bridge必要快取、tests/runeword-offhand-dagger.test.cjs與runeword-ui既有部位期待、LV／RUNEWORD_DESIGN與本段。禁止改配方／符文／數值來源表、裝備欄位與武器分類、存檔／協議格式、素材及其他任務；不合併推送。
+- 規則：以武器原生slots同時包含weapon與weapon2確認雙用途小刀，保留主手／單手／近戰資格，補offHand與caster（施法類武器／副手）資格；成形仍依裝備類型，不讀當前穿戴位置，背包／主副手與Tooltip／圖鑑／實際聚合同源。盾等其他原有武器分類與修羅雙持雙手武器限制維持。
+- 驗收：先新增回歸重現修前失敗；8組caster配方在小刀成形、實際屬性／機制／觸發與Tooltip一致；一般主手及盾類限制、順序／孔數、重複機制、正式Worker鑲嵌／換主副手／抹除及存讀／舊存檔恢復、UI部位篩選、快取一致；相關回歸／Build／差異自我Review後Commit，交使用者整合重載。
+- 完成／9檔：rwItemMatches從weaponDef.slots辨識原生雙用途小刀，offHand及caster接受該資格，mainHand／oneHand／melee與其他武器／明確類型保持。所有成形、屬性、觸發、候選、發現、裝備說明與圖鑑沿同一入口；圖鑑主手可因小刀顯示副手配方，更新該既有UI斷言。index主端runeword、Worker import、Bridge資源及index的Bridge快取全部更新20261201-offhand-dagger-v1，協議未變，不需版本遷移；LV／設計文件同步。
+- 新增6項回歸：原生主副手／分類與排除條件、全部8組caster配方的成形／數值與法器一致／機制／Tooltip、350級+40小刀的凜冬使者實際增加魔攻與普攻暈眩、錯序失效、正式Worker鑲嵌扣庫存／穿副手／換主手／抹除即時生效與解除、已刻好舊存檔載入自動恢復／發現、雙持同配方屬性各算而機制只計一次，以及主端／Worker快取成對一致。唯讀preload在記憶體換回HEAD原程式後6項為1過5敗（快取一致過），修後6/6；首輪fixture誤用hasStatus，改用正式statusActive後驗到真暈眩，產品未為測試調整。
+- 通過指令：`node --test tests/runeword-offhand-dagger.test.cjs tests/runeword-ui.test.cjs tests/runeword-all-words.test.cjs tests/equipment-slot-selection.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`141/141。擴大加入runeword-data／config-runes-table／rune-slots-config共172項169過3個既有失敗：塔解鎖仍預期每3層、參數表舊321～331編號、獨特雙手原孔數期待；同preload換回HEAD重跑這三套31項28過，失敗名稱／原因完全相同。未改配置表或放寬舊斷言。
+- `npm.cmd run build`795檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死0條，Git差異／whitespace與自我Review通過。沒有新文案／素材／VFX，沒有素材庫變更；配方與倍率／符文資料未修改，不需來源表或String修改。
+- 畫面：launchHeadless隔離profile／預設靜音／2分鐘看門狗，正式全CSS與itemDetailHTML、350級+40創世小刀與霜痕→霜痕→靈泉合成狀態。相同物品以HEAD／新版runeword各渲染一張正式裝備卡：修前無真言，修後顯示凜冬使者、3個符文光暈、魔法攻擊／冰傷／冷卻及兩條機制文字，所有真言行在卡內；PNG已目視，頁面例外0。未啟動遊戲或接觸玩家存檔；瀏覽器只驗正式卡片呈現，真鑲嵌／換裝／抹除與暈眩以原生Worker引擎回歸驗證。
+- 唯讀未改：AI規範／Workflow／prompts、WEAPON_TYPES／equipSlotsForItem、formula裝備迴圈與屬性聚合、itemRuneHTML／itemDetailHTML、player換裝、save既有已讀補記、Runes.xlsx／CSV／runeword_data、Worker命令／協議／面板投影、UI圖鑑篩選、Status暈眩與戰鬥觸發、String與Build／headless工具。無本案未完成項或已知新增風險；上述3項既有回歸保留，未跑全庫／玩家存檔長時／完整戰鬥或安裝包。
+- 交接：本段所在`[Codex] fix: 小刀支援副手符文真言`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區重載即可，既有小刀不需重新刻印。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本次preload／診斷腳本／TAP／PNG驗後清除。
