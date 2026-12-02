@@ -9037,7 +9037,7 @@ function renderSkills() {
       ? '<button class="bss-remove-btn" data-skill-unequip="' + esc(id0) + '" title="' + STR(760) + '"' + skillLoadoutButtonAttributes(loadoutPendingKey) + '>×</button>'
       : '';
 
-    lh += '<div class="' + slotCls + '" draggable="' + (loadoutPending ? 'false' : 'true') + '" data-index="' + i + '" data-slot-index="' + i + '" data-sk="' + esc(id0) + '" data-skill-id="' + esc(id0) + '" data-loadout-slot-index="' + i + '" data-tt-title="' + esc(d0.name) + ' Lv.' + loadoutLevel + '" data-tt-desc="' + esc(d0.desc || '') + '">' +
+    lh += '<div class="' + slotCls + '" draggable="' + (loadoutPending ? 'false' : 'true') + '" data-index="' + i + '" data-slot-index="' + i + '" data-sk="' + esc(id0) + '" data-skill-id="' + esc(id0) + '" data-loadout-slot-index="' + i + '">' +
       '<span class="bss-emoji">' + skillIconHTML(id0, d0.emoji) + '</span>' +
       (loadoutLevel > 0 ? '<span class="bss-lv">' + loadoutLevel + '</span>' : '') +
       (isPassive0 ? '<span class="bss-cd-text" style="display:flex;">🌀</span>' : '') +
@@ -9694,7 +9694,7 @@ function skill2UltOptionTooltipHTML(gid, idx, skillsSnapshot) {
 }
 
 /* ---- 技能懸停提示 ---- */
-/* 快捷列只呈現最高已取得且有效的階段；完整進化說明留在技能面板。 */
+/* 戰鬥與技能裝配欄共用最高已取得且有效的階段；完整進化說明留在技能詳情。 */
 function battleSkillGroupTooltipHTML(gid, levels, skillsSnapshot) {
   var group = SKILLS2[gid];
   if (!group) return '';
@@ -9746,7 +9746,7 @@ function showSkillTooltip(ref, anchorEl) {
       showSkillTooltipHTML(tip, skill2UltOptionTooltipHTML(sgTipGid, Number(anchorEl.getAttribute('data-sgb-ult')), skillsSnapshot), anchorEl);
       return;
     }
-    if (sgTipTier === null && anchorEl && anchorEl.closest && anchorEl.closest('#battle-skill-bar')) {
+    if (sgTipTier === null && anchorEl && anchorEl.closest && anchorEl.closest('#battle-skill-bar, #skill-loadout')) {
       showSkillTooltipHTML(tip, battleSkillGroupTooltipHTML(sgTipGid, sgLvs, skillsSnapshot), anchorEl);
       return;
     }

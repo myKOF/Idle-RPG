@@ -1,3 +1,17 @@
+## SKILL-LOADOUT-TOOLTIP-20261202 — 技能介面裝配欄共用戰鬥技能提示
+
+- Owner：Codex；Done，單人處理。使用者提供兩處技能tips截圖，要求技能介面與戰鬥區顯示一致。
+- 前置：既有 battleSkillGroupTooltipHTML、技能面板權威快照與事件委派；fetch及逐檔衝突預檢乾淨。
+- 允許：js/ui.js的技能裝配欄標記與提示路由、index.html對應快取、tests/battle-skill-summary.test.cjs、LV_upgrade_system.md與本段。禁止修改技能數值／學習／解鎖／裝配規則、來源表、存檔／Worker協議、素材及其他任務；不合併推送。
+- 方案：移除已裝配技能格的簡易data-tt提示，讓其data-sk走同一戰鬥摘要，顯示名稱／法力／總等級／最高有效階段與說明；空格／鎖格及進化詳情保持各自提示。
+- 驗收：技能介面與戰鬥格HTML一致，涵蓋主動／被動／反擊／普通階／有效與失效終極；空格／鎖格提示、選取／卸下／拖曳及終極選項提示不受影響。相關回歸、Build、隔離靜音瀏覽器操作／目視、Git差異自我Review後Commit；後續交使用者審閱整合重載。
+- 完成／5檔：ui.js移除已裝配格的data-tt-title／desc，避免通用提示優先攔截data-sk；技能裝配欄與戰鬥欄共用battleSkillGroupTooltipHTML，名稱／法力／總等級／最高有效階段／說明及樣式完全相同。index對應快取20261202-skill-loadout-tooltip-v1，LV與本段同步；不改階段節點、終極選項、空格或鎖格提示。
+- 測試指令：`node --test tests/battle-skill-summary.test.cjs tests/battle-skill-hover.test.cjs tests/skill2-ui.test.cjs tests/skill-equipped-style.test.cjs tests/tooltip-modal-close.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/skill-loadout.test.cjs tests/string-table.test.cjs`，67/67通過。新增2項行為回歸遍歷23組普通階與69個終極選項的有效／失效快照，比較兩處完整HTML，並實際執行renderSkills確認不被通用提示攔截及卸下／拖曳／空格／鎖格標記。原摘要測試4項在HEAD原程式已有2敗，唯讀記憶體換回HEAD原UI與原測試重現，原因為fixture欠塔進度；補towerHighest:150後保留原終極階與等級斷言，closest替身支援逗號選擇器，不改產品門檻。
+- 畫面：內嵌Browser無可用IAB backend，依cloud-desktop指引用專案launchHeadless隔離profile／預設靜音、GameSettings全靜音與3分鐘看門狗；正式全CSS、renderSkills／renderBattleSkillBar、原mouseover／mouseout委派及合成快照，不啟動遊戲或接觸玩家存檔。真滑鼠懸停重現HEAD只顯示「飛刀Lv.5」，修後顯示完整戰鬥摘要；普通飛刀、有效／失效終極、大地被動與反擊5情境HTML完全一致，20次同快照刷新保留提示，空格／鎖格及滑出關閉正常。前後PNG目視通過，頁面例外0／警告0。初輪隔離fixture漏載initUI區域的抑制函式、費用與鎖格期待沿用截圖舊文字，補載正式函式並核對現行快照／String後重驗通過，產品未為fixture調整。
+- `npm.cmd run build`797檔通過；本案差異／whitespace與自我Review通過。唯讀未改：AI規範／AGENTS／Workflow／prompts、skills／skills2解鎖與法力／說明、data／formula的裝配欄解鎖、style／ashen-forge提示樣式、相關回歸及headless清理工具。沒有新增文字、配置、協議／存檔或素材，無素材庫變更、不需素材庫Commit。
+- 同副本另有BASIC-HIT-DELAY-20261202任務修改battle-renderer／相關測試及index、LV、任務檔的不同區段；兩案無語意相依，保留對方工作，本案僅stage自己的hunk。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本案QA腳本與兩張PNG驗後清理。
+- 交接：無本案未完成項或已知新增風險；未跑全庫、真人存檔長時或桌面安裝包。本段所在`[Codex] fix: 統一技能裝配欄與戰鬥技能提示`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
 ## DEMO-SKILL-UNLOCK-20261201 — Demo 預設解除技能進度門檻
 
 - Owner：Codex；Done，單人處理。使用者要求 Demo 技能預設全解鎖，不受角色等級或封魔塔 BOSS 通關等條件限制，仍需技能點數。
