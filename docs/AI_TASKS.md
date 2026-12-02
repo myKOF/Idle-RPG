@@ -18794,3 +18794,17 @@ Worker 存活且頁面正常完成載入。
 - 測試指令：`node --test tests/levelup-purge.test.cjs tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；含正式Worker升級／靜默與battle面板血量、原特效佇列／Preset／協議及快取。需求初版回歸在改前3敗1過；使用者澄清最大生命基準後產品／受傷與連續扣血斷言一起修正，未以測試放寬產品規則。
 - 唯讀未改：共通規範／AGENTS／Workflow／prompts、Worker的markCombatDirty與battle面板投影、原生模擬宿主、fieldEnemyList與onFieldDeaths其他呼叫、升級特效／Preset與協議／shim、Build及清理工具；所有Excel／CSV／String／素材皆無修改，不需素材庫Commit。未跑瀏覽器目視／頁面Console、全庫或玩家存檔長時；無瀏覽器或桌面擷取session，kill-test-browsers無殘留。
 - `npm.cmd run build`796檔通過，Git差異／whitespace與自我Review通過。無本案未完成項或已知新增風險；本段所在`[Codex] fix: 升級扣血改按敵人最大生命計算`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## ICE-TEARS-ONE-WAVE-20261202 — 冰之淚每個敵人最多承受一波箭雨
+
+- Owner：Codex；Done，單人處理。使用者確認同一次施放內每個敵人最多被一波選中，同波內原有多箭重複分配保持；其餘無目標波次仍正常發射落地，不改遊戲內技能說明。
+- 前置：既有sgIceRainWave逐箭選敵、待落地結算與fixedLanding視覺事件；fetch及逐檔衝突預檢無外部來源。允許：js/skills2.js箭雨實例與選敵、tests/water-ice-audit.test.cjs、index／Bridge／sim.worker必要快取、LV_upgrade_system.md及本段。禁止改技能表／參數／玩家文案、普通及追蹤冰箭、傷害倍率／波數／單波支數／間隔／射程、存檔／協議、素材及其他聊天內容；不合併推送。
+- 驗收：零／單／多敵每波支數保持、每敵最多一波且單波可多箭、未被分配者及新進場敵人後續可選、離場／閃避不重新選、各次施放獨立；Worker事件與正式Runtime無目標箭沿固定落點正常飛行及回收，命中時序及普通冰箭不變。相關回歸、Build、Git差異與自我Review後獨立Commit；交使用者審閱整合。其他聊天在index／LV／任務紀錄的不同區段及已stage修改保留。
+
+- 完成／7檔：箭雨實例新增本次施放專用targeted名單，先排除前波已分配的敵人，打散後只登記本波實際使用者；同波原有重複分配維持。無目標仍走逐箭fixedLanding事件與原落地佇列；範圍內新敵人後續可選，離場重返／閃避不重選，各次施放互不共用。主端skills2、Worker匯入與Bridge資源／主頁快取同步20261202-ice-tears-one-wave-v1；LV與本段同步，無協議或存檔格式變更。
+- 回歸：新增／重寫5項需求測試，以唯讀preload在記憶體換回修改前skills2後5/5失敗，修後全過。覆蓋零／單／23／151敵人、每敵跨波唯一且同波可多箭、後續新敵人／離場重返、同時兩次施放與全閃避、Worker空箭完整15支／350ms及正式Runtime實際向下飛行／固定落點／回收、原生Worker真傷害單敵僅15次／其餘135支無目標事件、主端與Worker快取相等；不接觸真人存檔。原測試7項仍釘舊每波10支，依目前來源15支／10波校正，不修改配置值或降低正確性。首輪新fixture誤在未落地箭仍存在時把離場敵人放回，以及原生Worker未設技能門檻／ult字典、50ms Tick邊界誤用嚴格小於，均修正fixture後通過，未調整產品迎合測試。
+- 測試指令：`node --test --test-reporter=tap --test-name-pattern="ICE-TEARS|production rain" tests/water-ice-audit.test.cjs`16/16通過；`node --test --test-reporter=tap tests/water-ice-audit.test.cjs tests/icearrow-rift-budget.test.cjs tests/skill-hit-timing.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`101項100過1個既有失敗（冰皇領域雪範圍期待360，現配置324），修改前原檔亦同樣失敗。另跑skill2-ice／skill2-thunderorb-icearrow-legendary／icearrow-vfx-integration及上述不含audit的相關回歸共130項84過46敗，唯讀baseline同130項84過46敗，失敗名稱與順序完全相同，涉及既有技能配置／舊事件契約；未修無關項或放寬斷言。
+- `npm.cmd run build`802檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條；Git差異／whitespace與自我Review通過。未跑全庫、瀏覽器目視／Console或桌面安裝包；本次表現驗收由正式Runtime與原有Preset的節點運動／回收回歸完成。計算／事件／Runtime無新增本案失敗，既有47個擴大回歸問題如上。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、Skills2的Excel／CSV與既有技能說明／數值、sgGroundVictims與場域移動／落地傷害、VFX Runtime的fixedLanding與箭雨Preset、Worker shim／協議、原生sim engine、相關回歸及Build／清理工具；無新參數／玩家文案／素材或素材庫變更，不需素材庫Commit。同副本普攻任務已於cc01832e獨立提交；其他聊天或使用者的Chest／Gems來源與data衍生六個已stage檔保留，不納入本案。
+- 提交隔離：以唯讀preload將其他六個已stage來源／衍生檔在記憶體讀回HEAD，保留本案7檔現況，再跑上述16項全部通過，確認不依賴他人未提交成果。
+- 交接：本段所在`[Codex] fix: 冰之淚每個敵人最多承受一波箭雨`（SHA見交付）可供審閱合併；本案無未完成項，未合併／推送develop或main。整合至實際啟動工作區並重載即可生效，技能說明保持。沒有開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留；自動核准審查以「blocked by policy」拒絕清理本次暫存目錄，整段清理命令未執行；不換工具重試，tmp/ice-tears-one-wave-20261202驗證快照／preload／TAP／Build紀錄原位保留且不提交。
