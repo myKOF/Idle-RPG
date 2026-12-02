@@ -3300,6 +3300,7 @@ var BattleRenderer = (function () {
 
   /* 全部清空：分頁切背景、Worker 重啟、暫停解除後的補救都用這支。 */
   function clearAllFx() {
+    S.basicHitGeneration = (S.basicHitGeneration || 0) + 1;
     S.levelUpGeneration = (S.levelUpGeneration || 0) + 1;
     S.levelUpPending = 0;
     S.levelUpLoading = false;
@@ -6682,6 +6683,20 @@ var BattleRenderer = (function () {
   }
 
   /* ============ VFX 事件分派（協議 v17 spec → Canvas 畫法） ============ */
+  var BASIC_HIT_DELAY_MS = 350;
+  function queueBasicHit(spec) {
+    var generation = S.basicHitGeneration || 0;
+    laterFrame(function () {
+      if (generation !== (S.basicHitGeneration || 0) || fxGate(spec)) return;
+      if (S.vfxrt && S.vfxrt.tryPlay(spec)) return;
+      var targets = Array.isArray(spec.targets) ? spec.targets.slice(0, 8) : [];
+      targets.forEach(function (id) {
+        var pt = posOf(id);
+        spawnImpact(pt.x, pt.y, spec, false);
+        hitReact(id, spec.elem, false);
+      });
+    }, BASIC_HIT_DELAY_MS, 1);
+  }
   var endedWaterTornadoes = Object.create(null);
   function chainTargetAlive(id) {
     if (id === 'pv-float') return !!(S.player && !S.player.dead);
@@ -6741,7 +6756,9 @@ var BattleRenderer = (function () {
     /* 鬼面BOSS：特效依實際播放的攻擊動作接到關鍵格，不再播一般的敵方出手特效（命中與傷害仍由模擬層決定） */
     if (isEnemyAttack && S.oni && S.oni.attack(spec)) return;
     if (S.vfxLoading && deferVfxUntilReady(spec)) return;
-    var presetHandled = S.vfxrt && S.vfxrt.tryPlay(spec);
+    // 普攻先播角色起手；受擊的兩種後端共用同一段等待，不延後整個出手事件。
+    var isBasicMelee = spec.cat === 'basic' && (spec.variant === 'melee' || spec.variant === 'melee-extra');
+    var presetHandled = !isBasicMelee && S.vfxrt && S.vfxrt.tryPlay(spec);
     if (presetHandled && spec.cat !== 'basic') return;
     /* presetOnly（協議 v27）：只有 Preset 端畫得出來的事件，接不上就整則忽略。 */
     if (spec.presetOnly) return;
@@ -6785,6 +6802,7 @@ var BattleRenderer = (function () {
       if (contactFx && firstTarget && typeof Sfx !== 'undefined') Sfx.playGroup('basicHit', hitDelay > 0 ? hitDelay : 0, 'ally');
     }
 
+    if (isBasicMelee) { queueBasicHit(spec); return; }
     if (presetHandled) return;
 
     if (spec.cat === 'basic') {

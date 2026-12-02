@@ -1,3 +1,22 @@
+## BASIC-HIT-DELAY-20261202 — 普攻紅色受擊特效延後播放
+
+- Owner：Codex；Done，單人處理。使用者要求普攻紅色受擊特效於角色攻擊後約0.3～0.4秒播放，取0.35秒；Demo已於e79ab046提交後接續完成參數來源與驗證。
+- 前置：既有近戰普攻事件、Pixi角色動作與hit-basic-irregular；fetch及逐檔衝突預檢乾淨。允許：js/battle-renderer.js、index對應快取、tests/basic-melee.test.cjs與player-cast-act必要fixture、LV_upgrade_system.md及本段。
+- 範圍：主普攻與追加連擊只延後受擊演出，角色起手與原有命中音接線維持；沿既有GameClock畫格佇列，播放時重取位置，隱藏／離場／清場不補播。禁止改傷害／攻速／連擊間隔／浮字／技能／敵方時序、其他配置表、協議／存檔、Preset或素材，不合併推送。
+- 驗收：確定性測試釘住350ms邊界、主動作僅一次、連擊間隔、Preset與舊畫法、暫停／隱藏／死亡與離場／清場／冷載入；計算及原生Worker相關回歸、隔離靜音瀏覽器正式Preset與動作時序、Build與Git差異自我Review後Commit，交使用者審閱整合。
+- 收尾範圍補充：AI_RULES同日新增「所有遊戲參數都必須登記於參數表」，故擴充允許game_parameters.xlsx／CSV與apply_params.cjs的一個具名scalar錨點；僅登記普攻受擊延遲，不改其他參數。逐檔預檢原乾淨，其後同副本Demo參數任務開始修改來源，等該案完成後再依最新來源順序編修，不覆蓋進行中工作。
+- 清理例外：自動核准審查以「blocked by policy」拒絕含Remove-Item的整段命令，未執行清理或後續git操作；不換工具重試，tmp/basic-hit-delay-20261202內本次QA／baseline腳本、試合副本、TAP／JSON／PNG原位保留且不提交。
+- 來源補齊：Demo已於e79ab046提交後重新預檢，game_parameters.xlsx／CSV及apply_params皆無其他修改，無需再裁決。捨棄先前只改匯出頁的準備副本，從最新來源以Excel原生API在「計算表」第311列新增ID310／G311=350，匯出頁第295列逐格公式直接連結；正常重開兩次RepairMode=False，原有兩頁全部舊公式／值及物件數一致。唯讀XML檢查舊儲存格樣式、列高／列屬性、欄寬、檢視與篩選皆無改變，兩頁新增區域PNG目視通過；沒有手工寫入XML。初輪對新匯出列額外設定NumberFormat失敗，未覆蓋來源；移除多餘設定並沿原列格式後成功。CSV僅多一列350ms，scalar以BASIC_HIT_DELAY_MS綁名稱，tower-equipment-drop-table只精確更新612→613總數期待。
+- 完成／10檔：battle-renderer只對basic的melee／melee-extra延後受擊，主普攻先沿原流程播放角色動作及命中音；Preset及舊畫法共用350ms的既有laterFrame佇列，播放時取當下目標位置。clearAllFx增加待播代數，隱藏／離場／清場取消，垂死目標仍保留致死那一擊；不新增setTimeout或更改Worker／傷害／浮字。index更新renderer快取20261202-basic-hit-delay-v1，LV與本段同步；basic-melee擴充行為回歸，player-cast-act只補受擊排程stub以維持純動作測試。
+- 測試指令：`node --test tests/basic-melee.test.cjs tests/player-cast-act.test.cjs tests/ui-worker-events.test.cjs tests/skill-hit-timing.test.cjs tests/game-clock.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`92/92通過。新增5項與既有Preset主動作測試擴充涵蓋350ms邊界、只起手一次、真doPlayerAttack立即扣血與130ms連擊／浮字、240ms位置緩衝、Preset／舊畫法與新位置、技能／天罰原時序、暫停、隱藏／停止／離場／清場／同ID新場次、垂死敵人、冷載入與正式紅色Preset生命週期。沒有更改來源平衡或放寬原斷言。
+- 擴大另加enemy-attack-vfx、skill2-vfx、vfx-runtime三套共266項251過15敗；唯讀preload只在記憶體換回HEAD原renderer，該三套174項159過15敗，失敗名稱順序完全一致。涵蓋敵方事件舊源碼期待、火球／射程／光環／雷系／水流彈／連續座標舊期待、普攻守門的既有全檔負向正則、雷殞／FIELD及Preset根群組／雷鏈顏色／殞石拖尾既有問題，保留未改。`npm.cmd run build`797檔通過，String稽核寫死0條，Git差異／whitespace與自我Review通過。
+- 畫面：browser-use依技能流程初始化但無IAB backend，改用專案launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗。正式Hero3D模型與makeBody、原renderer的playerAttackAnim／playAnim／onVfx／排程／清場函式、正式Core／Pixi backend／Runtime及hit-basic-irregular，合成目標且不啟動玩家遊戲。333ms前無爆點，單擊於354.3ms播放、連擊於354.1／485.9／618.0ms播放且只一個角色起手，清場後0次；PNG已目視，例外／警告0。初輪QA以assetId直接拼路徑導致404，第二輪誤讀resolver的url屬性；修正為正式shipped-assets索引與原生resolver後通過，未改產品迎合fixture。未宣稱所有攻速／四個隨機動作的每個關鍵格都精準一致，固定延遲依使用者指定。
+- 衝突與唯讀：同副本SKILL-LOADOUT-TOOLTIP只共用index不同script快取、LV與任務紀錄不同區段；三檔獨立差異以git merge-file三方試跑退出碼0，無語意相依，對方已自行提交24be4465，本案不重提其修改。唯讀檢查共通規範／AGENTS／Workflow／prompts、combat.doPlayerAttack與普攻攻速／浮字、Hero3D關鍵格／播放倍率、VFX Runtime角色／目標／延遲、Core索引及Pixi backend、既有紅色Preset與用途清單、相關Worker／時鐘／技能回歸及Build／headless工具。沒有新玩家文字／Preset引用／素材或素材庫變更，不需素材庫Commit。
+- 收尾驗證：92項相關回歸再次全過；613參數試跑全一致／0變更／0問題，564個數值擾動後613錨點各命中一次。測試CSV只改本列375ms，唯獨renderer.BASIC_HIT_DELAY_MS由350→375，磁碟遊戲值維持350；實際套用器的高塔缺層／重複／負率／欄數及613總數測試1/1通過。`npm.cmd run build`802檔與差異／whitespace檢查通過。
+
+- 完整全庫：`node --test --test-force-exit --test-concurrency=4 --test-reporter=tap tests/*.test.cjs`876秒完整結束，6596項5864過729敗3略過。與Demo前案完整all.tap的730敗比對，728個同名失敗保持；消除前案已修正的GM任務索引與本案613總數期待兩項；新增一項GEMDROP-5源自同副本使用者Gems.xlsx／CSV／data掉落區間修改，唯讀preload在記憶體還原本案renderer／套用器／參數Excel與CSV／index及總數測試後，該項仍完全相同失敗。沒有改寶石來源或接受功能缺失，不宣稱全庫綠燈；前輪540秒逾時紀錄已由本次完整結果補足。
+- 交接：本段所在`[Codex] fix: 普攻受擊特效延後至揮擊後播放`（SHA見交付）可供使用者審閱合併；本案實作／來源／必要驗證無未完成項或已知新增風險，限制為上述全庫非綠與未跑玩家真實存檔長時／安裝包。兩項工作分開提交，先前拆解提示0d8616b1保持；未合併／推送develop或main，整合後重載生效、無資料遷移。其他聊天已暫存的Chest／Gems與來源平衡全部保留，使用獨立暫存索引僅提交本案10檔；不提交其他來源或data。finally已關閉瀏覽器／HTTP／WebSocket與本案Excel自動化，沒有桌面擷取session；本案暫存刪除曾遭政策拒絕，不重試，QA／來源副本／TAP／PNG／臨時索引原位保留且不提交。
+
 ## SALVAGE-RETURN-NOTICE-20261202 — 拆解確認框黃色返還提示
 
 - Owner：Codex；Done，單人處理。使用者要求拆解確認框換行顯示黃色訊息「寶石及符文將在拆解後返還。」。

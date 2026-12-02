@@ -191,7 +191,7 @@ test('CAST-7 技能特效事件不再帶動角色動作（避免同一次施放�
     S: { ready: true, player: { root: { x: 0, y: 0 } }, entities: {}, vfxrt: { tryPlay: () => false } },
     areaRect: () => null, documentHidden: () => false, vfxTargetsLive: () => true, posOf: () => ({ x: 10, y: 0 }),
     screenPosOf: () => ({ x: 10, y: 0 }),
-    turnToward() {}, playerAttackAnim: (...args) => animations.push(args)
+    turnToward() {}, playerAttackAnim: (...args) => animations.push(args), queueBasicHit() {}
   };
   vm.createContext(c);
   vm.runInContext(groundHelpers() + fn(renderer, 'canvasActorId') + ';' + fn(renderer, 'normalizeTowerVfxIds') + ';' +
