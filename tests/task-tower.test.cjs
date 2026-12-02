@@ -16,14 +16,14 @@ function setup(floor = 1) {
 
 test('新增兩個封魔塔任務的參數與獎勵符合Task來源，原荒漠獎勵調整保持', () => {
   const {c} = setup();
-  assert.equal(c.TASKS.length,48);
+  assert.equal(c.TASKS.length,52);
   assert.deepEqual(plain(c.TASKS.filter(t=>t.type==='towerFloor').map(t=>
     [t.order,t.param||'',t.count,t.rewardType,t.rewardParam,t.rewardQty])),[
-    [21,'',1,'equip','4|1|1',2],
-    [35,'',20,'equip','5|150|2',1]
+    [25,'',1,'equip','4|1|1',2],
+    [39,'',20,'equip','5|150|2',1]
   ]);
   const desert=c.TASKS.find(t=>t.type==='stageClear'&&t.param==='desert'&&t.count===50);
-  assert.ok(desert);assert.equal(desert.order,22);
+  assert.ok(desert);assert.equal(desert.order,26);
   assert.equal(desert.rewardParam,'4|50|2');assert.equal(desert.rewardQty,2);
 });
 
@@ -69,7 +69,7 @@ test('二十層門檻前不達成，通關後發2太古傳奇150級裝備，更�
   c.startTowerFight(20);c.TOWER.boss.hp=0;c.endTowerFight(true);
   assert.equal(c.taskProgressFor(def),20);assert.equal(c.taskQuickView().ready,true);
   const n=c.G.inventory.length;
-  assert.equal(e.cmd('task.claim').result.claimed,35);
+  assert.equal(e.cmd('task.claim').result.claimed,39);
   const rewards=c.G.inventory.slice(n);
   assert.equal(rewards.length,1);
   assert.equal(rewards[0].rarity,5);assert.equal(rewards[0].level,150);assert.equal(c.getItemAncientCount(rewards[0]),2);
@@ -81,12 +81,12 @@ test('二十層門檻前不達成，通關後發2太古傳奇150級裝備，更�
 
 test('格式3全部47個合法索引保留既有任務身份與已領狀態，插入邊界接新任務且冪等', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='towerFloor');
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
   for(let idx=0;idx<=46;idx++){
     const data=c.newGameState();data.saveSchema=3;data.taskState.idx=idx;
     const gold=data.player.gold,scrap=data.player.scrap,highest=data.tower.highest;
     const out=c.migrateSave(data);
-    const want=idx===46?48:idx===19?19:idx===33?34:c.TASKS.findIndex(t=>t.name===previous[idx].name);
+    const want=idx===46?52:idx===6?6:idx===15?16:idx===19?23:idx===33?38:c.TASKS.findIndex(t=>t.name===previous[idx].name);
     assert.equal(out.taskState.idx,want,'舊索引'+idx);
     for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want,'不能重領'+claimed.name);
     assert.equal(out.player.gold,gold);assert.equal(out.player.scrap,scrap);assert.equal(out.tower.highest,highest);
@@ -98,7 +98,7 @@ test('格式3全部47個合法索引保留既有任務身份與已領狀態，�
   }
 });
 
-test('格式2全部舊索引先轉3再轉4，與完整讀檔一致，最舊已完成進度轉48', () => {
+test('格式2全部舊索引先轉3再轉4，與完整讀檔一致，最舊已完成進度轉52', () => {
   const {c}=setup();
   for(let idx=0;idx<=43;idx++){
     const data=c.newGameState();data.saveSchema=2;data.taskState.idx=idx;
@@ -109,7 +109,7 @@ test('格式2全部舊索引先轉3再轉4，與完整讀檔一致，最舊已�
     assert.equal(out.taskState.idx,expected.taskState.idx);assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);
   }
   const legacy=c.newGameState();delete legacy.saveSchema;delete legacy.taskInsertChestRelicV1;legacy.taskState.idx=38;
-  assert.equal(c.migrateSave(legacy).taskState.idx,48);
+  assert.equal(c.migrateSave(legacy).taskState.idx,52);
 });
 
 test('任務導引選擇正確樓層並保留鎖定入口限制', () => {

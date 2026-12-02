@@ -3,7 +3,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 /* Esc暫停整體Worker與演出，設定返回仍保持暫停；存檔成功才允許離開。 */
 var GameMenu = (function () {
   var bound = false, busy = false, previousFocus = null;
-  var gamePaused = false;
+  var gamePaused = false, leavingSaved = false;
   function pauseGame(value) {
     if (value === gamePaused) return;
     gamePaused = value;
@@ -216,34 +216,83 @@ var GameMenu = (function () {
     return true;
   }
   function finishExit() {
+    // 原生關窗還會確認最後一次存檔，Worker在那之前必須保持可用。
+    if (typeof ApexHost !== 'undefined' && ApexHost && typeof ApexHost.quit === 'function') {
+      ApexHost.quit();
+      return;
+    }
     // 一般瀏覽器分頁可能拒絕window.close；轉空白頁確實結束遊戲及所有計時器。
     WorkerBridge.stop();
     try { window.close(); } catch (error) {}
     setTimeout(function () { if (!window.closed) location.replace('about:blank'); }, 150);
+  }
+  function reportSaveFailure(error) {
+    leavingSaved = false;
+    setBusy(false);
+    open();
+    status(STR(1943, (error && error.message ? error.message : String(error))));
+    var button = el('game-menu-save'); if (button) button.focus();
+  }
+  function saveForClose() {
+    open();
+    pauseGame(true);
+    setBusy(true); status(STR(1941));
+    return Promise.resolve().then(function () { return WorkerBridge.saveAutoNow(); }).then(function () {
+      status(STR(1942));
+      return true;
+    });
+  }
+  function trySaveOnUnload() {
+    // 瀏覽器原生關頁不等待Promise；這裡只能盡早嘗試，不能當作已完成存檔。
+    if (leavingSaved || typeof WorkerBridge === 'undefined' || !WorkerBridge.status().booted) return;
+    if (WorkerBridge.isDeterministicTest && WorkerBridge.isDeterministicTest()) return;
+    try {
+      WorkerBridge.saveAutoNow().catch(function (error) { console.warn('[game-menu] 離頁存檔未完成：', error); });
+    } catch (error) { console.warn('[game-menu] 離頁存檔未完成：', error); }
   }
   function runAction(action) {
     if (busy) return Promise.resolve(false);
     if (action === 'settings') { openSettings(); return Promise.resolve(true); }
     if (action === 'achievements') { openAchievements(); return Promise.resolve(true); }
     if (action !== 'reload' && action !== 'save' && action !== 'exit') return Promise.resolve(false);
+    if (action !== 'save') open();
+    if (!atStartMenu()) pauseGame(true);
     setBusy(true); status(STR(1941));
-    return Promise.resolve().then(function () { return WorkerBridge.saveAutoNow(); }).then(function () {
+    return Promise.resolve().then(function () {
+      if (WorkerBridge.status) {
+        var state = WorkerBridge.status();
+        if (!state.started && !state.booted) return true; // 尚未開局沒有新進度要寫
+      }
+      return WorkerBridge.saveAutoNow();
+    }).then(function () {
       status(STR(1942));
-      if (action === 'reload') { location.reload(); return true; }
+      if (action === 'reload') {
+        leavingSaved = true;
+        if (typeof showLoadingScreen === 'function') showLoadingScreen();
+        location.reload(); return true;
+      }
       if (typeof renderSaveList === 'function') renderSaveList();
-      if (action === 'exit') { finishExit(); return true; }
+      if (action === 'exit') { leavingSaved = true; finishExit(); return true; }
       setBusy(false);
       var button = el('game-menu-save'); if (button) button.focus();
       return true;
     }).catch(function (error) {
-      setBusy(false); status(STR(1943, (error && error.message ? error.message : String(error))));
-      var button = el('game-menu-save'); if (button) button.focus();
+      reportSaveFailure(error);
       return false;
     });
   }
   function init() {
     if (bound || !el('game-menu')) return;
     bound = true;
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('beforeunload', trySaveOnUnload);
+      window.addEventListener('pagehide', trySaveOnUnload);
+    }
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'F5' && !((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'r')) return;
+      event.preventDefault();
+      if (!event.repeat) runAction('reload');
+    });
     ['reload', 'exit', 'save', 'settings'].forEach(function (action) {
       el('game-menu-' + action).addEventListener('click', function () { runAction(action); });
     });
@@ -282,5 +331,6 @@ var GameMenu = (function () {
     });
   }
   return { init: init, open: open, close: close, openSettings: openSettings, closeSettings: closeSettings,
-    openAchievements: openAchievements, closeAchievements: closeAchievements, handleEscape: handleEscape, runAction: runAction, isSettingsOpen: function () { return visible('settings-modal'); } };
+    openAchievements: openAchievements, closeAchievements: closeAchievements, handleEscape: handleEscape, runAction: runAction,
+    saveForClose: saveForClose, reportSaveFailure: reportSaveFailure, isSettingsOpen: function () { return visible('settings-modal'); } };
 })();

@@ -389,6 +389,7 @@ Object.keys(PART_KEYS).forEach(nm => {
 // 新遊戲／重新開局的初始資源（由參數表「0-遊戲預設」控制）。
 scalar('player', 'INITIAL_GOLD', '0-遊戲預設', '開場金幣', 0);
 scalar('renderer', 'BATTLE_CAMERA_DISTANCE_PERCENT', '8-戰鬥畫面', '戰鬥鏡頭距離', 0);
+scalar('renderer', 'BASIC_HIT_DELAY_MS', '8-戰鬥畫面', '普攻受擊特效延遲', 0);
 scalar('renderer', 'NPC_ELITE_GLOW_ALPHA', '8-戰鬥畫面', '菁英光暈與混色濃度', 0);
 scalar('renderer', 'NPC_ELITE_ADV_GLOW_ALPHA', '8-戰鬥畫面', '菁英光暈與混色濃度', 1);
 scalar('renderer', 'NPC_ELITE_BLEND_ALPHA', '8-戰鬥畫面', '菁英光暈與混色濃度', 2);
@@ -401,6 +402,8 @@ scalar('data', 'DEMO_ENEMY_XP_MULT', '11-Demo版', 'Demo 敵人經驗倍率', 0)
 scalar('data', 'DEMO_MASTERY_XP_MULT', '11-Demo版', 'Demo 敵人經驗倍率', 1);
 scalar('data', 'DEMO_SKILL_GOLD_MULT', '11-Demo版', 'Demo 技能升級金幣倍率', 0);
 scalar('data', 'DEMO_SKILL_MANA_MULT', '11-Demo版', 'Demo 技能法力消耗倍率', 0);
+scalar('data', 'DEMO_INVENTORY_CAP', '11-Demo版', 'Demo 初始背包容量', 0);
+scalar('data', 'DEMO_SKILL_UNLOCK', '11-Demo版', 'Demo 技能全解鎖', 0);
 scalar('data', 'DEMO_CHEST_FORGE_XP_MULT', '11-Demo版', 'Demo 寶箱鍛造經驗倍率', 0);
 scalar('data', 'DEMO_MAX_LEVEL', '11-Demo版', 'Demo 等級上限 / 轉生', 0);
 scalar('data', 'DEMO_REINCARNATION_OPEN', '11-Demo版', 'Demo 等級上限 / 轉生', 1);
@@ -612,7 +615,7 @@ scalar('data', 'REVIVE_DELAY', '表-固定參數', '死亡復活時間', 0);
 scalarOpt('data', 'TARGET_SWITCH_DELAY', '表-固定參數', '換目標間隔', 0, true);
 scalar('data', 'CONVEYOR_CAP', '7-容量', '輸送帶容量', 0);
 scalar('data', 'SYNTH_BUFFER_CAP', '7-容量', '合成暫存區', 0);
-scalar('data', 'INVENTORY_CAP', '7-容量', '背包容量', 0);        // a＝初始格數
+scalar('data', 'INVENTORY_FULL_CAP', '7-容量', '背包容量', 0);   // a＝正式版初始格數
 scalar('data', 'INVENTORY_MAX', '7-容量', '背包容量', 1);        // b＝擴充上限（可自訂）
 scalar('data', 'FACTORY_BASE_INTERVAL', '7-容量', '生產線處理間隔', 0);
 scalar('data', 'SYNTH_GREAT_BASE', '7-合成', '大成功率', 0);
@@ -1017,15 +1020,8 @@ scalar('formula', 'MAGIC_RESISTANCE_C', '3-戰鬥核心', '魔法抗性減傷', 
 scalar('formula', 'ELEMENTAL_RESISTANCE_A', '3-戰鬥核心', '六系元素抗性減傷', 0);
 scalar('formula', 'ELEMENTAL_RESISTANCE_B', '3-戰鬥核心', '六系元素抗性減傷', 1);
 scalar('formula', 'ELEMENTAL_RESISTANCE_C', '3-戰鬥核心', '六系元素抗性減傷', 2);
-/* 防禦減傷曲線的兩個係數。錨點必須用 inlineRegex 而不是 inline——
-   inline 會把前綴原文寫死，於是「常數」被套用之後，「每級係數」的錨點
-   'return def / (def + 60 + ' 就再也對不上了（60 已經變成別的值）。
-   實際發生過：2026-08-02 的參數套用把常數從 60 改成 10000，下一次試跑就報
-   「防減-每級：錨點匹配 0 次」，那個參數從此靜靜地套不進去。
-   結構型錨點只描述公式形狀，同一條公式裡的參數彼此不會互相打死。 */
+// 防禦比例段僅讀 a；舊版等級差係數 b 與下限 c 已停用，移除其兩個錨點。
 scalar('formula', 'DEF_REDUCTION_CONST', '3-戰鬥核心', '防禦減傷率', 0);
-scalar('formula', 'DEF_REDUCTION_PER_LEVEL', '3-戰鬥核心', '防禦減傷率', 1);
-scalar('formula', 'DEF_REDUCTION_FLOOR', '3-戰鬥核心', '防禦減傷率', 2);   // c：a + b×等級差 的下限
 // 敵種傷害抗性（普通敵人/普通菁英/普通BOSS）：a/b/c；表列缺席時跳過（相容尚未含此列的舊參數表）
 if (index['3-戰鬥核心'] && index['3-戰鬥核心']['敵種傷害抗性']) {
   scalar('formula', 'ENEMY_TYPE_DMG_RED_A', '3-戰鬥核心', '敵種傷害抗性', 0);

@@ -1,3 +1,133 @@
+## EXIT-AUTOSAVE-20261202 — 更新與離開前立即自動存檔
+
+- Owner：Codex；Done，單人處理。使用者要求平常維持既有週期自動存檔，按更新、離開及直接關閉視窗時立即存檔，成功後才重啟／關閉；追加完整提交其平衡修改及任務排序舊存檔相容。
+- 前置：既有WorkerBridge.saveAutoNow權威快照與嚴格交易完成確認；fetch及逐檔衝突預檢無外部來源。同副本防禦任務及使用者已stage來源修改全部保留；只分段處理index不同按鈕／script快取與LV／本文件獨立段落，不改Bridge／Worker資源版本或防禦邏輯。
+- 允許：js/game-menu.js、js/storage.js、js/param_autoreload.js、electron/main.cjs、index對應入口與快取、tests/exit-autosave.test.cjs及必要既有選單測試、LV_upgrade_system.md及本段。禁止改存檔格式／協議、週期／遊戲參數、String／素材、其他任務；不合併推送。
+- 使用者追加：完成後連同其數值平衡一起Commit，故擴充交付至原有8個平衡檔（Chest／Gems的Excel、CSV與JS，另含Zones.xlsx及game_parameters.xlsx），保留原值；補主端data／chest_data、Worker匯入及Bridge資源快取。此追加取代本段原先「不納入使用者平衡／不改Bridge與Worker快取」的隔離安排，不擴大修改公式或配置值。
+- 後續追加：使用者持續編修Equipment_Affix防禦詞條與Task排序，已套用至CSV／data，Zones與主參數CSV亦已同步。Task把全身+10由第15移到第24，既有idx無法直接代表已領集合；已告知風險，使用者明確選擇「補齊舊存檔相容後，一起提交」。允許擴至js/tasks.js、js/save-schema.js格式10與必要快取、ONE_TIME_MIGRATIONS.md、task-reorder-enhance新回歸、save-schema及藍晶石／綠寶石必要測試。以格式9索引15～23映到14～22並保存已領移動任務記錄，後續到新位置直接略過不發獎；其他邊界保持，較舊版本依原遷移鏈後再套用，重讀冪等、新局不受影響。前後53個合法索引與歷史串接／實際領取／面板／存讀驗收後提交，不自行重排使用者來源。
+- 驗收：更新／重啟／離開／快捷重載及參數重載等真正落地後才繼續；原生關窗成功／失敗／逾時／重複點擊／重試；IndexedDB與已連接資料夾完成確認及舊自動存檔順序；背景／離頁備援與決定論隔離，相關回歸、Build與Git差異自我Review後獨立Commit。一般網頁直接關分頁受瀏覽器非同步生命週期限制，不宣稱可保證等待；桌面可完整攔住關閉。後續交使用者審閱整合重載。
+
+- 完成／8檔：更新按鈕、選單重啟／離開、網頁與Electron的F5／Ctrl+R／Cmd+R及本機參數重載共用GameMenu保存入口，先暫停並等待WorkerBridge.saveAutoNow落地，成功才顯示Loading或離開。桌面選單交原生關窗，不先停Worker；原生X／Alt+F4只有ok或未開局skip才銷毀，失敗／逾時／頁面執行失敗保留視窗與迷你視窗，開選單顯示既有String1943，解除busy可重試。原生flush成功／逾時清理外層timer。
+- 儲存：autoNow及shutdown與週期auto共用順序，嚴格確認IndexedDB交易及所有已連接資料夾。資料夾原有週期同步與立即同步亦共用順序，避免舊同步延後蓋新檔；明確保存的實體檔失敗不再吞錯誤，普通週期桌面檔失敗仍保留原本本機快取成功／下次重試語意。網頁beforeunload／pagehide同步發出保存請求，已保存後離開不重複發出、未啟動及種子決定論不額外寫入。index更新3支JS快取，LV同步；不改週期間隔、存檔／協議格式或參數表。
+- 新增13項行為回歸，前9項在產品改前9/9失敗；修後13/13通過。涵蓋更新真正落地前不可Loading／重載、失敗重試、三種重載快捷鍵與去重、離頁與測試隔離、原生選單保留Worker、兩種平台資料夾失敗／重試、auto與shutdown及舊folder順序、週期失敗相容、真close handler成功／失敗／逾時／null／skip與重複關窗、原生flush暫停／timer清理、Electron快捷鍵接線及參數版本失敗不吞更新。
+- 測試指令：`node --test tests/exit-autosave.test.cjs tests/game-menu.test.cjs tests/game-menu-save.test.cjs tests/game-menu-pause.test.cjs tests/param-autoreload.test.cjs tests/update-check.test.cjs tests/save-drain-refresh.test.cjs tests/desktop-saves.test.cjs tests/desktop-background.test.cjs tests/save-compression.test.cjs tests/save-origin-isolation.test.cjs tests/start-menu.test.cjs tests/desktop-ship-rules.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs`136項134過2個既有失敗。兩項均為save-origin-isolation的確認／拒絕接手fixture缺document.getElementById；唯讀preload在記憶體將本案5個既有程式／HTML換回HEAD，重跑該套仍13項11過、名稱與TypeError完全相同，不改舊測試或來源確認功能。主要相關回歸70項全過。
+- 實際桌面：隔離userData／合成novice存檔、隱藏測試視窗／webContents靜音與GameSettings靜音、60秒看門狗；正式main／index／Worker／IPC與原子實體檔寫入。權威settings.compareEq先設false，注入磁碟寫入失敗後真win.close仍開著，失敗原因可見、busy=false、Worker仍booted；恢復寫入後按真更新按鈕，延遲實體寫入180ms期間0次導覽，放行才重載，磁碟保存false。再繼續並改true，真關窗closed當下即確認磁碟為true且savedAt更新，測試9秒結束。唯一頁面Error是預期注入的disk-full，無非預期Error；未打包開發版原有CSP Warning保持，未新增本案Warning。沒有讀寫玩家存檔或啟用螢幕擷取。
+- QA初輪測試入口在tmp致App根目錄錯誤，改測試app.getAppPath指向正式根目錄；第二輪過早按尚未ready的繼續鍵，改等待實際Loading隱藏與可見按鈕；第三輪誤用非白名單autoEquip設定，改用正式compareEq指令。以上只修fixture，不改產品或放寬來源守門；最後完整實際流程通過。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／prompts、WorkerBridge保存token／ACK與交易完成追蹤、Worker權威序列化／暫停命令排隊／既有visibility保存、save.js壓縮／原生交易／來源隔離、desktop-save-dir與save-files原子寫檔／IPC守門、StartMenu／多分頁交接／有意匯入或重新開局流程、相關既有測試、String與Build工具及所有配置／素材。沒有新玩家文案／圖像／音效／Preset或素材庫修改，不需素材庫Commit。
+- 平衡核對：試算表技能唯讀流程，原生型別讀取6份xlsx並與HEAD比對；Chest1500格、Gems25格、Zones7格、game_parameters9格、Equipment_Affix4格與Task76格已有使用者變更，來源未經本案重新儲存。匯出器只輸出至QA目錄；使用者在檢查期間套用最新Excel，最終以正式config_tables.readXlsxRows與CSV逐格比對6表全一致（忽略尾端空白欄、換行正規化及1e-12浮點序列化差）；初輪泛用匯出器Task尾空欄不同不代表資料差。Chest／Gems／Equipment_Affix／Task配置試跑語意變更0，apply_params總611項全一致、0變更／0錨點問題。主端data／chest_data、Worker匯入與Bridge資源／主頁快取同步20261202-exit-save-balance-v2；save-schema與tasks快取同步task-reorder-v1。保留使用者平衡原值，不重新儲存xlsx。
+- 平衡回歸：`node --test tests/chest.test.cjs tests/field-gem-drop-table.test.cjs tests/gem-drop-level.test.cjs`27項26過1項GEMDROP-5失敗：測試仍期待元素核心51級開放，使用者目前來源已調整該區間。GEMDROP-4來源／CSV／JS一致、寶箱同源與實際掉落及離線路徑均通過；沿用使用者值並如實保留測試失敗，不放寬斷言。
+- 任務排序完成：格式9→10只移動索引並保留enhance10AlreadyClaimed；runtime按任務type／param辨認身份，面板顯示已領，輪到時略過並清理記錄，ACK及下一項提示先經同一正規化。新增5項回歸覆蓋53個合法索引的已領集合與下一任務、遷移不改其餘資料／不發獎、0～8各41個索引的歷史鏈、真Worker成功領獎／已領略過／未滿條件拒絕／單次獎勵與中段旗標存讀。藍晶石／綠寶石真鑲拔／發獎fixture跟隨新順序；原7→9／8→9歷史遷移測試明訂端點9及原布局，不削弱原斷言，最新完整鏈由新專項覆蓋。task-skills只同步受影響順序與面板索引，save-schema登錄同步10；這6套61/61通過。
+- 最終命令：上列16套存檔／桌面回歸，再加`tests/task-reorder-enhance.test.cjs tests/save-schema.test.cjs tests/task-kyanite.test.cjs tests/task-emerald.test.cjs tests/task-skills.test.cjs tests/task-system.test.cjs tests/chest.test.cjs tests/field-gem-drop-table.test.cjs tests/gem-drop-level.test.cjs`共25套224項221過、僅上述2項來源確認fixture與1項GEMDROP-5既有／使用者平衡期待差異，沒有本案新增失敗。`npm.cmd run build`804檔通過、String稽核寫死0條、Git差異／whitespace與自我Review通過；未改參數接線，不重跑全庫既有大量失敗。
+- 最新桌面整合重驗：正式v2快取、格式9中段idx17的合法舊檔，在實際Electron／Worker中轉為格式10、idx16且已領旗標true，真正保存至磁碟後核對；接著完整重驗磁碟失敗保留視窗／重試、延遲更新0提前導覽、重載後再次關窗保存最新compareEq，全部通過，無非預期Error，僅既有開發CSP Warning。新QA初輪把無schema的舊fixture只改版本9，缺少歷史旗標而重跑上市前遷移；改用正式引擎先正規化fixture再模擬合法9版後通過，產品未為fixture改動。新回歸初輪誤用副手／第二戒指作物品原生slot與未正規化newGameState，已修fixture，產品僅實作需求。
+- 交接：本段所在`[Codex] fix: 更新離開前存檔並納入使用者數值平衡`（SHA見交付）共32檔，可供使用者審閱合併，未合併／推送develop或main。防禦工作已另行提交f09dbea6，本次依追加授權完整納入6份Excel及其CSV／JS衍生、任務遷移與必要回歸。未跑全庫／安裝包／真人長時；一般瀏覽器原生關頁只可盡早嘗試，無法保證等待Promise，桌面正常關窗已完成攔截與落地確認。強制結束行程／斷電不經正常關閉流程。整合後桌面需完整重啟以載入新版主行程；網頁重載即可。新存檔格式10，舊版會拒讀，須使用整合後的新版本。沒有新素材／素材庫變更，不需素材庫Commit；自動化Electron已結束，沒有開啟螢幕擷取工作階段。
+
+- 清理例外：已核對D:\MyGame\Idle-RPG\codex\tmp\exit-autosave-20261202為本案專用目錄、原生測試行程已結束；自動核准審查以「blocked by policy」拒絕Remove-Item整段清理命令，未執行刪除。不換工具重試，QA腳本／隔離userData／JSON／測試輸出原位保留且不提交；kill-test-browsers確認沒有無畫面瀏覽器，也未建立桌面擷取session。
+
+## DEFENSE-FORMULA-20261202 — 防禦承傷公式與同級面板減傷率
+
+- Owner：Codex；Done，單人處理。使用者要求玩家承傷改為 `max(1, 敵方攻擊力 − 有效防禦) × (1 − 有效防禦 / (有效防禦 + a))`；屬性面板顯示 `1 − 防禦後傷害 / 原始攻擊力`，已確認沿用同級普通敵人估算。
+- 前置：使用者已編修 game_parameters.xlsx 防禦列，a 由該來源決定；fetch及逐檔衝突預檢乾淨。同副本已stage的Chest／Gems及data掉落區間修改保留，不納入本案。面板同級基準明確傳入0額外怪物等級，避免讀取主端或Worker執行期狀態。
+- 允許：js/formula.js、data.js防禦tips、ui.js堅韌與物魔承傷估算、tools/apply_params.cjs防禦錨點、使用者已修改之參數Excel與其CSV匯出、index／Bridge／Worker必要快取、defense-reduction／defense-tooltip／tower-equipment-drop-table必要測試、game_formula.md／LV_upgrade_system.md及本段。禁止更動其他平衡數值、存檔／協議、玩家文案／String、技能／素材及其他聊天工作；不合併推送。
+- 驗收：範例傷害與總減傷率、攻防差至少1、物魔分流／混合零段、破甲與穿透、等級不再改防禦比例段、敵人仍保留比例式承傷而不新增定值相減、DoT仍僅比例段；同級面板／裝備預覽／堅韌共用公式、套參數與錨點擾動、相關與全庫回歸、Build及差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／15檔：共用防禦比例段改為只讀a、玩家承傷的正攻擊差值保底1；以等價a/(防禦+a)避免極高防禦相減捨入零。零攻擊分段不額外生傷；物魔、破甲／穿透、抗性順序及最終取整／最低傷害保持。新增純函式總減傷與同級估算入口，防禦tips及堅韌／物魔承傷共用；tips沿原四位截斷，極高值最高99.9999%。敵人及DoT仍僅比例段。移除舊b／c兩錨點，主端／Worker的data、formula與Bridge、UI快取同步20261202-defense-formula-v1；公式文件與LV同步，無存檔／協議／事件格式變更。
+- 來源：唯讀核對使用者game_parameters.xlsx兩頁防禦列，a=100000000，原二進位來源保留；匯出CSV僅防禦列與原表不同，套用器只寫DEF_REDUCTION_CONST。611參數全一致、將變更0／錨點問題0；562數值擾動後611錨點皆各命中一次，總數由613精確減少已停用的兩項。驗證期間使用者另改轉生2～10的經驗倍率及Zones來源，未覆寫；曾重匯出帶出9列尚未套用的轉生CSV，已確認只由本案生成、逐列核對並撤回這次額外匯出，保留較新的Excel原件供原工作接續。本案Commit來源使用收到需求時僅含防禦變動的原始xlsx與對應CSV；磁碟上的較新使用者來源保持。
+- 回歸：重寫defense-reduction／defense-tooltip共11項，唯讀preload在記憶體換回修改前程式11/11失敗，修後11/11通過。涵蓋使用者範例300／100／a1000000得到199.9800019998與33.3399993334%、差值不足1／相等／低於防禦、極高防禦、物魔／混合零段、破甲穿透與抗性先後、等級不影響比例段、敵人／DoT／元素附傷、原生Worker及快取一致、同級真正成長且不讀額外怪物等級、預覽／零值／增防buff／堅韌。
+- 測試指令：`node --test --test-reporter=tap tests/defense-reduction.test.cjs tests/defense-tooltip.test.cjs tests/dot-mitigation.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`45/45；隔離其他未提交來源／data寶石改動的candidate preload同45/45。另含attr-skill-rework／passive-stat-panel／ui-worker-panels／tower-equipment-drop-table擴大共85項80過5敗，換回原程式及原測試後同5項失敗（低量穿透取整、大地被動三項舊倍率期待、塔Excel／CSV浮點序列化差異），保留未改。tower參數總數斷言僅613→611；最終該套用器案例1/1通過。
+- 完整全庫：`node --test --test-force-exit --test-concurrency=4 --test-reporter=tap tests/*.test.cjs`904秒完整結束，6603項5880過720敗3略過。與前案full-final基準729敗比較，719個同名失敗保持，消除3個舊防禦規格／過期係數斷言及7個前案冰之淚舊規格失敗；新增1項xp-formula來自上述驗證期間9列轉生CSV與未套用程式的不一致，撤回額外CSV匯出後xp-formula整套2/2及套用器案例1/1通過。沒有放寬斷言或改其他玩法來消除失敗，不宣稱全庫綠燈；未逐一重新診斷全部同名舊失敗。`npm.cmd run build`802檔通過、String稽核仍寫死0條、Git差異／whitespace及自我Review通過。
+- 畫面：Browser依技能嘗試無IAB backend，改用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式全CSS、完整renderAttrPanel／核心摘要／tooltip產生與定位、正式String／data／formula及引擎合成面板，不啟動玩家遊戲或存檔。滑鼠懸停驗到物防33.3399%、魔防66.6733%、黃色RGB255,215,0；核心摘要按既有四捨五入顯示33.3400%／66.6733%，換裝預覽即時切換，極高防禦tips99.9999%。切回正式a與真同級普通怪基礎攻擊亦可正常渲染。兩張PNG已目視，例外／警告0；首輪fixture未包含標題emoji導致定位失敗，修正測試定位後通過，未改產品。
+- 衝突／唯讀：data防禦與既有Gems區段、CSV防禦與後續轉生經驗區段三方試合乾淨且結果一致；與另一聊天EXIT-AUTOSAVE在index不同入口／script快取及LV／任務不同段落，分段保留、獨立索引提交。唯讀檢查共通規範／AGENTS／Workflow／prompts、combat玩家／怪物攻防配置及DoT與事件、monsterStatsFor／額外怪物等級、Worker header／equip投影、String文案及相關回歸、原生sim engine、套表／Build與headless工具；無新玩家文字、素材或素材庫變更。
+- 交接：本段所在`[Codex] fix: 調整防禦承傷公式與同級減傷顯示`（SHA見交付）可供審閱合併。本案實作／必要驗證無未完成項或已知新增功能風險；限制為上述全庫既有失敗、未跑真人存檔長時／桌面安裝包。未合併／推送develop或main；整合至實際啟動工作區後重載即可，無資料遷移。finally關閉本案HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留；沒有建立桌面擷取session。自動核准審查以「blocked by policy」拒絕刪除本案暫存，整段清理命令未執行，不換工具重試；tmp/defense-formula-20261202內來源副本／QA／TAP／PNG及提交索引原位保留且不提交。其他聊天及使用者來源修改保持。
+
+## BASIC-HIT-DELAY-20261202 — 普攻紅色受擊特效延後播放
+
+- Owner：Codex；Done，單人處理。使用者要求普攻紅色受擊特效於角色攻擊後約0.3～0.4秒播放，取0.35秒；Demo已於e79ab046提交後接續完成參數來源與驗證。
+- 前置：既有近戰普攻事件、Pixi角色動作與hit-basic-irregular；fetch及逐檔衝突預檢乾淨。允許：js/battle-renderer.js、index對應快取、tests/basic-melee.test.cjs與player-cast-act必要fixture、LV_upgrade_system.md及本段。
+- 範圍：主普攻與追加連擊只延後受擊演出，角色起手與原有命中音接線維持；沿既有GameClock畫格佇列，播放時重取位置，隱藏／離場／清場不補播。禁止改傷害／攻速／連擊間隔／浮字／技能／敵方時序、其他配置表、協議／存檔、Preset或素材，不合併推送。
+- 驗收：確定性測試釘住350ms邊界、主動作僅一次、連擊間隔、Preset與舊畫法、暫停／隱藏／死亡與離場／清場／冷載入；計算及原生Worker相關回歸、隔離靜音瀏覽器正式Preset與動作時序、Build與Git差異自我Review後Commit，交使用者審閱整合。
+- 收尾範圍補充：AI_RULES同日新增「所有遊戲參數都必須登記於參數表」，故擴充允許game_parameters.xlsx／CSV與apply_params.cjs的一個具名scalar錨點；僅登記普攻受擊延遲，不改其他參數。逐檔預檢原乾淨，其後同副本Demo參數任務開始修改來源，等該案完成後再依最新來源順序編修，不覆蓋進行中工作。
+- 清理例外：自動核准審查以「blocked by policy」拒絕含Remove-Item的整段命令，未執行清理或後續git操作；不換工具重試，tmp/basic-hit-delay-20261202內本次QA／baseline腳本、試合副本、TAP／JSON／PNG原位保留且不提交。
+- 來源補齊：Demo已於e79ab046提交後重新預檢，game_parameters.xlsx／CSV及apply_params皆無其他修改，無需再裁決。捨棄先前只改匯出頁的準備副本，從最新來源以Excel原生API在「計算表」第311列新增ID310／G311=350，匯出頁第295列逐格公式直接連結；正常重開兩次RepairMode=False，原有兩頁全部舊公式／值及物件數一致。唯讀XML檢查舊儲存格樣式、列高／列屬性、欄寬、檢視與篩選皆無改變，兩頁新增區域PNG目視通過；沒有手工寫入XML。初輪對新匯出列額外設定NumberFormat失敗，未覆蓋來源；移除多餘設定並沿原列格式後成功。CSV僅多一列350ms，scalar以BASIC_HIT_DELAY_MS綁名稱，tower-equipment-drop-table只精確更新612→613總數期待。
+- 完成／10檔：battle-renderer只對basic的melee／melee-extra延後受擊，主普攻先沿原流程播放角色動作及命中音；Preset及舊畫法共用350ms的既有laterFrame佇列，播放時取當下目標位置。clearAllFx增加待播代數，隱藏／離場／清場取消，垂死目標仍保留致死那一擊；不新增setTimeout或更改Worker／傷害／浮字。index更新renderer快取20261202-basic-hit-delay-v1，LV與本段同步；basic-melee擴充行為回歸，player-cast-act只補受擊排程stub以維持純動作測試。
+- 測試指令：`node --test tests/basic-melee.test.cjs tests/player-cast-act.test.cjs tests/ui-worker-events.test.cjs tests/skill-hit-timing.test.cjs tests/game-clock.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`92/92通過。新增5項與既有Preset主動作測試擴充涵蓋350ms邊界、只起手一次、真doPlayerAttack立即扣血與130ms連擊／浮字、240ms位置緩衝、Preset／舊畫法與新位置、技能／天罰原時序、暫停、隱藏／停止／離場／清場／同ID新場次、垂死敵人、冷載入與正式紅色Preset生命週期。沒有更改來源平衡或放寬原斷言。
+- 擴大另加enemy-attack-vfx、skill2-vfx、vfx-runtime三套共266項251過15敗；唯讀preload只在記憶體換回HEAD原renderer，該三套174項159過15敗，失敗名稱順序完全一致。涵蓋敵方事件舊源碼期待、火球／射程／光環／雷系／水流彈／連續座標舊期待、普攻守門的既有全檔負向正則、雷殞／FIELD及Preset根群組／雷鏈顏色／殞石拖尾既有問題，保留未改。`npm.cmd run build`797檔通過，String稽核寫死0條，Git差異／whitespace與自我Review通過。
+- 畫面：browser-use依技能流程初始化但無IAB backend，改用專案launchHeadless隔離profile／預設靜音／GameSettings全靜音／120秒看門狗。正式Hero3D模型與makeBody、原renderer的playerAttackAnim／playAnim／onVfx／排程／清場函式、正式Core／Pixi backend／Runtime及hit-basic-irregular，合成目標且不啟動玩家遊戲。333ms前無爆點，單擊於354.3ms播放、連擊於354.1／485.9／618.0ms播放且只一個角色起手，清場後0次；PNG已目視，例外／警告0。初輪QA以assetId直接拼路徑導致404，第二輪誤讀resolver的url屬性；修正為正式shipped-assets索引與原生resolver後通過，未改產品迎合fixture。未宣稱所有攻速／四個隨機動作的每個關鍵格都精準一致，固定延遲依使用者指定。
+- 衝突與唯讀：同副本SKILL-LOADOUT-TOOLTIP只共用index不同script快取、LV與任務紀錄不同區段；三檔獨立差異以git merge-file三方試跑退出碼0，無語意相依，對方已自行提交24be4465，本案不重提其修改。唯讀檢查共通規範／AGENTS／Workflow／prompts、combat.doPlayerAttack與普攻攻速／浮字、Hero3D關鍵格／播放倍率、VFX Runtime角色／目標／延遲、Core索引及Pixi backend、既有紅色Preset與用途清單、相關Worker／時鐘／技能回歸及Build／headless工具。沒有新玩家文字／Preset引用／素材或素材庫變更，不需素材庫Commit。
+- 收尾驗證：92項相關回歸再次全過；613參數試跑全一致／0變更／0問題，564個數值擾動後613錨點各命中一次。測試CSV只改本列375ms，唯獨renderer.BASIC_HIT_DELAY_MS由350→375，磁碟遊戲值維持350；實際套用器的高塔缺層／重複／負率／欄數及613總數測試1/1通過。`npm.cmd run build`802檔與差異／whitespace檢查通過。
+
+- 完整全庫：`node --test --test-force-exit --test-concurrency=4 --test-reporter=tap tests/*.test.cjs`876秒完整結束，6596項5864過729敗3略過。與Demo前案完整all.tap的730敗比對，728個同名失敗保持；消除前案已修正的GM任務索引與本案613總數期待兩項；新增一項GEMDROP-5源自同副本使用者Gems.xlsx／CSV／data掉落區間修改，唯讀preload在記憶體還原本案renderer／套用器／參數Excel與CSV／index及總數測試後，該項仍完全相同失敗。沒有改寶石來源或接受功能缺失，不宣稱全庫綠燈；前輪540秒逾時紀錄已由本次完整結果補足。
+- 交接：本段所在`[Codex] fix: 普攻受擊特效延後至揮擊後播放`（SHA見交付）可供使用者審閱合併；本案實作／來源／必要驗證無未完成項或已知新增風險，限制為上述全庫非綠與未跑玩家真實存檔長時／安裝包。兩項工作分開提交，先前拆解提示0d8616b1保持；未合併／推送develop或main，整合後重載生效、無資料遷移。其他聊天已暫存的Chest／Gems與來源平衡全部保留，使用獨立暫存索引僅提交本案10檔；不提交其他來源或data。finally已關閉瀏覽器／HTTP／WebSocket與本案Excel自動化，沒有桌面擷取session；本案暫存刪除曾遭政策拒絕，不重試，QA／來源副本／TAP／PNG／臨時索引原位保留且不提交。
+
+## SALVAGE-RETURN-NOTICE-20261202 — 拆解確認框黃色返還提示
+
+- Owner：Codex；Done，單人處理。使用者要求拆解確認框換行顯示黃色訊息「寶石及符文將在拆解後返還。」。
+- 前置：既有showConfirmDialog.highlightText與confirm-highlight黃色樣式、String來源流程及實際拆解返還；fetch與逐檔預檢無外部來源。允許：String.xlsx／CSV／strings_data衍生、ui.js拆解確認呼叫、index與必要共用String快取、LV與本段，必要既有確認框fixture。
+- 範圍：沿既有黃色樣式及純文字插入，在原拆解說明下換行提示；不新增拆解確認觸發條件、不改篩選／返還數值／鎖定／存檔／協議或其他任務。Excel先獨占確認、原生API編修及正常重開，再單表匯出及生成；其他聊天與前案修改分段保留，不合併推送。
+- 驗收：真拆解確認按鈕顯示新增純文字與換行／黃色、取消不拆與確認沿原參數執行、重開其他對話框不殘留、篩選與低風險流程保持；既有確認框／拆解／String回歸、正式CSS隔離靜音瀏覽器目視與操作、Build及Git差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／8檔：ui.js原拆解確認說明接換行及STR2593，highlightText沿既有confirm-highlight黃色／粗體，不新增通用對話框功能或CSS。String.xlsx新增ID2593／裝備模塊第2564列，繁中「寶石及符文將在拆解後返還。」，其他語言留白；原生Excel插列後兩次正常重開驗證、0物件保持，單表匯出逐列核對只有新增一筆、其餘2575條完全一致。strings_data／index的String快取及VFX編輯器共用String快取同步c8f58193，UI快取20261202-salvage-return-notice-v1，LV與本段同步。
+- 來源驗證：初輪Artifact Tool讀出空格異常，原生寫入後差異檢查攔下877個非預期舊列差異；以本案修改前乾淨HEAD的原始xlsx完整還原，再由既有xlsx_to_csv唯讀匯出來源產生原生API輸入，最後只寫4個新欄位，正常重開與全列差異檢查皆通過。沒有保留任何異常舊值；來源舊版與新版範圍PNG已目視，維持原樣式。沒有手工改寫封裝XML。
+- 測試指令：`node --test tests/confirm-dialog.test.cjs tests/salvage-rarity-threshold.test.cjs tests/auto-salvage-protection.test.cjs tests/bulk-salvage-autosave.test.cjs tests/essence-salvage.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；`npm.cmd run build`802檔通過，String稽核仍寫死0條。低影響提示接線不新增鏡像測試；原生Worker的品質／等級／太古／鎖定保護、拆解前存檔及原有確認行為回歸保持。
+- 畫面：browser-use嘗試連線無IAB backend後，改專案launchHeadless隔離profile／預設靜音／GameSettings全靜音／90秒看門狗；正式全部CSS、index確認框DOM、showConfirmDialog及原btn-salvage-confirm完整handler，合成篩選與拆解回呼，不讀寫玩家存檔。真滑鼠開啟，訊息確有原生換行，黃色computed RGB250,204,21、pre-line，提示上緣294.56px在前文末行下緣288.38px之後；僅1個高亮節點。取消0次、再開確認恰1次且參數[6,null,-1]；重開其他對話框0高亮，低風險[4,50,0]直接沿原流程執行。PNG目視通過，例外／警告0。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、confirm-highlight與dialogs正式CSS、showConfirmDialog共用純文字／按鈕／關閉流程、salvageAllUnlocked與doSalvage（普通／融合寶石及rwReclaimAllRunes）、Worker拆解／存檔與相關回歸、String產生器／來源工具與headless清理工具。沒有改返還規則、解鎖、存檔／協議、遊戲參數或素材，不需素材庫Commit。前案普攻及其他聊天的任務／Demo／來源平衡皆保留，不納入本次提交。
+- 交接：本段所在`[Codex] fix: 拆解確認框提示寶石與符文返還`（SHA見交付），可供使用者審閱合併；本案無未完成項或已知新增風險，未跑全庫／真人存檔長時／桌面安裝包。未合併／推送develop或main，整合後重載遊戲即可。若VFX編輯器仍開著，先另存或保留未存工作再重載共用String資料；本案不改Preset與儲存格式。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，沒有桌面擷取session；自動核准審查以「blocked by policy」拒絕本次暫存清理，整段命令未執行；不換工具重試，tmp/salvage-return-notice-20261202內23個QA／來源副本／試合／PNG／JSON檔原位保留且不提交。
+
+## TASK-EMERALD-20261202 — 綠寶石鑲嵌與黑曜石獎勵
+
+- Owner：Codex；Done。使用者追加藍晶石之後的綠寶石2顆任務，獎勵2顆3級黑曜石；沿前條任意等級規則。與TASK-KYANITE共用可選種類計數／獎勵與一次交付；新增第19項、格式9及task-emerald回歸，範圍／禁止項與原任務相同。已確認識別碼emerald／onyx，非臆測英文名稱。
+
+## TASK-KYANITE-20261202 — 任意等級藍晶石鑲嵌任務
+
+- Owner：Codex；Done，單人處理。使用者要求在第17項任意5顆鑲嵌之後，新增鑲嵌2顆藍晶石，任意等級皆算；獎勵2顆3級藍晶石。
+- 前置：現有socketCount／gem獎勵、kyanite識別碼、領獎／導航及格式7。fetch與逐檔衝突預檢無外部來源，Task.xlsx來源獨占存取成功；原生Excel編修，正常重開後單表匯出CSV與套用。
+- 範圍：Task.xlsx／CSV、data衍生任務、tasks的可選寶石種類篩選及固定種類獎勵、config_tables及Excel參數定義、save-schema格式8、必要index／Bridge／Worker快取、任務／版本回歸與新task-kyanite、LV／ONE_TIME_MIGRATIONS及本段。禁止改寶石數值／實際鑲拔／熔爐／裝備／解鎖／其他來源或進行中工作，不合併推送。
+- 驗收：新增第18項且其餘內容保持；任意1～10級與混級、1／2顆、其他種類／背包／未啟用方案／融合寶石排除、卸下即減與重裝不累加；真Worker鑲拔／領獎固定kyanite×2且3級／存讀／不重領；舊隨機寶石與通用鑲嵌兼容、導引仍至裝備鑲嵌。所有格式7合法索引與歷史遷移鏈，Excel資料／格式／原生重開、相關回歸／Build／Git差異與自我Review後Commit。
+- 完成／共用交付24檔：Task.xlsx／CSV、data、tasks、save-schema、index／Bridge／Worker快取、config_tables、LV／ONE_TIME_MIGRATIONS與本紀錄，以及12份任務／版本測試。Task共52項，第18項kyanite×2→3|kyanite×2；第19項emerald×2→3|onyx×2。兩目標皆依目前穿戴裝備中的同種類普通寶石計數，任意1～10級與混級均可；卸下即減，其他種類／背包／未啟用方案／融合寶石排除。原任務內容及相對順序保持。
+- 接線：socketCount的可選目標參數為寶石ID，空白維持任意種類（含融合寶石）；gem獎勵參數向後相容「等級」，新增「等級|寶石ID」，固定種類不使用隨機抽樣。篩選與發獎均由同一Task來源驅動；QuestGuide沿既有socketCount至裝備鑲嵌，不需新路由。Excel參數定義兩行與工具說明同步；無新的玩家寫死文字或String來源變更。
+- 存檔：格式8插入藍晶石、格式9插入綠寶石，含本輪只看到藍晶石的中間版本。恰在插入點者接新任務，已越過者略過，不重領舊獎勵；僅轉換索引、不發獎或改寶石／裝備。全部51個格式7、52個格式8合法索引逐一驗任務身份／已領狀態／其他資料不變／冪等，歷史格式0～6串接與新局同步更新。
+- Excel：先確認來源獨占存取，原生API插入與寫入，每輪均正常重開兩次RepairMode=False；單表匯出／套用，Excel／CSV／JS逐欄一致、再次apply語意變更0。686個原有儲存格除順序＋2與2筆參數定義外，值／公式／字型／填色／邊框／對齊／數字格式／保護／註記／欄寬／列高／凍結／合併及物件數保持，僅說明變更列AutoFit。新增兩列延用鄰列、順序與數量保持數字型別；資料區及兩行參數定義PNG均已目視，公式檢查通過。
+- 測試指令：`node --test --test-reporter=tap tests/task-kyanite.test.cjs tests/task-emerald.test.cjs tests/task-forge-parts.test.cjs tests/task-gem-socket.test.cjs tests/task-system.test.cjs tests/task-skills.test.cjs tests/task-evolution.test.cjs tests/task-chest-upgrade.test.cjs tests/task-tower.test.cjs tests/task-chest-relic.test.cjs tests/save-schema.test.cjs tests/gm-task.test.cjs tests/quest-guide-input.test.cjs tests/sim-forge-parts.test.cjs tests/equipment-slot-selection.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，175/175通過。新藍晶石6項修前0過6敗；綠寶石4項在通用接線已完成／來源尚未插入時1過3敗，修後10/10。涵蓋逐級與混級、跨件真Worker鑲拔、1／2顆門檻、不同種類不得代替、拔裝不累加、兩種固定獎勵精確件數／級別與其他庫存不變、舊隨機發獎每顆仍抽樣、存讀／防重領與導引。
+- 額外`node --test --test-reporter=tap --test-name-pattern='格式4熟練' tests/skill2-zero-level.test.cjs`5/5，僅更新舊技能遷移最終版本期待9；未改技能上限或其他斷言。`npm.cmd run build`802檔通過；String稽核仍寫死0條，Git差異／whitespace與自我Review通過。未跑全庫、真人存檔瀏覽器實機或安裝包，不宣稱那些驗收已完成。
+- 唯讀未改：AI規範／AGENTS／Workflow／Codex、Gems與寶石型別資料、item的gemCount／addGem／randomGemType／socketGem／unsocketGem、裝備方案、player／save、QuestGuide、Worker協議／面板投影、配置匯出與Build工具。無素材或素材庫變更、無瀏覽器／桌面擷取session，不接觸玩家存檔；臨時來源副本／腳本／PNG／TAP交付前清理。
+- 協作：原Demo參數任務e79ab046已獨立提交；本案不含普攻受擊延遲、String.xlsx或UI等其他聊天進行中內容。data只stage TASKS，index／Worker僅本案data／schema／tasks／Bridge快取，LV與任務檔只stage本段；功能與對方不同語意區段，必要共用快取20261202-task-gem-types-v1包含最新來源。
+- 提交隔離：固定已stage的24檔tree，對本副本其他未提交變更只在記憶體讀HEAD，19套175/175再次通過；不依賴另一聊天的新Gems／String／UI。初輪只隔離本案檔案，與對方正更新的String快取混讀而出現2項一致性失敗；第二輪每個測試各自write-tree造成3個索引鎖錯誤，均為驗證工具問題，改父程序一次取快照、子測試全唯讀後完整通過，未調整產品或放寬斷言。
+- 交接：本段所在`[Codex] feat: 新增藍晶石與綠寶石鑲嵌任務`，SHA見交付；無本案未完成項或已知新增風險，可供審閱合併，未合併／推送develop或main。整合至實際啟動工作區後重載生效。
+
+## TASK-GEM-SOCKET-20261202 — 新增5顆鑲嵌任務與雙手強化計數
+
+- Owner：Codex；Done，使用者追加合成寶石2次後插入鑲嵌5顆、獎勵任意3級寶石3顆，要求Excel與CSV同步；另回報雙手武器全身強化停在12/13，要求一把視同2件。與TASK-FORGE-PARTS共用一次表更新／格式6／7遷移與交付。
+- 允許：原任務來源與衍生／存檔／快取／文件／回歸，另含js/tasks.js的全身強化計數、task-gem-socket及task-chest-upgrade回歸。禁止改裝備實際穿戴／修羅效果／強化費用與公式、寶石與其他來源、素材及進行中工作。
+- 驗收：Excel原生正常重開與原格式保留、CSV／JS逐欄一致；4／5顆邊界與真鑲拔／不累計／背包排除／領獎存讀、防重領／歷史索引；雙手四種類型、修羅開關與副手空格／實際副手、+9／+10及13/13領獎。相關回歸／Build／差異自我Review後Commit，不合併推送。
+
+## TASK-FORGE-PARTS-20261202 — 新增裝上3個熔爐零件任務
+
+- Owner：Codex；Done，單人處理。使用者指定在熔爐精良自動分解設定任務後插入裝上3個熔爐零件，獎勵1件1星太古獨特裝備。
+- 前置：現有forgeParts即時計數、equip獎勵及QuestGuide；fetch及逐檔預檢無外部衝突。來源Task.xlsx獨占存取已確認，Excel為唯一來源，原生API插入列後正常重開驗證，再單表匯出與套用。
+- 允許：Task.xlsx／CSV、data任務衍生、save-schema任務索引遷移、必要首頁／Bridge／Worker快取、相關任務與版本回歸、新task-forge-parts測試、LV／ONE_TIME_MIGRATIONS及本段。另追加合成寶石2次之後的5顆鑲嵌任務，獎勵任意3級寶石3顆；既有3／4零件任務並存；固定獨特品質／1級／1條太古、件數1。禁止改熔爐規則／費用／解鎖、其他表或素材，不合併推送。
+- 驗收：新增第7項、原任務順延且內容保持，2／3件邊界、真裝卸／跨爐／領獎／不能重領／存讀／導航、全部格式5舊索引與歷史遷移鏈；Excel資料／格式／原生重開、相關回歸／Build／差異自我Review後Commit。同副本其他聊天的battle-renderer／ui／測試及共用文件／index不同區段保持、不提交。
+
+- 完成／共用交付21檔：Task.xlsx／CSV、data、tasks、save-schema、index／Bridge／Worker、LV／ONE_TIME_MIGRATIONS、本紀錄及10份任務／版本回歸。最終Task共50項，第7項熔爐零件3個→1件1級1條太古獨特，第17項同時鑲嵌5顆→隨機3級寶石3顆；既有4零件及4顆寶石任務保持。格式6處理第一項、格式7處理第二項，含只取得第一項的中間版本，舊檔已越過者略過、不重領。必要快取同步20261202-task-tutorial-v2。
+- 雙手強化：原邏輯沿slotBlockedByTwoHand，修羅開放雙持後不再封住空副手，造成12/13；僅強化門檻任務在副手空著時，依主手雙手武器補計第二部位。實際副手仍各自達標，不複製裝備或改穿戴／修羅屬性／品質任務。新增回歸修前重現12≠13、修後四種雙手均13/13，可正式領500000金幣，+9不達成。
+- Excel：原檔獨占存取後以原生API編修及兩次正常重開，沒有修復模式；單表匯出CSV／套用JS，試跑語意變更0，三份逐欄一致。原664個儲存格僅順序遞增，其他值／格式／說明頁／欄寬／列高／凍結與物件數保持；新增列延用鄰列，順序／數量保留數字型別。兩個區段預覽已目視，公式檢查通過。
+- 回歸指令：`node --test --test-reporter=tap` 搭配 task-forge-parts、task-gem-socket、task-system、task-skills、task-evolution、task-chest-upgrade、task-tower、task-chest-relic、save-schema、gm-task、quest-guide-input、sim-forge-parts、equipment-slot-selection、worker-protocol、worker-shim、vfx-editor-cache-versions、string-table 的 tests/*.test.cjs，165/165。含真Worker裝卸跨爐、4／5顆真鑲拔／背包排除／不累加／獎勵恰3顆、領獎存讀與防重領、全部49個格式5與50個格式6合法索引、歷史版本串接及新局。
+- 額外skill2-zero-level 11項10過1既有失敗：熟練上限仍期待480、現來源2000；唯讀preload在記憶體換回HEAD的原data／schema及原測試重跑，相同11項10過、同名同因失敗。本案只更新其中5個舊技能遷移的最終版本期待7，不改上限或放寬斷言。原任務回歸另有1個格式期待4、來源已5的既有失敗，隨必要索引更新改驗現行版本，行為覆蓋保留。
+- `npm.cmd run build`800檔通過；String稽核仍寫死0條，差異／whitespace與自我Review通過。唯讀未改：規範／Workflow／Codex、Task說明頁與配置工具、裝備生成／太古／鑲孔／寶石庫存／換裝／修羅判定、Worker協議與面板投影、player／save、QuestGuide、Build與相應既有測試。沒有新增玩家字串或素材，文字由Task表讀取，素材庫無變更。
+- 提交隔離驗證：以唯讀preload將已stage的21檔直接在記憶體供測試讀取，未stage的Demo數值／容量與UI快取不納入本案；相同17套165項再次165/165通過，確認提交內容沒有依賴另一項進行中修改。
+- 協作與限制：同副本Demo參數與普攻受擊延遲的來源／程式／測試保持；data只stage TASKS，index／Worker只stage本案資產快取，LV與任務檔只stage本案區段，與對方不同語意區段。沒有啟動瀏覽器、擷取工作階段或操作玩家存檔；未跑全庫／真人存檔實機／安裝包。無本案未完成項或已知新增風險，額外既有失敗如上。
+- 交接：本段所在`[Codex] feat: 新增熔爐與寶石任務並修正雙手強化計數`（SHA見交付）可供審閱合併，未合併／推送develop或main，整合至實際啟動工作區後重載生效。臨時來源副本／腳本／PNG／TAP驗後清理，不納入提交。
+
+## SKILL-LOADOUT-TOOLTIP-20261202 — 技能介面裝配欄共用戰鬥技能提示
+
+- Owner：Codex；Done，單人處理。使用者提供兩處技能tips截圖，要求技能介面與戰鬥區顯示一致。
+- 前置：既有 battleSkillGroupTooltipHTML、技能面板權威快照與事件委派；fetch及逐檔衝突預檢乾淨。
+- 允許：js/ui.js的技能裝配欄標記與提示路由、index.html對應快取、tests/battle-skill-summary.test.cjs、LV_upgrade_system.md與本段。禁止修改技能數值／學習／解鎖／裝配規則、來源表、存檔／Worker協議、素材及其他任務；不合併推送。
+- 方案：移除已裝配技能格的簡易data-tt提示，讓其data-sk走同一戰鬥摘要，顯示名稱／法力／總等級／最高有效階段與說明；空格／鎖格及進化詳情保持各自提示。
+- 驗收：技能介面與戰鬥格HTML一致，涵蓋主動／被動／反擊／普通階／有效與失效終極；空格／鎖格提示、選取／卸下／拖曳及終極選項提示不受影響。相關回歸、Build、隔離靜音瀏覽器操作／目視、Git差異自我Review後Commit；後續交使用者審閱整合重載。
+- 完成／5檔：ui.js移除已裝配格的data-tt-title／desc，避免通用提示優先攔截data-sk；技能裝配欄與戰鬥欄共用battleSkillGroupTooltipHTML，名稱／法力／總等級／最高有效階段／說明及樣式完全相同。index對應快取20261202-skill-loadout-tooltip-v1，LV與本段同步；不改階段節點、終極選項、空格或鎖格提示。
+- 測試指令：`node --test tests/battle-skill-summary.test.cjs tests/battle-skill-hover.test.cjs tests/skill2-ui.test.cjs tests/skill-equipped-style.test.cjs tests/tooltip-modal-close.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/skill-loadout.test.cjs tests/string-table.test.cjs`，67/67通過。新增2項行為回歸遍歷23組普通階與69個終極選項的有效／失效快照，比較兩處完整HTML，並實際執行renderSkills確認不被通用提示攔截及卸下／拖曳／空格／鎖格標記。原摘要測試4項在HEAD原程式已有2敗，唯讀記憶體換回HEAD原UI與原測試重現，原因為fixture欠塔進度；補towerHighest:150後保留原終極階與等級斷言，closest替身支援逗號選擇器，不改產品門檻。
+- 畫面：內嵌Browser無可用IAB backend，依cloud-desktop指引用專案launchHeadless隔離profile／預設靜音、GameSettings全靜音與3分鐘看門狗；正式全CSS、renderSkills／renderBattleSkillBar、原mouseover／mouseout委派及合成快照，不啟動遊戲或接觸玩家存檔。真滑鼠懸停重現HEAD只顯示「飛刀Lv.5」，修後顯示完整戰鬥摘要；普通飛刀、有效／失效終極、大地被動與反擊5情境HTML完全一致，20次同快照刷新保留提示，空格／鎖格及滑出關閉正常。前後PNG目視通過，頁面例外0／警告0。初輪隔離fixture漏載initUI區域的抑制函式、費用與鎖格期待沿用截圖舊文字，補載正式函式並核對現行快照／String後重驗通過，產品未為fixture調整。
+- `npm.cmd run build`797檔通過；本案差異／whitespace與自我Review通過。唯讀未改：AI規範／AGENTS／Workflow／prompts、skills／skills2解鎖與法力／說明、data／formula的裝配欄解鎖、style／ashen-forge提示樣式、相關回歸及headless清理工具。沒有新增文字、配置、協議／存檔或素材，無素材庫變更、不需素材庫Commit。
+- 同副本另有BASIC-HIT-DELAY-20261202任務修改battle-renderer／相關測試及index、LV、任務檔的不同區段；兩案無語意相依，保留對方工作，本案僅stage自己的hunk。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session；本案QA腳本與兩張PNG驗後清理。
+- 交接：無本案未完成項或已知新增風險；未跑全庫、真人存檔長時或桌面安裝包。本段所在`[Codex] fix: 統一技能裝配欄與戰鬥技能提示`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
 ## DEMO-SKILL-UNLOCK-20261201 — Demo 預設解除技能進度門檻
 
 - Owner：Codex；Done，單人處理。使用者要求 Demo 技能預設全解鎖，不受角色等級或封魔塔 BOSS 通關等條件限制，仍需技能點數。
@@ -9,6 +139,26 @@
 - 測試指令：`node --test --test-reporter=tap tests/demo-skill-unlock.test.cjs tests/demo-edition.test.cjs tests/skill2-tower-unlock.test.cjs tests/gm-skill-unlock.test.cjs tests/skill-unlock-toggle.test.cjs tests/skills2-levels-memo.test.cjs tests/skills2-mana-cost.test.cjs tests/unlock-progress-rule.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/skill2-points.test.cjs tests/skill2-ult-learned.test.cjs tests/skill2-ult-switch.test.cjs tests/skill-loadout.test.cjs`：146項141過5個既有失敗；新增5/5通過。5敗為Demo參數表舊欄位split、GM fixture未學前一階、塔解鎖耗魔1250與舊3000期待、技能耗魔15與舊25期待、自動施放舊fixture。唯讀preload僅在記憶體換回HEAD原skills2／UI／Bridge／Worker／index，重跑四個相關舊套件38項33過，完全相同5敗；未放寬測試或修改來源平衡。
 - `npm.cmd run build`797檔通過、String稽核寫死0條、Git差異／whitespace與自我Review通過。唯讀檢查AI規範／AGENTS／Workflow／prompts、data版本判斷、game-edition／player初始技能、GM指令、Worker協議／命令／原生模擬宿主、save存讀及既有點數／終極／耗魔回歸；沒有修改來源表、玩家文字、素材或素材庫，不需素材庫Commit。
 - 交接：本案無未完成實作或已知新增風險，可供使用者審閱合併；限制為上述5個既有回歸失敗，未跑全庫、瀏覽器畫面／Console、真人存檔長時或桌面安裝包。Commit為本段所在`[Codex] feat: Demo 預設解除技能進度門檻`，SHA見交付；未合併／推送develop或main。整合至實際啟動工作區後重載Demo生效，無存檔遷移。本次未開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留。清理例外：自動核准審查以「blocked by policy」拒絕刪除tmp/demo-skill-unlock-20261201內baseline.cjs與final.tap，整段命令未執行；不換工具重試，兩檔原位保留、不提交。
+
+## DEMO-INVENTORY-PARAMS-20261202 — Demo 初始背包300格與參數表規範
+
+- Owner：Codex；Done，單人處理。使用者要求 Demo 初始背包300格，補充所有這類參數都必須寫入參數表並記住；後續指定 Demo 法力消耗降為正常的10%。
+- 前置：既有版本旗標、共用INVENTORY_CAP／擴充費用／Worker背包面板、參數Excel→CSV→具名錨點；fetch與逐檔預檢無其他副本來源，來源工作簿獨占存取確認成功。
+- 允許：game_parameters.xlsx／CSV 的11-Demo版新增背包初始容量300與前輪技能全解鎖開關1、技能法力消耗倍率0.5→0.1、tools/apply_params.cjs具名接線、js/data.js版本取值、skills2／UI改讀該開關、index／Bridge／Worker必要快取、tests/demo-inventory-capacity.test.cjs與demo-edition耗魔期待、tower-equipment-drop-table既有參數總數610→612期待、AI_RULES第8.2節、LV與本段。禁止改正式版容量／耗魔／擴充價格與上限／付費次數、技能規則、其他配置／素材／存檔格式／協議及其他任務，不合併推送。
+- 驗收：正式版初始100、Demo300且擴充購買次數0；301格拒絕超收、擴充首購及滿額邊界、存讀保留已購擴充，Worker面板一致；參數表重匯出及擾動錨點可控Demo容量與技能開關，不影響正式版。必要參數全庫回歸、Build、Excel正常重開與差異自我Review後獨立Commit，交使用者整合重載。
+- 協作：同副本BASIC-HIT-DELAY-20261202修改renderer及index／LV／AI_TASKS不同區段；無語意相依，僅分段stage本項，保留對方修改。
+- 實作：Demo以DEMO_INVENTORY_CAP作INVENTORY_CAP、正式版以原表具名INVENTORY_FULL_CAP作基礎，所有容量讀取／收納／Worker面板／擴充上限共用原入口；不以免費invUpgrades冒充初始容量，因此首購次數與價格維持。Demo技能門檻與UI塔層提示共讀demoSkillsUnlocked與參數開關，快取隨開關值失效；耗魔原乘區改讀表定0.1。所有主端／Worker／Bridge必要快取同步20261202-demo-params-v1；AI_RULES8.2登記所有遊戲參數須先進來源表。
+- 來源：Excel「計算表」G308的Demo耗魔0.5→0.1，保留匯出頁G292的原公式；新增計算表A309:R310兩列ID308／309，容量300／解鎖1，匯出頁A293:R294逐格直接連結。Artifact Tool試編修候選有39格舊樣式／一列高度及兩頁檢視差異，未覆蓋來源；依AI_RULES8.5轉Excel原生API編修，正常重開兩次RepairMode=False、原有公式／值／型別／樣式與功能核對無非授權改變。Excel原生存檔將18組欄寬微調不超過0.05、3組列高不超過0.75pt，已核對為原生尺寸正規化；新兩列沿既有樣式。兩張表新增區域PNG目視與公式檢查通過，CSV重匯出逐列一致，612個錨點試跑0變更／0問題、563數值擾動後612錨點各命中一次。
+- 相關回歸：`node --test --test-concurrency=2 --test-reporter=tap tests/demo-inventory-capacity.test.cjs tests/demo-edition.test.cjs tests/demo-skill-unlock.test.cjs tests/auto-salvage-protection.test.cjs tests/relics.test.cjs tests/skill2-points.test.cjs tests/skill2-ult-learned.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`101/101。新背包5項涵蓋100／300起始容量、購買次數0與首購同價、上限與滿包／擴充後收納、存讀不重送格、參數錨點可改456／解鎖0且正式版100保持、解鎖快取與UI提示隨開關同步；既有Demo回歸更新10%耗魔的實扣／反擊／排程／UI及零值／免費／轉生與符文疊乘，Excel參數定位改由固定舊ID380改按名稱找同一權威列。
+- 協作驗證：TASK-FORGE-PARTS／TASK-GEM-SOCKET在本案執行期間完成5d02d6a9，data各改不同區段；使用者明確允許更新共用快取，待該任務已提交後才更新四行，保留其全部內容。與BASIC-HIT-DELAY共用的index／LV／任務檔分段三方merge-file試跑皆退出0且結果與完整工作檔一致，僅提交本案hunk。
+- 全庫：`node --test --test-concurrency=2 --test-reporter=tap "tests/*.test.cjs"`完整結束，6583項5850過730敗3略過，約1405秒。唯讀preload只在記憶體還原本次遊戲／套用器與參數來源，分兩批重跑195個失敗檔：1867項1262過605敗、764項639過124敗1略過；728個同名失敗皆重現。差異2項：GM任務查詢因另一任務插入索引的執行中狀態，最新程式與控制兩次單跑皆通過；另一項是本案新增兩參數使總數610→612，已精確更新tower-equipment-drop-table的總數斷言、單獨重跑該項1/1通過，保留產表及缺層／重複／負率／欄位驗證。控制另有火鏈移動速度隨機失敗，現況單跑亦曾重現，沒有修改敵方邏輯。
+- 擴大相關重跑含tower-equipment-drop-table共107項106過1個已重現既有失敗：該套件比對Zone_Stage_Drops時Excel字串2.2000000000000002與CSV2.2不同，來源不屬本案且未變更；核心10套仍101/101。未為消除既有失敗放寬正確性或修改平衡來源。String稽核仍寫死0條，Git差異／whitespace與自我Review通過；沒有新增玩家文字、素材或素材庫變更。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、game-edition／player建檔、talents容量入口、formula費用與遺物上限、item／chest／特殊掉落收納、GM背包指令、save／Worker協議／原生模擬宿主、既有技能點與耗魔／來源表測試及Build／清理工具。未啟動玩家遊戲、瀏覽器或桌面擷取session；Excel自動化完成存檔驗證後的專用殘留程序已依路徑／命令列／建立時間與PID精確核對關閉，其他程序未動。
+- 交接：`npm.cmd run build`最終801檔通過，612錨點／String／差異與自我Review通過；本案無未完成實作或已知新增風險，可供使用者審閱合併。限制為上述全庫非綠，未做完整瀏覽器／Console、真人存檔長時或桌面安裝包驗收。Commit為本段所在`[Codex] feat: Demo 背包與耗魔改由參數表控制`（SHA見交付），未合併／推送develop或main；整合到實際啟動工作區後重載Demo生效，既有存檔無須重開新局。所有本次臨時QA／baseline／PNG／候選與來源副本均不納入Commit；同副本普攻受擊任務的程式／測試／文件增量完整保留，待本案提交後由該任務按最新參數表接續處理。
+
+- 提交前驗證：同副本任務後續又產生Task／data／Worker／快取等未提交增量，全部保留於工作區；四支共用程式的暫存內容以HEAD加本案修改建立，排除其他任務區段。以唯讀preload從Git暫存區取data／skills2／UI／Worker／Bridge／index重跑Demo三套27/27，確認獨立Commit本身可用。最後kill-test-browsers無殘留，沒有本案桌面擷取工作階段。
+
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/demo-inventory-20261202的整段命令，junction移除與遞迴刪除均未執行；依規範不換工具重試，該目錄的本案QA／baseline／TAP／PNG／候選與來源副本原位保留，不提交。未留下本案瀏覽器／Excel自動化／桌面擷取工作階段。
 
 ## CHAOS-ANCIENT-CONTRAST-20261201 — 混沌太古標記對比
 
@@ -18684,3 +18834,31 @@ Worker 存活且頁面正常完成載入。
 - 測試指令：`node --test tests/levelup-purge.test.cjs tests/levelup-queue.test.cjs tests/levelup-preset.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；含正式Worker升級／靜默與battle面板血量、原特效佇列／Preset／協議及快取。需求初版回歸在改前3敗1過；使用者澄清最大生命基準後產品／受傷與連續扣血斷言一起修正，未以測試放寬產品規則。
 - 唯讀未改：共通規範／AGENTS／Workflow／prompts、Worker的markCombatDirty與battle面板投影、原生模擬宿主、fieldEnemyList與onFieldDeaths其他呼叫、升級特效／Preset與協議／shim、Build及清理工具；所有Excel／CSV／String／素材皆無修改，不需素材庫Commit。未跑瀏覽器目視／頁面Console、全庫或玩家存檔長時；無瀏覽器或桌面擷取session，kill-test-browsers無殘留。
 - `npm.cmd run build`796檔通過，Git差異／whitespace與自我Review通過。無本案未完成項或已知新增風險；本段所在`[Codex] fix: 升級扣血改按敵人最大生命計算`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重載生效，無存檔遷移。
+
+## ICE-TEARS-ONE-WAVE-20261202 — 冰之淚每個敵人最多承受一波箭雨
+
+- Owner：Codex；Done，單人處理。使用者確認同一次施放內每個敵人最多被一波選中，同波內原有多箭重複分配保持；其餘無目標波次仍正常發射落地，不改遊戲內技能說明。
+- 前置：既有sgIceRainWave逐箭選敵、待落地結算與fixedLanding視覺事件；fetch及逐檔衝突預檢無外部來源。允許：js/skills2.js箭雨實例與選敵、tests/water-ice-audit.test.cjs、index／Bridge／sim.worker必要快取、LV_upgrade_system.md及本段。禁止改技能表／參數／玩家文案、普通及追蹤冰箭、傷害倍率／波數／單波支數／間隔／射程、存檔／協議、素材及其他聊天內容；不合併推送。
+- 驗收：零／單／多敵每波支數保持、每敵最多一波且單波可多箭、未被分配者及新進場敵人後續可選、離場／閃避不重新選、各次施放獨立；Worker事件與正式Runtime無目標箭沿固定落點正常飛行及回收，命中時序及普通冰箭不變。相關回歸、Build、Git差異與自我Review後獨立Commit；交使用者審閱整合。其他聊天在index／LV／任務紀錄的不同區段及已stage修改保留。
+
+- 完成／7檔：箭雨實例新增本次施放專用targeted名單，先排除前波已分配的敵人，打散後只登記本波實際使用者；同波原有重複分配維持。無目標仍走逐箭fixedLanding事件與原落地佇列；範圍內新敵人後續可選，離場重返／閃避不重選，各次施放互不共用。主端skills2、Worker匯入與Bridge資源／主頁快取同步20261202-ice-tears-one-wave-v1；LV與本段同步，無協議或存檔格式變更。
+- 回歸：新增／重寫5項需求測試，以唯讀preload在記憶體換回修改前skills2後5/5失敗，修後全過。覆蓋零／單／23／151敵人、每敵跨波唯一且同波可多箭、後續新敵人／離場重返、同時兩次施放與全閃避、Worker空箭完整15支／350ms及正式Runtime實際向下飛行／固定落點／回收、原生Worker真傷害單敵僅15次／其餘135支無目標事件、主端與Worker快取相等；不接觸真人存檔。原測試7項仍釘舊每波10支，依目前來源15支／10波校正，不修改配置值或降低正確性。首輪新fixture誤在未落地箭仍存在時把離場敵人放回，以及原生Worker未設技能門檻／ult字典、50ms Tick邊界誤用嚴格小於，均修正fixture後通過，未調整產品迎合測試。
+- 測試指令：`node --test --test-reporter=tap --test-name-pattern="ICE-TEARS|production rain" tests/water-ice-audit.test.cjs`16/16通過；`node --test --test-reporter=tap tests/water-ice-audit.test.cjs tests/icearrow-rift-budget.test.cjs tests/skill-hit-timing.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`101項100過1個既有失敗（冰皇領域雪範圍期待360，現配置324），修改前原檔亦同樣失敗。另跑skill2-ice／skill2-thunderorb-icearrow-legendary／icearrow-vfx-integration及上述不含audit的相關回歸共130項84過46敗，唯讀baseline同130項84過46敗，失敗名稱與順序完全相同，涉及既有技能配置／舊事件契約；未修無關項或放寬斷言。
+- `npm.cmd run build`802檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條；Git差異／whitespace與自我Review通過。未跑全庫、瀏覽器目視／Console或桌面安裝包；本次表現驗收由正式Runtime與原有Preset的節點運動／回收回歸完成。計算／事件／Runtime無新增本案失敗，既有47個擴大回歸問題如上。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、Skills2的Excel／CSV與既有技能說明／數值、sgGroundVictims與場域移動／落地傷害、VFX Runtime的fixedLanding與箭雨Preset、Worker shim／協議、原生sim engine、相關回歸及Build／清理工具；無新參數／玩家文案／素材或素材庫變更，不需素材庫Commit。同副本普攻任務已於cc01832e獨立提交；其他聊天或使用者的Chest／Gems來源與data衍生六個已stage檔保留，不納入本案。
+- 提交隔離：以唯讀preload將其他六個已stage來源／衍生檔在記憶體讀回HEAD，保留本案7檔現況，再跑上述16項全部通過，確認不依賴他人未提交成果。
+- 交接：本段所在`[Codex] fix: 冰之淚每個敵人最多承受一波箭雨`（SHA見交付）可供審閱合併；本案無未完成項，未合併／推送develop或main。整合至實際啟動工作區並重載即可生效，技能說明保持。沒有開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留；自動核准審查以「blocked by policy」拒絕清理本次暫存目錄，整段清理命令未執行；不換工具重試，tmp/ice-tears-one-wave-20261202驗證快照／preload／TAP／Build紀錄原位保留且不提交。
+
+## GEM-COMPOSE-WHITE-LIGHT-20261202 — 恢復寶石合成白光
+
+- Owner：Codex；Done，單人處理。使用者回報寶石合成時白光不見。前置：既有合成兩秒演出／權威成功確認與共用CSS聖光；fetch及逐檔衝突預檢無外部來源。
+- 診斷：本機瀏覽器預設prefers-reduced-motion: reduce，正式CSS會將白光偽元素display:none；一般模式仍正常放大。允許：css/gems.css僅合成的減少動態白光備援、index對應CSS快取、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md與本段；不新增玩家文字／參數／素材，不改合成配方／費用／計時／權威指令／轉換拆解或其他任務，不合併推送。
+- 方式：減少動態模式保留兩秒靜態黃白光暈，一般模式沿用兩秒連續放大；共用原光暈與強度，避免隱藏處理回饋。同副本防禦任務修改index不同JS快取及LV／任務檔不同段落，僅分段提交本案，保留其他已stage配置修改。
+- 驗收：正式HTML／全CSS／原UI函式與合成快照，隔離靜音launchHeadless／120秒看門狗；兩種動態偏好×三種合成按鈕真滑鼠點擊，白光可見、兩秒／ACK、重繪保留節點、結束移除與成功文字、原轉換／拆解減少動態行為保持；相關既有回歸、Build、Git差異與自我Review後Commit，交使用者審閱整合。
+- 完成／5檔：CSS只新增合成專屬的減少動態靜態光暈覆寫（沿原70%亮度／最大尺寸），主頁更新gems.css快取；LV與既有特效用途說明同步，本段記錄驗收。未修改JS、合成規則、費用、計時、存檔或協議；純CSS沿原效果，無新素材或素材庫變更，不需素材庫Commit。
+- 測試指令：`node --test tests/gem-workshop.test.cjs tests/gem-compose-all.test.cjs tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`69/69通過，涵蓋Worker真合成／拆解、單次／全部／最高、2秒與早晚ACK、失敗取消、轉換拆解與快取；`npm.cmd run build`802檔通過。低影響CSS修復不新增鏡像測試，Git差異與自我Review通過。
+- 畫面：browser-use初始化無IAB backend，依cloud-desktop備援使用專案launchHeadless隔離profile／預設靜音／120秒看門狗；正式合成HTML、全CSS及原renderFuseInfo／runGemCompose／工坊函式搭配合成快照，不啟動遊戲或讀真人存檔。本機實測減少動態預設true；修前該模式三鈕全部display:none，一般模式仍2s動畫；修後兩種偏好×三鈕六個真滑鼠點擊情境全部通過。四顆原料／產出光暈可見，一般模式scale連續增加、減少動態固定scale1.4／opacity0.7／無動畫；刷新保留同一節點，2秒結束清除光暈才顯示成功。前後PNG與一般模式PNG目視通過，頁面例外／Console警告0。初輪隔離fixture將原生setTimeout掛於一般物件造成非法this，改bind(window)後重驗；產品未為測試調整。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、ui.js寶石配方／持有數與sendGemUiCommand、ui-gem-workshop兩秒／ACK流程、其他主題CSS、item／formula／data寶石來源、既有工坊／轉換與特效用途回歸、Build／headless／清理工具。未跑全庫、真人存檔長時或桌面安裝包；本案無未完成項或已知新增風險。轉換／拆解的減少動態規則保留原CSS與原回歸。
+- 交接：本段所在`[Codex] fix: 恢復寶石合成的減少動態白光`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重新載入生效。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session；不提交其他配置／防禦任務。
+- 衝突／提交隔離：5檔的本案候選與其他工作各自以HEAD為base做git merge-file三方試跑，全數退出0且結果等於現檔；同副本防禦工作只在index不同JS快取與文件不同段落，沒有語意相依。獨立暫存索引僅收本案5檔，原六個已stage配置／衍生檔保持。
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/gem-compose-light-20261202內驗證腳本／PNG／試合副本的整段命令，連同該段暫存索引更新皆未執行；不換工具重試刪除。暫存檔原位保留、不提交，後續僅更新本案提交索引及Commit，沒有殘留瀏覽器。

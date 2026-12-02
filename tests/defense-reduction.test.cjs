@@ -1,149 +1,123 @@
+'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-
 const root = path.resolve(__dirname, '..');
-
 function loadContext() {
-  const context = { console, Math: Object.create(Math) };
-  vm.createContext(context);
-  ['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js'].forEach((file) => {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
-  });
-  context.rnd = () => 1;
-  context.chance = (probability) => probability > 0;
-  return context;
+  const c = { console, Math: Object.create(Math) };
+  vm.createContext(c);
+  for (const file of ['util', 'strings_data', 'strings', 'data', 'status', 'formula']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), c, { filename: file });
+  }
+  c.rnd = () => 1;
+  c.chance = (p) => p >= 100;
+  return c;
+}
+function resolve(c, attack, defense) {
+  const target = { hp: 1e12, shield: 0, effects: {}, dots: [] };
+  return c.resolveHit({}, target,
+    { atk: 0, matk: 0, dmgType: 'both', level: 1, hit: 100, critRate: 0, ...attack },
+    { def: 0, mdef: 0, dodge: 0, pRes: 0, mRes: 0, resist: {}, ...defense }).dmg;
+}
+function near(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 1e-9, actual + ' != ' + expected);
 }
 
-function expectedPlayerDamage(context, attack, defense, attackerLevel, defenderLevel) {
-  return Math.max(0, attack - defense) *
-    (1 - context.defReduction(defense, attackerLevel, defenderLevel));
-}
-
-function resolve(context, attackerCfg, defenderCfg) {
-  const defender = { hp: 1e12, shield: 0, effects: {}, dots: [] };
-  const result = context.resolveHit({}, defender, Object.assign({
-    atk: 0, matk: 0, dmgType: 'both', level: 1, hit: 100, critRate: 0
-  }, attackerCfg), Object.assign({
-    def: 0, mdef: 0, dodge: 0, pRes: 0, mRes: 0, resist: {}
-  }, defenderCfg));
-  return result.dmg;
-}
-
-test('我方承傷先扣同類型防禦，再套用舊版防禦減傷率', () => {
-  const context = loadContext();
-  const defense = 100;
-  const level = 10;
-
-  assert.equal(
-    context.playerDamageAfterDefense(50, defense, level),
-    0,
-    '攻擊低於防禦時不得產生負的攻防差值'
-  );
-  assert.equal(
-    context.playerDamageAfterDefense(125, defense, level),
-    expectedPlayerDamage(context, 125, defense, level)
-  );
+test('DEFENSE-1 使用者範例：300攻／100防／a=1000000，承傷199.980002、總減傷33.339999%', () => {
+  const c = loadContext();
+  c.DEF_REDUCTION_CONST = 1000000;
+  near(c.playerDamageAfterDefense(300, 100), 199.98000199980002);
+  near(c.playerDefenseReduction(300, 100) * 100, 33.3399993334);
+  assert.equal(resolve(c, { atk: 300, dmgType: 'phys' }, { def: 100, isPlayer: true }), 200);
 });
 
-test('both 攻擊分別使用物理攻擊／物防與魔法攻擊／魔防', () => {
-  const context = loadContext();
-  const attackerLevel = 1;
-  const physicalAttack = 120;
-  const magicAttack = 220;
-  const physicalDefense = 100;
-  const magicDefense = 200;
-
-  const actual = resolve(context, {
-    atk: physicalAttack,
-    matk: magicAttack,
-    dmgType: 'both',
-    level: attackerLevel
-  }, {
-    def: physicalDefense,
-    mdef: magicDefense,
-    isPlayer: true
-  });
-  const expected = Math.round(
-    expectedPlayerDamage(context, physicalAttack, physicalDefense, attackerLevel) +
-    expectedPlayerDamage(context, magicAttack, magicDefense, attackerLevel)
-  );
-
-  assert.equal(actual, expected);
+test('DEFENSE-2 正攻擊的攻防差至少1；相等、低於防禦或差不足1均不歸零', () => {
+  const c = loadContext();
+  c.DEF_REDUCTION_CONST = 1000000;
+  for (const attack of [50, 100, 100.25, 101]) {
+    near(c.playerDamageAfterDefense(attack, 100), 0.9999000099990001);
+    assert.equal(resolve(c, { atk: attack, dmgType: 'phys' }, { def: 100, isPlayer: true }), 1);
+  }
+  near(c.playerDamageAfterDefense(102, 100), 1.9998000199980002);
+  assert.ok(c.playerDamageAfterDefense(1, 1e30) > 0, '極高防禦的比例計算不因相減失去精度而歸零');
 });
 
-test('敵人承受傷害仍使用舊版防禦減傷公式', () => {
-  const context = loadContext();
-  const attackerLevel = 1;
-  const attack = 220;
-  const defense = 100;
-  const actual = resolve(context, {
-    atk: attack,
-    matk: 0,
-    dmgType: 'phys',
-    level: attackerLevel
-  }, { def: defense, isPlayer: false });
-  const expected = Math.round(attack * (1 - context.defReduction(defense, attackerLevel)));
-
-  assert.equal(actual, expected);
-  assert.notEqual(actual, Math.round(
-    expectedPlayerDamage(context, attack, defense, attackerLevel)
-  ), '敵方不應套用我方新增的先扣防禦層');
+test('DEFENSE-3 物魔各扣同類防禦；both的零攻擊段不憑空增加傷害', () => {
+  const c = loadContext();
+  c.DEF_REDUCTION_CONST = 1000000;
+  const defense = { def: 100, mdef: 200, isPlayer: true };
+  assert.equal(resolve(c, { atk: 300, dmgType: 'phys' }, defense), 200);
+  assert.equal(resolve(c, { atk: 300, dmgType: 'magic' }, defense), 100);
+  assert.equal(resolve(c, { atk: 300, matk: 300 }, defense), 300);
+  assert.equal(resolve(c, { atk: 50, matk: 0 }, defense), 1);
+  assert.equal(resolve(c, { atk: 0, matk: 50 }, defense), 1);
+  assert.equal(c.playerDamageAfterDefense(0, 100), 0);
+  assert.equal(c.playerDamageAfterDefense(-1, 100), 0);
+  assert.equal(c.playerDefenseReduction(0, 100), 0, '無攻擊時不除以零');
+  assert.equal(c.playerDamageAfterDefense(300, -100), 300, '負防禦不增加傷害');
 });
 
-test('防禦減傷率 = 防禦 ÷ (防禦 + max(c, a + b × (攻擊者等級 − 受攻擊者等級)))', () => {
-  const context = loadContext();
-  const a = context.DEF_REDUCTION_CONST, b = context.DEF_REDUCTION_PER_LEVEL, cFloor = context.DEF_REDUCTION_FLOOR;
-  const expect = (def, atk, lv) => def / (def + Math.max(cFloor, a + b * (atk - lv)));
-  [[100, 1, 1], [5000, 600, 300], [200000, 1, 600], [50000, 1000, 100]].forEach(([def, atk, lv]) => {
-    assert.ok(Math.abs(context.defReduction(def, atk, lv) - expect(def, atk, lv)) < 1e-12, '防禦 ' + def + '／' + atk + ' 打 ' + lv);
-  });
-  // 只看等級差：同樣差 300 級，結果一樣
-  assert.ok(Math.abs(context.defReduction(5000, 400, 100) - context.defReduction(5000, 900, 600)) < 1e-12);
-  // 攻擊者領先 → 防禦擋得少；受攻擊者領先 → 擋得多
-  assert.ok(context.defReduction(50000, 600, 300) < context.defReduction(50000, 300, 300));
-  assert.ok(context.defReduction(50000, 300, 600) > context.defReduction(50000, 300, 300));
-  // 下限 c：受攻擊者領先很多時分母項夾在 c，減傷不會超過 100%
-  const capped = context.defReduction(50000, 1, 1000);
-  assert.ok(Math.abs(capped - 50000 / (50000 + cFloor)) < 1e-12);
-  assert.ok(capped < 1);
-  // c 填 0 也不會變成完全免傷
-  context.DEF_REDUCTION_FLOOR = 0;
-  assert.ok(context.defReduction(50000, 1, 1000) < 1);
+test('DEFENSE-4 比例段僅依防禦與a，忽略雙方等級；來源a固定為使用者Excel現值', () => {
+  const c = loadContext();
+  assert.equal(c.DEF_REDUCTION_CONST, 100000000);
+  assert.equal(c.defReduction(100000000, 1, 1000), 0.5);
+  assert.equal(c.defReduction(100000000, 1000, 1), 0.5);
+  assert.equal(c.defReduction(0), 0);
+  assert.equal(c.defReduction(-100), 0);
+  c.DEF_REDUCTION_CONST = 1000000;
+  near(c.defReduction(100), 0.00009999000099990002);
+  for (const levels of [[1, 1000], [1000, 1], [100, 100]]) {
+    assert.equal(resolve(c, { atk: 300, dmgType: 'phys', level: levels[0] },
+      { def: 100, level: levels[1], isPlayer: true }), 200);
+  }
 });
 
-test('防禦減傷曲線釘住參數表現值（a、b、c）', () => {
-  /* 依 AI_RULES.md 9.1 例外刻意釘住：參數表一動這裡就會紅，確認是有意調整後一併更新。
-     2026-11-06：改為等級差，a = 10000、b = 100、c = 1000。 */
-  const context = loadContext();
-  assert.equal(context.DEF_REDUCTION_CONST, 10000);
-  assert.equal(context.DEF_REDUCTION_PER_LEVEL, 100);
-  assert.equal(context.DEF_REDUCTION_FLOOR, 1000);
-  // 防禦 50000：600 級怪打 1000 級玩家／1000 級玩家打 600 級怪／600 級怪打 100 級玩家（夾在 c）
-  assert.ok(Math.abs(context.defReduction(50000, 600, 1000) * 100 - 98.04) < 0.01);
-  assert.ok(Math.abs(context.defReduction(50000, 1000, 600) * 100 - 50.00) < 0.01);
-  assert.ok(Math.abs(context.defReduction(50000, 600, 100) * 100 - 45.45) < 0.01);
+test('DEFENSE-5 先破甲與穿透再將同一有效防禦用於相減與比例段；抗性在其後', () => {
+  const c = loadContext();
+  c.DEF_REDUCTION_CONST = 100;
+  c.penIgnoreRatio = () => 0.5;
+  c.physicalResistanceReduction = () => 0.2;
+  c.magicResistanceReduction = () => 0.4;
+  const defense = { def: 100, mdef: 200, isPlayer: true };
+  // 有效物防25：(300−25)×100/125×0.8=176；有效魔防50：(300−50)×100/150×0.6=100。
+  assert.equal(resolve(c, { atk: 300, pen: 350, sunder: 50, dmgType: 'phys' }, defense), 176);
+  assert.equal(resolve(c, { atk: 300, pen: 350, sunder: 50, dmgType: 'magic' }, defense), 100);
+  assert.equal(resolve(c, { atk: 300, matk: 300, pen: 350, mPen: 350, sunder: 50 }, defense), 276);
 });
 
-test('resolveHit／DoT：防禦減傷曲線用（攻擊者 − 受攻擊者）的等級差（2026-11-06）', () => {
-  const context = loadContext();
-  const defense = 50000;
-  // 敵人承受：攻擊者 1 級、受攻擊者 600 級
-  const onEnemy = resolve(context, { atk: 1e6, dmgType: 'phys', level: 1 }, { def: defense, level: 600 });
-  assert.equal(onEnemy, Math.round(1e6 * (1 - context.defReduction(defense, 1, 600))));
-  assert.notEqual(onEnemy, Math.round(1e6 * (1 - context.defReduction(defense, 600, 1))), '方向不得對調');
+test('DEFENSE-6 敵人承傷不新增定值相減；雙方DoT與敵方元素附傷只套新比例段', () => {
+  const c = loadContext();
+  c.DEF_REDUCTION_CONST = 100;
+  assert.equal(resolve(c, { atk: 300, dmgType: 'phys' }, { def: 100 }), 150);
+  assert.equal(resolve(c, { atk: 300, dmgType: 'magic' }, { mdef: 100 }), 150);
+  assert.equal(resolve(c, { atk: 300, dmgType: 'phys' }, { def: 100, isPlayer: true }), 100);
+  for (const isPlayer of [false, true]) {
+    near(c.dotDamageAfterMitigation(300, { level: 1 }, { def: 100, level: 1000, isPlayer }), 150);
+    near(c.dotDamageAfterMitigation(300, { level: 1000 }, { mdef: 100, level: 1, isPlayer }, { magic: true }), 150);
+  }
+  assert.equal(resolve(c, { atk: 0, dmgType: 'magic', elemAtk: { fire: 300 } }, { mdef: 100, isPlayer: true }), 150);
+});
 
-  // 我方承受：攻擊者 600 級、受攻擊者（玩家）10 級
-  const onPlayer = resolve(context, { atk: 1e6, dmgType: 'phys', level: 600 }, { def: defense, level: 10, isPlayer: true });
-  assert.equal(onPlayer, Math.round(Math.max(0, 1e6 - defense) * (1 - context.defReduction(defense, 600, 10))));
-
-  // 魔法段同一條規則
-  const magic = resolve(context, { atk: 1e6, dmgType: 'magic', level: 1 }, { mdef: defense, level: 600 });
-  assert.equal(magic, Math.round(1e6 * (1 - context.defReduction(defense, 1, 600))));
-
-  // DoT：跟直接命中一致
-  const dot = context.dotDamageAfterMitigation(1000, { level: 1 }, { def: defense, level: 600 });
-  assert.ok(Math.abs(dot - 1000 * (1 - context.defReduction(defense, 1, 600))) < 1e-9);
+test('DEFENSE-7 正式Worker載入新公式，混合傷害與面板tips一致；快取兩端同步', () => {
+  const { createEngine } = require('../scripts/sim/engine');
+  const e = createEngine({ seed: 100 }).boot(null), c = e.ctx;
+  c.rnd = () => 1;
+  c.chance = (p) => p >= 100;
+  c.DEF_REDUCTION_CONST = 1000000;
+  assert.equal(resolve(c, { atk: 300, matk: 300 }, { def: 100, mdef: 200, isPlayer: true }), 300);
+  c.monsterStatsFor = (level, elite, boss, bonus) => {
+    assert.equal(bonus, 0);
+    return { atk: 300 };
+  };
+  const st = c.playerPanelStats({ def: 100, mdef: 200, level: 100 });
+  near(c.sameLevelDefenseReduction(st.def, st.level), 0.333399993334);
+  assert.match(c.defenseReductionDesc(st, 'def'), /33\.3399%/);
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'js/worker/sim.worker.js'), 'utf8');
+  for (const file of ['data', 'formula']) {
+    const mainVersion = index.match(new RegExp('js/' + file + '\\.js\\?v=([^"<]+)'))[1];
+    assert.ok(worker.includes('../' + file + '.js?v=' + mainVersion));
+  }
 });

@@ -3276,9 +3276,9 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   var defMul = 1 + (isActive && pEnt && typeof buffVal === 'function' ? buffVal(pEnt, 'defUp') : 0) / 100;
 
   // 各類減傷率
-  // 防禦減傷看等級差：此處以同級敵人估算（攻擊者＝受攻擊者＝自身等級）
-  var rPhysDef = typeof defReduction === 'function' ? defReduction((st.def * defMul) || 0, attackerLevel, attackerLevel) : 0;
-  var rMagicDef = typeof defReduction === 'function' ? defReduction((st.mdef * defMul) || 0, attackerLevel, attackerLevel) : 0;
+  // 與防禦屬性tips同樣以同級普通敵人估算，包含先扣防禦與後續比例減傷。
+  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.def * defMul) || 0, attackerLevel) : 0;
+  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.mdef * defMul) || 0, attackerLevel) : 0;
   var rPhysRes = typeof physicalResistanceReduction === 'function' ? physicalResistanceReduction(st.pRes || 0, attackerLevel) : 0;
   var rMagicRes = typeof magicResistanceReduction === 'function' ? magicResistanceReduction(st.mRes || 0, attackerLevel) : 0;
   var dmgRedRaw = st.passives && st.passives.sanctuary ? st.passives.sanctuary : 0;
@@ -9037,7 +9037,7 @@ function renderSkills() {
       ? '<button class="bss-remove-btn" data-skill-unequip="' + esc(id0) + '" title="' + STR(760) + '"' + skillLoadoutButtonAttributes(loadoutPendingKey) + '>×</button>'
       : '';
 
-    lh += '<div class="' + slotCls + '" draggable="' + (loadoutPending ? 'false' : 'true') + '" data-index="' + i + '" data-slot-index="' + i + '" data-sk="' + esc(id0) + '" data-skill-id="' + esc(id0) + '" data-loadout-slot-index="' + i + '" data-tt-title="' + esc(d0.name) + ' Lv.' + loadoutLevel + '" data-tt-desc="' + esc(d0.desc || '') + '">' +
+    lh += '<div class="' + slotCls + '" draggable="' + (loadoutPending ? 'false' : 'true') + '" data-index="' + i + '" data-slot-index="' + i + '" data-sk="' + esc(id0) + '" data-skill-id="' + esc(id0) + '" data-loadout-slot-index="' + i + '">' +
       '<span class="bss-emoji">' + skillIconHTML(id0, d0.emoji) + '</span>' +
       (loadoutLevel > 0 ? '<span class="bss-lv">' + loadoutLevel + '</span>' : '') +
       (isPassive0 ? '<span class="bss-cd-text" style="display:flex;">🌀</span>' : '') +
@@ -9111,7 +9111,7 @@ function sgUiUltUnlocked(gid, lvs, skillsSnapshot, idx) {
 /* lockedOnly：懸停提示用——門檻已達成（已通行或 GM 解鎖）就不顯示，只在還沒解鎖時提示條件；
    升級面板的詳細區不傳，維持顯示「已通行第 N 層」。 */
 function skillTowerUnlockHintHTML(row, skillsSnapshot, lockedOnly) {
-  if (typeof isDemoEdition === 'function' && isDemoEdition()) return '';
+  if (typeof demoSkillsUnlocked === 'function' && demoSkillsUnlocked()) return '';
   var floor = row && row.unlock && Number(row.unlock.tower);
   if (!(floor > 0)) return '';
   var prg = sgUiUnlockProgress(skillsSnapshot);
@@ -9694,7 +9694,7 @@ function skill2UltOptionTooltipHTML(gid, idx, skillsSnapshot) {
 }
 
 /* ---- 技能懸停提示 ---- */
-/* 快捷列只呈現最高已取得且有效的階段；完整進化說明留在技能面板。 */
+/* 戰鬥與技能裝配欄共用最高已取得且有效的階段；完整進化說明留在技能詳情。 */
 function battleSkillGroupTooltipHTML(gid, levels, skillsSnapshot) {
   var group = SKILLS2[gid];
   if (!group) return '';
@@ -9746,7 +9746,7 @@ function showSkillTooltip(ref, anchorEl) {
       showSkillTooltipHTML(tip, skill2UltOptionTooltipHTML(sgTipGid, Number(anchorEl.getAttribute('data-sgb-ult')), skillsSnapshot), anchorEl);
       return;
     }
-    if (sgTipTier === null && anchorEl && anchorEl.closest && anchorEl.closest('#battle-skill-bar')) {
+    if (sgTipTier === null && anchorEl && anchorEl.closest && anchorEl.closest('#battle-skill-bar, #skill-loadout')) {
       showSkillTooltipHTML(tip, battleSkillGroupTooltipHTML(sgTipGid, sgLvs, skillsSnapshot), anchorEl);
       return;
     }
@@ -13199,10 +13199,11 @@ function initUI() {
       var isHighRisk = (maxRarity >= 5 || maxRarity < 0 || maxLevel === null || maxAncient < 0);
 
       if (isHighRisk) {
-        showConfirmDialog(STR(1226, condText), function () {
+        var returnNotice = STR(2593);
+        showConfirmDialog(STR(1226, condText) + '\n' + returnNotice, function () {
           salvageAllUnlocked(maxRarity, maxLevel, maxAncient);
           salvagePanel.style.display = 'none';
-        }, { title: STR(1227), danger: true });
+        }, { title: STR(1227), danger: true, highlightText: returnNotice });
       } else {
         salvageAllUnlocked(maxRarity, maxLevel, maxAncient);
         salvagePanel.style.display = 'none';

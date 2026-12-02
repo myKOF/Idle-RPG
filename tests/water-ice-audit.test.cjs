@@ -169,37 +169,101 @@ test('WATER-ICE-AUDIT: permanent resonance pauses while down and resumes without
  assert.equal(hits.length,0);p.hp=1000;h.advance(c,p,es,.15);assert.equal(hits.length,0);h.advance(c,p,es,.2);assert.equal(hits.length,9);
 });
 
-test('WATER-ICE-AUDIT: production rain staggers ten arrows, remains authored size and gets reclaimed',()=>{
+test('WATER-ICE-AUDIT: production rain staggers fifteen arrows, remains authored size and gets reclaimed',()=>{
  const {h,c,p,es,specs}=setup('icearrow',7,'tearsOfIce');c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);h.advance(c,p,es,.05);
- const rain=specs.filter(s=>s.variant==='ice-rain');assert.equal(rain.length,10);
+ const rain=specs.filter(s=>s.variant==='ice-rain');assert.equal(rain.length,15);
  const nodes=[],backend={createNode(spec){const n={spec};nodes.push(n);return n;},updateNode(n,t){n.t={...t};},destroyNode(n){n.t=null;}};
  const rt=Runtime.create({core:Core,resolver:{resolve:id=>id},fxBackend:backend,zoneBackend:backend,ctx:{playerPos:()=>({x:0,y:0}),posOf:id=>es.find(e=>e.name===id)?.pos||{x:0,y:0}}});
  rt.registerPresets(['proj-icearrow-frost','hit-icearrow-shatter'].map(id=>require('../vfx/presets/'+id+'.json')));
- rain.forEach(s=>assert.equal(rt.tryPlay(s),true));assert.equal(rt.stats().projectiles,1);assert.equal(rt.stats().pending,9);rt.update(.3);
- assert.equal(rt.stats().projectiles,8);rt.update(.049);assert.equal(rt.stats().projectiles,10);
- const arrows=nodes.filter(n=>n.spec.assetUrl==='codex-authored/icearrow/icicle.png'&&n.t?.visible);assert.equal(arrows.length,10);
- assert.equal(new Set(arrows.map(n=>n.t.x.toFixed(2)+','+n.t.y.toFixed(2))).size,10,'出生時間和落點均錯落');
+ rain.forEach(s=>assert.equal(rt.tryPlay(s),true));assert.equal(rt.stats().projectiles,1);assert.equal(rt.stats().pending,14);rt.update(.3);
+ assert.equal(rt.stats().projectiles,13);rt.update(.049);assert.equal(rt.stats().projectiles,15);
+ const arrows=nodes.filter(n=>n.spec.assetUrl==='codex-authored/icearrow/icicle.png'&&n.t?.visible);assert.equal(arrows.length,15);
+ assert.equal(new Set(arrows.map(n=>n.t.x.toFixed(2)+','+n.t.y.toFixed(2))).size,15,'出生時間和落點均錯落');
  rt.update(3);assert.equal(rt.stats().projectiles,0);rt.destroy();
 });
 
-test('ICE-TEARS-RAIN: zero, one and many enemies all get ten arrows in every wave',()=>{
- for(const n of [0,1,23]){
+test('ICE-TEARS-RAIN: every enemy gets at most one wave while all fifteen arrows per wave still fall',()=>{
+ for(const [n,expectedHits,targetedWaves] of [[0,0,0],[1,15,1],[23,30,2],[151,150,10]]){
   const {h,c,p,specs,hits}=setup('icearrow',7,'tearsOfIce');
-  const es=Array.from({length:n},(_,i)=>h.enemy(1e9,20+i*3,0,'rain-'+i));
+  const es=Array.from({length:n},(_,i)=>h.enemy(1e9,20+i*1.5,0,'rain-'+i));
   c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);
   h.advance(c,p,es,.05);const first=specs.filter(s=>s.variant==='ice-rain');
-  assert.equal(first.length,10);assert.equal(new Set(first.map(s=>s.delayMs||0)).size,10);
+  assert.equal(first.length,15);assert.equal(new Set(first.map(s=>s.delayMs||0)).size,15);
   assert.ok(first.every(s=>(s.delayMs||0)<350&&s.hit===false));assert.equal(hits.length,0,'起飛不扣血');
   h.advance(c,p,es,4);
-  assert.equal(specs.filter(s=>s.variant==='ice-rain').length,100,'10波各10支，不依敵人數變動');
-  assert.equal(hits.length,n?100:0,'10波各10支，每支只命中自己的目標一次');
+  const arrows=specs.filter(s=>s.variant==='ice-rain');
+  assert.equal(arrows.length,150,'10波各15支，不依敵人數變動');
+  assert.equal(hits.length,expectedHits,'同波可多箭，後續波次不再選同一敵人');
+  const selected=new Map();
+  arrows.forEach((s,i)=>{
+   const wave=Math.floor(i/15);
+   assert.equal(s.targets.length,wave<targetedWaves?1:0);
+   assert.equal(!!s.area.fixedLanding,wave>=targetedWaves);
+   for(const id of s.targets){if(selected.has(id))assert.equal(selected.get(id),wave);else selected.set(id,wave);}
+  });
+  assert.equal(selected.size,Math.min(n,150),'未被前波選中的敵人後續仍可分配');
   const damage=c.sgGroupBaseStat(c.SKILLS2.icearrow,c.getStats())*c.sgUltVal(c.sgUlt('icearrow','tearsOfIce'),'pct')/100;
   assert.ok(hits.every(hit=>Math.abs(hit.atk-damage)<1e-9),'每次沿用配置的全額傷害');
   const impacts=specs.filter(s=>s.variant==='ice-rain-hit');
-  assert.equal(impacts.length,n?100:0);assert.ok(impacts.every(s=>s.targets.length===1));
-  if(n===1)assert.equal(hits.filter(hit=>hit.ent===es[0]).length,100,'單敵仍接受全部100支全額箭雨');
+  assert.equal(impacts.length,expectedHits);assert.ok(impacts.every(s=>s.targets.length===1));
+  if(n===1)assert.equal(hits.filter(hit=>hit.ent===es[0]).length,15,'單敵只接受一整波15支');
   assert.equal(c.SKILL2_RT.grounds.filter(f=>f.kind==='icerain').length,0,'最後一箭落地後回收');
  }
+});
+
+test('ICE-TEARS-RAIN: later waves select newcomers without reusing an enemy that leaves and returns',()=>{
+ const {h,c,p,specs,hits}=setup('icearrow',7,'tearsOfIce');
+ const original=h.enemy(1e9,20,0,'original'),late=h.enemy(1e9,1000,0,'late'),es=[original,late];
+ c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',original);
+ h.advance(c,p,es,.05);assert.ok(specs.filter(s=>s.variant==='ice-rain').every(s=>s.targets[0]==='original'));
+ original.pos.x=1000;late.pos.x=30;
+ h.advance(c,p,es,.3);
+ let arrows=specs.filter(s=>s.variant==='ice-rain');assert.equal(arrows.length,30);
+ assert.ok(arrows.slice(15).every(s=>s.targets[0]==='late'));
+ original.pos.x=20;es.splice(1,1);h.advance(c,p,es,.4);
+ arrows=specs.filter(s=>s.variant==='ice-rain');assert.equal(arrows.length,45);
+ assert.ok(arrows.slice(30).every(s=>s.targets.length===0&&s.area.fixedLanding));
+ h.advance(c,p,es,.4);assert.ok(hits.every(hit=>hit.ent===original),'已離場目標的箭不轉打他人');
+ es.push(late);h.advance(c,p,es,4);
+ assert.equal(specs.filter(s=>s.variant==='ice-rain'&&s.targets.length).length,30,'已分配敵人重返場上仍不重選');
+});
+
+test('ICE-TEARS-RAIN: overlapping casts each reserve their own single wave even when all attacks miss',()=>{
+ const {h,c,p,specs}=setup('icearrow',7,'tearsOfIce'),es=[h.enemy(1e9,20,0,'solo')];let attempts=0;
+ c.resolveHit=()=>{attempts++;return {miss:true,dmg:0,crit:false,killed:false};};
+ c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);
+ c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);
+ h.advance(c,p,es,4);
+ const arrows=specs.filter(s=>s.variant==='ice-rain');
+ assert.equal(arrows.length,300);assert.equal(arrows.filter(s=>s.targets.length).length,30);
+ assert.equal(attempts,30,'每次施放各15次；閃避不退還後續波次的選敵資格');
+ assert.equal(specs.filter(s=>s.variant==='ice-rain-hit').length,0);
+ assert.equal(c.SKILL2_RT.grounds.length,0);
+});
+
+test('ICE-TEARS-RAIN: exhausted targets still produce a complete falling wave through Worker and production Runtime',()=>{
+ const {h,c,p,specs}=setup('icearrow',7,'tearsOfIce'),es=[h.enemy(1e9,20,0,'solo')];
+ c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);h.advance(c,p,es,.35);
+ const empty=specs.filter(s=>s.variant==='ice-rain').slice(15);assert.equal(empty.length,15);
+ const shim={};shim.self=shim;vm.createContext(shim);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/worker/shim.js'),'utf8'),shim);
+ empty.forEach(s=>shim.playCombatVfx(s));
+ const events=JSON.parse(JSON.stringify(shim.shimDrainUrgentVisualEvents()));
+ assert.equal(events.length,15);assert.ok(events.every(s=>s.targets.length===0&&s.area.fixedLanding&&s.travelMs[0]===350));
+ assert.ok(events.every(s=>Math.hypot(s.area.x,s.area.y)<=300));
+ const nodes=[],backend={createNode(spec){const n={spec};nodes.push(n);return n;},updateNode(n,t){n.t={...t};},destroyNode(n){n.t=null;}};
+ const rt=Runtime.create({core:Core,resolver:{resolve:id=>id},fxBackend:backend,zoneBackend:backend,groundScale:.42,
+  ctx:{playerPos:()=>({x:0,y:0}),posOf:()=>{throw new Error('空箭不得追蹤敵人');}}});
+ rt.registerPresets([require('../vfx/presets/proj-icearrow-frost.json')]);
+ try{
+  events.forEach(s=>assert.equal(rt.tryPlay(s),true));
+  assert.equal(rt.stats().projectiles,1);assert.equal(rt.stats().pending,14);
+  rt.update(.01);const body=nodes.find(n=>n.spec.assetUrl==='codex-authored/icearrow/icicle.png'&&n.t?.visible);
+  assert.ok(body);const from={...body.t};rt.update(.2);
+  assert.ok(body.t.y>from.y,'無目標冰箭確實向地面飛行');
+  rt.update(.139);assert.equal(rt.stats().projectiles,15);
+  assert.ok(Math.hypot(body.t.x-events[0].area.x,body.t.y-events[0].area.y*.42)<15,'落至事件指定地面位置');
+  rt.update(1);assert.equal(rt.stats().projectiles,0);assert.equal(rt.stats().pending,0);
+ }finally{rt.destroy();}
 });
 
 test('ICE-TEARS-RAIN: Worker carries individual targets and frame rates preserve flight timing',()=>{
@@ -207,8 +271,8 @@ test('ICE-TEARS-RAIN: Worker carries individual targets and frame rates preserve
  c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);h.advance(c,p,es,.05);
  const shim={};shim.self=shim;vm.createContext(shim);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/worker/shim.js'),'utf8'),shim);
  specs.filter(s=>s.variant==='ice-rain').forEach(s=>shim.playCombatVfx(s));
- const events=JSON.parse(JSON.stringify(shim.shimDrainUrgentVisualEvents()));assert.equal(events.length,10);
- assert.equal(new Set(events.map(s=>s.delayMs||0)).size,10);
+ const events=JSON.parse(JSON.stringify(shim.shimDrainUrgentVisualEvents()));assert.equal(events.length,15);
+ assert.equal(new Set(events.map(s=>s.delayMs||0)).size,15);
  assert.ok(events.every(s=>s.targets.length===1&&!s.area.fixedLanding&&s.travelMs[0]===350&&s.hit===false));
  function sample(delay,steps){
   const nodes=[],backend={createNode(spec){const n={spec};nodes.push(n);return n;},updateNode(n,t){n.t={...t};},destroyNode(n){n.t=null;}};
@@ -225,11 +289,36 @@ test('ICE-TEARS-RAIN: Worker carries individual targets and frame rates preserve
  }
 });
 
+test('ICE-TEARS-RAIN: native Worker settles only one wave against a lone enemy and emits the other nine to ground',()=>{
+ const {createEngine}=require('../scripts/sim/engine'),e=createEngine({seed:35}).boot(null),c=e.ctx,h=simulation();
+ const p=c.FIELD.player;p.pos={x:0,y:0};p.hp=1000;
+ c.G.player.level=750;c.G.tower.highest=85;c.markStatsDirty();
+ c.G.player.skills2.ult={};
+ h.maxLevels(c,'icearrow');h.setUlt(c,'icearrow','tearsOfIce',1);h.equip(c,'icearrow');
+ const enemy=h.enemy(1e9,20,0,'native-rain');enemy.id=enemy.floatSel='native-rain';c.FIELD.monsters=[enemy];
+ const st=c.getStats();st.hit=1e6;st.critRate=0;
+ const resolve=c.resolveHit,attempts=[];
+ c.resolveHit=function(...args){attempts.push({target:args[1],at:c.GT});return resolve(...args);};
+ c.sgCastIceTears(p,st,c.SKILLS2.icearrow,'mv-float',enemy);h.advance(c,p,[enemy],4);
+ assert.equal(attempts.length,15);assert.ok(attempts.every(hit=>hit.target===enemy&&hit.at<=.75));
+ assert.ok(enemy.hp<1e9,'沿真正傷害結算扣血');
+ const events=JSON.parse(JSON.stringify(c.shimDrainUrgentVisualEvents()));
+ const arrows=events.filter(s=>s.variant==='ice-rain');
+ assert.equal(arrows.length,150);assert.equal(arrows.filter(s=>s.targets.length===1).length,15);
+ assert.equal(arrows.filter(s=>s.targets.length===0&&s.area.fixedLanding).length,135);
+ assert.equal(events.filter(s=>s.variant==='ice-rain-hit').length,15);
+ assert.equal(c.SKILL2_RT.grounds.length,0);
+ const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const worker=fs.readFileSync(path.join(__dirname,'../js/worker/sim.worker.js'),'utf8');
+ assert.equal(index.match(/js\/skills2\.js\?v=([^"']+)/)[1],worker.match(/skills2\.js\?v=([^"']+)/)[1]);
+ assert.equal(index.match(/js\/bridge\.js\?v=([^"']+)/)[1],fs.readFileSync(path.join(__dirname,'../js/bridge.js'),'utf8').match(/WORKER_ASSET_VERSION = '([^']+)'/)[1]);
+});
+
 test('ICE-TEARS-RAIN: misses keep falling arrows without success hit effects',()=>{
  const {h,c,p,es,specs}=setup('icearrow',7,'tearsOfIce');
  c.resolveHit=()=>({miss:true,dmg:0,crit:false,killed:false});
  c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);h.advance(c,p,es,4);
- assert.equal(specs.filter(s=>s.variant==='ice-rain').length,100);
+ assert.equal(specs.filter(s=>s.variant==='ice-rain').length,150);
  assert.equal(specs.filter(s=>s.variant==='ice-rain-hit').length,0);
  assert.equal(c.SKILL2_RT.grounds.filter(f=>f.kind==='icerain').length,0);
 });
@@ -252,7 +341,7 @@ test('ICE-TEARS-RAIN: level ten rain deals 400% per arrow without increasing nor
  }
  const off=cast(0),one=cast(1),ten=cast(10);
  assert.ok(off.normal.length);assert.deepEqual(one.normal,off.normal);assert.deepEqual(ten.normal,off.normal);
- assert.equal(off.rain.length,0);assert.equal(ten.rain.length,100,'100支雨箭各命中自己的目標');
+ assert.equal(off.rain.length,0);assert.equal(one.rain.length,15);assert.equal(ten.rain.length,15,'僅一波15支雨箭命中，單箭傷害保持');
  assert.ok(one.rain.every(hit=>Math.abs(hit.atk/one.base-2.2)<1e-9));
  assert.ok(ten.rain.every(hit=>Math.abs(hit.atk/ten.base-4)<1e-9),'每支都是魔攻400%，沒有除以10或乘到普通箭');
 });
@@ -262,12 +351,12 @@ test('ICE-TEARS-RAIN: staggered landings settle damage and hit effects together'
  const es=[h.enemy(1e9,20,0,'landing-0')];
  c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);
  const f=c.SKILL2_RT.grounds.find(f=>f.kind==='icerain');f.hits=f.hitsLeft=1;
- h.advance(c,p,es,.05);assert.equal(specs.filter(s=>s.variant==='ice-rain').length,10);
+ h.advance(c,p,es,.05);assert.equal(specs.filter(s=>s.variant==='ice-rain').length,15);
  h.advance(c,p,es,.3);assert.equal(hits.length,0);assert.ok(c.SKILL2_RT.grounds.includes(f),'發射完仍保留未落地箭');
  h.advance(c,p,es,.05);assert.equal(hits.length,1);assert.equal(specs.filter(s=>s.variant==='ice-rain-hit').length,1);
- h.advance(c,p,es,.35);assert.equal(hits.length,10);
- const impact=specs.filter(s=>s.variant==='ice-rain-hit');assert.equal(impact.length,10);
- for(let i=0;i<10;i++){assert.equal(impact[i].targets.length,1);assert.equal(impact[i].targets[0],'landing-0');assert.deepEqual(roles(impact[i]),['hit']);}
+ h.advance(c,p,es,.35);assert.equal(hits.length,15);
+ const impact=specs.filter(s=>s.variant==='ice-rain-hit');assert.equal(impact.length,15);
+ for(let i=0;i<15;i++){assert.equal(impact[i].targets.length,1);assert.equal(impact[i].targets[0],'landing-0');assert.deepEqual(roles(impact[i]),['hit']);}
  assert.equal(c.SKILL2_RT.grounds.includes(f),false);
 });
 
@@ -277,18 +366,18 @@ test('ICE-TEARS-HIT: every arrow settles only its own target at its staggered ar
  c.sgCastIceTears(p,c.getStats(),c.SKILLS2.icearrow,'mv-float',es[0]);
  const f=c.SKILL2_RT.grounds.find(f=>f.kind==='icerain');f.hits=f.hitsLeft=1;
  h.advance(c,p,es,.05);const arrows=specs.filter(s=>s.variant==='ice-rain');
- assert.equal(new Set(arrows.map(s=>s.targets[0])).size,10,'有足夠敵人時同一波先分配不同目標');
+ assert.equal(new Set(arrows.map(s=>s.targets[0])).size,15,'有足夠敵人時同一波先分配不同目標');
  const hitTimes=[];const resolve=c.resolveHit;
  c.resolveHit=function(...args){hitTimes.push(c.GT);return resolve(...args);};
  h.advance(c,p,es,.7,.01);
- const impacts=specs.filter(s=>s.variant==='ice-rain-hit');assert.equal(hits.length,10);assert.equal(impacts.length,10);
- for(let i=0;i<10;i++){
+ const impacts=specs.filter(s=>s.variant==='ice-rain-hit');assert.equal(hits.length,15);assert.equal(impacts.length,15);
+ for(let i=0;i<15;i++){
   assert.equal(hits[i].ent.name,arrows[i].targets[0]);assert.equal(impacts[i].targets[0],arrows[i].targets[0]);
   const arrival=.05+((arrows[i].delayMs||0)+arrows[i].travelMs[0])/1000;
   assert.ok(hitTimes[i]+1e-9>=arrival&&hitTimes[i]-arrival<.010001,'扣血與受擊僅在自己的抵達時間發生');
  }
- assert.equal(new Set(hitTimes).size,10,'不以一支箭抵達批次攻擊所有敵人');
- assert.ok(hits.every(hit=>es.indexOf(hit.ent)<10),'其他13個未被選中的敵人不會憑空受擊');
+ assert.equal(new Set(hitTimes).size,15,'不以一支箭抵達批次攻擊所有敵人');
+ assert.ok(hits.every(hit=>es.indexOf(hit.ent)<15),'其他8個未被選中的敵人不會憑空受擊');
 });
 
 test('ICE-TEARS-HIT: arrows follow their own moving target and never substitute a new enemy',()=>{

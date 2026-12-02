@@ -194,7 +194,9 @@ var REINCARNATION_MAX = 10;
 var DEMO_ENEMY_XP_MULT = 1.5;        // 打敵人得到的玩家經驗倍率（野外、離線、封魔塔 BOSS）
 var DEMO_MASTERY_XP_MULT = 5;        // 打敵人得到的技能熟練度經驗倍率
 var DEMO_SKILL_GOLD_MULT = 0.5;      // 技能升級（含終極進化）金幣消耗倍率
-var DEMO_SKILL_MANA_MULT = 0.5;      // 技能表定法力消耗倍率（含終極進化與反擊觸發）
+var DEMO_SKILL_MANA_MULT = 0.1;      // 技能表定法力消耗倍率（含終極進化與反擊觸發）
+var DEMO_INVENTORY_CAP = 300;       // 背包初始格數（已購擴充另加）
+var DEMO_SKILL_UNLOCK = 1;         // 技能進度門檻解除開關（仍需點數與金幣）
 var DEMO_CHEST_FORGE_XP_MULT = 2;    // 熔爐寶箱的鍛造經驗倍率
 var DEMO_MAX_LEVEL = 1000;           // 角色等級上限（不超過 MAX_LEVEL）
 var DEMO_REINCARNATION_OPEN = 0;     // 1＝開放轉生；0＝確認視窗的轉生按鈕置灰（未開放）
@@ -202,6 +204,7 @@ var DEMO_OPEN_ZONE_COUNT = 2;        // 依 ZONE_LIST（Zones 表順序）開放
 var DEMO_TOWER_MAX_FLOOR = 50;       // 封魔塔開放到第幾層
 var DEMO_NOT_OPEN_STR = 2564;        // String 表「未開放」（置灰按鈕的提示與 Worker 拒絕訊息共用）
 function isDemoEdition() { return typeof GAME_EDITION !== 'undefined' && GAME_EDITION === 'demo'; }
+function demoSkillsUnlocked() { return isDemoEdition() && Number(DEMO_SKILL_UNLOCK) > 0; }
 function demoMult(value) { return isDemoEdition() ? (Number(value) || 0) : 1; }
 /* 角色等級上限：demo 版取 DEMO_MAX_LEVEL（不超過 MAX_LEVEL，升級經驗表只到那裡） */
 function playerMaxLevel() {
@@ -226,7 +229,7 @@ var REINCARNATION_MP_MULTIPLIERS = [1, 1.5, 2.5, 3.5, 5, 7, 9, 11, 15, 19, 25, 6
 var REINCARNATION_STAT_MULTIPLIERS = [1, 1.5, 2.5, 3.5, 5, 7, 9, 11, 15, 19, 25, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
 // 升級經驗基礎增加值：升級所需經驗在括號外再加此值（依轉生次數；轉生 0 次為 0，1~20 次見轉生對照表 參數 e）。
 var REINCARNATION_EXP_BASE_ADD = [0, 800000, 1500000, 3000000, 6000000, 25000000, 48000000, 80000000, 156000000, 252000000, 584000000, 768000000, 1536000000, 3072000000, 6144000000, 12288000000, 24576000000, 49152000000, 98304000000, 196608000000, 393216000000];
-var REINCARNATION_EXP_MULTIPLIERS = [1, 50.11872336272722, 501.18723362727246, 5011.872336272725, 63095.7344480193, 1000000, 15848931.924611142, 251188643.1509582, 6309573444.801943, 251188643150.95822, 1e14, 1e15, 1e17, 1e19, 1e21, 1e23, 1e25, 1e27, 1e29, 1e32, 1e36];
+var REINCARNATION_EXP_MULTIPLIERS = [1, 50.11872336272722, 794.3282347242813, 12589.254117941662, 199526.2314968879, 5011872.336272725, 158489319.2461111, 6309573444.801943, 316227766016.83795, 25118864315095.82, 1e16, 1e15, 1e17, 1e19, 1e21, 1e23, 1e25, 1e27, 1e29, 1e32, 1e36];
 
 /* ---- 天堂威能（轉生後依轉數開放） ----
    等級上限由 TALENT_MAX_LEVEL 定義；升級消耗金幣＝goldBase × goldGrow^(目標等級-1)（威能表「升級金幣基數／倍率」），效果為 per × 等級。
@@ -832,10 +835,10 @@ var AFFIX_POOL = {
   agi: { name: '敏捷', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   int: { name: '智力', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   vit: { name: '體質', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  defFlat: { name: '物理防禦', base: 2, lv: 0.75, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  defPct: { name: '物理防禦%', base: 2, lv: 0.07, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.75, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.07, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
+  defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
+  defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
+  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
+  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   globalDmgRed: { name: '全局減傷', base: 3, lv: 0.5, pct: false, weight: 9, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   normalDmgRed: { name: '普通敵人傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   eliteDmgRed: { name: '菁英傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
@@ -1675,13 +1678,13 @@ var ZONES = {
   desert: { pool: DESERT_POOL, enemyTable: ZONE_ENEMY_TABLES.desert, name: "荒漠", emoji: "🏜️", realm: "human", maxStage: 100, bgm: "audio/zones/desert-ascendant.mp3", bgm2: "audio/zones/desert-ascendant_2.mp3", hpMult: 0.4, atkMult: 0.5, defMult: 0.3, aspdMult: 1, rewardMult: 1.1 },
   Icefield: { pool: ICEFIELD_POOL, enemyTable: ZONE_ENEMY_TABLES.Icefield, name: "冰原", emoji: "🧊", realm: "human", maxStage: 150, bgm: "audio/zones/desert-of-frozen-hearts.mp3", bgm2: "audio/zones/desert-of-frozen-hearts_2.mp3", reqZone: "desert", reqStage: 100, hpMult: 2, atkMult: 2, defMult: 1, aspdMult: 1.25, rewardMult: 1.2 },
   mist_forest: { pool: MIST_FOREST_POOL, enemyTable: ZONE_ENEMY_TABLES.mist_forest, name: "迷霧森林", emoji: "🌲", realm: "human", maxStage: 200, bgm: "audio/zones/mystic-forest-ascent.mp3", bgm2: "audio/zones/mystic-forest-ascent_2.mp3", reqZone: "Icefield", reqStage: 150, hpMult: 5, atkMult: 5, defMult: 2, aspdMult: 1.45, rewardMult: 1.3 },
-  lava_mountain: { pool: LAVA_MOUNTAIN_POOL, enemyTable: ZONE_ENEMY_TABLES.lava_mountain, name: "熔岩山", emoji: "🌋", realm: "human", maxStage: 250, bgm: "audio/zones/black-crust-breaks.mp3", bgm2: "audio/zones/black-crust-breaks_2.mp3", reqZone: "mist_forest", reqStage: 200, hpMult: 8, atkMult: 10, defMult: 3.5, aspdMult: 1.5, rewardMult: 1.4 },
-  swamp: { pool: SWAMP_POOL, enemyTable: ZONE_ENEMY_TABLES.swamp, name: "月影沼澤", emoji: "🌙", realm: "human", maxStage: 300, bgm: "audio/zones/swamp-pressure.mp3", bgm2: "audio/zones/swamp-pressure_2.mp3", reqZone: "lava_mountain", reqStage: 250, hpMult: 16, atkMult: 22, defMult: 4.5, aspdMult: 1.6, rewardMult: 1.5 },
-  thunder_peak: { pool: THUNDER_PEAK_POOL, enemyTable: ZONE_ENEMY_TABLES.thunder_peak, name: "落雷峰", emoji: "🌩️", realm: "human", maxStage: 350, bgm: "audio/zones/tower-of-sin.mp3", reqZone: "swamp", reqStage: 300, hpMult: 36, atkMult: 45, defMult: 7, aspdMult: 1.7, rewardMult: 1.85 },
-  undead_mountains: { pool: UNDEAD_MOUNTAINS_POOL, enemyTable: ZONE_ENEMY_TABLES.undead_mountains, name: "亡靈山脈", emoji: "⛰️", realm: "human", maxStage: 400, bgm: "audio/zones/undead-mountain-ascent.mp3", bgm2: "audio/zones/undead-mountain-ascent_2.mp3", reqZone: "thunder_peak", reqStage: 350, hpMult: 60, atkMult: 75, defMult: 12, aspdMult: 1.8, rewardMult: 2.25 },
-  god_battlefield: { pool: GOD_BATTLEFIELD_POOL, enemyTable: ZONE_ENEMY_TABLES.god_battlefield, name: "太古戰場", emoji: "⚔️", realm: "god", maxStage: 500, reqZone: "undead_mountains", reqStage: 400, hpMult: 120, atkMult: 200, defMult: 25, aspdMult: 2, rewardMult: 4 },
-  god_chaos: { pool: GOD_CHAOS_POOL, enemyTable: ZONE_ENEMY_TABLES.god_chaos, name: "混沌界", emoji: "🌀", realm: "god", maxStage: 600, reqZone: "god_battlefield", reqStage: 450, hpMult: 260, atkMult: 500, defMult: 60, aspdMult: 2, rewardMult: 8 },
-  god_sanctuary: { pool: GOD_SANCTUARY_POOL, enemyTable: ZONE_ENEMY_TABLES.god_sanctuary, name: "永恒神殿", emoji: "✨", realm: "god", maxStage: 700, reqZone: "god_chaos", reqStage: 500, hpMult: 750, atkMult: 2000, defMult: 200, aspdMult: 2, rewardMult: 16 }
+  lava_mountain: { pool: LAVA_MOUNTAIN_POOL, enemyTable: ZONE_ENEMY_TABLES.lava_mountain, name: "熔岩山", emoji: "🌋", realm: "human", maxStage: 250, bgm: "audio/zones/black-crust-breaks.mp3", bgm2: "audio/zones/black-crust-breaks_2.mp3", reqZone: "mist_forest", reqStage: 200, hpMult: 8, atkMult: 10, defMult: 3.5, aspdMult: 1.5, rewardMult: 1.35 },
+  swamp: { pool: SWAMP_POOL, enemyTable: ZONE_ENEMY_TABLES.swamp, name: "月影沼澤", emoji: "🌙", realm: "human", maxStage: 300, bgm: "audio/zones/swamp-pressure.mp3", bgm2: "audio/zones/swamp-pressure_2.mp3", reqZone: "lava_mountain", reqStage: 250, hpMult: 16, atkMult: 22, defMult: 4.5, aspdMult: 1.6, rewardMult: 1.4 },
+  thunder_peak: { pool: THUNDER_PEAK_POOL, enemyTable: ZONE_ENEMY_TABLES.thunder_peak, name: "落雷峰", emoji: "🌩️", realm: "human", maxStage: 350, bgm: "audio/zones/tower-of-sin.mp3", reqZone: "swamp", reqStage: 300, hpMult: 36, atkMult: 45, defMult: 7, aspdMult: 1.7, rewardMult: 1.45 },
+  undead_mountains: { pool: UNDEAD_MOUNTAINS_POOL, enemyTable: ZONE_ENEMY_TABLES.undead_mountains, name: "亡靈山脈", emoji: "⛰️", realm: "human", maxStage: 400, bgm: "audio/zones/undead-mountain-ascent.mp3", bgm2: "audio/zones/undead-mountain-ascent_2.mp3", reqZone: "thunder_peak", reqStage: 350, hpMult: 60, atkMult: 75, defMult: 12, aspdMult: 1.8, rewardMult: 1.5 },
+  god_battlefield: { pool: GOD_BATTLEFIELD_POOL, enemyTable: ZONE_ENEMY_TABLES.god_battlefield, name: "太古戰場", emoji: "⚔️", realm: "god", maxStage: 500, reqZone: "undead_mountains", reqStage: 400, hpMult: 120, atkMult: 200, defMult: 25, aspdMult: 2, rewardMult: 2 },
+  god_chaos: { pool: GOD_CHAOS_POOL, enemyTable: ZONE_ENEMY_TABLES.god_chaos, name: "混沌界", emoji: "🌀", realm: "god", maxStage: 600, reqZone: "god_battlefield", reqStage: 450, hpMult: 260, atkMult: 500, defMult: 60, aspdMult: 2, rewardMult: 4 },
+  god_sanctuary: { pool: GOD_SANCTUARY_POOL, enemyTable: ZONE_ENEMY_TABLES.god_sanctuary, name: "永恒神殿", emoji: "✨", realm: "god", maxStage: 700, reqZone: "god_chaos", reqStage: 500, hpMult: 750, atkMult: 2000, defMult: 200, aspdMult: 2, rewardMult: 6 }
 };
 /* 各地圖的出怪設定（Zones 表右側六欄，由 tools/config_tables.cjs 重建整個物件）。
    欄位都是依關卡區間挑列：
@@ -2050,7 +2053,8 @@ var PART_KEEP_PER_KEY = 10;    // 舊存檔相容常數；新制不再建立零�
 // ---- 生產線 ----
 var CONVEYOR_CAP = 20000;      // 輸送帶固定硬上限；超出的新裝備直接丟棄
 var SYNTH_BUFFER_CAP = 30;     // 合成暫存區固定容量
-var INVENTORY_CAP = 100;       // 背包基礎容量（參數表「7-容量／背包容量」a）
+var INVENTORY_FULL_CAP = 100;  // 正式版背包基礎容量（參數表「7-容量／背包容量」a）
+var INVENTORY_CAP = isDemoEdition() ? DEMO_INVENTORY_CAP : INVENTORY_FULL_CAP;
 var INVENTORY_MAX = 1000;      // 背包擴充上限（含基礎容量，可自訂；參數表「7-容量／背包容量」b）
 // 背包擴充費用：a + b × c^購買次數（購買次數 = 已擴充次數 + 1）；參數表「7-容量／背包擴充費用」a/b/c
 var INVENTORY_EXPAND_COST_BASE = 10000;  // a＝基值
@@ -2127,31 +2131,31 @@ var GEM_TYPES = {
   pearl: { name: '珍珠', emoji: '🤍', stat: 'shieldEff', statName: '護盾效率%', pct: true, values: [2, 4, 8, 12, 15, 30, 60, 120, 240, 480], enabled: true, dropLevels: [[1, 99999, 1]] },
   malachite: { name: '孔雀石', emoji: '💚', stat: 'pRes', statName: '物理抗性%', pct: true, values: [1, 2, 3.5, 5, 8, 16, 32, 64, 128, 256], enabled: true, dropLevels: [[1, 99999, 1]] },
   fluorite: { name: '螢石', emoji: '💙', stat: 'mRes', statName: '魔法抗性%', pct: true, values: [1, 2, 3.5, 5, 8, 16, 32, 64, 128, 256], enabled: true, dropLevels: [[1, 99999, 1]] },
-  spinel: { name: '尖晶石', emoji: '🔥', stat: 'dmgVsFire', statName: '對火屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  aquamarine: { name: '海藍寶石', emoji: '❄️', stat: 'dmgVsIce', statName: '對冰屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  amazonite: { name: '天河石', emoji: '⚡', stat: 'dmgVsLightning', statName: '對雷屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  peridot: { name: '橄欖石', emoji: '☠️', stat: 'dmgVsPoison', statName: '對毒屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  citrine: { name: '黃水晶', emoji: '✨', stat: 'dmgVsLight', statName: '對聖屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  tourmaline: { name: '黑碧璽', emoji: '🌑', stat: 'dmgVsDark', statName: '對暗屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  tigerEye: { name: '虎眼石', emoji: '🪨', stat: 'dmgVsEarth', statName: '對地屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  moldavite: { name: '捷克隕石', emoji: '💨', stat: 'dmgVsWind', statName: '對風屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  coreFire: { name: '焰核寶石', emoji: '🌋', stat: 'elemDmgFire', statName: '火屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreIce: { name: '冰核寶石', emoji: '🌨️', stat: 'elemDmgIce', statName: '冰屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreLightning: { name: '雷核寶石', emoji: '🌩️', stat: 'elemDmgLightning', statName: '雷屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  corePoison: { name: '毒核寶石', emoji: '🦠', stat: 'elemDmgPoison', statName: '毒屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreLight: { name: '聖核寶石', emoji: '🌟', stat: 'elemDmgLight', statName: '聖屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreDark: { name: '暗核寶石', emoji: '🌚', stat: 'elemDmgDark', statName: '暗屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreEarth: { name: '地核寶石', emoji: '🏔️', stat: 'elemDmgEarth', statName: '地屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  coreWind: { name: '風核寶石', emoji: '🌪️', stat: 'elemDmgWind', statName: '風屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 50, 0], [51, 99999, 1]] },
-  wardFire: { name: '火抗寶石', emoji: '🧯', stat: 'resFire', statName: '火焰抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardIce: { name: '冰抗寶石', emoji: '🧊', stat: 'resIce', statName: '冰霜抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardLightning: { name: '電抗寶石', emoji: '🔌', stat: 'resLightning', statName: '雷電抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardPoison: { name: '毒抗寶石', emoji: '💊', stat: 'resPoison', statName: '劇毒抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardDark: { name: '暗抗寶石', emoji: '🕯️', stat: 'resDark', statName: '暗影抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardLight: { name: '聖抗寶石', emoji: '🕶️', stat: 'resLight', statName: '聖光抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardEarth: { name: '地抗寶石', emoji: '🧱', stat: 'resEarth', statName: '大地抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardWind: { name: '風抗寶石', emoji: '🍃', stat: 'resWind', statName: '疾風抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 200, 0], [201, 99999, 1]] },
-  wardAll: { name: '全屬性抗性寶石', emoji: '🌈', stat: 'resAll', statName: '全屬性抗性%', pct: true, values: [2, 3.2, 5, 7, 10, 20, 40, 80, 160, 320], enabled: true, dropLevels: [[1, 99999, 1]] }
+  spinel: { name: '尖晶石', emoji: '🔥', stat: 'dmgVsFire', statName: '對火屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  aquamarine: { name: '海藍寶石', emoji: '❄️', stat: 'dmgVsIce', statName: '對冰屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  amazonite: { name: '天河石', emoji: '⚡', stat: 'dmgVsLightning', statName: '對雷屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  peridot: { name: '橄欖石', emoji: '☠️', stat: 'dmgVsPoison', statName: '對毒屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  citrine: { name: '黃水晶', emoji: '✨', stat: 'dmgVsLight', statName: '對聖屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  tourmaline: { name: '黑碧璽', emoji: '🌑', stat: 'dmgVsDark', statName: '對暗屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  tigerEye: { name: '虎眼石', emoji: '🪨', stat: 'dmgVsEarth', statName: '對地屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  moldavite: { name: '捷克隕石', emoji: '💨', stat: 'dmgVsWind', statName: '對風屬性敵人傷害%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  coreFire: { name: '焰核寶石', emoji: '🌋', stat: 'elemDmgFire', statName: '火屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreIce: { name: '冰核寶石', emoji: '🌨️', stat: 'elemDmgIce', statName: '冰屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreLightning: { name: '雷核寶石', emoji: '🌩️', stat: 'elemDmgLightning', statName: '雷屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  corePoison: { name: '毒核寶石', emoji: '🦠', stat: 'elemDmgPoison', statName: '毒屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreLight: { name: '聖核寶石', emoji: '🌟', stat: 'elemDmgLight', statName: '聖屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreDark: { name: '暗核寶石', emoji: '🌚', stat: 'elemDmgDark', statName: '暗屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreEarth: { name: '地核寶石', emoji: '🏔️', stat: 'elemDmgEarth', statName: '地屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  coreWind: { name: '風核寶石', emoji: '🌪️', stat: 'elemDmgWind', statName: '風屬性傷害提升%', pct: true, values: [1, 2, 3, 4, 5, 10, 20, 40, 80, 160], enabled: true, dropLevels: [[1, 101, 0], [101, 99999, 1]] },
+  wardFire: { name: '火抗寶石', emoji: '🧯', stat: 'resFire', statName: '火焰抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardIce: { name: '冰抗寶石', emoji: '🧊', stat: 'resIce', statName: '冰霜抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardLightning: { name: '電抗寶石', emoji: '🔌', stat: 'resLightning', statName: '雷電抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardPoison: { name: '毒抗寶石', emoji: '💊', stat: 'resPoison', statName: '劇毒抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardDark: { name: '暗抗寶石', emoji: '🕯️', stat: 'resDark', statName: '暗影抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardLight: { name: '聖抗寶石', emoji: '🕶️', stat: 'resLight', statName: '聖光抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardEarth: { name: '地抗寶石', emoji: '🧱', stat: 'resEarth', statName: '大地抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardWind: { name: '風抗寶石', emoji: '🍃', stat: 'resWind', statName: '疾風抗性%', pct: true, values: [5, 10, 15, 20, 25, 50, 100, 200, 400, 800], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] },
+  wardAll: { name: '全屬性抗性寶石', emoji: '🌈', stat: 'resAll', statName: '全屬性抗性%', pct: true, values: [2, 3.2, 5, 7, 10, 20, 40, 80, 160, 320], enabled: true, dropLevels: [[1, 201, 0], [201, 99999, 1]] }
 };
 // 純查詢；保留舊版未帶 enabled 的定義相容性，不在共載資料層改寫存檔。
 function isGemEnabled(type) {
@@ -2693,9 +2697,8 @@ function pctStrFloor4GlobalDmgRed(n) {
 }
 
 function defenseReductionDesc(st, keyBase) {
-  var lv = st.level || 1;   // 「同級」減傷率：攻擊者與受攻擊者同等級（等級差 0）
-  var reduction = defReduction(st[keyBase] || 0, lv, lv) * 100;
-  return STR(226, pctStrFloor4(reduction));
+  var reduction = sameLevelDefenseReduction(st[keyBase] || 0, st.level || 1) * 100;
+  return STR(226, pctStrFloor4GlobalDmgRed(reduction));
 }
 
 function defenseStatDesc(st, baseDesc, label, keyBase, pctKey, pctNote) {
@@ -2872,46 +2875,50 @@ var TASKS = [
   { order: 4, name: '洗煉裝備2次', type: 'rerollCount', count: 2, rewardType: 'essence', rewardQty: 20, rewardLabel: '附魔精華+20' },
   { order: 5, name: '將飛刀技能進階至「強化飛刀」', type: 'skillTier', param: 'knife', count: 2, rewardType: 'scrap', rewardQty: 500, rewardLabel: '裝備碎片+500' },
   { order: 6, name: '在熔爐中將精良裝備設為自動分解', type: 'forgeFineAuto', count: 1, rewardType: 'gold', rewardQty: 300000, rewardLabel: '金幣+300000' },
-  { order: 7, name: '裝配任意2個技能', type: 'skillEquipCount', count: 2, rewardType: 'gold', rewardQty: 200000, rewardLabel: '金幣+200000' },
-  { order: 8, name: '挑戰荒漠第20關成功', type: 'stageClear', param: 'desert', count: 20, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
-  { order: 9, name: '將全身的裝備替換成稀有品質', type: 'equipSlots', param: '2|0', count: 13, rewardType: 'scrap', rewardQty: 500, rewardLabel: '裝備碎片+500' },
-  { order: 10, name: '強化裝備20次', type: 'upgradeCount', count: 20, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
-  { order: 11, name: '將青銅寶箱提升至20級', type: 'chestLevel', param: '1', count: 20, rewardType: 'scrap', rewardQty: 1500, rewardLabel: '裝備碎片+1500' },
-  { order: 12, name: '開啟1個寶箱', type: 'chestOpenCount', count: 1, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
-  { order: 13, name: '將飛刀技能進階至「彈射飛刀」', type: 'skillTier', param: 'knife', count: 3, rewardType: 'gold', rewardQty: 250000, rewardLabel: '金幣+250000' },
-  { order: 14, name: '將全身裝備強化至+10', type: 'equipSlots', param: '0|0|10', count: 13, rewardType: 'gold', rewardQty: 500000, rewardLabel: '金幣+500000' },
+  { order: 7, name: '裝上3個熔爐零件', type: 'forgeParts', count: 3, rewardType: 'equip', rewardParam: '3|1|1', rewardQty: 1, rewardLabel: '1星太古獨特1級裝備×1' },
+  { order: 8, name: '裝配任意2個技能', type: 'skillEquipCount', count: 2, rewardType: 'gold', rewardQty: 200000, rewardLabel: '金幣+200000' },
+  { order: 9, name: '挑戰荒漠第20關成功', type: 'stageClear', param: 'desert', count: 20, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
+  { order: 10, name: '將全身的裝備替換成稀有品質', type: 'equipSlots', param: '2|0', count: 13, rewardType: 'scrap', rewardQty: 500, rewardLabel: '裝備碎片+500' },
+  { order: 11, name: '強化裝備20次', type: 'upgradeCount', count: 20, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
+  { order: 12, name: '將青銅寶箱提升至20級', type: 'chestLevel', param: '1', count: 20, rewardType: 'scrap', rewardQty: 1500, rewardLabel: '裝備碎片+1500' },
+  { order: 13, name: '開啟1個寶箱', type: 'chestOpenCount', count: 1, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
+  { order: 14, name: '將飛刀技能進階至「彈射飛刀」', type: 'skillTier', param: 'knife', count: 3, rewardType: 'gold', rewardQty: 250000, rewardLabel: '金幣+250000' },
   { order: 15, name: '合成寶石2次', type: 'composeCount', count: 2, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
-  { order: 16, name: '挑戰荒漠第30關成功', type: 'stageClear', param: 'desert', count: 30, rewardType: 'equip', rewardParam: '3|1|2', rewardQty: 3, rewardLabel: '任意2太古獨特1級裝備×3' },
-  { order: 17, name: '裝備鑲嵌任意寶石4顆', type: 'socketCount', count: 4, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
-  { order: 18, name: '熔爐裝配任意零件4個', type: 'forgeParts', count: 4, rewardType: 'essence', rewardQty: 50, rewardLabel: '附魔精華+50' },
-  { order: 19, name: '升級技能5次', type: 'skillUpgradeCount', count: 5, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
-  { order: 20, name: '將全身的裝備替換成獨特品質', type: 'equipSlots', param: '3|0', count: 13, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '任意1太古史詩1級裝備×1' },
-  { order: 21, name: '挑戰封魔塔第1層BOSS成功', type: 'towerFloor', count: 1, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 2, rewardLabel: '任意1太古史詩1級裝備×2' },
-  { order: 22, name: '挑戰荒漠第50關成功', type: 'stageClear', param: 'desert', count: 50, rewardType: 'equip', rewardParam: '4|50|2', rewardQty: 2, rewardLabel: '任意2太古史詩50級裝備×2' },
-  { order: 23, name: '穿上2件史詩裝備', type: 'equipSlots', param: '4|0', count: 2, rewardType: 'scrap', rewardQty: 3000, rewardLabel: '裝備碎片+3000' },
-  { order: 24, name: '開啟10個寶箱', type: 'chestOpenCount', count: 10, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
-  { order: 25, name: '裝備鑲嵌任意寶石10顆', type: 'socketCount', count: 10, rewardType: 'gem', rewardParam: '3', rewardQty: 5, rewardLabel: '任意3級寶石×5' },
-  { order: 26, name: '生命最大值達10000', type: 'maxHp', count: 10000, rewardType: 'gem', rewardParam: '4', rewardQty: 5, rewardLabel: '任意4級寶石×5' },
-  { order: 27, name: '將全身的裝備替換成史詩品質', type: 'equipSlots', param: '4|0', count: 13, rewardType: 'equip', rewardParam: '4|100|3', rewardQty: 2, rewardLabel: '任意3太古史詩100級裝備×2' },
-  { order: 28, name: '強化裝備40次', type: 'upgradeCount', count: 40, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
-  { order: 29, name: '將全身的裝備替換成50級史詩品質', type: 'equipSlots', param: '4|50', count: 13, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
-  { order: 30, name: '挑戰冰原第100關BOSS成功', type: 'stageClear', param: 'Icefield', count: 100, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 2, rewardLabel: '任意2太古傳說150級裝備×2' },
-  { order: 31, name: '將飛刀技能進化至終極進化「暴雨梨花」', type: 'skillUlt', param: 'knife:petalStorm', count: 1, rewardType: 'merchantInvitation', rewardQty: 5, rewardLabel: '神祕商人邀請券*5' },
-  { order: 32, name: '將全身的裝備替換成100級史詩品質', type: 'equipSlots', param: '4|100', count: 13, rewardType: 'scrap', rewardQty: 5000, rewardLabel: '裝備碎片+5000' },
-  { order: 33, name: '挑戰冰原第150關BOSS成功', type: 'stageClear', param: 'Icefield', count: 150, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
-  { order: 34, name: '將全身的裝備替換成150級史詩品質', type: 'equipSlots', param: '4|150', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
-  { order: 35, name: '挑戰封魔塔第20層BOSS成功', type: 'towerFloor', count: 20, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 1, rewardLabel: '任意2太古傳說150級裝備×1' },
-  { order: 36, name: '挑戰迷霧森林第150關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 150, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 1, rewardLabel: '任意3太古傳說150級裝備×1' },
-  { order: 37, name: '將全身的裝備替換成150級傳說品質', type: 'equipSlots', param: '5|150', count: 13, rewardType: 'gem', rewardParam: '4', rewardQty: 10, rewardLabel: '任意4級寶石×10' },
-  { order: 38, name: '挑戰迷霧森林第200關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 200, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 2, rewardLabel: '任意3太古傳說150級裝備×2' },
-  { order: 39, name: '將全身的裝備替換成200級傳說品質', type: 'equipSlots', param: '5|200', count: 13, rewardType: 'gold', rewardQty: 4000000, rewardLabel: '金幣+4000000' },
-  { order: 40, name: '在裝備上鑲嵌符文2次', type: 'runeSocketCount', count: 2, rewardType: 'rune', rewardParam: 'r02', rewardQty: 3, rewardLabel: '餘燼符文×3' },
-  { order: 41, name: '獲得3件遺物', type: 'relicCount', count: 3, rewardType: 'rune', rewardParam: 'r03', rewardQty: 3, rewardLabel: '霜痕符文×3' },
-  { order: 42, name: '挑戰熔岩山第250關BOSS成功', type: 'stageClear', param: 'lava_mountain', count: 250, rewardType: 'equip', rewardParam: '5|250|4', rewardQty: 1, rewardLabel: '任意4太古傳說250級裝備×1' },
-  { order: 43, name: '挑戰月影沼澤第300關BOSS成功', type: 'stageClear', param: 'swamp', count: 300, rewardType: 'equip', rewardParam: '6|300|3', rewardQty: 1, rewardLabel: '任意3太古神話300級裝備×1' },
-  { order: 44, name: '挑戰落雷峰第350關BOSS成功', type: 'stageClear', param: 'thunder_peak', count: 350, rewardType: 'equip', rewardParam: '6|350|4', rewardQty: 1, rewardLabel: '任意4太古神話350級裝備×1' },
-  { order: 45, name: '挑戰亡靈山脈第400關BOSS成功', type: 'stageClear', param: 'undead_mountains', count: 400, rewardType: 'equip', rewardParam: '7|400|3', rewardQty: 1, rewardLabel: '任意3太古創世400級裝備×1' },
-  { order: 46, name: '挑戰太古戰場第450關BOSS成功', type: 'stageClear', param: 'god_battlefield', count: 450, rewardType: 'equip', rewardParam: '7|450|4', rewardQty: 1, rewardLabel: '任意4太古創世450級裝備×1' },
-  { order: 47, name: '挑戰混沌界第500關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 500, rewardType: 'equip', rewardParam: '10|500|5', rewardQty: 1, rewardLabel: '任意5太古混沌500級裝備×1' },
-  { order: 48, name: '挑戰永恒神殿第600關BOSS成功', type: 'stageClear', param: 'god_sanctuary', count: 600, rewardType: 'gem', rewardParam: '10', rewardQty: 5, rewardLabel: '任意10級寶石5個' }
+  { order: 16, name: '裝備任意鑲嵌寶石5顆', type: 'socketCount', count: 5, rewardType: 'gem', rewardParam: '3', rewardQty: 3, rewardLabel: '任意3級寶石×3' },
+  { order: 17, name: '鑲嵌2顆藍晶石', type: 'socketCount', param: 'kyanite', count: 2, rewardType: 'gem', rewardParam: '3|kyanite', rewardQty: 2, rewardLabel: '3級藍晶石×2' },
+  { order: 18, name: '鑲嵌2顆綠寶石', type: 'socketCount', param: 'emerald', count: 2, rewardType: 'gem', rewardParam: '3|onyx', rewardQty: 2, rewardLabel: '3級黑曜石×2' },
+  { order: 19, name: '挑戰荒漠第30關成功', type: 'stageClear', param: 'desert', count: 30, rewardType: 'equip', rewardParam: '3|1|2', rewardQty: 3, rewardLabel: '任意2太古獨特1級裝備×3' },
+  { order: 20, name: '裝備鑲嵌任意寶石4顆', type: 'socketCount', count: 4, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
+  { order: 21, name: '熔爐裝配任意零件4個', type: 'forgeParts', count: 4, rewardType: 'essence', rewardQty: 50, rewardLabel: '附魔精華+50' },
+  { order: 22, name: '升級技能5次', type: 'skillUpgradeCount', count: 5, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
+  { order: 23, name: '將全身的裝備替換成獨特品質', type: 'equipSlots', param: '3|0', count: 13, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '任意1太古史詩1級裝備×1' },
+  { order: 24, name: '將全身裝備強化至+10', type: 'equipSlots', param: '0|0|10', count: 13, rewardType: 'gold', rewardQty: 500000, rewardLabel: '金幣+500000' },
+  { order: 25, name: '挑戰封魔塔第1層BOSS成功', type: 'towerFloor', count: 1, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 2, rewardLabel: '任意1太古史詩1級裝備×2' },
+  { order: 26, name: '挑戰荒漠第50關成功', type: 'stageClear', param: 'desert', count: 50, rewardType: 'equip', rewardParam: '4|50|2', rewardQty: 2, rewardLabel: '任意2太古史詩50級裝備×2' },
+  { order: 27, name: '穿上2件史詩裝備', type: 'equipSlots', param: '4|0', count: 2, rewardType: 'scrap', rewardQty: 3000, rewardLabel: '裝備碎片+3000' },
+  { order: 28, name: '開啟10個寶箱', type: 'chestOpenCount', count: 10, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
+  { order: 29, name: '裝備鑲嵌任意寶石10顆', type: 'socketCount', count: 10, rewardType: 'gem', rewardParam: '3', rewardQty: 5, rewardLabel: '任意3級寶石×5' },
+  { order: 30, name: '生命最大值達10000', type: 'maxHp', count: 10000, rewardType: 'gem', rewardParam: '4', rewardQty: 5, rewardLabel: '任意4級寶石×5' },
+  { order: 31, name: '將全身的裝備替換成史詩品質', type: 'equipSlots', param: '4|0', count: 13, rewardType: 'equip', rewardParam: '4|100|3', rewardQty: 2, rewardLabel: '任意3太古史詩100級裝備×2' },
+  { order: 32, name: '強化裝備40次', type: 'upgradeCount', count: 40, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
+  { order: 33, name: '將全身的裝備替換成50級史詩品質', type: 'equipSlots', param: '4|50', count: 13, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
+  { order: 34, name: '挑戰冰原第100關BOSS成功', type: 'stageClear', param: 'Icefield', count: 100, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 2, rewardLabel: '任意2太古傳說150級裝備×2' },
+  { order: 35, name: '將飛刀技能進化至終極進化「暴雨梨花」', type: 'skillUlt', param: 'knife:petalStorm', count: 1, rewardType: 'merchantInvitation', rewardQty: 5, rewardLabel: '神祕商人邀請券*5' },
+  { order: 36, name: '將全身的裝備替換成100級史詩品質', type: 'equipSlots', param: '4|100', count: 13, rewardType: 'scrap', rewardQty: 5000, rewardLabel: '裝備碎片+5000' },
+  { order: 37, name: '挑戰冰原第150關BOSS成功', type: 'stageClear', param: 'Icefield', count: 150, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
+  { order: 38, name: '將全身的裝備替換成150級史詩品質', type: 'equipSlots', param: '4|150', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
+  { order: 39, name: '挑戰封魔塔第20層BOSS成功', type: 'towerFloor', count: 20, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 1, rewardLabel: '任意2太古傳說150級裝備×1' },
+  { order: 40, name: '挑戰迷霧森林第150關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 150, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 1, rewardLabel: '任意3太古傳說150級裝備×1' },
+  { order: 41, name: '將全身的裝備替換成150級傳說品質', type: 'equipSlots', param: '5|150', count: 13, rewardType: 'gem', rewardParam: '4', rewardQty: 10, rewardLabel: '任意4級寶石×10' },
+  { order: 42, name: '挑戰迷霧森林第200關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 200, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 2, rewardLabel: '任意3太古傳說150級裝備×2' },
+  { order: 43, name: '將全身的裝備替換成200級傳說品質', type: 'equipSlots', param: '5|200', count: 13, rewardType: 'gold', rewardQty: 4000000, rewardLabel: '金幣+4000000' },
+  { order: 44, name: '在裝備上鑲嵌符文2次', type: 'runeSocketCount', count: 2, rewardType: 'rune', rewardParam: 'r02', rewardQty: 3, rewardLabel: '餘燼符文×3' },
+  { order: 45, name: '獲得3件遺物', type: 'relicCount', count: 3, rewardType: 'rune', rewardParam: 'r03', rewardQty: 3, rewardLabel: '霜痕符文×3' },
+  { order: 46, name: '挑戰熔岩山第250關BOSS成功', type: 'stageClear', param: 'lava_mountain', count: 250, rewardType: 'equip', rewardParam: '5|250|4', rewardQty: 1, rewardLabel: '任意4太古傳說250級裝備×1' },
+  { order: 47, name: '挑戰月影沼澤第300關BOSS成功', type: 'stageClear', param: 'swamp', count: 300, rewardType: 'equip', rewardParam: '6|300|3', rewardQty: 1, rewardLabel: '任意3太古神話300級裝備×1' },
+  { order: 48, name: '挑戰落雷峰第350關BOSS成功', type: 'stageClear', param: 'thunder_peak', count: 350, rewardType: 'equip', rewardParam: '6|350|4', rewardQty: 1, rewardLabel: '任意4太古神話350級裝備×1' },
+  { order: 49, name: '挑戰亡靈山脈第400關BOSS成功', type: 'stageClear', param: 'undead_mountains', count: 400, rewardType: 'equip', rewardParam: '7|400|3', rewardQty: 1, rewardLabel: '任意3太古創世400級裝備×1' },
+  { order: 50, name: '挑戰太古戰場第450關BOSS成功', type: 'stageClear', param: 'god_battlefield', count: 450, rewardType: 'equip', rewardParam: '7|450|4', rewardQty: 1, rewardLabel: '任意4太古創世450級裝備×1' },
+  { order: 51, name: '挑戰混沌界第500關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 500, rewardType: 'equip', rewardParam: '10|500|5', rewardQty: 1, rewardLabel: '任意5太古混沌500級裝備×1' },
+  { order: 52, name: '挑戰永恒神殿第600關BOSS成功', type: 'stageClear', param: 'god_sanctuary', count: 600, rewardType: 'gem', rewardParam: '10', rewardQty: 5, rewardLabel: '任意10級寶石5個' }
 ];

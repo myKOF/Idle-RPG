@@ -159,8 +159,8 @@ test('封魔塔：demo 超過開放樓層不能開打（扣錢之前就擋下）
 test('技能法力：正式版不變，demo普通階／終極／反擊及快照共用表定倍率', () => {
   for (const edition of [undefined, 'full', 'demo']) {
     const c = env(edition), prog = { level: 999999, reinc: 2, towerHighest: 999999 };
-    assert.equal(c.DEMO_SKILL_MANA_MULT, 0.5);
-    const mult = edition === 'demo' ? 0.5 : 1;
+    assert.equal(c.DEMO_SKILL_MANA_MULT, 0.1);
+    const mult = edition === 'demo' ? 0.1 : 1;
     delete c.G; // UI只有快照，不能依賴Worker中的G。
     for (const [gid, group] of Object.entries(c.SKILLS2)) {
       for (const [i, tier] of group.tiers.entries()) {
@@ -200,34 +200,34 @@ function prepareManaCast(c) {
 
 test('demo施放與自動排程：轉生及符文耗魔疊乘一次，足額才起手並實際扣魔', () => {
   const c = env('demo'); prepareManaCast(c);
-  const p = { hp: 100, mp: 17 }, enemy = { hp: 100 };
+  const p = { hp: 100, mp: 3.5 }, enemy = { hp: 100 };
   assert.equal(c.castSkill2(p, [enemy], 'thrust', ''), null);
-  assert.equal(p.mp, 17); assert.equal(p.skillCds, undefined);
+  assert.equal(p.mp, 3.5); assert.equal(p.skillCds, undefined);
   c.G.player.loadout = ['sg:thrust'];
   c.skillCastInProgress = () => false; c.ensureSkillReadyOrder = () => {};
   let jobs = 0; c.beginSkillCast = () => { jobs++; return { casting: true }; };
   p._skillReadyQueue = ['sg:thrust']; p._skillReadyQueued = { 'sg:thrust': true };
   assert.equal(c.pickAndCastSkill(p, [enemy], ''), null); assert.equal(jobs, 0);
-  p.mp = 18;
+  p.mp = 3.6;
   assert.ok(c.pickAndCastSkill(p, [enemy], '')); assert.equal(jobs, 1);
   const spent = []; c.legendaryOnManaSpent = (_p, cost) => spent.push(cost);
   assert.ok(c.castSkill2(p, [enemy], 'thrust', ''));
-  assert.equal(p.mp, 0); assert.equal(p.skillCds['sg:thrust'], 8);
-  assert.deepEqual(spent, [18]);
-  p.mp = 17; assert.equal(c.sgAutoCastCanPay(p, 'thrust'), false);
-  p.mp = 18; assert.equal(c.sgAutoCastCanPay(p, 'thrust'), true);
-  c.sgAutoCastPay(p, 'thrust'); assert.equal(p.mp, 0);
-  assert.deepEqual(spent, [18, 18]);
+  assert.ok(Math.abs(p.mp) < 1e-12); assert.equal(p.skillCds['sg:thrust'], 8);
+  assert.equal(spent.length, 1); assert.ok(Math.abs(spent[0] - 3.6) < 1e-12);
+  p.mp = 3.5; assert.equal(c.sgAutoCastCanPay(p, 'thrust'), false);
+  p.mp = 3.6; assert.equal(c.sgAutoCastCanPay(p, 'thrust'), true);
+  c.sgAutoCastPay(p, 'thrust'); assert.ok(Math.abs(p.mp) < 1e-12);
+  assert.equal(spent.length, 2); assert.ok(spent.every(cost => Math.abs(cost - 3.6) < 1e-12));
 });
 
 test('demo反擊本體與追加按減幅扣魔，免費技能／追加／零倍率及GM鎖魔保持正確', () => {
   const c = env('demo'); prepareManaCast(c);
   c.G.player.skills2.levels.counter = [1, 0, 0, 0, 0, 0, 0];
   c.SKILLS2.counter.tiers[0].cost = 20; c.SKILLS2.counter.tiers[5].cost = 40;
-  const p = { hp: 100, mp: 14 };
-  assert.equal(c.sgCounterPayMp(p), false); assert.equal(p.mp, 14);
-  p.mp = 45;
-  assert.equal(c.sgCounterPayMp(p), true); assert.equal(p.mp, 30);
+  const p = { hp: 100, mp: 2.9 };
+  assert.equal(c.sgCounterPayMp(p), false); assert.equal(p.mp, 2.9);
+  p.mp = 9;
+  assert.equal(c.sgCounterPayMp(p), true); assert.equal(p.mp, 6);
   assert.equal(c.sgCounterPayMp(p, 5), true); assert.equal(p.mp, 0);
   for (const opts of [{ repeat: true }, { storm: true }]) {
     assert.ok(c.castSkill2(p, [{ hp: 100 }], 'thrust', '', opts));
@@ -258,9 +258,9 @@ test('demo技能標頭與反擊提示讀取相同快照耗魔，主執行緒無G
   c.SKILLS2.counter.tiers[0].cost = 20;
   const snapshot = { skills2: { levels: { thrust: [1], counter: [1] }, ult: {},
     progress: { level: 1, reinc: 1, skillUnlock: true } } };
-  assert.match(c.sgbMetaText('thrust', 0, snapshot), /15 MP/);
-  assert.match(c.sgbMetaText('counter', 0, snapshot), /15/);
-  assert.match(c.describeSkill2Group('counter', [1], {}, snapshot.skills2.progress), /🔵15 MP/);
+  assert.match(c.sgbMetaText('thrust', 0, snapshot), /3 MP/);
+  assert.match(c.sgbMetaText('counter', 0, snapshot), /3/);
+  assert.match(c.describeSkill2Group('counter', [1], {}, snapshot.skills2.progress), /🔵3 MP/);
 });
 
 test('Demo技能法力參數可由Excel匯出並經具名錨點調整，試跑不寫入遊戲', () => {
@@ -278,17 +278,17 @@ test('Demo技能法力參數可由Excel匯出並經具名錨點調整，試跑�
     assert.doesNotMatch(source.replaceAll('\r\n', ''), /[\r\n]/);
     const tracked = fs.readFileSync(path.join(root, 'config/CSV/game_parameters.csv'), 'utf8');
     assert.deepEqual(Buffer.from(source.replaceAll('\r\n', '\n')), Buffer.from(tracked.replaceAll('\r\n', '\n')));
-    const row = source.split(/\r?\n/).find(line => line.startsWith('380,'));
+    const row = source.split(/\r?\n/).find(line => line.split(',')[3] === 'Demo 技能法力消耗倍率');
     const cells = row.split(',');
     assert.equal(cells[2], '11-Demo版');
     assert.equal(cells[3], 'Demo 技能法力消耗倍率');
-    assert.equal(Number(cells[6]), 0.5);
+    assert.equal(Number(cells[6]), 0.1);
     cells[6] = '0.25'; fs.writeFileSync(csv, source.replace(row, cells.join(',')));
     const output = execFileSync(process.execPath, ['tools/apply_params.cjs'], {
       cwd: root, encoding: 'utf8', env: { ...process.env, PARAMS_CSV: csv }
     });
     assert.match(output, /將變更 1、錨點問題 0/);
-    assert.match(output, /DEMO_SKILL_MANA_MULT：0\.5 → 0\.25/);
+    assert.match(output, /DEMO_SKILL_MANA_MULT：0\.1 → 0\.25/);
     assert.deepEqual(fs.readFileSync(path.join(root, 'js/data.js')), dataBefore);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -299,13 +299,13 @@ test('真Worker技能面板及讀檔使用demo倍率，法力上限與正式版�
   const demo = createEngine({ seed: 20261124 }).boot(null);
   demo.ctx.GAME_EDITION = 'demo'; // 模擬桌面外殼提供的版本旗標。
   const fullCost = full.ctx.skills2ManaCost('knife');
-  assert.equal(demo.ctx.skills2ManaCost('knife'), fullCost * 0.5);
+  assert.equal(demo.ctx.skills2ManaCost('knife'), fullCost * 0.1);
   assert.equal(demo.ctx.getStats().mp, full.ctx.getStats().mp);
   const panel = demo.panel('skills').skills2;
-  assert.equal(demo.ctx.skills2ManaCost('knife', panel.levels.knife, panel.ult, panel.progress), fullCost * 0.5);
+  assert.equal(demo.ctx.skills2ManaCost('knife', panel.levels.knife, panel.ult, panel.progress), fullCost * 0.1);
   const restored = createEngine({ seed: 20261124 }).boot(JSON.parse(demo.saveJson()));
   restored.ctx.GAME_EDITION = 'demo';
-  assert.equal(restored.ctx.skills2ManaCost('knife'), fullCost * 0.5);
+  assert.equal(restored.ctx.skills2ManaCost('knife'), fullCost * 0.1);
   restored.ctx.GAME_EDITION = 'full';
   assert.equal(restored.ctx.skills2ManaCost('knife'), fullCost);
 });

@@ -1058,7 +1058,7 @@ const TASK_GLOSSARY_ROWS = [
   ['chestOpenCount＝累計開啟寶箱的個數（任何品質的寶箱皆算；一次開 N 個計 N）。目標參數留空。'],
   ['chestLevel＝指定寶箱目前等級（必須已解鎖）；目標參數＝Chest表寶箱編號，目標數量＝等級。例：參數1、數量20＝青銅寶箱達20級。'],
   ['relicCount＝累計獲得的遺物件數（任何遺物皆算，重複件也算；拿去升級用掉的件數不會扣回）。目標參數留空。'],
-  ['socketCount＝身上目前同時鑲嵌的寶石數（拔下即減，重複拔裝不累加）。目標參數留空。'],
+  ['socketCount＝身上目前同時鑲嵌的寶石數（拔下即減，重複拔裝不累加）。目標參數留空＝任意寶石（含融合寶石）；填寶石ID＝只計該種類，任意等級皆算，例kyanite＝藍晶石。'],
   ['skillEquipCount＝目前技能欄已裝配且可用的技能數（卸下即減，重複裝卸不累加）。目標參數留空。'],
   ['skillUpgradeCount＝累計成功升級技能次數（各階學習及終極進化學習／升級皆計；失敗、降級及切換終極選項不計；降級不扣次數）。舊存檔以目前已投入技能點數作為最低累計。目標參數留空。'],
   ['forgeParts＝所有熔爐目前已裝配的零件總數（卸下即減）。目標參數留空。'],
@@ -1071,7 +1071,7 @@ const TASK_GLOSSARY_ROWS = [
   ['── 獎勵類型（與獎勵參數格式） ──'],
   ['gold＝金幣、scrap＝裝備碎片、essence＝附魔精華：獎勵參數留空；獎勵數量＝發放量。'],
   ['skillXp＝技能熟練度經驗：獎勵參數留空；獎勵數量＝經驗值。'],
-  ['gem＝寶石（種類隨機）：獎勵參數＝寶石等級 1~5；獎勵數量＝顆數（每顆種類各自隨機）。'],
+  ['gem＝寶石：獎勵參數＝等級，或等級|寶石ID（例3|kyanite＝3級藍晶石）；省略ID時每顆種類各自隨機，獎勵數量＝顆數。'],
   ['book＝附魔書：獎勵參數＝附魔書 id（見下方對照表）；獎勵數量＝本數。⚠️ 附魔功能已關閉，附魔書不再有用，請勿再當獎勵。'],
   ['rune＝符文：獎勵參數＝符文 id（r01～r33，名稱與階數見 Runes 表）；獎勵數量＝顆數。'],
   ['equip＝裝備：獎勵參數＝品質|等級|太古數；獎勵數量＝件數。'],
@@ -1106,10 +1106,10 @@ const TASK_GLOSSARY_ROWS = [
 
 /* ---- Task ← TASKS（js/data.js）主線任務表（2026-08-05 任務系統） ----
    目標類型：equipSlots（參數=最低品質|最低等級|最低強化；第三段可省略）/ upgradeCount / rerollCount /
-   enchantCount / composeCount / chestOpenCount / chestLevel（參數=寶箱ID）/ relicCount / socketCount / forgeParts / forgePartLevel /
+   enchantCount / composeCount / chestOpenCount / chestLevel（參數=寶箱ID）/ relicCount / socketCount（參數可填寶石ID）/ forgeParts / forgePartLevel /
    skillEquipCount / skillUpgradeCount / skillTier（參數=群組ID、數量=普通階數）/
    skillUlt（參數=群組ID:超神ID、數量=最低等級）/ ancientCount / maxHp / stageClear（參數=地圖識別碼）/ towerFloor。
-   獎勵類型：gold / scrap / essence / skillXp / merchantInvitation（參數留空、數量=張數）/ gem（參數=寶石等級）/
+   獎勵類型：gold / scrap / essence / skillXp / merchantInvitation（參數留空、數量=張數）/ gem（參數=寶石等級[|寶石ID]）/
    book（參數=附魔書id）/ equip（參數=品質|等級|太古數；等級 0=依當前關卡、太古空白=自然擲骰）。
    「備註」欄為純說明欄，不寫回 JS（同 Skills 表的「完整描述」欄）。
    第二頁「參數定義」＝ TASK_GLOSSARY_ROWS（說明頁，程式不讀取）。 */

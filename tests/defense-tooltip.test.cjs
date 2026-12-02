@@ -1,91 +1,82 @@
+'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-
 const root = path.resolve(__dirname, '..');
-
-function loadContext() {
-  const context = { console, Math: Object.create(Math) };
-  vm.createContext(context);
-  ['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js'].forEach((file) => {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
-  });
-  return context;
+function load() {
+  const c = { console, Math: Object.create(Math) };
+  vm.createContext(c);
+  for (const file of ['util', 'strings_data', 'strings', 'data', 'status', 'formula']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), c, { filename: file });
+  }
+  return c;
+}
+const stats = (extra = {}) => ({ level: 10, def: 100, mdef: 200, hp: 1000,
+  base: { def: 100, mdef: 200 }, A: { defFlat: 0, mdefFlat: 0, defPct: 0 }, ...extra });
+function tip(c, st, label) {
+  return c.STAT_GROUPS.find(g => g.title === '防禦屬性').rows.find(row => row[0].includes(label))[2](st);
 }
 
-function statRow(context, labelText) {
-  const defense = context.STAT_GROUPS.find((group) => group.title === '防禦屬性');
-  assert.ok(defense);
-  return defense.rows.find((row) => row[0].includes(labelText));
-}
-
-/* 期望值一律由遊戲自己的 defReduction() 算出來，不在測試裡寫死百分比。
-
-   寫死的話，防禦減傷曲線的係數（參數表「3-戰鬥核心／防禦減傷率」）一被調整，
-   這裡就會紅——但紅的不是 bug，只是數值換了。實際發生過：2026-08-02 的參數套用把
-   常數從 60 改成 10000，這兩個測試立刻失敗，而 tooltip 其實運作正常。
-
-   要驗的是「tooltip 顯示的就是遊戲算出來的那個數，而且截斷到小數四位」，
-   不是「那個數等於某個特定百分比」。 */
-function expectedPct(context, def, level) {
-  const pct = context.defReduction(def, level, level) * 100;
-  /* 與 js/data.js 的 pctStrFloor4 同樣是截斷（不是四捨五入），見下一個測試。 */
-  return (Math.floor(pct * 10000) / 10000).toFixed(4);
-}
-
-test('物理與魔法防禦 tooltip 底部以黃色顯示目前同級減傷率', () => {
-  const context = loadContext();
-  const st = {
-    level: 10,
-    def: 1000,
-    mdef: 500,
-    base: { def: 100, mdef: 50 },
-    A: { defFlat: 0, mdefFlat: 0, defPct: 0 }
+test('DEFENSE-TIP-1 同級普通敵人攻擊作基準，物魔tips顯示包含相減的總減傷率', () => {
+  const c = load();
+  c.DEF_REDUCTION_CONST = 1000000;
+  c.monsterStatsFor = (level, elite, boss, bonus) => {
+    assert.equal(level, 10);
+    assert.equal(elite, false);
+    assert.equal(boss, false);
+    assert.equal(bonus, 0);
+    return { atk: 300 };
   };
-
-  const physicalHtml = statRow(context, '物理防禦')[2](st);
-  const magicHtml = statRow(context, '魔法防禦')[2](st);
-
-  assert.match(physicalHtml, /color:#ffd700/);
-  assert.ok(physicalHtml.includes('目前同級減傷率：' + expectedPct(context, st.def, st.level) + '%'),
-    '物理防禦 tooltip 應顯示 defReduction() 算出的減傷率，實際：' + physicalHtml);
-  assert.match(magicHtml, /color:#ffd700/);
-  assert.ok(magicHtml.includes('目前同級減傷率：' + expectedPct(context, st.mdef, st.level) + '%'),
-    '魔法防禦 tooltip 應顯示 defReduction() 算出的減傷率，實際：' + magicHtml);
-
-  /* 防禦愈高減傷愈多，是這條曲線的定性性質；係數怎麼調都必須成立。 */
-  assert.ok(context.defReduction(st.def, st.level, st.level) > context.defReduction(st.mdef, st.level, st.level),
-    '防禦較高的一方減傷率應較高');
+  const st = stats();
+  assert.match(tip(c, st, '物理防禦'), /color:#ffd700[^>]*>目前同級減傷率：33\.3399%/);
+  assert.match(tip(c, st, '魔法防禦'), /目前同級減傷率：66\.6733%/);
+  const preview = stats({ def: 200, mdef: 100 });
+  assert.match(tip(c, preview, '物理防禦'), /66\.6733%/);
+  assert.match(tip(c, preview, '魔法防禦'), /33\.3399%/);
+  assert.equal(st.def, 100, '裝備預覽不修改原屬性');
 });
 
-test('防禦 tooltip 減傷率截斷到小數四位且不會進位成 100%', () => {
-  /* 防禦極高時減傷率無限逼近但永遠到不了 100%。若顯示層用四捨五入，
-     99.99996% 會被寫成 100.0000%，玩家會以為自己免疫——必須截斷。
+test('DEFENSE-TIP-2 真正普通怪成長公式取自身等級，額外怪物等級與執行期狀態不影響估算', () => {
+  const c = load();
+  c.monsterPowerLevelBonus = () => { throw Error('面板不得讀取執行期怪物等級加成'); };
+  const enemy = c.monsterStatsFor(10, false, false, 0);
+  c.DEF_REDUCTION_CONST = 1000000;
+  const expected = 1 - Math.max(1, enemy.atk - 100) * 1000000 / (100 + 1000000) / enemy.atk;
+  assert.ok(Math.abs(c.sameLevelDefenseReduction(100, 10) - expected) < 1e-12);
+  assert.notEqual(c.sameLevelDefenseReduction(100, 10), c.sameLevelDefenseReduction(100, 100));
+});
 
-     ⚠️ 這裡不寫死 99.9995%。防禦值反而要**由曲線反推**：給定係數，
-     算出「減傷率剛好落在 99.999x% 區間」需要多少防禦。這樣係數怎麼調，
-     這個測試測到的都還是同一件事（截斷 vs 進位）。 */
-  const context = loadContext();
-  const level = 1174;
-  /* defReduction = def / (def + K)，要讓它 ≥ target 需 def ≥ K × target / (1 - target)。
-     K 由遊戲自己給：把 def 設成 1 反推分母。 */
-  const r1 = context.defReduction(1, level, level);          // 1 / (1 + K)
-  const K = (1 - r1) / r1;                            // ⇒ K
-  const target = 0.9999951;                           // 落在會被四捨五入成 100% 的區間
-  const def = Math.ceil(K * target / (1 - target));
+test('DEFENSE-TIP-3 近100%仍截斷四位不顯示完全免傷；零防／零基準安全', () => {
+  const c = load();
+  c.DEF_REDUCTION_CONST = 1000000;
+  c.monsterStatsFor = () => ({ atk: 300 });
+  assert.match(tip(c, stats({ def: 1e12 }), '物理防禦'), /目前同級減傷率：99\.9999%/);
+  assert.doesNotMatch(tip(c, stats({ def: 1e30 }), '物理防禦'), /目前同級減傷率：100/);
+  assert.match(tip(c, stats({ def: 0 }), '物理防禦'), /目前同級減傷率：0\.0000%/);
+  c.monsterStatsFor = () => ({ atk: 0 });
+  assert.match(tip(c, stats(), '物理防禦'), /目前同級減傷率：0\.0000%/);
+});
 
-  const st = {
-    level: level, def: def, mdef: def,
-    base: { def: def, mdef: def },
-    A: { defFlat: 0, mdefFlat: 0, defPct: 0 }
-  };
-  const physicalHtml = statRow(context, '物理防禦')[2](st);
-
-  const pct = context.defReduction(def, level, level) * 100;
-  assert.ok(pct > 99.9995 && pct < 100, '前提沒建立：減傷率應落在 99.9995%~100% 之間，實際 ' + pct);
-  assert.ok(physicalHtml.includes('目前同級減傷率：' + (Math.floor(pct * 10000) / 10000).toFixed(4) + '%'),
-    'tooltip 應顯示截斷後的值，實際：' + physicalHtml);
-  assert.doesNotMatch(physicalHtml, /目前同級減傷率：100(?:\.0000)?%/);
+test('DEFENSE-TIP-4 堅韌／物魔承傷摘要與防禦tips共用總減傷率，增防buff使用相同基準', () => {
+  const c = load();
+  const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
+  const start = ui.indexOf('function calculateCombatRatingSummary(');
+  const end = ui.indexOf('\nfunction ', start + 1);
+  vm.runInContext(ui.slice(start, end), c);
+  c.DEF_REDUCTION_CONST = 1000000;
+  c.monsterStatsFor = () => ({ atk: 300 });
+  c.combatPlayerOfBattleSnapshot = () => null;
+  const st = stats();
+  const summary = c.calculateCombatRatingSummary(st, {}, {});
+  assert.ok(Math.abs(summary.rPhysDef * 100 - 33.3399993334) < 1e-9);
+  assert.ok(Math.abs(summary.rMagicDef * 100 - 66.67333200026662) < 1e-9);
+  assert.ok(Math.abs(summary.physAbsorb - 1500.15) < 1e-9);
+  assert.ok(Math.abs(summary.magicAbsorb - 3000.6) < 1e-9);
+  c.combatPlayerOfBattleSnapshot = () => ({ hp: 1000, effects: {} });
+  c.buffVal = () => 100;
+  const buffed = c.calculateCombatRatingSummary(st, {}, {});
+  assert.equal(buffed.rPhysDef, c.sameLevelDefenseReduction(200, st.level));
+  assert.equal(buffed.rMagicDef, c.sameLevelDefenseReduction(400, st.level));
 });

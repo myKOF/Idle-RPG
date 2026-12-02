@@ -382,7 +382,7 @@ resetSkill2RT(); // 載入即建立初始狀態
    使用者決策 2026-08-16：達到 1 轉即視為 0 轉的門檻全部通過，2 轉視為 1 轉以前全通過，以此類推。
    要卡「1 轉之後才開放」的玄階，門檻就填 1|200。 */
 function sgTierUnlockedBy(unlock, level, reinc, towerHighest) {
-  if (typeof isDemoEdition === 'function' && isDemoEdition()) return true;
+  if (typeof demoSkillsUnlocked === 'function' && demoSkillsUnlocked()) return true;
   if (typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.skillUnlock) return true;
   if (!unlock) return true;                                    // 留白＝無門檻
   var needR = Math.max(0, Number(unlock.reinc) || 0);
@@ -482,7 +482,7 @@ function skills2Levels(gid) {
   var reinc = hasPlayer ? G.player.reincarnations : undefined;
   var towerHighest = hasPlayer && G.tower ? G.tower.highest : undefined;
   var isSkillUnlock = !!(typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.skillUnlock);
-  var isDemo = typeof isDemoEdition === 'function' && isDemoEdition();
+  var isDemo = typeof demoSkillsUnlocked === 'function' && demoSkillsUnlocked();
   var tiers = g.tiers, n = tiers.length, i;
   var e = SG_LEVELS_CACHE[gid];
   if (e && e.demo === isDemo && e.skillUnlock === isSkillUnlock && e.g === g && e.tiers === tiers && e.n === n && e.src === src && e.level === level && e.reinc === reinc && e.towerHighest === towerHighest) {
@@ -5372,7 +5372,7 @@ function sgSpawnGround(pEnt, st, gid, cfg) {
     mire: cfg.mire || null,
     devour: cfg.devour || null,
     tempest: cfg.tempest ? Object.assign({}, cfg.tempest, {nextAt:GT+startDelaySec+cfg.tempest.gap}) : null,
-    rain: cfg.rainCount > 0 ? {count:Math.floor(cfg.rainCount), pending:[]} : null,
+    rain: cfg.rainCount > 0 ? {count:Math.floor(cfg.rainCount), pending:[], targeted:[]} : null,
     expiresAt: cfg.lifeSec > 0 ? GT + cfg.lifeSec : 0
   });
 }
@@ -9810,8 +9810,9 @@ function sgIcearrowSplit(pEnt, st, spec, victim, enemies, floatSel, out, angleHi
 /* 超神【冰之淚】：施放寒冰箭時同時召喚 N 波箭雨從天射下。
    走既有的「跟隨我方的地板場域」（暴風雪那一條路）：圓心恆等於我方當下座標、
    每波固定 count 支、在波距內錯開起飛及落地，波數＝拍數、波距＝節拍。
-   我方 30 米內選擇目標，各箭只對自己的目標結算完整配置傷害。
-   一波先打散目標順序，敵人不足 count 名時重複分配；無敵時空箭照常落下。
+   我方範圍內選擇目標，各箭只對自己的目標結算完整配置傷害。
+   每敵每次施放最多被一波選中；同波先打散目標順序，敵人不足 count 名時重複分配。
+   沒有尚未選過的敵人時，空箭照常落下。
    有目標的箭沿既有天降路徑追到該目標，受擊與該箭抵達同步，沒有全場追加命中。 */
 function sgCastIceTears(pEnt, st, g, floatSel, primary) {
   var u = sgUlt('icearrow', 'tearsOfIce');
@@ -9833,11 +9834,16 @@ function sgCastIceTears(pEnt, st, g, floatSel, primary) {
 function sgIceRainWave(f, enemies) {
   var rain = f.rain;
   if (!rain) return;
-  var victims = sgGroundVictims(f, enemies);
+  var victims = sgGroundVictims(f, enemies).filter(function (enemy) {
+    return rain.targeted.indexOf(enemy) < 0;
+  });
   for (var v = victims.length - 1; v > 0; v--) {
     var swapAt = Math.floor(Math.random() * (v + 1));
     var swap = victims[v]; victims[v] = victims[swapAt]; victims[swapAt] = swap;
   }
+  // 只保留本波實際分配到的敵人；同波可重複，後續波次不再選中。
+  victims = victims.slice(0, rain.count);
+  rain.targeted = rain.targeted.concat(victims);
   var roles = sgVfxRoles('icearrow', {vfxUlt:'tearsOfIce'});
   var centre = f.pos || {x:0,y:0};
   var travelMs = Math.round(f.gap * 1000);

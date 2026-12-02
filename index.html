@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/runeword.css?v=20261130-slot-bulk-v1">
   <link rel="stylesheet" href="css/relic.css?v=20261130-upgrade-nav-v1">
   <link rel="stylesheet" href="css/chest.css?v=20261130-mythic-ancient-color-v1">
-  <link rel="stylesheet" href="css/gems.css?v=20261201-resonance-feedback-v1">
+  <link rel="stylesheet" href="css/gems.css?v=20261202-compose-white-light-v1">
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
   <link rel="stylesheet" href="css/achievements.css?v=20261130-session-new-v2">
   <link rel="stylesheet" href="css/world-map.css?v=20261127-world-map-black-text-v1">
@@ -70,7 +70,7 @@
   <header id="topbar" inert>
     <div class="brand">
       <span data-str="50"></span><span class="brand-sub" data-str="51"></span>
-      <button id="update-banner" type="button" hidden onclick="showLoadingScreen(); location.reload()" data-str="49"></button>
+      <button id="update-banner" type="button" hidden onclick="GameMenu.runAction('reload')" data-str="49"></button>
     </div>
     <div id="res-bar">
 
@@ -1266,20 +1266,20 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261119-background-v1"></script>
   <script src="js/util.js?v=1.0.4"></script>
-  <script src="js/strings_data.js?v=e97995f3"></script>
+  <script src="js/strings_data.js?v=c8f58193"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
-  <script src="js/data.js?v=20261130-drop-table"></script>
+  <script src="js/data.js?v=20261202-exit-save-balance-v2"></script>
   <script src="js/status.js?v=1.0.44"></script>
   <script src="js/runeword_data.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
   <script src="js/achievement_data.js?v=20261103-equipment-rarity-v3"></script>
   <script src="js/relic_data.js?v=20261114-oni-relic-sync-v1"></script>
   <script src="js/relic.js?v=20261112-chest-v1"></script>
-  <script src="js/chest_data.js?v=20261112-sync-chest-v3"></script>
+  <script src="js/chest_data.js?v=20261202-exit-save-balance-v2"></script>
   <script src="js/chest.js?v=20261127-forge-chest-badge-v1"></script>
-  <script src="js/formula.js?v=20261130-drop-table"></script>
+  <script src="js/formula.js?v=20261202-defense-formula-v1"></script>
   <script src="js/battle-terrain.js?v=1.0.6"></script>
   <script src="js/battlefield.js?v=20261120-integrated-v1"></script>
   <script src="js/game-clock.js?v=1.0.1"></script>
@@ -1311,7 +1311,7 @@
   <script src="js/battle-arena.js?v=20261108-tower-bounds-gait"></script>
   <script src="js/battle-elite.js?v=20261102-black-outlines"></script>
   <script src="js/boss-oni-fx.js?v=20261114-oni-relic-sync-v1"></script>
-  <script src="js/battle-renderer.js?v=20261201-levelup-queue-v1"></script>
+  <script src="js/battle-renderer.js?v=20261202-basic-hit-delay-v1"></script>
   <script src="js/sfx-synth.js?v=20261116-vacuum-twin"></script>
   <script src="js/sfx.js?v=20261129-audio-channels-v1"></script>
   <script src="js/stats.js?v=20261109-mystery-merchant"></script>
@@ -1320,11 +1320,11 @@
   <script src="js/runeword.js?v=20261201-offhand-dagger-v1"></script>
   <script src="js/skills.js?v=20261127-skill-zero-level-v1"></script>
   <!-- 新版主動技能系統（2026-08-13 技能改造第一批）：定義表＋引擎＋純函式說明 -->
-  <script src="js/skills2.js?v=20261201-demo-skill-unlock-v1"></script>
+  <script src="js/skills2.js?v=20261202-ice-tears-one-wave-v1"></script>
   <script src="js/elite_data.js?v=1.0.7"></script>
   <script src="js/talents.js?v=20261130-soul-cost"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
-  <script src="js/save-schema.js?v=20261127-skill-zero-level-v1"></script>
+  <script src="js/save-schema.js?v=20261202-task-reorder-v1"></script>
   <script src="js/player.js?v=20261201-levelup-hp-loss-v1"></script>
   <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
   <script src="js/combat.js?v=20261201-levelup-hp-loss-v1"></script>
@@ -1335,7 +1335,7 @@
   <script src="js/ui-inventory-skin.js?v=1.0.2"></script>
   <script src="js/ui-sound.js?v=20261129-audio-channels-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261201-demo-skill-unlock-v1"></script>
+  <script src="js/ui.js?v=20261202-defense-formula-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261126-task-tower-boss-v1"></script>
@@ -1346,7 +1346,7 @@
   <script src="js/ui-gem-resonance.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-gem-workshop.js?v=20261127-gem-compose-max-v1"></script>
   <script src="js/ui-newforge-visuals.js?v=1.0.8"></script>
-  <script src="js/param_autoreload.js"></script>
+  <script src="js/param_autoreload.js?v=20261202-exit-autosave-v1"></script>
   <!-- GM 面板。指令執行層在 js/gm_exec.js，由 Worker importScripts 載入 -->
   <script src="js/gm.js?v=20261119-enter-focus-v1"></script>
   <!-- 戰鬥效能診斷（FPS 計數器下方的多行疊層、perfReport()）。只在內部版本才做事，
@@ -1354,7 +1354,7 @@
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
   <script src="js/worker/protocol.js?v=20261201-levelup-queue-v1"></script>
-  <script src="js/storage.js?v=1.0.4"></script>
+  <script src="js/storage.js?v=20261202-exit-autosave-v1"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
   <script src="js/tablock.js?v=20261117-fixed-canvas-v1"></script>
@@ -1363,7 +1363,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261201-demo-skill-unlock-v1"></script>
+  <script src="js/bridge.js?v=20261202-exit-save-balance-v2"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->
@@ -1376,7 +1376,7 @@
        DOMContentLoaded 就把 ui.js 的渲染函式包起來。用法：網址加 ?lag=1 -->
   <script src="js/lagprobe.js?v=20261111-merchant-layout"></script>
   <script src="js/display-settings-ui.js?v=20261130-new-game-defaults-v1"></script>
-  <script src="js/game-menu.js?v=20261129-audio-channels-v1"></script>
+  <script src="js/game-menu.js?v=20261202-exit-autosave-v1"></script>
   <script src="js/start-menu-background.js?v=20261119-background-v1"></script>
   <script src="js/start-menu.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/ai-key-setting.js?v=20261119-invite-v1"></script>

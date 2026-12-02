@@ -15,14 +15,25 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
      的要求。
 
    任務領取存檔為 G.taskState = { idx }：idx 為下一個可領取的任務索引（0 起）；
+   格式10中段舊檔另保留enhance10AlreadyClaimed，代表已領而移到後方的全身+10任務。
    技能升級歷史另外存於 G.player.skills2.upgradeCount（舊存檔缺省時回推現有投資）。
    idx 之前的任務一律視為已領取；任務嚴格循序，僅 idx 那一筆可領。 */
 
+// 格式10相容：原先已領的全身+10任務移到後方，依任務身份顯示／略過，不再發獎。
+function taskClaimedEnhanceIndex(st) {
+  if (st.enhance10AlreadyClaimed !== true || typeof TASKS === 'undefined') return -1;
+  return TASKS.findIndex(function (def) { return def.type === 'equipSlots' && def.param === '0|0|10'; });
+}
 function taskState() {
   if (!G.taskState || typeof G.taskState !== 'object') G.taskState = { idx: 0 };
   var st = G.taskState;
   var max = (typeof TASKS !== 'undefined') ? TASKS.length : 0;
   st.idx = Math.max(0, Math.min(Math.floor(Number(st.idx) || 0), max));
+  var claimedAhead = taskClaimedEnhanceIndex(st);
+  if (claimedAhead >= 0 && st.idx >= claimedAhead) {
+    if (st.idx === claimedAhead) st.idx++;
+    delete st.enhance10AlreadyClaimed;
+  }
   return st;
 }
 
@@ -38,14 +49,16 @@ function taskCountEquipSlots(minR, minLv, minUpgrade) {
     var key = SLOT_LIST[i];
     var it = eq[key];
     if (!it && typeof slotBlockedByTwoHand === 'function' && slotBlockedByTwoHand(eq, key)) it = eq.weapon;
+    // 強化任務的單把雙手武器仍計兩部位；修羅開放雙持不應讓空副手少算一件。
+    if (!it && minUpgrade > 0 && key === 'weapon2' && typeof isTwoHandItem === 'function' && isTwoHandItem(eq.weapon)) it = eq.weapon;
     if (it && (Number(it.rarity) || 0) >= minR && (Number(it.level) || 0) >= minLv &&
         (Number(it.upgrade) || 0) >= (minUpgrade || 0)) n++;
   }
   return n;
 }
 
-// 身上目前鑲嵌的寶石總數（一般與融合寶石都算；空槽為 null 不計）
-function taskCountSocketedGems() {
+// 身上目前鑲嵌的寶石總數；可按種類篩選，未指定時一般與融合寶石都算。
+function taskCountSocketedGems(type) {
   var eq = (typeof activeEquipment === 'function') ? activeEquipment() : G.equipment;
   if (!eq) return 0;
   var n = 0;
@@ -54,6 +67,7 @@ function taskCountSocketedGems() {
     if (!it || !Array.isArray(it.sockets)) continue;
     for (var j = 0; j < it.sockets.length; j++) {
       var g = it.sockets[j];
+      if (type && (!g || g.type !== type)) continue;
       if (g && (g.fused || (typeof GEM_TYPES !== 'undefined' && GEM_TYPES[g.type]))) n++;
     }
   }
@@ -161,7 +175,7 @@ function taskProgressFor(def) {
       var evolution = (typeof skills2Ult === 'function') ? skills2Ult(parts[0]) : null;
       return evolution && evolution.id === parts[1] ? evolution.lv : 0;
     }
-    case 'socketCount': return taskCountSocketedGems();
+    case 'socketCount': return taskCountSocketedGems(String(def.param || '').trim());
     case 'forgeParts': return taskCountForgeParts();
     case 'forgeFineAuto': return stats.forgeFineClicked ? 1 : 0;   // 熔爐拆解品質列點過「精良」標籤（newforge.setQuality 記旗標）
     case 'forgePartLevel': return taskMaxForgePartLevel();
@@ -196,9 +210,10 @@ function taskPanelData() {
   if (typeof TASKS === 'undefined' || !G) return { idx: 0, tasks: [] };
   var st = taskState();
   var list = [];
+  var claimedAhead = taskClaimedEnhanceIndex(st);
   for (var i = 0; i < TASKS.length; i++) {
     var def = TASKS[i];
-    var claimed = i < st.idx;
+    var claimed = i < st.idx || i === claimedAhead;
     var prog = claimed ? def.count : taskProgressFor(def);
     list.push({
       idx: i,
@@ -226,8 +241,10 @@ function taskGrantReward(def) {
       UI.dirty.skills = true;
       break;
     case 'gem': {
-      var lv = Math.max(1, Math.floor(Number(def.rewardParam) || 1));
-      for (var i = 0; i < qty; i++) addGem(randomGemType(), lv, 1);
+      var gemParts = String(def.rewardParam || '').split('|');
+      var lv = Math.max(1, Math.floor(Number(gemParts[0]) || 1));
+      var gemType = String(gemParts[1] || '').trim();
+      for (var i = 0; i < qty; i++) addGem(gemType || randomGemType(), lv, 1);
       break;
     }
     case 'rune': {   // 符文（param＝符文 id，如 r02）
@@ -287,6 +304,7 @@ function taskClaim() {
   if (prog < def.count) return { err: STR(1919, prog, def.count) };
   taskGrantReward(def);
   st.idx++;
+  taskState(); // 先略過遷移前已領的移動任務，ACK／下一任務提示與面板必須一致。
   UI.dirty.task = true;
   blog(STR(1920, def.name, def.rewardLabel), 'good');
   var next = TASKS[st.idx];

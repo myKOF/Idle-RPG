@@ -49,7 +49,13 @@
         schedule(FAST_MS);
         v = v.trim();
         if (last === null) { last = v; return; } // 首次只記錄，不重載
-        if (v !== last) { last = v; location.reload(); }
+        if (v !== last) {
+          if (typeof GameMenu !== 'undefined') {
+            GameMenu.runAction('reload').then(function (ok) { if (ok) last = v; });
+          } else if (typeof WorkerBridge === 'undefined') {
+            last = v; location.reload(); // 尚未載入遊戲，沒有執行中進度
+          }
+        }
       })
       .catch(function () { schedule(SLOW_MS); }); // 伺服器沒起來也不必猛敲
   }

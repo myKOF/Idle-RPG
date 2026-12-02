@@ -100,24 +100,24 @@ var SaveStorage = (function () {
      可能是 10 分鐘前的進度，換台電腦就倒退——所以桌面版的 auto／autoNow／shutdown／restart
      在 IndexedDB 寫完後一律接著寫自動存檔檔。
 
-     存檔檔寫入失敗不算這次存檔失敗：IndexedDB 已經寫進去了，本機進度沒有遺失，
-     只是雲端暫時落後；下一次自動存檔（15 秒後）會再寫一次。 */
+     週期存檔的實體檔失敗可等下次重試；明確立即存檔則必須回報失敗，避免關閉後雲端仍是舊檔。
+     嚴格存檔也同步網頁已連接的資料夾。 */
   function isDesktopFolder(dir) { return !!(dir && dir.isDesktop); }
   function desktopDir() { return (typeof DesktopSaveDir !== 'undefined' && DesktopSaveDir) ? DesktopSaveDir : null; }
-  function thenDesktopFolder(json, meta, done) {
+  function thenAutoFolder(json, meta, done, strict) {
     return function (err) {
-      if (err || !isDesktopFolder(_saveDir)) { done(err); return; }
-      writeFolderAuto(json, meta, function (folderErr) {
-        if (folderErr) console.error('[storage] 存檔檔寫入失敗（IndexedDB 已寫入，下次自動存檔會重試）:', folderErr);
-        done(null);
-      });
+      if (err || !_saveDir || (!strict && !isDesktopFolder(_saveDir))) { done(err); return; }
+      coalescedPersist('folder', writeFolderAuto, json, meta, function (folderErr) {
+        if (folderErr && !strict) console.error('[storage] 存檔檔寫入失敗（IndexedDB 已寫入，下次自動存檔會重試）:', folderErr);
+        done(strict ? folderErr : null);
+      }, true);
     };
   }
 
   /* 自動存檔：完整快照只進 IndexedDB，localStorage 僅留小型 metadata
      （與 saveGameV2 相同策略，避免配額阻塞索引）。 */
   function writeAuto(json, meta, done) {
-    done = thenDesktopFolder(json, meta, done);
+    done = thenAutoFolder(json, meta, done);
     try {
       if (_saveDir && typeof removeLegacyRecordPayloadsV2 === 'function' && !_legacyPayloadsCompactedV2) {
         removeLegacyRecordPayloadsV2();
@@ -187,7 +187,7 @@ var SaveStorage = (function () {
   var WRITERS = {
     auto: writeAuto,
     autoNow: function (json, meta, done) {
-      done = thenDesktopFolder(json, meta, done);   // 桌面版關窗存檔也要讓雲端拿到最新進度
+      done = thenAutoFolder(json, meta, done, true); // 關窗前必須確認所有已連接的儲存目標寫完
       // 明確操作需等到IndexedDB交易完成，不以主端鏡像或手動另存檔替代。
       idbSetAutoV2(json, function (err) {
         if (err) { done(err); return; }
@@ -235,8 +235,7 @@ var SaveStorage = (function () {
      回報的是「取代它的那次寫入」的真實結果：若那次也失敗就一起退回，
      savedAt 才不會停在一個從未落地的時間點上。
 
-     ⚠️ shutdown 走的雖然也是 writeAuto，但它不可延後、也不進這個佇列（見 DEFERRABLE）。
-     它與已在飛行中的 auto 寫入之間的先後順序不受此處保護，維持既有行為。 */
+     shutdown與autoNow同樣共用auto佇列並採嚴格立即寫入，舊auto不得在離頁快照之後覆寫。 */
   var _writeSlots = {};   // kind -> { running, next:{json,meta}, waiters:[done] }
 
   function coalescedPersist(kind, writer, json, meta, done, immediate) {
@@ -244,7 +243,7 @@ var SaveStorage = (function () {
     if (!slot) slot = _writeSlots[kind] = { running: false, next: null, waiters: [] };
     // 玩家立即存檔與週期auto共用順序；不能讓已排程的舊auto在新進度之後覆蓋。
     var strict = !!immediate || !!(slot.next && slot.next.immediate);
-    slot.next = { json: json, meta: meta, writer: strict ? WRITERS.autoNow : writer, immediate: strict };
+    slot.next = { json: json, meta: meta, writer: strict && kind === 'auto' ? WRITERS.autoNow : writer, immediate: strict };
     slot.waiters.push(done);
     if (slot.running) return;                 // 飛行中：等它寫完後由 pump 接續最新的一筆
     slot.running = true;
@@ -275,7 +274,7 @@ var SaveStorage = (function () {
   function persist(kind, json, meta, done) {
     var writer = WRITERS[kind];
     if (!writer) { done(new Error('unknown persist kind: ' + kind)); return; }
-    if (kind === 'autoNow') { coalescedPersist('auto', writer, json, meta, done, true); return; }
+    if (kind === 'autoNow' || kind === 'shutdown') { coalescedPersist('auto', writer, json, meta, done, true); return; }
     if (DEFERRABLE[kind]) { coalescedPersist(kind, writer, json, meta, done); return; }
     try { writer(json, meta, done); }
     catch (e) { done(e); }
