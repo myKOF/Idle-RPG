@@ -23,7 +23,7 @@
 
    本檔三種環境都會載入：主執行緒 <script>、Worker importScripts、Node vm 測試。 */
 
-var SAVE_SCHEMA_VERSION = 9;
+var SAVE_SCHEMA_VERSION = 10;
 
 /* 上市後的遷移登錄，依 to 由小到大。每筆：
      { to: 2, name: 'xxxV1', date: 'YYYY-MM-DD', migrate: function (data) { ... } }
@@ -135,6 +135,20 @@ var SAVE_SCHEMA_MIGRATIONS = [{
     // 新順序19：也相容本輪只插入藍晶石任務的中間版本。
     if (idx > 18) idx++;
     data.taskState.idx = idx;
+  }
+}, {
+  to: 10, name: 'taskMoveEnhance10V1', date: '2026-12-02',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(52, Math.floor(Number(data.taskState.idx) || 0)));
+    // 格式9的第15項移到第24項；中段玩家已領過它，須保留前方以外的已領身份。
+    if (idx > 14 && idx < 24) {
+      data.taskState.idx = idx - 1;
+      data.taskState.enhance10AlreadyClaimed = true;
+    } else {
+      data.taskState.idx = idx;
+      delete data.taskState.enhance10AlreadyClaimed;
+    }
   }
 }];
 

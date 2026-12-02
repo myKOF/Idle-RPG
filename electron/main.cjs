@@ -317,14 +317,14 @@ function runInPage(win, code, userGesture) {
 }
 
 /* ---- 關窗前存檔 ----
-   遊戲每 15 秒自動存一次（js/worker/sim.worker.js AUTOSAVE_SEC），直接關窗最多掉 15 秒進度。
-   saveAutoNow() 會等主執行緒真的寫完 IndexedDB 才 resolve，本身有 10 秒逾時；
-   外殼再包一層 12 秒，頁面整個卡死（executeJavaScript 永不回來）也一定關得掉。 */
+   先暫停遊戲，再等權威快照寫完IndexedDB與存檔檔才關閉；失敗／逾時保留視窗供重試。
+   saveAutoNow本身有10秒逾時，外殼再包一層12秒防頁面無回應，不把逾時當作保存成功。 */
 var FLUSH_SCRIPT = [
   '(function(){',
   '  try {',
   "    if (typeof WorkerBridge === 'undefined' || !WorkerBridge.status().booted) return 'skip';",
-  "    return WorkerBridge.saveAutoNow().then(function(){ return 'ok'; }, function(e){ return 'error: ' + (e && e.message); });",
+  "    var save = typeof GameMenu !== 'undefined' ? GameMenu.saveForClose() : WorkerBridge.saveAutoNow();",
+  "    return save.then(function(){ return 'ok'; }, function(e){ return 'error: ' + (e && e.message); });",
   "  } catch (e) { return 'error: ' + e.message; }",
   '})()'
 ].join('\n');
@@ -332,8 +332,10 @@ var FLUSH_TIMEOUT_MS = 12000;
 
 function flushSave(win) {
   var t0 = Date.now();
-  var timeout = new Promise(function (resolve) { setTimeout(function () { resolve('timeout'); }, FLUSH_TIMEOUT_MS); });
+  var timer;
+  var timeout = new Promise(function (resolve) { timer = setTimeout(function () { resolve('timeout'); }, FLUSH_TIMEOUT_MS); });
   return Promise.race([runInPage(win, FLUSH_SCRIPT, false), timeout]).then(function (result) {
+    clearTimeout(timer);
     log('[desktop] 關窗存檔：', result, (Date.now() - t0) + 'ms');
     return result;
   });
@@ -512,7 +514,10 @@ function createWindow() {
       return;
     }
     if (OPTS.dev && input.key === 'F12') { event.preventDefault(); wc.toggleDevTools(); return; }
-    if (OPTS.dev && input.key === 'F5') { event.preventDefault(); wc.reload(); }
+    if (input.key === 'F5' || ((input.control || input.meta) && input.key.toLowerCase() === 'r')) {
+      event.preventDefault();
+      if (!input.isAutoRepeat) runInPage(win, "if (typeof GameMenu !== 'undefined') GameMenu.runAction('reload');", false);
+    }
   });
 
   // 外殼不是瀏覽器：不跳離遊戲、不開新視窗（Document PiP 不經過這裡）
@@ -536,16 +541,23 @@ function createWindow() {
   });
 
   var closing = { started: false, done: false };
+  function closeSaveFailed(result) {
+    closing.started = false;
+    log('[desktop] 存檔未完成，保留遊戲視窗：', result);
+    runInPage(win, "if (typeof GameMenu !== 'undefined') GameMenu.reportSaveFailure(" +
+      JSON.stringify(String(result || 'Save execution failed')) + ');', false);
+  }
   win.on('close', function (event) {
     if (closing.done) return;
     event.preventDefault();
     if (closing.started) return;
     closing.started = true;
-    win.miniMonitor.dispose();
-    flushSave(win).then(function () {
+    flushSave(win).then(function (result) {
+      if (result !== 'ok' && result !== 'skip') { closeSaveFailed(result); return; }
       closing.done = true;
+      win.miniMonitor.dispose();
       if (!win.isDestroyed()) win.destroy();
-    });
+    }, closeSaveFailed);
   });
   win.on('closed', function () {
     win.miniMonitor.dispose();

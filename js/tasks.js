@@ -15,14 +15,25 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
      的要求。
 
    任務領取存檔為 G.taskState = { idx }：idx 為下一個可領取的任務索引（0 起）；
+   格式10中段舊檔另保留enhance10AlreadyClaimed，代表已領而移到後方的全身+10任務。
    技能升級歷史另外存於 G.player.skills2.upgradeCount（舊存檔缺省時回推現有投資）。
    idx 之前的任務一律視為已領取；任務嚴格循序，僅 idx 那一筆可領。 */
 
+// 格式10相容：原先已領的全身+10任務移到後方，依任務身份顯示／略過，不再發獎。
+function taskClaimedEnhanceIndex(st) {
+  if (st.enhance10AlreadyClaimed !== true || typeof TASKS === 'undefined') return -1;
+  return TASKS.findIndex(function (def) { return def.type === 'equipSlots' && def.param === '0|0|10'; });
+}
 function taskState() {
   if (!G.taskState || typeof G.taskState !== 'object') G.taskState = { idx: 0 };
   var st = G.taskState;
   var max = (typeof TASKS !== 'undefined') ? TASKS.length : 0;
   st.idx = Math.max(0, Math.min(Math.floor(Number(st.idx) || 0), max));
+  var claimedAhead = taskClaimedEnhanceIndex(st);
+  if (claimedAhead >= 0 && st.idx >= claimedAhead) {
+    if (st.idx === claimedAhead) st.idx++;
+    delete st.enhance10AlreadyClaimed;
+  }
   return st;
 }
 
@@ -199,9 +210,10 @@ function taskPanelData() {
   if (typeof TASKS === 'undefined' || !G) return { idx: 0, tasks: [] };
   var st = taskState();
   var list = [];
+  var claimedAhead = taskClaimedEnhanceIndex(st);
   for (var i = 0; i < TASKS.length; i++) {
     var def = TASKS[i];
-    var claimed = i < st.idx;
+    var claimed = i < st.idx || i === claimedAhead;
     var prog = claimed ? def.count : taskProgressFor(def);
     list.push({
       idx: i,
@@ -292,6 +304,7 @@ function taskClaim() {
   if (prog < def.count) return { err: STR(1919, prog, def.count) };
   taskGrantReward(def);
   st.idx++;
+  taskState(); // 先略過遷移前已領的移動任務，ACK／下一任務提示與面板必須一致。
   UI.dirty.task = true;
   blog(STR(1920, def.name, def.rewardLabel), 'good');
   var next = TASKS[st.idx];
