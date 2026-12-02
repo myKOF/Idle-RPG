@@ -1,3 +1,16 @@
+## SALVAGE-RETURN-NOTICE-20261202 — 拆解確認框黃色返還提示
+
+- Owner：Codex；Done，單人處理。使用者要求拆解確認框換行顯示黃色訊息「寶石及符文將在拆解後返還。」。
+- 前置：既有showConfirmDialog.highlightText與confirm-highlight黃色樣式、String來源流程及實際拆解返還；fetch與逐檔預檢無外部來源。允許：String.xlsx／CSV／strings_data衍生、ui.js拆解確認呼叫、index與必要共用String快取、LV與本段，必要既有確認框fixture。
+- 範圍：沿既有黃色樣式及純文字插入，在原拆解說明下換行提示；不新增拆解確認觸發條件、不改篩選／返還數值／鎖定／存檔／協議或其他任務。Excel先獨占確認、原生API編修及正常重開，再單表匯出及生成；其他聊天與前案修改分段保留，不合併推送。
+- 驗收：真拆解確認按鈕顯示新增純文字與換行／黃色、取消不拆與確認沿原參數執行、重開其他對話框不殘留、篩選與低風險流程保持；既有確認框／拆解／String回歸、正式CSS隔離靜音瀏覽器目視與操作、Build及Git差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／8檔：ui.js原拆解確認說明接換行及STR2593，highlightText沿既有confirm-highlight黃色／粗體，不新增通用對話框功能或CSS。String.xlsx新增ID2593／裝備模塊第2564列，繁中「寶石及符文將在拆解後返還。」，其他語言留白；原生Excel插列後兩次正常重開驗證、0物件保持，單表匯出逐列核對只有新增一筆、其餘2575條完全一致。strings_data／index的String快取及VFX編輯器共用String快取同步c8f58193，UI快取20261202-salvage-return-notice-v1，LV與本段同步。
+- 來源驗證：初輪Artifact Tool讀出空格異常，原生寫入後差異檢查攔下877個非預期舊列差異；以本案修改前乾淨HEAD的原始xlsx完整還原，再由既有xlsx_to_csv唯讀匯出來源產生原生API輸入，最後只寫4個新欄位，正常重開與全列差異檢查皆通過。沒有保留任何異常舊值；來源舊版與新版範圍PNG已目視，維持原樣式。沒有手工改寫封裝XML。
+- 測試指令：`node --test tests/confirm-dialog.test.cjs tests/salvage-rarity-threshold.test.cjs tests/auto-salvage-protection.test.cjs tests/bulk-salvage-autosave.test.cjs tests/essence-salvage.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`48/48通過；`npm.cmd run build`802檔通過，String稽核仍寫死0條。低影響提示接線不新增鏡像測試；原生Worker的品質／等級／太古／鎖定保護、拆解前存檔及原有確認行為回歸保持。
+- 畫面：browser-use嘗試連線無IAB backend後，改專案launchHeadless隔離profile／預設靜音／GameSettings全靜音／90秒看門狗；正式全部CSS、index確認框DOM、showConfirmDialog及原btn-salvage-confirm完整handler，合成篩選與拆解回呼，不讀寫玩家存檔。真滑鼠開啟，訊息確有原生換行，黃色computed RGB250,204,21、pre-line，提示上緣294.56px在前文末行下緣288.38px之後；僅1個高亮節點。取消0次、再開確認恰1次且參數[6,null,-1]；重開其他對話框0高亮，低風險[4,50,0]直接沿原流程執行。PNG目視通過，例外／警告0。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、confirm-highlight與dialogs正式CSS、showConfirmDialog共用純文字／按鈕／關閉流程、salvageAllUnlocked與doSalvage（普通／融合寶石及rwReclaimAllRunes）、Worker拆解／存檔與相關回歸、String產生器／來源工具與headless清理工具。沒有改返還規則、解鎖、存檔／協議、遊戲參數或素材，不需素材庫Commit。前案普攻及其他聊天的任務／Demo／來源平衡皆保留，不納入本次提交。
+- 交接：本段所在`[Codex] fix: 拆解確認框提示寶石與符文返還`（SHA見交付），可供使用者審閱合併；本案無未完成項或已知新增風險，未跑全庫／真人存檔長時／桌面安裝包。未合併／推送develop或main，整合後重載遊戲即可。若VFX編輯器仍開著，先另存或保留未存工作再重載共用String資料；本案不改Preset與儲存格式。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留，沒有桌面擷取session；自動核准審查以「blocked by policy」拒絕本次暫存清理，整段命令未執行；不換工具重試，tmp/salvage-return-notice-20261202內23個QA／來源副本／試合／PNG／JSON檔原位保留且不提交。
+
 ## TASK-EMERALD-20261202 — 綠寶石鑲嵌與黑曜石獎勵
 
 - Owner：Codex；Done。使用者追加藍晶石之後的綠寶石2顆任務，獎勵2顆3級黑曜石；沿前條任意等級規則。與TASK-KYANITE共用可選種類計數／獎勵與一次交付；新增第19項、格式9及task-emerald回歸，範圍／禁止項與原任務相同。已確認識別碼emerald／onyx，非臆測英文名稱。

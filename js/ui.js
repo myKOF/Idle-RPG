@@ -13199,10 +13199,11 @@ function initUI() {
       var isHighRisk = (maxRarity >= 5 || maxRarity < 0 || maxLevel === null || maxAncient < 0);
 
       if (isHighRisk) {
-        showConfirmDialog(STR(1226, condText), function () {
+        var returnNotice = STR(2593);
+        showConfirmDialog(STR(1226, condText) + '\n' + returnNotice, function () {
           salvageAllUnlocked(maxRarity, maxLevel, maxAncient);
           salvagePanel.style.display = 'none';
-        }, { title: STR(1227), danger: true });
+        }, { title: STR(1227), danger: true, highlightText: returnNotice });
       } else {
         salvageAllUnlocked(maxRarity, maxLevel, maxAncient);
         salvagePanel.style.display = 'none';
