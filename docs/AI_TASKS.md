@@ -18808,3 +18808,17 @@ Worker 存活且頁面正常完成載入。
 - 唯讀未改：AI規範／AGENTS／Workflow／prompts、Skills2的Excel／CSV與既有技能說明／數值、sgGroundVictims與場域移動／落地傷害、VFX Runtime的fixedLanding與箭雨Preset、Worker shim／協議、原生sim engine、相關回歸及Build／清理工具；無新參數／玩家文案／素材或素材庫變更，不需素材庫Commit。同副本普攻任務已於cc01832e獨立提交；其他聊天或使用者的Chest／Gems來源與data衍生六個已stage檔保留，不納入本案。
 - 提交隔離：以唯讀preload將其他六個已stage來源／衍生檔在記憶體讀回HEAD，保留本案7檔現況，再跑上述16項全部通過，確認不依賴他人未提交成果。
 - 交接：本段所在`[Codex] fix: 冰之淚每個敵人最多承受一波箭雨`（SHA見交付）可供審閱合併；本案無未完成項，未合併／推送develop或main。整合至實際啟動工作區並重載即可生效，技能說明保持。沒有開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留；自動核准審查以「blocked by policy」拒絕清理本次暫存目錄，整段清理命令未執行；不換工具重試，tmp/ice-tears-one-wave-20261202驗證快照／preload／TAP／Build紀錄原位保留且不提交。
+
+## GEM-COMPOSE-WHITE-LIGHT-20261202 — 恢復寶石合成白光
+
+- Owner：Codex；Done，單人處理。使用者回報寶石合成時白光不見。前置：既有合成兩秒演出／權威成功確認與共用CSS聖光；fetch及逐檔衝突預檢無外部來源。
+- 診斷：本機瀏覽器預設prefers-reduced-motion: reduce，正式CSS會將白光偽元素display:none；一般模式仍正常放大。允許：css/gems.css僅合成的減少動態白光備援、index對應CSS快取、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md與本段；不新增玩家文字／參數／素材，不改合成配方／費用／計時／權威指令／轉換拆解或其他任務，不合併推送。
+- 方式：減少動態模式保留兩秒靜態黃白光暈，一般模式沿用兩秒連續放大；共用原光暈與強度，避免隱藏處理回饋。同副本防禦任務修改index不同JS快取及LV／任務檔不同段落，僅分段提交本案，保留其他已stage配置修改。
+- 驗收：正式HTML／全CSS／原UI函式與合成快照，隔離靜音launchHeadless／120秒看門狗；兩種動態偏好×三種合成按鈕真滑鼠點擊，白光可見、兩秒／ACK、重繪保留節點、結束移除與成功文字、原轉換／拆解減少動態行為保持；相關既有回歸、Build、Git差異與自我Review後Commit，交使用者審閱整合。
+- 完成／5檔：CSS只新增合成專屬的減少動態靜態光暈覆寫（沿原70%亮度／最大尺寸），主頁更新gems.css快取；LV與既有特效用途說明同步，本段記錄驗收。未修改JS、合成規則、費用、計時、存檔或協議；純CSS沿原效果，無新素材或素材庫變更，不需素材庫Commit。
+- 測試指令：`node --test tests/gem-workshop.test.cjs tests/gem-compose-all.test.cjs tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`69/69通過，涵蓋Worker真合成／拆解、單次／全部／最高、2秒與早晚ACK、失敗取消、轉換拆解與快取；`npm.cmd run build`802檔通過。低影響CSS修復不新增鏡像測試，Git差異與自我Review通過。
+- 畫面：browser-use初始化無IAB backend，依cloud-desktop備援使用專案launchHeadless隔離profile／預設靜音／120秒看門狗；正式合成HTML、全CSS及原renderFuseInfo／runGemCompose／工坊函式搭配合成快照，不啟動遊戲或讀真人存檔。本機實測減少動態預設true；修前該模式三鈕全部display:none，一般模式仍2s動畫；修後兩種偏好×三鈕六個真滑鼠點擊情境全部通過。四顆原料／產出光暈可見，一般模式scale連續增加、減少動態固定scale1.4／opacity0.7／無動畫；刷新保留同一節點，2秒結束清除光暈才顯示成功。前後PNG與一般模式PNG目視通過，頁面例外／Console警告0。初輪隔離fixture將原生setTimeout掛於一般物件造成非法this，改bind(window)後重驗；產品未為測試調整。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、ui.js寶石配方／持有數與sendGemUiCommand、ui-gem-workshop兩秒／ACK流程、其他主題CSS、item／formula／data寶石來源、既有工坊／轉換與特效用途回歸、Build／headless／清理工具。未跑全庫、真人存檔長時或桌面安裝包；本案無未完成項或已知新增風險。轉換／拆解的減少動態規則保留原CSS與原回歸。
+- 交接：本段所在`[Codex] fix: 恢復寶石合成的減少動態白光`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重新載入生效。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session；不提交其他配置／防禦任務。
+- 衝突／提交隔離：5檔的本案候選與其他工作各自以HEAD為base做git merge-file三方試跑，全數退出0且結果等於現檔；同副本防禦工作只在index不同JS快取與文件不同段落，沒有語意相依。獨立暫存索引僅收本案5檔，原六個已stage配置／衍生檔保持。
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/gem-compose-light-20261202內驗證腳本／PNG／試合副本的整段命令，連同該段暫存索引更新皆未執行；不換工具重試刪除。暫存檔原位保留、不提交，後續僅更新本案提交索引及Commit，沒有殘留瀏覽器。
