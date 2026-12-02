@@ -67,9 +67,9 @@ test('任務表：開啟寶箱與獲得遺物兩個任務使用新類型、有�
   const relic = c.TASKS.find((t) => t.type === 'relicCount');
   assert.ok(chest && chest.count > 0, '任務表要有 chestOpenCount 任務');
   assert.ok(relic && relic.count > 0, '任務表要有 relicCount 任務');
-  // 目前Task表：開啟10個寶箱在第26項，獲得3件遺物在第43項。
-  assert.equal(chest.order, 26);
-  assert.equal(relic.order, 43);
+  // 目前Task表：開啟10個寶箱在第28項，獲得3件遺物在第45項。
+  assert.equal(chest.order, 28);
+  assert.equal(relic.order, 45);
   assert.equal(relic.count, 3);
   assert.equal(c.TASKS.indexOf(chest), chest.order - 1);
   assert.equal(c.TASKS.indexOf(relic), relic.order - 1);
@@ -95,7 +95,7 @@ test('taskInsertChestRelicV1：未走到插入點的接著做新任務，走過�
     assert.equal(data.taskState.idx, want, '舊索引 ' + idx);
     assert.equal(data.taskInsertChestRelicV1, true);
   });
-  assert.equal(c.TASKS.length, 50);
+  assert.equal(c.TASKS.length, 52);
 });
 
 test('taskInsertChestRelicV1：重複讀檔不再平移；新局不觸發', () => {

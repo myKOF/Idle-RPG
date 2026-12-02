@@ -46,8 +46,8 @@ function taskCountEquipSlots(minR, minLv, minUpgrade) {
   return n;
 }
 
-// 身上目前鑲嵌的寶石總數（一般與融合寶石都算；空槽為 null 不計）
-function taskCountSocketedGems() {
+// 身上目前鑲嵌的寶石總數；可按種類篩選，未指定時一般與融合寶石都算。
+function taskCountSocketedGems(type) {
   var eq = (typeof activeEquipment === 'function') ? activeEquipment() : G.equipment;
   if (!eq) return 0;
   var n = 0;
@@ -56,6 +56,7 @@ function taskCountSocketedGems() {
     if (!it || !Array.isArray(it.sockets)) continue;
     for (var j = 0; j < it.sockets.length; j++) {
       var g = it.sockets[j];
+      if (type && (!g || g.type !== type)) continue;
       if (g && (g.fused || (typeof GEM_TYPES !== 'undefined' && GEM_TYPES[g.type]))) n++;
     }
   }
@@ -163,7 +164,7 @@ function taskProgressFor(def) {
       var evolution = (typeof skills2Ult === 'function') ? skills2Ult(parts[0]) : null;
       return evolution && evolution.id === parts[1] ? evolution.lv : 0;
     }
-    case 'socketCount': return taskCountSocketedGems();
+    case 'socketCount': return taskCountSocketedGems(String(def.param || '').trim());
     case 'forgeParts': return taskCountForgeParts();
     case 'forgeFineAuto': return stats.forgeFineClicked ? 1 : 0;   // 熔爐拆解品質列點過「精良」標籤（newforge.setQuality 記旗標）
     case 'forgePartLevel': return taskMaxForgePartLevel();
@@ -228,8 +229,10 @@ function taskGrantReward(def) {
       UI.dirty.skills = true;
       break;
     case 'gem': {
-      var lv = Math.max(1, Math.floor(Number(def.rewardParam) || 1));
-      for (var i = 0; i < qty; i++) addGem(randomGemType(), lv, 1);
+      var gemParts = String(def.rewardParam || '').split('|');
+      var lv = Math.max(1, Math.floor(Number(gemParts[0]) || 1));
+      var gemType = String(gemParts[1] || '').trim();
+      for (var i = 0; i < qty; i++) addGem(gemType || randomGemType(), lv, 1);
       break;
     }
     case 'rune': {   // 符文（param＝符文 id，如 r02）

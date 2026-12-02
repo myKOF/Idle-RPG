@@ -14,7 +14,7 @@ function level3(c){return Object.keys(c.GEM_TYPES).reduce((n,key)=>n+c.gemCount(
 
 test('第17項緊接合成寶石2次，5顆任意鑲嵌獎勵任意3級寶石3顆，原4顆任務保持',()=>{
   const {c,def}=setup();
-  assert.equal(c.TASKS.length,50);
+  assert.equal(c.TASKS.length,52);
   assert.equal(c.TASKS[15].type,'composeCount');assert.equal(c.TASKS[15].count,2);
   assert.deepEqual(plain(def),{order:17,name:'裝備任意鑲嵌寶石5顆',type:'socketCount',count:5,
     rewardType:'gem',rewardParam:'3',rewardQty:3,rewardLabel:'任意3級寶石×3'});
@@ -47,7 +47,7 @@ test('Worker真鑲拔只計目前穿戴的5顆，4顆不可領，獎勵恰3顆3�
   const before=level3(c),inventory=c.G.inventory.length;
   assert.equal(e.cmd('task.claim').result.claimed,17);
   assert.equal(level3(c),before+3);assert.equal(c.G.inventory.length,inventory);
-  assert.ok(e.cmd('task.claim').result.err,'後續荒漠通關未達成，不能重領');
+  assert.ok(e.cmd('task.claim').result.err,'後續藍晶石任務未達成，不能重領');
   assert.equal(level3(c),before+3);
   const loaded=createEngine({seed:419}).boot(JSON.parse(e.saveJson())).ctx;
   assert.equal(loaded.G.taskState.idx,17);assert.equal(level3(loaded),before+3);
@@ -55,12 +55,12 @@ test('Worker真鑲拔只計目前穿戴的5顆，4顆不可領，獎勵恰3顆3�
 
 test('格式6中間版本的全部50個索引保留既有任務身份與已領狀態，插入點接寶石任務',()=>{
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.order!==17);
+  const previous=Array.from(c.TASKS).filter(t=>t.order!==17&&t.order!==18&&t.order!==19);
   for(let idx=0;idx<=49;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=6;data.taskState.idx=idx;
     const before=plain(data);
-    const out=c.migrateSave(data),want=idx>16?idx+1:idx;
-    assert.equal(out.taskState.idx,want,'格式6索引'+idx);assert.equal(out.saveSchema,7);
+    const out=c.migrateSave(data);let want=idx>16?idx+1:idx;if(want>17)want++;if(want>18)want++;
+    assert.equal(out.taskState.idx,want,'格式6索引'+idx);assert.equal(out.saveSchema,9);
     if(idx<49&&idx!==16)assert.equal(c.TASKS[want].name,previous[idx].name);
     for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want);
     assert.deepEqual(plain(out.player.gems),before.player.gems);

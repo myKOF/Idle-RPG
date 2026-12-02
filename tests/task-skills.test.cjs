@@ -63,7 +63,7 @@ test('裝配任務：預設已裝飛刀不算完成，需再自行裝配 1 個�
 test('升級任務由單次及一鍵滿級累計，失敗不計，5次領400000金幣', () => {
   const {e,c,p} = setup(7);
   const goal = select(c, 'skillUpgradeCount');
-  assert.equal(goal.order, 21); assert.equal(goal.count, 5); assert.equal(goal.rewardQty, 400000);
+  assert.equal(goal.order, 23); assert.equal(goal.count, 5); assert.equal(goal.rewardQty, 400000);
   assert.equal(c.taskProgressFor(goal), 0, '免費初始技能不計');
   const before = plain(p.skills2);
   p.gold = 0;
@@ -78,9 +78,9 @@ test('升級任務由單次及一鍵滿級累計，失敗不計，5次領400000�
   assert.equal(c.skills2PointView().spent, 7);
   assert.ok(c.skills2Learn('thrust', 0), '點數不足拒絕');
   assert.equal(c.taskProgressFor(goal), 5);
-  assert.equal(e.panel('task').tasks[20].ready, true);
+  assert.equal(e.panel('task').tasks[22].ready, true);
   const gold = p.gold;
-  assert.equal(e.cmd('task.claim').result.claimed, 21);
+  assert.equal(e.cmd('task.claim').result.claimed, 23);
   assert.equal(p.gold, gold + 400000);
 });
 test('降級、重置及存讀不扣累計；重升成功增加一次，任務索引保持', () => {
@@ -95,7 +95,7 @@ test('降級、重置及存讀不扣累計；重升成功增加一次，任務�
   assert.equal(c.skills2UpgradeCount(),6);
   const reloaded=createEngine({seed:29}).boot(JSON.parse(e.saveJson()));
   assert.equal(reloaded.ctx.skills2UpgradeCount(),6);
-  assert.equal(reloaded.ctx.G.taskState.idx,20);
+  assert.equal(reloaded.ctx.G.taskState.idx,22);
   assert.equal(reloaded.ctx.taskQuickView().ready,true);
 });
 test('舊存檔以實際儲存投資回推，包含暫鎖階與終極，純讀不寫入', () => {

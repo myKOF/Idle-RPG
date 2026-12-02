@@ -20,13 +20,13 @@ function install(e,c,furnaceId) {
 
 test('新增第7項緊接精良自動分解，獎勵1件1級1星太古獨特裝備，原4零件任務保持', () => {
   const {c,def} = setup();
-  assert.equal(c.TASKS.length,50);
+  assert.equal(c.TASKS.length,52);
   assert.deepEqual(plain(def),{order:7,name:'裝上3個熔爐零件',type:'forgeParts',count:3,
     rewardType:'equip',rewardParam:'3|1|1',rewardQty:1,rewardLabel:'1星太古獨特1級裝備×1'});
   assert.equal(c.TASKS[5].type,'forgeFineAuto');
   assert.equal(c.TASKS[7].type,'skillEquipCount');
   const original=c.TASKS.find(t=>t.type==='forgeParts'&&t.count===4);
-  assert.ok(original);assert.equal(original.order,20);
+  assert.ok(original);assert.equal(original.order,22);
   assert.equal(original.rewardType,'essence');assert.equal(original.rewardQty,50);
 });
 
@@ -72,14 +72,14 @@ test('真正Worker裝卸跨爐合計3件才達成，領獎一次且裝備與進�
 
 test('格式5全部49個舊索引維持任務身份與已領狀態，插入邊界接新任務且冪等', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.order!==7&&t.order!==17);
+  const previous=Array.from(c.TASKS).filter(t=>t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
   for(let idx=0;idx<=48;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=5;data.taskState.idx=idx;
     const before=plain(data);
     const out=c.migrateSave(data);
-    let want=idx>6?idx+1:idx;if(want>16)want++;
+    let want=idx>6?idx+1:idx;if(want>16)want++;if(want>17)want++;if(want>18)want++;
     assert.equal(out.taskState.idx,want,'舊索引'+idx);
-    assert.equal(out.saveSchema,7);
+    assert.equal(out.saveSchema,9);
     if(idx<48&&idx!==6&&idx!==15)assert.equal(c.TASKS[want].name,previous[idx].name);
     for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want);
     assert.deepEqual(plain(out.inventory),before.inventory);
@@ -90,7 +90,7 @@ test('格式5全部49個舊索引維持任務身份與已領狀態，插入邊�
   }
   for(const idx of [0,5,6,7,8,16,17,18,49,50]){
     const data=c.newGameState();data.taskState.idx=idx;
-    assert.equal(c.migrateSave(data).taskState.idx,idx,'格式7不再平移');
+    assert.equal(c.migrateSave(data).taskState.idx,idx,'格式9不再平移');
   }
 });
 

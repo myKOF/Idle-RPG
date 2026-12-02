@@ -1,3 +1,24 @@
+## TASK-EMERALD-20261202 — 綠寶石鑲嵌與黑曜石獎勵
+
+- Owner：Codex；Done。使用者追加藍晶石之後的綠寶石2顆任務，獎勵2顆3級黑曜石；沿前條任意等級規則。與TASK-KYANITE共用可選種類計數／獎勵與一次交付；新增第19項、格式9及task-emerald回歸，範圍／禁止項與原任務相同。已確認識別碼emerald／onyx，非臆測英文名稱。
+
+## TASK-KYANITE-20261202 — 任意等級藍晶石鑲嵌任務
+
+- Owner：Codex；Done，單人處理。使用者要求在第17項任意5顆鑲嵌之後，新增鑲嵌2顆藍晶石，任意等級皆算；獎勵2顆3級藍晶石。
+- 前置：現有socketCount／gem獎勵、kyanite識別碼、領獎／導航及格式7。fetch與逐檔衝突預檢無外部來源，Task.xlsx來源獨占存取成功；原生Excel編修，正常重開後單表匯出CSV與套用。
+- 範圍：Task.xlsx／CSV、data衍生任務、tasks的可選寶石種類篩選及固定種類獎勵、config_tables及Excel參數定義、save-schema格式8、必要index／Bridge／Worker快取、任務／版本回歸與新task-kyanite、LV／ONE_TIME_MIGRATIONS及本段。禁止改寶石數值／實際鑲拔／熔爐／裝備／解鎖／其他來源或進行中工作，不合併推送。
+- 驗收：新增第18項且其餘內容保持；任意1～10級與混級、1／2顆、其他種類／背包／未啟用方案／融合寶石排除、卸下即減與重裝不累加；真Worker鑲拔／領獎固定kyanite×2且3級／存讀／不重領；舊隨機寶石與通用鑲嵌兼容、導引仍至裝備鑲嵌。所有格式7合法索引與歷史遷移鏈，Excel資料／格式／原生重開、相關回歸／Build／Git差異與自我Review後Commit。
+- 完成／共用交付24檔：Task.xlsx／CSV、data、tasks、save-schema、index／Bridge／Worker快取、config_tables、LV／ONE_TIME_MIGRATIONS與本紀錄，以及12份任務／版本測試。Task共52項，第18項kyanite×2→3|kyanite×2；第19項emerald×2→3|onyx×2。兩目標皆依目前穿戴裝備中的同種類普通寶石計數，任意1～10級與混級均可；卸下即減，其他種類／背包／未啟用方案／融合寶石排除。原任務內容及相對順序保持。
+- 接線：socketCount的可選目標參數為寶石ID，空白維持任意種類（含融合寶石）；gem獎勵參數向後相容「等級」，新增「等級|寶石ID」，固定種類不使用隨機抽樣。篩選與發獎均由同一Task來源驅動；QuestGuide沿既有socketCount至裝備鑲嵌，不需新路由。Excel參數定義兩行與工具說明同步；無新的玩家寫死文字或String來源變更。
+- 存檔：格式8插入藍晶石、格式9插入綠寶石，含本輪只看到藍晶石的中間版本。恰在插入點者接新任務，已越過者略過，不重領舊獎勵；僅轉換索引、不發獎或改寶石／裝備。全部51個格式7、52個格式8合法索引逐一驗任務身份／已領狀態／其他資料不變／冪等，歷史格式0～6串接與新局同步更新。
+- Excel：先確認來源獨占存取，原生API插入與寫入，每輪均正常重開兩次RepairMode=False；單表匯出／套用，Excel／CSV／JS逐欄一致、再次apply語意變更0。686個原有儲存格除順序＋2與2筆參數定義外，值／公式／字型／填色／邊框／對齊／數字格式／保護／註記／欄寬／列高／凍結／合併及物件數保持，僅說明變更列AutoFit。新增兩列延用鄰列、順序與數量保持數字型別；資料區及兩行參數定義PNG均已目視，公式檢查通過。
+- 測試指令：`node --test --test-reporter=tap tests/task-kyanite.test.cjs tests/task-emerald.test.cjs tests/task-forge-parts.test.cjs tests/task-gem-socket.test.cjs tests/task-system.test.cjs tests/task-skills.test.cjs tests/task-evolution.test.cjs tests/task-chest-upgrade.test.cjs tests/task-tower.test.cjs tests/task-chest-relic.test.cjs tests/save-schema.test.cjs tests/gm-task.test.cjs tests/quest-guide-input.test.cjs tests/sim-forge-parts.test.cjs tests/equipment-slot-selection.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，175/175通過。新藍晶石6項修前0過6敗；綠寶石4項在通用接線已完成／來源尚未插入時1過3敗，修後10/10。涵蓋逐級與混級、跨件真Worker鑲拔、1／2顆門檻、不同種類不得代替、拔裝不累加、兩種固定獎勵精確件數／級別與其他庫存不變、舊隨機發獎每顆仍抽樣、存讀／防重領與導引。
+- 額外`node --test --test-reporter=tap --test-name-pattern='格式4熟練' tests/skill2-zero-level.test.cjs`5/5，僅更新舊技能遷移最終版本期待9；未改技能上限或其他斷言。`npm.cmd run build`802檔通過；String稽核仍寫死0條，Git差異／whitespace與自我Review通過。未跑全庫、真人存檔瀏覽器實機或安裝包，不宣稱那些驗收已完成。
+- 唯讀未改：AI規範／AGENTS／Workflow／Codex、Gems與寶石型別資料、item的gemCount／addGem／randomGemType／socketGem／unsocketGem、裝備方案、player／save、QuestGuide、Worker協議／面板投影、配置匯出與Build工具。無素材或素材庫變更、無瀏覽器／桌面擷取session，不接觸玩家存檔；臨時來源副本／腳本／PNG／TAP交付前清理。
+- 協作：原Demo參數任務e79ab046已獨立提交；本案不含普攻受擊延遲、String.xlsx或UI等其他聊天進行中內容。data只stage TASKS，index／Worker僅本案data／schema／tasks／Bridge快取，LV與任務檔只stage本段；功能與對方不同語意區段，必要共用快取20261202-task-gem-types-v1包含最新來源。
+- 提交隔離：固定已stage的24檔tree，對本副本其他未提交變更只在記憶體讀HEAD，19套175/175再次通過；不依賴另一聊天的新Gems／String／UI。初輪只隔離本案檔案，與對方正更新的String快取混讀而出現2項一致性失敗；第二輪每個測試各自write-tree造成3個索引鎖錯誤，均為驗證工具問題，改父程序一次取快照、子測試全唯讀後完整通過，未調整產品或放寬斷言。
+- 交接：本段所在`[Codex] feat: 新增藍晶石與綠寶石鑲嵌任務`，SHA見交付；無本案未完成項或已知新增風險，可供審閱合併，未合併／推送develop或main。整合至實際啟動工作區後重載生效。
+
 ## TASK-GEM-SOCKET-20261202 — 新增5顆鑲嵌任務與雙手強化計數
 
 - Owner：Codex；Done，使用者追加合成寶石2次後插入鑲嵌5顆、獎勵任意3級寶石3顆，要求Excel與CSV同步；另回報雙手武器全身強化停在12/13，要求一把視同2件。與TASK-FORGE-PARTS共用一次表更新／格式6／7遷移與交付。

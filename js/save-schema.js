@@ -23,7 +23,7 @@
 
    本檔三種環境都會載入：主執行緒 <script>、Worker importScripts、Node vm 測試。 */
 
-var SAVE_SCHEMA_VERSION = 7;
+var SAVE_SCHEMA_VERSION = 9;
 
 /* 上市後的遷移登錄，依 to 由小到大。每筆：
      { to: 2, name: 'xxxV1', date: 'YYYY-MM-DD', migrate: function (data) { ... } }
@@ -116,6 +116,24 @@ var SAVE_SCHEMA_MIGRATIONS = [{
     var idx = Math.max(0, Math.min(49, Math.floor(Number(data.taskState.idx) || 0)));
     // 新順序17：也相容本輪只插入熔爐任務的中間版本。
     if (idx > 16) idx++;
+    data.taskState.idx = idx;
+  }
+}, {
+  to: 8, name: 'taskInsertKyaniteV1', date: '2026-12-02',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(50, Math.floor(Number(data.taskState.idx) || 0)));
+    // 新順序18：恰在插入點者接著做，已越過者略過，避免重領既有獎勵。
+    if (idx > 17) idx++;
+    data.taskState.idx = idx;
+  }
+}, {
+  to: 9, name: 'taskInsertEmeraldV1', date: '2026-12-02',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(51, Math.floor(Number(data.taskState.idx) || 0)));
+    // 新順序19：也相容本輪只插入藍晶石任務的中間版本。
+    if (idx > 18) idx++;
     data.taskState.idx = idx;
   }
 }];
