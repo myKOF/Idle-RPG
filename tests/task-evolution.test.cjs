@@ -23,16 +23,16 @@ function maxNormal(e, c) {
 
 test('三個指定任務與獎勵參數符合使用者確認內容', () => {
   const {c} = setup();
-  const data = [5,13,31].map(order => {
+  const data = [5,14,33].map(order => {
     const t = select(c, order);
     return [t.order,t.type,t.param,t.count,t.rewardType,t.rewardParam || '',t.rewardQty];
   });
   assert.deepEqual(data, [
     [5,'skillTier','knife',2,'scrap','',500],
-    [13,'skillTier','knife',3,'gold','',250000],
-    [31,'skillUlt','knife:petalStorm',1,'merchantInvitation','',5]
+    [14,'skillTier','knife',3,'gold','',250000],
+    [33,'skillUlt','knife:petalStorm',1,'merchantInvitation','',5]
   ]);
-  assert.equal(c.TASKS.length, 48);
+  assert.equal(c.TASKS.length, 50);
 });
 
 test('普通進階必須實際學會指定階，無須裝配；實際發500碎片及250000金幣，領取不重複', () => {
@@ -51,13 +51,13 @@ test('普通進階必須實際學會指定階，無須裝配；實際發500碎�
   assert.ok(e.cmd('task.claim').result.err, '下一項裝配任務尚未完成');
   assert.equal(p.scrap, scrap + 500);
 
-  const second = select(c, 13);
+  const second = select(c, 14);
   assert.equal(c.taskProgressFor(second), 2);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(c.skills2Learn('knife',2), null);
-  assert.equal(e.panel('task').tasks[12].ready, true);
+  assert.equal(e.panel('task').tasks[13].ready, true);
   const gold = p.gold;
-  assert.equal(e.cmd('task.claim').result.claimed, 13);
+  assert.equal(e.cmd('task.claim').result.claimed, 14);
   assert.equal(p.gold, gold + 250000);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(p.gold, gold + 250000);
@@ -65,7 +65,7 @@ test('普通進階必須實際學會指定階，無須裝配；實際發500碎�
 
 test('更高普通階符合前階目標，未領前重置／降級重新計算；錯誤群組不達成', () => {
   const {c,p} = setup();
-  const first = select(c, 5), second = c.TASKS.find(t => t.order === 13);
+  const first = select(c, 5), second = c.TASKS.find(t => t.order === 14);
   for (let tier = 1; tier <= 3; tier++) assert.equal(c.skills2Learn('knife',tier), null);
   assert.equal(c.taskProgressFor(first), 4);
   assert.equal(c.taskProgressFor(second), 4);
@@ -79,7 +79,7 @@ test('更高普通階符合前階目標，未領前重置／降級重新計算�
 
 test('暴雨梨花需學會指定終極，其他選項不算；券累加、面板更新、防重複與存讀', () => {
   const {e,c,p} = setup();
-  const goal = select(c, 31);
+  const goal = select(c, 33);
   c.addMerchantInvitations(7);
   maxNormal(e,c);
   p.loadout = [];
@@ -92,19 +92,19 @@ test('暴雨梨花需學會指定終極，其他選項不算；券累加、面�
   assert.equal(c.skills2UltSwitch('knife',0,current.idx,current.lv,cost), null);
   assert.equal(c.taskProgressFor(goal), 1);
   c.UI.dirty.tower = false;
-  assert.equal(e.cmd('task.claim').result.claimed, 31);
+  assert.equal(e.cmd('task.claim').result.claimed, 33);
   assert.equal(c.merchantInvitationCount(p), 12);
   assert.equal(c.UI.dirty.tower, true);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(c.merchantInvitationCount(p), 12);
   const loaded = createEngine({seed:31}).boot(JSON.parse(e.saveJson())).ctx;
-  assert.equal(loaded.G.taskState.idx, 31);
+  assert.equal(loaded.G.taskState.idx, 33);
   assert.equal(loaded.merchantInvitationCount(loaded.G.player), 12);
 });
 
 test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及完整遷移鏈不變', () => {
   const {c} = setup();
-  const previous = Array.from(c.TASKS).filter(t => t.type !== 'towerFloor' && ![11,12,14].includes(t.order));
+  const previous = Array.from(c.TASKS).filter(t => t.type !== 'towerFloor' && t.order !== 7 && t.order !== 17 && ![12,13,15].includes(t.order));
   previous.splice(13,0,previous.splice(5,1)[0]);
   const oldTasks = previous.filter(t => t.type !== 'skillTier' && t.type !== 'skillUlt');
   const historical = {version:2,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=2)};
@@ -125,7 +125,7 @@ test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及�
   }
   const legacy = c.newGameState(); delete legacy.saveSchema; delete legacy.taskInsertChestRelicV1;
   legacy.taskState.idx = 38;
-  assert.equal(c.migrateSave(legacy).taskState.idx, 48, '先處理舊38→40項，再轉43、46及48項');
+  assert.equal(c.migrateSave(legacy).taskState.idx, 50, '先處理舊38→40項，再轉43、46、48及50項');
 });
 
 test('新任務導航會進技能頁並展開指定飛刀階級／終極選項', () => {
@@ -140,7 +140,7 @@ test('新任務導航會進技能頁並展開指定飛刀階級／終極選項',
     window:{addEventListener(){},removeEventListener(){}}, MutationObserver:class {observe(){} disconnect(){}}
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/quest-guide.js'),'utf8'), context);
-  for (const [order,focus,index] of [[5,'tier',1],[13,'tier',2],[31,'ult',0]]) {
+  for (const [order,focus,index] of [[5,'tier',1],[14,'tier',2],[33,'ult',0]]) {
     context.QuestGuide.follow(c.TASKS.find(t=>t.order===order));
     assert.equal(tab,'skills');
     assert.equal(context.UI.sgBrowse.gid,'knife');

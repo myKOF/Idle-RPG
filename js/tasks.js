@@ -38,6 +38,8 @@ function taskCountEquipSlots(minR, minLv, minUpgrade) {
     var key = SLOT_LIST[i];
     var it = eq[key];
     if (!it && typeof slotBlockedByTwoHand === 'function' && slotBlockedByTwoHand(eq, key)) it = eq.weapon;
+    // 強化任務的單把雙手武器仍計兩部位；修羅開放雙持不應讓空副手少算一件。
+    if (!it && minUpgrade > 0 && key === 'weapon2' && typeof isTwoHandItem === 'function' && isTwoHandItem(eq.weapon)) it = eq.weapon;
     if (it && (Number(it.rarity) || 0) >= minR && (Number(it.level) || 0) >= minLv &&
         (Number(it.upgrade) || 0) >= (minUpgrade || 0)) n++;
   }

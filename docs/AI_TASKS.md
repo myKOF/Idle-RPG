@@ -1,3 +1,26 @@
+## TASK-GEM-SOCKET-20261202 — 新增5顆鑲嵌任務與雙手強化計數
+
+- Owner：Codex；Done，使用者追加合成寶石2次後插入鑲嵌5顆、獎勵任意3級寶石3顆，要求Excel與CSV同步；另回報雙手武器全身強化停在12/13，要求一把視同2件。與TASK-FORGE-PARTS共用一次表更新／格式6／7遷移與交付。
+- 允許：原任務來源與衍生／存檔／快取／文件／回歸，另含js/tasks.js的全身強化計數、task-gem-socket及task-chest-upgrade回歸。禁止改裝備實際穿戴／修羅效果／強化費用與公式、寶石與其他來源、素材及進行中工作。
+- 驗收：Excel原生正常重開與原格式保留、CSV／JS逐欄一致；4／5顆邊界與真鑲拔／不累計／背包排除／領獎存讀、防重領／歷史索引；雙手四種類型、修羅開關與副手空格／實際副手、+9／+10及13/13領獎。相關回歸／Build／差異自我Review後Commit，不合併推送。
+
+## TASK-FORGE-PARTS-20261202 — 新增裝上3個熔爐零件任務
+
+- Owner：Codex；Done，單人處理。使用者指定在熔爐精良自動分解設定任務後插入裝上3個熔爐零件，獎勵1件1星太古獨特裝備。
+- 前置：現有forgeParts即時計數、equip獎勵及QuestGuide；fetch及逐檔預檢無外部衝突。來源Task.xlsx獨占存取已確認，Excel為唯一來源，原生API插入列後正常重開驗證，再單表匯出與套用。
+- 允許：Task.xlsx／CSV、data任務衍生、save-schema任務索引遷移、必要首頁／Bridge／Worker快取、相關任務與版本回歸、新task-forge-parts測試、LV／ONE_TIME_MIGRATIONS及本段。另追加合成寶石2次之後的5顆鑲嵌任務，獎勵任意3級寶石3顆；既有3／4零件任務並存；固定獨特品質／1級／1條太古、件數1。禁止改熔爐規則／費用／解鎖、其他表或素材，不合併推送。
+- 驗收：新增第7項、原任務順延且內容保持，2／3件邊界、真裝卸／跨爐／領獎／不能重領／存讀／導航、全部格式5舊索引與歷史遷移鏈；Excel資料／格式／原生重開、相關回歸／Build／差異自我Review後Commit。同副本其他聊天的battle-renderer／ui／測試及共用文件／index不同區段保持、不提交。
+
+- 完成／共用交付21檔：Task.xlsx／CSV、data、tasks、save-schema、index／Bridge／Worker、LV／ONE_TIME_MIGRATIONS、本紀錄及10份任務／版本回歸。最終Task共50項，第7項熔爐零件3個→1件1級1條太古獨特，第17項同時鑲嵌5顆→隨機3級寶石3顆；既有4零件及4顆寶石任務保持。格式6處理第一項、格式7處理第二項，含只取得第一項的中間版本，舊檔已越過者略過、不重領。必要快取同步20261202-task-tutorial-v2。
+- 雙手強化：原邏輯沿slotBlockedByTwoHand，修羅開放雙持後不再封住空副手，造成12/13；僅強化門檻任務在副手空著時，依主手雙手武器補計第二部位。實際副手仍各自達標，不複製裝備或改穿戴／修羅屬性／品質任務。新增回歸修前重現12≠13、修後四種雙手均13/13，可正式領500000金幣，+9不達成。
+- Excel：原檔獨占存取後以原生API編修及兩次正常重開，沒有修復模式；單表匯出CSV／套用JS，試跑語意變更0，三份逐欄一致。原664個儲存格僅順序遞增，其他值／格式／說明頁／欄寬／列高／凍結與物件數保持；新增列延用鄰列，順序／數量保留數字型別。兩個區段預覽已目視，公式檢查通過。
+- 回歸指令：`node --test --test-reporter=tap` 搭配 task-forge-parts、task-gem-socket、task-system、task-skills、task-evolution、task-chest-upgrade、task-tower、task-chest-relic、save-schema、gm-task、quest-guide-input、sim-forge-parts、equipment-slot-selection、worker-protocol、worker-shim、vfx-editor-cache-versions、string-table 的 tests/*.test.cjs，165/165。含真Worker裝卸跨爐、4／5顆真鑲拔／背包排除／不累加／獎勵恰3顆、領獎存讀與防重領、全部49個格式5與50個格式6合法索引、歷史版本串接及新局。
+- 額外skill2-zero-level 11項10過1既有失敗：熟練上限仍期待480、現來源2000；唯讀preload在記憶體換回HEAD的原data／schema及原測試重跑，相同11項10過、同名同因失敗。本案只更新其中5個舊技能遷移的最終版本期待7，不改上限或放寬斷言。原任務回歸另有1個格式期待4、來源已5的既有失敗，隨必要索引更新改驗現行版本，行為覆蓋保留。
+- `npm.cmd run build`800檔通過；String稽核仍寫死0條，差異／whitespace與自我Review通過。唯讀未改：規範／Workflow／Codex、Task說明頁與配置工具、裝備生成／太古／鑲孔／寶石庫存／換裝／修羅判定、Worker協議與面板投影、player／save、QuestGuide、Build與相應既有測試。沒有新增玩家字串或素材，文字由Task表讀取，素材庫無變更。
+- 提交隔離驗證：以唯讀preload將已stage的21檔直接在記憶體供測試讀取，未stage的Demo數值／容量與UI快取不納入本案；相同17套165項再次165/165通過，確認提交內容沒有依賴另一項進行中修改。
+- 協作與限制：同副本Demo參數與普攻受擊延遲的來源／程式／測試保持；data只stage TASKS，index／Worker只stage本案資產快取，LV與任務檔只stage本案區段，與對方不同語意區段。沒有啟動瀏覽器、擷取工作階段或操作玩家存檔；未跑全庫／真人存檔實機／安裝包。無本案未完成項或已知新增風險，額外既有失敗如上。
+- 交接：本段所在`[Codex] feat: 新增熔爐與寶石任務並修正雙手強化計數`（SHA見交付）可供審閱合併，未合併／推送develop或main，整合至實際啟動工作區後重載生效。臨時來源副本／腳本／PNG／TAP驗後清理，不納入提交。
+
 ## SKILL-LOADOUT-TOOLTIP-20261202 — 技能介面裝配欄共用戰鬥技能提示
 
 - Owner：Codex；Done，單人處理。使用者提供兩處技能tips截圖，要求技能介面與戰鬥區顯示一致。
