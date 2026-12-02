@@ -401,6 +401,8 @@ scalar('data', 'DEMO_ENEMY_XP_MULT', '11-Demo版', 'Demo 敵人經驗倍率', 0)
 scalar('data', 'DEMO_MASTERY_XP_MULT', '11-Demo版', 'Demo 敵人經驗倍率', 1);
 scalar('data', 'DEMO_SKILL_GOLD_MULT', '11-Demo版', 'Demo 技能升級金幣倍率', 0);
 scalar('data', 'DEMO_SKILL_MANA_MULT', '11-Demo版', 'Demo 技能法力消耗倍率', 0);
+scalar('data', 'DEMO_INVENTORY_CAP', '11-Demo版', 'Demo 初始背包容量', 0);
+scalar('data', 'DEMO_SKILL_UNLOCK', '11-Demo版', 'Demo 技能全解鎖', 0);
 scalar('data', 'DEMO_CHEST_FORGE_XP_MULT', '11-Demo版', 'Demo 寶箱鍛造經驗倍率', 0);
 scalar('data', 'DEMO_MAX_LEVEL', '11-Demo版', 'Demo 等級上限 / 轉生', 0);
 scalar('data', 'DEMO_REINCARNATION_OPEN', '11-Demo版', 'Demo 等級上限 / 轉生', 1);
@@ -612,7 +614,7 @@ scalar('data', 'REVIVE_DELAY', '表-固定參數', '死亡復活時間', 0);
 scalarOpt('data', 'TARGET_SWITCH_DELAY', '表-固定參數', '換目標間隔', 0, true);
 scalar('data', 'CONVEYOR_CAP', '7-容量', '輸送帶容量', 0);
 scalar('data', 'SYNTH_BUFFER_CAP', '7-容量', '合成暫存區', 0);
-scalar('data', 'INVENTORY_CAP', '7-容量', '背包容量', 0);        // a＝初始格數
+scalar('data', 'INVENTORY_FULL_CAP', '7-容量', '背包容量', 0);   // a＝正式版初始格數
 scalar('data', 'INVENTORY_MAX', '7-容量', '背包容量', 1);        // b＝擴充上限（可自訂）
 scalar('data', 'FACTORY_BASE_INTERVAL', '7-容量', '生產線處理間隔', 0);
 scalar('data', 'SYNTH_GREAT_BASE', '7-合成', '大成功率', 0);

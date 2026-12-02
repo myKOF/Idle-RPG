@@ -47,6 +47,26 @@
 - `npm.cmd run build`797檔通過、String稽核寫死0條、Git差異／whitespace與自我Review通過。唯讀檢查AI規範／AGENTS／Workflow／prompts、data版本判斷、game-edition／player初始技能、GM指令、Worker協議／命令／原生模擬宿主、save存讀及既有點數／終極／耗魔回歸；沒有修改來源表、玩家文字、素材或素材庫，不需素材庫Commit。
 - 交接：本案無未完成實作或已知新增風險，可供使用者審閱合併；限制為上述5個既有回歸失敗，未跑全庫、瀏覽器畫面／Console、真人存檔長時或桌面安裝包。Commit為本段所在`[Codex] feat: Demo 預設解除技能進度門檻`，SHA見交付；未合併／推送develop或main。整合至實際啟動工作區後重載Demo生效，無存檔遷移。本次未開瀏覽器或桌面擷取session，kill-test-browsers確認無殘留。清理例外：自動核准審查以「blocked by policy」拒絕刪除tmp/demo-skill-unlock-20261201內baseline.cjs與final.tap，整段命令未執行；不換工具重試，兩檔原位保留、不提交。
 
+## DEMO-INVENTORY-PARAMS-20261202 — Demo 初始背包300格與參數表規範
+
+- Owner：Codex；Done，單人處理。使用者要求 Demo 初始背包300格，補充所有這類參數都必須寫入參數表並記住；後續指定 Demo 法力消耗降為正常的10%。
+- 前置：既有版本旗標、共用INVENTORY_CAP／擴充費用／Worker背包面板、參數Excel→CSV→具名錨點；fetch與逐檔預檢無其他副本來源，來源工作簿獨占存取確認成功。
+- 允許：game_parameters.xlsx／CSV 的11-Demo版新增背包初始容量300與前輪技能全解鎖開關1、技能法力消耗倍率0.5→0.1、tools/apply_params.cjs具名接線、js/data.js版本取值、skills2／UI改讀該開關、index／Bridge／Worker必要快取、tests/demo-inventory-capacity.test.cjs與demo-edition耗魔期待、tower-equipment-drop-table既有參數總數610→612期待、AI_RULES第8.2節、LV與本段。禁止改正式版容量／耗魔／擴充價格與上限／付費次數、技能規則、其他配置／素材／存檔格式／協議及其他任務，不合併推送。
+- 驗收：正式版初始100、Demo300且擴充購買次數0；301格拒絕超收、擴充首購及滿額邊界、存讀保留已購擴充，Worker面板一致；參數表重匯出及擾動錨點可控Demo容量與技能開關，不影響正式版。必要參數全庫回歸、Build、Excel正常重開與差異自我Review後獨立Commit，交使用者整合重載。
+- 協作：同副本BASIC-HIT-DELAY-20261202修改renderer及index／LV／AI_TASKS不同區段；無語意相依，僅分段stage本項，保留對方修改。
+- 實作：Demo以DEMO_INVENTORY_CAP作INVENTORY_CAP、正式版以原表具名INVENTORY_FULL_CAP作基礎，所有容量讀取／收納／Worker面板／擴充上限共用原入口；不以免費invUpgrades冒充初始容量，因此首購次數與價格維持。Demo技能門檻與UI塔層提示共讀demoSkillsUnlocked與參數開關，快取隨開關值失效；耗魔原乘區改讀表定0.1。所有主端／Worker／Bridge必要快取同步20261202-demo-params-v1；AI_RULES8.2登記所有遊戲參數須先進來源表。
+- 來源：Excel「計算表」G308的Demo耗魔0.5→0.1，保留匯出頁G292的原公式；新增計算表A309:R310兩列ID308／309，容量300／解鎖1，匯出頁A293:R294逐格直接連結。Artifact Tool試編修候選有39格舊樣式／一列高度及兩頁檢視差異，未覆蓋來源；依AI_RULES8.5轉Excel原生API編修，正常重開兩次RepairMode=False、原有公式／值／型別／樣式與功能核對無非授權改變。Excel原生存檔將18組欄寬微調不超過0.05、3組列高不超過0.75pt，已核對為原生尺寸正規化；新兩列沿既有樣式。兩張表新增區域PNG目視與公式檢查通過，CSV重匯出逐列一致，612個錨點試跑0變更／0問題、563數值擾動後612錨點各命中一次。
+- 相關回歸：`node --test --test-concurrency=2 --test-reporter=tap tests/demo-inventory-capacity.test.cjs tests/demo-edition.test.cjs tests/demo-skill-unlock.test.cjs tests/auto-salvage-protection.test.cjs tests/relics.test.cjs tests/skill2-points.test.cjs tests/skill2-ult-learned.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`101/101。新背包5項涵蓋100／300起始容量、購買次數0與首購同價、上限與滿包／擴充後收納、存讀不重送格、參數錨點可改456／解鎖0且正式版100保持、解鎖快取與UI提示隨開關同步；既有Demo回歸更新10%耗魔的實扣／反擊／排程／UI及零值／免費／轉生與符文疊乘，Excel參數定位改由固定舊ID380改按名稱找同一權威列。
+- 協作驗證：TASK-FORGE-PARTS／TASK-GEM-SOCKET在本案執行期間完成5d02d6a9，data各改不同區段；使用者明確允許更新共用快取，待該任務已提交後才更新四行，保留其全部內容。與BASIC-HIT-DELAY共用的index／LV／任務檔分段三方merge-file試跑皆退出0且結果與完整工作檔一致，僅提交本案hunk。
+- 全庫：`node --test --test-concurrency=2 --test-reporter=tap "tests/*.test.cjs"`完整結束，6583項5850過730敗3略過，約1405秒。唯讀preload只在記憶體還原本次遊戲／套用器與參數來源，分兩批重跑195個失敗檔：1867項1262過605敗、764項639過124敗1略過；728個同名失敗皆重現。差異2項：GM任務查詢因另一任務插入索引的執行中狀態，最新程式與控制兩次單跑皆通過；另一項是本案新增兩參數使總數610→612，已精確更新tower-equipment-drop-table的總數斷言、單獨重跑該項1/1通過，保留產表及缺層／重複／負率／欄位驗證。控制另有火鏈移動速度隨機失敗，現況單跑亦曾重現，沒有修改敵方邏輯。
+- 擴大相關重跑含tower-equipment-drop-table共107項106過1個已重現既有失敗：該套件比對Zone_Stage_Drops時Excel字串2.2000000000000002與CSV2.2不同，來源不屬本案且未變更；核心10套仍101/101。未為消除既有失敗放寬正確性或修改平衡來源。String稽核仍寫死0條，Git差異／whitespace與自我Review通過；沒有新增玩家文字、素材或素材庫變更。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、game-edition／player建檔、talents容量入口、formula費用與遺物上限、item／chest／特殊掉落收納、GM背包指令、save／Worker協議／原生模擬宿主、既有技能點與耗魔／來源表測試及Build／清理工具。未啟動玩家遊戲、瀏覽器或桌面擷取session；Excel自動化完成存檔驗證後的專用殘留程序已依路徑／命令列／建立時間與PID精確核對關閉，其他程序未動。
+- 交接：`npm.cmd run build`最終801檔通過，612錨點／String／差異與自我Review通過；本案無未完成實作或已知新增風險，可供使用者審閱合併。限制為上述全庫非綠，未做完整瀏覽器／Console、真人存檔長時或桌面安裝包驗收。Commit為本段所在`[Codex] feat: Demo 背包與耗魔改由參數表控制`（SHA見交付），未合併／推送develop或main；整合到實際啟動工作區後重載Demo生效，既有存檔無須重開新局。所有本次臨時QA／baseline／PNG／候選與來源副本均不納入Commit；同副本普攻受擊任務的程式／測試／文件增量完整保留，待本案提交後由該任務按最新參數表接續處理。
+
+- 提交前驗證：同副本任務後續又產生Task／data／Worker／快取等未提交增量，全部保留於工作區；四支共用程式的暫存內容以HEAD加本案修改建立，排除其他任務區段。以唯讀preload從Git暫存區取data／skills2／UI／Worker／Bridge／index重跑Demo三套27/27，確認獨立Commit本身可用。最後kill-test-browsers無殘留，沒有本案桌面擷取工作階段。
+
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/demo-inventory-20261202的整段命令，junction移除與遞迴刪除均未執行；依規範不換工具重試，該目錄的本案QA／baseline／TAP／PNG／候選與來源副本原位保留，不提交。未留下本案瀏覽器／Excel自動化／桌面擷取工作階段。
+
 ## CHAOS-ANCIENT-CONTRAST-20261201 — 混沌太古標記對比
 
 - Owner：Codex；Done，單人處理。使用者提供混沌裝備背包圖，要求太古星星更明顯。前置：既有共用品質外觀與ancient-badge-color／outline；fetch及四檔衝突預檢乾淨。

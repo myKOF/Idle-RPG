@@ -194,7 +194,9 @@ var REINCARNATION_MAX = 10;
 var DEMO_ENEMY_XP_MULT = 1.5;        // 打敵人得到的玩家經驗倍率（野外、離線、封魔塔 BOSS）
 var DEMO_MASTERY_XP_MULT = 5;        // 打敵人得到的技能熟練度經驗倍率
 var DEMO_SKILL_GOLD_MULT = 0.5;      // 技能升級（含終極進化）金幣消耗倍率
-var DEMO_SKILL_MANA_MULT = 0.5;      // 技能表定法力消耗倍率（含終極進化與反擊觸發）
+var DEMO_SKILL_MANA_MULT = 0.1;      // 技能表定法力消耗倍率（含終極進化與反擊觸發）
+var DEMO_INVENTORY_CAP = 300;       // 背包初始格數（已購擴充另加）
+var DEMO_SKILL_UNLOCK = 1;         // 技能進度門檻解除開關（仍需點數與金幣）
 var DEMO_CHEST_FORGE_XP_MULT = 2;    // 熔爐寶箱的鍛造經驗倍率
 var DEMO_MAX_LEVEL = 1000;           // 角色等級上限（不超過 MAX_LEVEL）
 var DEMO_REINCARNATION_OPEN = 0;     // 1＝開放轉生；0＝確認視窗的轉生按鈕置灰（未開放）
@@ -202,6 +204,7 @@ var DEMO_OPEN_ZONE_COUNT = 2;        // 依 ZONE_LIST（Zones 表順序）開放
 var DEMO_TOWER_MAX_FLOOR = 50;       // 封魔塔開放到第幾層
 var DEMO_NOT_OPEN_STR = 2564;        // String 表「未開放」（置灰按鈕的提示與 Worker 拒絕訊息共用）
 function isDemoEdition() { return typeof GAME_EDITION !== 'undefined' && GAME_EDITION === 'demo'; }
+function demoSkillsUnlocked() { return isDemoEdition() && Number(DEMO_SKILL_UNLOCK) > 0; }
 function demoMult(value) { return isDemoEdition() ? (Number(value) || 0) : 1; }
 /* 角色等級上限：demo 版取 DEMO_MAX_LEVEL（不超過 MAX_LEVEL，升級經驗表只到那裡） */
 function playerMaxLevel() {
@@ -2050,7 +2053,8 @@ var PART_KEEP_PER_KEY = 10;    // 舊存檔相容常數；新制不再建立零�
 // ---- 生產線 ----
 var CONVEYOR_CAP = 20000;      // 輸送帶固定硬上限；超出的新裝備直接丟棄
 var SYNTH_BUFFER_CAP = 30;     // 合成暫存區固定容量
-var INVENTORY_CAP = 100;       // 背包基礎容量（參數表「7-容量／背包容量」a）
+var INVENTORY_FULL_CAP = 100;  // 正式版背包基礎容量（參數表「7-容量／背包容量」a）
+var INVENTORY_CAP = isDemoEdition() ? DEMO_INVENTORY_CAP : INVENTORY_FULL_CAP;
 var INVENTORY_MAX = 1000;      // 背包擴充上限（含基礎容量，可自訂；參數表「7-容量／背包容量」b）
 // 背包擴充費用：a + b × c^購買次數（購買次數 = 已擴充次數 + 1）；參數表「7-容量／背包擴充費用」a/b/c
 var INVENTORY_EXPAND_COST_BASE = 10000;  // a＝基值
