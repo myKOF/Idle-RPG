@@ -474,35 +474,38 @@ function computeStats(equipmentOverride) {
    §3 戰鬥核心
    ============================================================ */
 
-/* 防禦減傷率（2026-11-06 改為等級差，雙方共用）=
-   防禦 / (防禦 + max(c, a + b × (攻擊者等級 − 受攻擊者等級)))
-
-   我方承受傷害則多一層：
-   max(0, 同類型攻擊 - 有效防禦) × (1 - 防禦減傷率)
-
-   物理攻擊只與物理防禦比較，魔法攻擊只與魔法防禦比較；我方攻防差值不會為負。
-   攻擊者等級比受攻擊者高，分母變大、防禦擋得少；反之防禦擋得多。
-   c 是「a + b × 等級差」的下限：等級差是很大的負數時分母會趨近 0 或變負，
-   減傷率會超過 100%，所以夾住。另外再保底 1，c 填 0 也不會變成完全免傷。
-
-   三個係數取自參數表「3-戰鬥核心／防禦減傷率」a／b／c，由 tools/apply_params.cjs 寫入，
-   不在這裡複述數值——複述的那一份不會跟著參數表變，只會變成謊話。 */
-var DEF_REDUCTION_CONST = 500000;   // 參數表「3-戰鬥核心／防禦減傷率」a
-var DEF_REDUCTION_PER_LEVEL = 1000; // 同上 b
-var DEF_REDUCTION_FLOOR = 1000000000;    // 同上 c
-function defReduction(def, attackerLevel, defenderLevel) {
+/* 防禦比例減傷 = 防禦 / (防禦 + a)，不再依等級差變動。
+   我方承傷 = max(1, 同類型攻擊 − 有效防禦) × (1 − 防禦比例減傷)。
+   物攻對物防、魔攻對魔防；未造成該類傷害的零攻擊段不憑空產生傷害。
+   敵人承傷與DoT沿用比例段，不額外扣除定值防禦。
+   a 取自參數表「3-戰鬥核心／防禦減傷率」，由 tools/apply_params.cjs 寫入。 */
+var DEF_REDUCTION_CONST = 100000000;   // 參數表「3-戰鬥核心／防禦減傷率」a
+function defReduction(def) {
   var defense = Math.max(0, Number(def) || 0);
   if (defense <= 0) return 0;
-  var levelGap = (Number(attackerLevel) || 1) - (Number(defenderLevel) || 1);
-  var term = Math.max(DEF_REDUCTION_FLOOR, DEF_REDUCTION_CONST + DEF_REDUCTION_PER_LEVEL * levelGap, 1);
-  return defense / (defense + term);
+  var a = Math.max(1, Number(DEF_REDUCTION_CONST) || 1);
+  return defense / (defense + a);
 }
 
-function playerDamageAfterDefense(attack, def, attackerLevel, defenderLevel) {
+function playerDamageAfterDefense(attack, def) {
   var offense = Math.max(0, Number(attack) || 0);
+  if (offense <= 0) return 0;
   var defense = Math.max(0, Number(def) || 0);
-  var attackAfterDefense = Math.max(0, offense - defense);
-  return attackAfterDefense * (1 - defReduction(defense, attackerLevel, defenderLevel));
+  var attackAfterDefense = Math.max(1, offense - defense);
+  var a = Math.max(1, Number(DEF_REDUCTION_CONST) || 1);
+  // a / (防禦 + a) 等價於 1 − 防禦 / (防禦 + a)，避免極高防禦時相減捨入成零。
+  return attackAfterDefense * (a / (defense + a));
+}
+
+function playerDefenseReduction(attack, def) {
+  var offense = Math.max(0, Number(attack) || 0);
+  return offense > 0 ? 1 - playerDamageAfterDefense(offense, def) / offense : 0;
+}
+
+// 面板以同級普通敵人的原始攻擊力估算，額外怪物等級明確為零，不讀取執行期加成。
+function sameLevelDefenseReduction(def, level) {
+  var enemy = monsterStatsFor(Math.max(1, Number(level) || 1), false, false, 0);
+  return playerDefenseReduction(enemy.atk, def);
 }
 
 // 元素附傷減免：只套用對應元素抗性，不重複套用魔法抗性
@@ -732,7 +735,7 @@ function skillElemMixOf(aCfg) {
      穿透倍率 = 總穿透加成% ÷ 100（穿透 350% → 3.5）；a、b、c 與穿透倍率同一單位
      等級：攻擊者＝aCfg.level、受攻擊者＝dCfg.level（怪物＝關卡等級、玩家＝角色等級）
      受攻擊者等級比攻擊者高，分母變大、穿透變弱；反之變強，但分母項最低只到 c。
-     方向與防禦減傷曲線（攻擊者 − 受攻擊者）相反，兩者都是「攻擊者等級領先就佔便宜」。
+     防禦比例減傷本身不看等級差；等級差只影響此穿透曲線。
    a、b、c 由參數表「3-戰鬥核心／穿透忽略防禦」控制，因此下面不列對照數字——調參數就會全錯。
    與參數無關的性質只有一條：穿透倍率 = 分母項 時剛好忽略 50%。
    穿透本身不設上限（STAT_CAPS.pPen/mPen = 0），改由這條飽和曲線收斂：
@@ -910,7 +913,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   var attackerCurrentHp = Math.max(0, Number(attacker && attacker.hp) || 0);
   // 防禦選型（物理/魔法）＋破甲＋穿透：有效防禦 = 防禦 × (1-破甲%) × (1-忽略防禦%)
   // 忽略防禦% 由穿透經 penIgnoreRatio 換算（不再等於穿透%本身）；飽和曲線，不會到 100%，也不轉增傷。
-  // 兩條曲線都看等級差：穿透用（受攻擊者 − 攻擊者）、防禦減傷用（攻擊者 − 受攻擊者），攻擊者等級領先都佔便宜。
+  // 穿透看（受攻擊者 − 攻擊者）的等級差；防禦比例減傷只依有效防禦與參數 a。
   var attackerLevel = aCfg.level || 1;
   var defenderLevel = dCfg.level || 1;
   var dmg = 0;
@@ -1199,7 +1202,7 @@ function dotDamageAfterMitigation(amount, aCfg, dCfg, opts) {
   aCfg = aCfg || {};
   opts = opts || {};
   var lvl = aCfg.level || 1;
-  var defLvl = dCfg.level || 1;   // 穿透與防禦減傷曲線都看等級差（攻擊者 lvl、受攻擊者 defLvl）
+  var defLvl = dCfg.level || 1;   // 穿透看雙方等級差；防禦比例減傷不看等級
   var sunder = (aCfg.sunder || 0) / 100;
   if (opts.elem || opts.magic) {
     var mPen = (aCfg.mPen !== undefined && aCfg.mPen !== null) ? aCfg.mPen : (aCfg.pen || 0);

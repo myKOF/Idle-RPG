@@ -134,6 +134,6 @@ test('套用器依 Zone_Stage_Drops 逐層產表，並拒絕缺層／重複／�
   assert.throws(() => apply(data => { towerRow(data, 9)[COL('符文掉落率（階R1至R33）')] = '1|2'; }), /欄位數量錯誤/);
   assert.throws(() => apply(data => { towerRow(data, 9)[COL('邀請券掉落率')] = '101'; }), /0~100/);
   const dryRun = execFileSync(process.execPath, ['tools/apply_params.cjs'], { cwd: root, encoding: 'utf8' });
-  assert.match(dryRun, /對應參數總數：613/);
+  assert.match(dryRun, /對應參數總數：611/);
   assert.match(dryRun, /將變更 0、錨點問題 0/);
 });

@@ -1,3 +1,18 @@
+## DEFENSE-FORMULA-20261202 — 防禦承傷公式與同級面板減傷率
+
+- Owner：Codex；Done，單人處理。使用者要求玩家承傷改為 `max(1, 敵方攻擊力 − 有效防禦) × (1 − 有效防禦 / (有效防禦 + a))`；屬性面板顯示 `1 − 防禦後傷害 / 原始攻擊力`，已確認沿用同級普通敵人估算。
+- 前置：使用者已編修 game_parameters.xlsx 防禦列，a 由該來源決定；fetch及逐檔衝突預檢乾淨。同副本已stage的Chest／Gems及data掉落區間修改保留，不納入本案。面板同級基準明確傳入0額外怪物等級，避免讀取主端或Worker執行期狀態。
+- 允許：js/formula.js、data.js防禦tips、ui.js堅韌與物魔承傷估算、tools/apply_params.cjs防禦錨點、使用者已修改之參數Excel與其CSV匯出、index／Bridge／Worker必要快取、defense-reduction／defense-tooltip／tower-equipment-drop-table必要測試、game_formula.md／LV_upgrade_system.md及本段。禁止更動其他平衡數值、存檔／協議、玩家文案／String、技能／素材及其他聊天工作；不合併推送。
+- 驗收：範例傷害與總減傷率、攻防差至少1、物魔分流／混合零段、破甲與穿透、等級不再改防禦比例段、敵人仍保留比例式承傷而不新增定值相減、DoT仍僅比例段；同級面板／裝備預覽／堅韌共用公式、套參數與錨點擾動、相關與全庫回歸、Build及差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／15檔：共用防禦比例段改為只讀a、玩家承傷的正攻擊差值保底1；以等價a/(防禦+a)避免極高防禦相減捨入零。零攻擊分段不額外生傷；物魔、破甲／穿透、抗性順序及最終取整／最低傷害保持。新增純函式總減傷與同級估算入口，防禦tips及堅韌／物魔承傷共用；tips沿原四位截斷，極高值最高99.9999%。敵人及DoT仍僅比例段。移除舊b／c兩錨點，主端／Worker的data、formula與Bridge、UI快取同步20261202-defense-formula-v1；公式文件與LV同步，無存檔／協議／事件格式變更。
+- 來源：唯讀核對使用者game_parameters.xlsx兩頁防禦列，a=100000000，原二進位來源保留；匯出CSV僅防禦列與原表不同，套用器只寫DEF_REDUCTION_CONST。611參數全一致、將變更0／錨點問題0；562數值擾動後611錨點皆各命中一次，總數由613精確減少已停用的兩項。驗證期間使用者另改轉生2～10的經驗倍率及Zones來源，未覆寫；曾重匯出帶出9列尚未套用的轉生CSV，已確認只由本案生成、逐列核對並撤回這次額外匯出，保留較新的Excel原件供原工作接續。本案Commit來源使用收到需求時僅含防禦變動的原始xlsx與對應CSV；磁碟上的較新使用者來源保持。
+- 回歸：重寫defense-reduction／defense-tooltip共11項，唯讀preload在記憶體換回修改前程式11/11失敗，修後11/11通過。涵蓋使用者範例300／100／a1000000得到199.9800019998與33.3399993334%、差值不足1／相等／低於防禦、極高防禦、物魔／混合零段、破甲穿透與抗性先後、等級不影響比例段、敵人／DoT／元素附傷、原生Worker及快取一致、同級真正成長且不讀額外怪物等級、預覽／零值／增防buff／堅韌。
+- 測試指令：`node --test --test-reporter=tap tests/defense-reduction.test.cjs tests/defense-tooltip.test.cjs tests/dot-mitigation.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`45/45；隔離其他未提交來源／data寶石改動的candidate preload同45/45。另含attr-skill-rework／passive-stat-panel／ui-worker-panels／tower-equipment-drop-table擴大共85項80過5敗，換回原程式及原測試後同5項失敗（低量穿透取整、大地被動三項舊倍率期待、塔Excel／CSV浮點序列化差異），保留未改。tower參數總數斷言僅613→611；最終該套用器案例1/1通過。
+- 完整全庫：`node --test --test-force-exit --test-concurrency=4 --test-reporter=tap tests/*.test.cjs`904秒完整結束，6603項5880過720敗3略過。與前案full-final基準729敗比較，719個同名失敗保持，消除3個舊防禦規格／過期係數斷言及7個前案冰之淚舊規格失敗；新增1項xp-formula來自上述驗證期間9列轉生CSV與未套用程式的不一致，撤回額外CSV匯出後xp-formula整套2/2及套用器案例1/1通過。沒有放寬斷言或改其他玩法來消除失敗，不宣稱全庫綠燈；未逐一重新診斷全部同名舊失敗。`npm.cmd run build`802檔通過、String稽核仍寫死0條、Git差異／whitespace及自我Review通過。
+- 畫面：Browser依技能嘗試無IAB backend，改用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式全CSS、完整renderAttrPanel／核心摘要／tooltip產生與定位、正式String／data／formula及引擎合成面板，不啟動玩家遊戲或存檔。滑鼠懸停驗到物防33.3399%、魔防66.6733%、黃色RGB255,215,0；核心摘要按既有四捨五入顯示33.3400%／66.6733%，換裝預覽即時切換，極高防禦tips99.9999%。切回正式a與真同級普通怪基礎攻擊亦可正常渲染。兩張PNG已目視，例外／警告0；首輪fixture未包含標題emoji導致定位失敗，修正測試定位後通過，未改產品。
+- 衝突／唯讀：data防禦與既有Gems區段、CSV防禦與後續轉生經驗區段三方試合乾淨且結果一致；與另一聊天EXIT-AUTOSAVE在index不同入口／script快取及LV／任務不同段落，分段保留、獨立索引提交。唯讀檢查共通規範／AGENTS／Workflow／prompts、combat玩家／怪物攻防配置及DoT與事件、monsterStatsFor／額外怪物等級、Worker header／equip投影、String文案及相關回歸、原生sim engine、套表／Build與headless工具；無新玩家文字、素材或素材庫變更。
+- 交接：本段所在`[Codex] fix: 調整防禦承傷公式與同級減傷顯示`（SHA見交付）可供審閱合併。本案實作／必要驗證無未完成項或已知新增功能風險；限制為上述全庫既有失敗、未跑真人存檔長時／桌面安裝包。未合併／推送develop或main；整合至實際啟動工作區後重載即可，無資料遷移。finally關閉本案HTTP／WebSocket／瀏覽器，kill-test-browsers無殘留；沒有建立桌面擷取session。自動核准審查以「blocked by policy」拒絕刪除本案暫存，整段清理命令未執行，不換工具重試；tmp/defense-formula-20261202內來源副本／QA／TAP／PNG及提交索引原位保留且不提交。其他聊天及使用者來源修改保持。
+
 ## BASIC-HIT-DELAY-20261202 — 普攻紅色受擊特效延後播放
 
 - Owner：Codex；Done，單人處理。使用者要求普攻紅色受擊特效於角色攻擊後約0.3～0.4秒播放，取0.35秒；Demo已於e79ab046提交後接續完成參數來源與驗證。

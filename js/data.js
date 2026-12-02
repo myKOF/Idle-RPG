@@ -2697,9 +2697,8 @@ function pctStrFloor4GlobalDmgRed(n) {
 }
 
 function defenseReductionDesc(st, keyBase) {
-  var lv = st.level || 1;   // 「同級」減傷率：攻擊者與受攻擊者同等級（等級差 0）
-  var reduction = defReduction(st[keyBase] || 0, lv, lv) * 100;
-  return STR(226, pctStrFloor4(reduction));
+  var reduction = sameLevelDefenseReduction(st[keyBase] || 0, st.level || 1) * 100;
+  return STR(226, pctStrFloor4GlobalDmgRed(reduction));
 }
 
 function defenseStatDesc(st, baseDesc, label, keyBase, pctKey, pctNote) {
