@@ -6343,14 +6343,6 @@ function syncEquipmentSelectionMemory(snapshot) {
     if (memory.decided) UI.sel = memory.choice ? Object.assign({}, memory.choice) : null;
     else if (UI.sel) rememberEquipmentSelection();
   }
-  if (!memory.decided && !UI.sel) {
-    var eq = equipViewEquipment(snapshot);
-    var slot = SLOT_LIST.find(function (key) { return eq[key] && eq[key].id; });
-    if (slot) {
-      UI.sel = { source: 'equip', slot: slot, id: eq[slot].id };
-      rememberEquipmentSelection();
-    }
-  }
   if (UI.sel && UI.sel.slot) UI.lastEquipSlot = UI.sel.slot;
 }
 function selectFilledCell(cell) {

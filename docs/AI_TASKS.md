@@ -18904,3 +18904,17 @@ Worker 存活且頁面正常完成載入。
 - 唯讀未改：AI規範／AGENTS／Workflow／prompts、data裝備部位／圖示與品質映射、item.getItemAncientCount、Worker裝備sets與upgrade投影、原裝備選取／雙手／背包外觀回歸、主題CSS、Build／headless／清理工具。無新素材／素材庫提交；未跑全庫、真人存檔長時或桌面安裝包，本案無已知新增功能風險。finally已關閉HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
 - 交接：本段所在`[Codex] feat: 裝備欄顯示強化等級`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，無存檔遷移。本案功能無未完成項；自動核准審查以「blocked by policy」拒絕清理tmp/equip-upgrade-20261203的整段命令，未執行刪除；不換工具重試，QA腳本／兩張PNG／結果JSON原位保留且不提交。
 - 同副本提交隔離：提交前另一聊天新增ANGEL-AFTERGLOW任務紀錄，僅保留其獨立段落；本段移至檔尾，使雙方新增位置分離，git merge-file三方試跑乾淨且結果等於現檔，無語意相依。其功能與配置來源不納入本案。
+
+## AUTO-EQUIP-NO-FOCUS-20261203 — 自動穿裝不自動選取裝備
+
+- Owner：Codex；Done，單人處理。使用者要求自動穿上的裝備不要取得焦點；保留目前未選取狀態或使用者手動選取。
+- 前置：既有syncEquipmentSelectionMemory首次裝備預設選取與選取偏好；fetch及逐檔衝突預檢無外部來源。同副本BUFF-ICON-BRIGHT在index的CSS快取、LV檔頭及任務檔頭，與本案JS快取／介面段／檔尾紀錄獨立，三方試合後分段提交。
+- 允許：js/ui.js選取同步、tests/equipment-selection-memory.test.cjs、index對應UI快取、LV_upgrade_system.md及本段。禁止改自動穿裝判斷／數值／配置表、強化標記／CSS、Worker／存檔／協議、素材及其他任務；不合併推送。
+- 方式：移除首次裝備到達時的自動選取及寫入偏好；手動點選／取消／裝卸、原有合法偏好恢復與同部位換裝跟隨維持。無選取偏好或偏好損壞時保持未選取。
+- 驗收：先以更新的需求回歸重現修前失敗，再驗無裝備／首件及多件自動穿上／一開始已有裝備皆不選取、手動焦點不被換走、明確取消／刷新／雙戒指／雙手副格／背包／封鎖localStorage正常；相關裝備回歸、Build、String漏登記與Git差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：js/ui.js移除首件裝備預設選取的8行，不再因自動穿裝設定UI.sel或寫入選取偏好；原有合法偏好恢復、手動點選／取消／裝卸及已選部位換裝跟隨維持。index只更新UI快取20261203-auto-equip-no-focus-v1；tests/equipment-selection-memory.test.cjs、LV_upgrade_system.md與本段同步。無資料／協議／存檔格式、String／參數或素材變更，不需素材庫Commit。
+- 回歸：依新需求調整首次／損壞偏好／localStorage封鎖的預期，明確取消案例改由真手動選取後再取消；另補手動部位與背包焦點不被自動穿裝搶走。產品修改前9項4過5敗，產品修改後9/9通過，未以測試接受缺陷。覆蓋空身／初載已有裝備、首件與後續穿裝、選取偏好不被自動寫入、同部位換裝／切方案／雙戒指／雙手副格、刷新與取消、背包ID恢復、非法偏好及localStorage拒絕存取。
+- 測試指令：`node --test tests/equipment-selection-memory.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-tooltip-compare.test.cjs tests/vfx-editor-cache-versions.test.cjs`38/38通過；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。Git差異／whitespace與自我Review通過，沒有本案新增失敗。
+- 同副本隔離：BUFF-ICON-BRIGHT只改style.css、index的CSS快取、LV檔頭及任務檔頭；本案不修改CSS，另三檔只改JS快取／介面功能段／任務檔尾。以4bbcaf08為base，三檔均經git merge-file --object-id -p試跑退出0，合併結果逐字等於工作區，無語意相依；只stage本案候選內容，保留對方進行中修改。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、findSelItem／selectFilledCell與手動detailAction裝卸、renderEquip／updateSelectionUI／Tooltip、factory自動穿裝與Worker投影、裝備選取／雙手／比較／快取既有回歸、Build與清理工具。未開遊戲或瀏覽器、未讀真人存檔，未跑全庫／真人長時／安裝包；本案功能無未完成項或已知新增風險。kill-test-browsers沒有本案孤兒，其他仍在使用的瀏覽器保持；未建立桌面擷取session或本案暫存檔。
+- 交接：本段所在`[Codex] fix: 自動穿裝不再自動選取裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，原有手動選取偏好保留，不需資料遷移。
