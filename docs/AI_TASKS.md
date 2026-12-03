@@ -1,3 +1,14 @@
+## BUFF-ICON-BRIGHT-20261203 — 生效中的Buff圖示保持明亮
+
+- Owner：Codex；Done，單人處理。使用者截圖回報天使餘輝圖示發暗。診斷：共用Buff倒數遮罩位於圖示之上，剩餘時間接近全滿時整張圖示被黑色扇形蓋住。
+- 前置：既有battle-buff-badge分層與圓形倒數；fetch及四檔衝突預檢無其他來源。允許：css/style.css的圖示／倒數層級、index.html對應CSS快取、LV_upgrade_system.md及本段；禁止改Buff倍率／時間／初始化／存檔／協議／配置／文字／素材與技能快捷列。
+- 方式：共用狀態圖示放在倒數遮罩上方，黑色扇形仍在底板倒數，疊層數字仍最上層；增益、減益與護盾保持各自外框。低影響CSS修復沿用既有回歸，不新增鏡像測試。
+- 驗收：正式CSS與Buff渲染／Tooltip的隔離靜音瀏覽器，核對滿／半／接近到期、hover／疊層、明亮圖示及背景倒數、到期移除；相關Buff／冷卻／快取回歸、Build與差異自我Review後獨立Commit，交使用者整合重載，不合併推送。
+- 完成／4檔：css/style.css只交換bbb-icon與bbb-cd-mask層級，圖示在上、扇形在下，疊層仍最高；index更新style.css快取20261203-buff-icon-bright-v1，LV與本段同步。倍率、實際時間、圖示文字、存檔／協議與素材均無更動，沒有新素材／素材庫Commit。
+- 測試：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/active-buffs-panel.test.cjs tests/cooldown-repaint.test.cjs tests/ui-clock.test.cjs tests/skill-cooldown-display.test.cjs tests/vfx-editor-cache-versions.test.cjs`39/39通過；`npm.cmd run build`805檔通過，Git差異／whitespace及自我Review通過。低影響CSS調整未新增鏡像測試，未跑全庫／真人存檔長時／安裝包；無本案未完成項或已知新增風險。
+- 畫面：browser-use仍無IAB backend，依cloud-desktop備援使用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式全CSS、Buff渲染／Tooltip與原生引擎合成角色，不啟動遊戲或讀玩家存檔；HEAD舊CSS與修後CSS分別跑3600／1800／1秒，修前圖示z1在遮罩z2之下，修後z2在z1之上，保持opacity1／filter none，背景扇形仍360／180／0度且疊層數字z3。真滑鼠hover仍顯示完整說明與倒數、暫停／加速只走實際時間、到期移除；前後PNG目視確實由暗變亮，頁面例外／警告0。finally關閉本次HTTP／WebSocket／瀏覽器，無本次殘留；kill-test-browsers保留另一進行中測試，不干涉他人，未建立螢幕擷取session。
+- 唯讀未改：共通規範／Workflow、js/ui.js的Buff渲染／時鐘／Tooltip、Status來源及實際效果、player／formula／combat／save與Worker、相關既有測試、Build與瀏覽器工具。交接為`[Codex] fix: 生效中的Buff圖示保持明亮`（SHA見交付），可供審閱合併；未合併／推送develop或main，整合後重載即可。同副本AUTO-EQUIP-NO-FOCUS修改測試及index的UI快取／LV不同區段／任務檔尾，分段隔離提交，不納入本案。
+
 ## ANGEL-AFTERGLOW-20261203 — 新帳號天使餘輝
 
 - Owner：Codex；Done，單人處理。使用者要求新帳號初始獲得「天使餘輝」，升級經驗與技能熟練經驗+50%、金幣獲得+100%，持續1小時。

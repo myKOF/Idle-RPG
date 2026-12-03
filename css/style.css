@@ -11535,18 +11535,18 @@ body.battle-canvas-mode #combat-area .battle-scene-wrapper > #btn-toggle-damage 
 .battle-buff-badge .bbb-icon {
   font-size: 15px;
   line-height: 1;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
 }
 
-/* 圓形 CD 倒數遮罩：使用與技能列相同的 conic-gradient 扇形轉圈 */
+/* 圓形倒數只覆蓋底板；生效中的狀態圖示保持明亮，避免看起來像停用。 */
 .battle-buff-badge .bbb-cd-mask {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: conic-gradient(rgba(0, 0, 0, 0.78) 0deg, rgba(0, 0, 0, 0.78) var(--cd-deg, 0deg), transparent var(--cd-deg, 0deg), transparent 360deg);
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
 }
 
 /* 疊層數字顯示於右下角 */
