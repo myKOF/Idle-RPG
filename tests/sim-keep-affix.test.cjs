@@ -38,8 +38,58 @@ test('極限、極限 ROI、重度：jewelEnhance 排在所有詞條目標最前
     assert.equal(counts[0].id, 'jewelEnhance', f);
     assert.equal(counts[0].maxTriesPerSlot, 300, f);
     const eb = p.rules.find((r) => r.equipByPower);
-    if (eb) assert.deepEqual(eb.equipByPower.keepAffixes, [{ key: 'enhanceSuccess', min: 1 }], f);
+    if (eb) assert.deepEqual(eb.equipByPower.keepAffixes, [{ key: 'enhanceSuccess', min: 1 }, { key: 'hit', min: 1 }], f);
   }
+});
+
+/* ---- 命中（使用者 2026-12-03：平常固定一條命中詞條；打塔 BOSS 命中率低於 70% 才補貓眼石） ---- */
+
+test('極限、極限 ROI、重度：命中目標是「防具固定一條命中詞條」，不再追野外怪物的閃避', () => {
+  for (const f of ['extreme', 'extreme.roi', 'heavy']) {
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts/sim/policy.' + f + '.json'), 'utf8'));
+    const t = p.targets.find((x) => x.id === 'hit');
+    assert.equal(t.kind, 'affixCount', f);
+    assert.equal(t.affixKey, 'hit', f);
+    assert.equal(t.atLeast, 1, f);
+    assert.ok(!t.slots.includes('ring') && !t.slots.includes('amulet'), f + '：首飾留給強化成功率等關鍵詞條');
+  }
+});
+
+test('七份策略：貓眼石分段只在塔 BOSS 命中率（不含貓眼石）低於 70% 時生效，排在後期分段之前', () => {
+  const { createPolicy } = require('../scripts/sim/policy');
+  for (const f of ['default', 'light', 'moderate', 'heavy', 'lategame', 'extreme', 'extreme.roi']) {
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts/sim/policy.' + f + '.json'), 'utf8'));
+    for (const id of ['gem-convert', 'unsocket-off-priority', 'socket-gems']) {
+      const r = p.rules.find((x) => x.id === id);
+      const k = Object.keys(r).find((x) => r[x] && r[x].preferByLevel);
+      const bands = r[k].preferByLevel;
+      const iCat = bands.findIndex((b) => JSON.stringify(b.when || '').includes('towerHitBase'));
+      const iLate = bands.findIndex((b) => JSON.stringify(b.when || '') === JSON.stringify([['ctx.stageMax', '>=', 100]]));
+      assert.ok(iCat >= 0, f + ' ' + id + ' 有貓眼石分段');
+      if (iLate >= 0) assert.ok(iCat < iLate, f + ' ' + id + ' 貓眼石分段在後期分段之前');
+      for (const b of bands.filter((x) => JSON.stringify(x.when || '').includes('towerHitBase'))) {
+        assert.deepEqual(b.when[0], ['ctx.towerHitBase', 'truthy'],
+          f + ' ' + id + '：沒有塔面板時 towerHitBase 是 null，而 null < 70 在 JS 是 true，必須先擋');
+      }
+    }
+  }
+  void createPolicy;
+});
+
+test('evaluator：塔面板給出下一層 BOSS 閃避與「不含貓眼石」的命中，拔掉貓眼石不改存檔', () => {
+  const { createEngine } = require('../scripts/sim/engine');
+  const e = createEngine({ seed: 3 }); e.boot(null); e.step(5);
+  const G = e.state();
+  G.tower.highest = 16;
+  G.equipment.helmet = { id: 'h-cat', kind: 'equip', slot: 'helmet', rarity: 4, level: 100, affixes: [],
+    sockets: [{ type: 'catseye', level: 8 }, null] };
+  const before = JSON.stringify(G.equipment);
+  const tp = e.panel('towerFarm');
+  const withCat = require('vm').runInContext('computeStats().hit', e.ctx);   // header 面板的屬性有快取，直接問遊戲
+  assert.equal(tp.nextFloor, 17);
+  assert.ok(tp.nextBossDodge > 200, '第 17 層 BOSS 閃避約 300（遊戲 bossStatsFor）');
+  assert.ok(tp.hitNoCatseye < withCat, '拔掉 8 級貓眼石之後命中要比面板低');
+  assert.equal(JSON.stringify(G.equipment), before, '評估只讀不寫');
 });
 
 /* ---- 首飾品質優先（使用者 2026-11-29：傳說首飾有更優秀的詞條，即便等級較低也先換） ---- */

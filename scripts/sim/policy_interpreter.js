@@ -765,6 +765,17 @@ function updateGearContext(state, policy, memo) {
   var hitT = cfg.tower && cfg.tower.hitTarget;
   var hd = hitT && c.deficit ? c.deficit[hitT] : null;
   c.towerHitOk = !hd || hd.unknown || !!hd.met;
+
+  /* 下一層塔 BOSS 的命中率，**不含貓眼石**（使用者 2026-12-03：平常固定一條命中詞條即可，
+     打塔 BOSS 命中率低於 70% 才補貓眼石）。寶石分段以 ctx.towerHitBase 判斷要不要補。
+     用不含貓眼石的命中，補上之後條件才不會跟著翻掉（見 evaluator.js evalHitWithoutGem）。
+     面板沒有（舊存檔、策略沒要塔面板）時是 null，分段條件 '<' 對 null 不成立＝不補。 */
+  var tpH = tp || (cfg.tower ? null : peekPath(state, 'panels.towerFarm'));
+  if (tpH && typeof tpH.hitNoCatseye === 'number' && typeof tpH.nextBossDodge === 'number') {
+    c.towerHitBase = Math.max(5, Math.min(100, tpH.hitNoCatseye - tpH.nextBossDodge));
+  } else {
+    c.towerHitBase = null;
+  }
 }
 
 /* ============ 三套裝備的啟用閘門（使用者 2026-11-27）============
