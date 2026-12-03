@@ -20,6 +20,8 @@ function loadGameContext() {
   context.flog = () => {};
   context.FIELD = { player: null, monster: null, monsters: [] };
   context.G = context.newGameState();
+  // 此套驗證原有離線掉落基準；新帳號限時加成由 new-account-buff 專項覆蓋。
+  context.G.player.angelAfterglowUntil = 0;
   return context;
 }
 

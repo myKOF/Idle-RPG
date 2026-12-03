@@ -74,6 +74,7 @@ function newGameState() {
   for (var bk in ENCHANTS) books[bk] = 0;
   var gems = {};
   for (var gt in GEM_TYPES) gems[gt] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  var angelBuff = typeof statusDef === 'function' ? statusDef('angelAfterglow') : null;
   return {
     version: 1,
     // 存檔格式版本（js/save-schema.js）：新局直接是目前版本，不跑任何上市後遷移
@@ -104,6 +105,7 @@ function newGameState() {
       relics: {},             // 遺物 { 編號: { lv: 等級(0＝未解鎖), n: 未用掉的件數 } }（js/relic.js）
       chests: {},             // 熔爐寶箱 { 編號: { lv, xp, n, on } }（js/chest.js；缺項依表格預設補上）
       relicReturnUntil: 0,    // 遺物「晨鐘」加成到期時刻（毫秒；離線結算時設定）
+      angelAfterglowUntil: angelBuff && angelBuff.dur > 0 ? Date.now() + angelBuff.dur * 1000 : 0,
       resonance: { holes: {} }, // 寶石共鳴：{ holes: { '區域:孔': { gems: [{type, level}], lv } } }（js/gem_resonance.js）
       gemShop: { level: 1, items: [] },
       books: books,
@@ -186,7 +188,19 @@ var _statsCache = null;
 var _viewStatsCache = null; // 「檢視中」裝備套的預覽屬性快取（僅屬性面板顯示用）
 function markStatsDirty() { _statsCache = null; _viewStatsCache = null; }
 
+var _angelAfterglowWasActive = false;
+function angelAfterglowTick() {
+  var on = typeof angelAfterglowRemaining === 'function' && typeof G !== 'undefined' && G &&
+    angelAfterglowRemaining(G.player) > 0;
+  if (!!on !== _angelAfterglowWasActive) {
+    _angelAfterglowWasActive = !!on;
+    markStatsDirty();
+    if (typeof UI !== 'undefined' && UI.dirty) { UI.dirty.header = true; UI.dirty.battle = true; }
+  }
+}
+
 function getStats() {
+  angelAfterglowTick();
   if (!_statsCache) _statsCache = computeStats();
   return _statsCache;
 }
@@ -195,6 +209,7 @@ function getStats() {
    檢視套＝穿著套時即為 getStats()；否則以檢視套計算 would-be 屬性。
    戰鬥／回復／掉落等一切邏輯仍使用 getStats()（穿著中那套），不受切頁影響。 */
 function getViewStats() {
+  angelAfterglowTick();
   if (typeof isViewingActiveSet !== 'function' || isViewingActiveSet()) return getStats();
   if (!_viewStatsCache) _viewStatsCache = computeStats(viewedEquipment());
   return _viewStatsCache;

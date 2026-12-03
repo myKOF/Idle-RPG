@@ -1,3 +1,123 @@
+## SYNC-20261204-B5EADD8 — develop 合併衝突處理
+
+- Owner：Codex。共同基底 42757ed3，develop 原始 HEAD 55db77f0，合入 b5eadd83。三處衝突以新合併快取版本同步，Worker 匯入同時保留遠距尋敵、雙防任務、天使餘輝與 NPC 倍率。String 資料版本 a2cb9de6 同步於主端、編輯器及 Worker。本次無素材庫交付。
+- Excel 無衝突。以既有工具匯出 NPC、Status、String、Task、Zone_Stage_Drops、game_parameters。NPC 更新 Excel 數字的序列化，Task 移除資料區後五列空白。配置試跑 11 個字面值、語意變更 0，參數 611 個一致、錨點問題 0。擾動後 611 個錨點各命中一次。String 共 2577 條、資料內容未變，寫死文字稽核 0 條。
+- 驗證：七套核心回歸 74/74。44 套相關回歸 358 項中 333 項通過，25 個失敗均在原始 HEAD 或 MERGE_HEAD 的同組測試中重現。HEAD 為 300/327，MERGE_HEAD 為 330/356。全庫測試及其基線執行停滯後已中止，保留部分 TAP。Build 檢查 807 檔通過，完整差異的 Git whitespace 驗證通過。合併提交由同步控制器建立。
+- 接續驗收：`node --test --test-concurrency=4 --test-reporter=tap tests/new-account-buff.test.cjs tests/npc-stat-multipliers.test.cjs tests/player-search-rings.test.cjs tests/task-defense.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs` 再次74/74；`npm.cmd run build` 再次807檔通過，日誌為 `logs/sync-resume-20261204-focused.tap` 與 `logs/sync-resume-20261204-build.log`。配置試跑仍11個字面值／語意變更0，字串2577條／a2cb9de6一致、寫死顯示文字0條。沒有修改測試斷言或遊戲數值。
+- 來源保護：六份Excel與原MERGE_HEAD逐位元一致；CSV逐格比對只容許轉為相同JavaScript數值的Excel浮點序列化差異（NPC28格、Zone_Stage_Drops21格、game_parameters4格），其餘值全同，Task僅省略尾端五空列。兩側任務標題完整保留（HEAD1441段、來源1453段）。本輪只補合併驗收紀錄；前輪自動核准審查拒絕清理的 `logs/sync-baseline-20261204-u0p05z` 與其他快照原位保留，不重試或繞過清理。全庫未完成，不能宣稱全庫通過；25項既有相關測試失敗保留於原TAP，後續可另案修復。
+
+## NPC-STAT-MULT-20261203 — 所有NPC五項獨立倍率
+
+- Owner：Codex；Done，單人處理。使用者要求NPC表生命／攻擊／防禦／命中／閃避倍率生效，空白補數字1，並明確更正為所有NPC。五種階級每列均可調整，已有值保持，後續自行調表。
+- 允許：NPC.xlsx／CSV、config_tables所有NPC階級倍率讀寫驗證、combat野外／菁英群與演武場生成、talents即時威能刷新、ui的0命中顯示、必要data衍生／index與Worker／Bridge快取、npc-stat-multipliers專項與必要既有回歸、LV及本段。禁止改既有關卡／敵種／塔王基準、其他配置／素材／存檔／協議，不合併推送。
+- 前置：fetch與逐檔預檢完成；NPC來源獨占可用，共530列／2650格，2400空白補數字1，250個原有塔王值保持。來源只改這些空白格，使用Excel原生API保留表格／篩選／格式／另一工作表。倍率1或留白為原值；生命／攻擊須正數，防禦／命中／閃避允許0；防禦同乘物防魔防，倍率僅作用於該NPC的本列階級。
+- 衝突：ai/claude 05bc477b另改Bridge第19行與index的Bridge版本；先完成來源、功能與測試及3檔快取候選，再依AI_RULES3.2取得使用者明確回覆「允許更新快取並提交」。本案Worker只改combat／talents匯入版本；最終index的combat／talents／ui／Bridge與WORKER_ASSET_VERSION同步20261204-npc-stat-multipliers-v1，不納入Claude移動邏輯。保留同副本Zone_Stage_Drops及game_parameters來源／data衍生修改。
+- 驗收：Excel兩次正常重開／RepairMode=False、2400格數字1與其他資料格式／表格篩選保持；Excel→CSV→JS往返、逐欄／階級倍率獨立及0／小數／非法值／空白恢復／重套不累乘；實際野外／菁英群與Worker生成、快照／面板讀值、威能刷新與0命中計算／提示、塔王原有設定保持，必要回歸／Build／String稽核與差異Review。完成後獨立Commit供使用者審閱。
+- 完成／13檔：NPC.xlsx／CSV、tools/config_tables.cjs、js/combat.js／talents.js／ui.js、index.html／js/bridge.js／js/worker/sim.worker.js、tests/npc-stat-multipliers.test.cjs／tower-boss-floors.test.cjs、LV與本段。野外四階級使用statMults[type]分開保存，1／空白省略、反向匯出一律顯示1；塔王原欄位保持。一般波／菁英群（含高級菁英）／召喚及GM沿本列倍率生成，威能即時刷新仍保留命中／閃避乘數，0命中不被攻擊配置與提示退回100。倍率不改獎勵、攻速、技能、屬性或解鎖。
+- Excel：來源獨占與hash保護，Excel原生API只填2400個空白為numeric 1，530列共2650格均有值，原250格及兩頁其餘資料保持；兩次正常重開RepairMode=False。逐格比較28365格，只有授權2400格的值改變，字型／樣式／註記／保護／表格／篩選／凍結／隱藏與其他工作表公式保持；原生儲存的欄寬量化差小於0.06字元、明訂列高還原後量化差不超過0.31pt，空白列預設高度依Excel字型度量正規化。保留原表格而用原生API編修；Artifact只做前後預覽，未將其空白共享字串索引誤讀的候選寫回來源。S~W前後PNG目視及限定範圍公式檢查通過。
+- 來源一致：單表xlsx_to_csv匯出531列×34欄；config_tables --apply NPC語意變更0，因所有新增倍率都是1，無須寫入多餘data欄位。CSV既有數字表示法隨Excel正常儲存正規化，Excel原250個有效數值／型別與JS執行值保持；專項以數字型別核對Excel／CSV／反向匯出。其他使用者4檔（Zone_Stage_Drops.xlsx／CSV、game_parameters.xlsx、js/data.js）的SHA256與開工快照相同，未納入本次Commit。
+- 專項10/10：五類530列來源同步、野外逐欄及各階級獨立、普通／菁英／高級菁英／野外BOSS實際生成、0與小數、非法值、空白恢復與重套冪等、Worker出怪／快照／攻擊配置、GM木樁倍率、威能即時刷新與真UI提示0命中。初始boss原型回歸7/7在產品修改前失敗；使用者改為全部NPC後補齊各階級、威能及顯示驗證。菁英群數值案例關閉額外加血的隨機技能以隔離倍率，技能流程仍由原回歸驗證。
+- 最終命令：`node --test --test-reporter=tap tests/npc-stat-multipliers.test.cjs tests/tower-boss-floors.test.cjs tests/npc-elite-skills.test.cjs tests/npc-move-attack.test.cjs tests/npc-table-scale.test.cjs tests/power-rework.test.cjs tests/boss-tooltip.test.cjs tests/npc-vision.test.cjs tests/npc-roaming.test.cjs tests/boss-single-challenge-verification.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/elite-groups.test.cjs tests/gm-test-map.test.cjs`126項113過13個既有失敗；以HEAD產品／原NPC表的唯讀記憶體preload重跑原116項，103過13敗，失敗名稱集合完全相同，未放寬既有失敗。包括舊退階期待、NPC圖檔／文字格式比較、舊威脅20、塔王舊倍率／浮點嚴格比較、舊體型1.6／2.2及測試場景10種外觀／缺渲染fixture。CV-3一輪fetch暫態失敗，單套3/3及最後126項整組重跑均恢復。
+- 其他：`npm.cmd run build`807檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死0條；Git whitespace及差異自我Review通過。未新增玩家字串／素材／素材庫變更，不需素材庫Commit；未跑全庫、真人存檔瀏覽器長時或安裝包。不開遊戲、不讀玩家存檔、不啟動測試瀏覽器，Excel與測試伺服器正常關閉；外部工作區保留本案來源快照／驗證工具與PNG，不納入專案提交。
+- 交接：本段所在`[Codex] feat: 啟用所有NPC的獨立戰鬥倍率`（SHA見交付）可供審閱合併，未合併／推送develop或main。功能無未完成項，已知限制為上述13個既有回歸失敗與未實機驗證；整合至啟動工作區後重載，之後修改NPC表並執行套用參數即可調整各列倍率。
+
+## TASK-DEFENSE-50-20261203 — 物理及魔法防禦皆達50
+
+- Owner：Codex；Done，單人處理。使用者要求在全身強化+10後新增物理及魔法防禦皆達50，獎勵2顆3級物理防禦寶石。Task目前52項、全身+10第24項；後續追加封魔塔第1層後雙防200，獎勵3顆3級魔防寶石（lapis／青金石）；物防寶石的權威ID為diamond（鑽石）。
+- 允許：Task.xlsx／CSV、data任務衍生、tasks防禦判定、save-schema格式11／12、QuestGuide、config_tables／Excel參數定義、相關回歸與新task-defense、LV／ONE_TIME_MIGRATIONS與本段；必要index／Worker／Bridge快取先作候選，依實際衝突規則確認後才套用。禁止改防禦公式／寶石值／裝備規則、存檔其他欄位、其他配置／素材或進行中工作，不合併推送。
+- 衝突：fetch與預檢確認ai/claude的05bc477b修改Bridge第19行WORKER_ASSET_VERSION、index的Bridge版本及Worker同一長行的battlefield版本。此案需改同一快取值／匯入列，不以快取用途略過AI_RULES3.2；先完成不重疊工作及可審閱候選，最後請使用者確認。index其他版本與Worker其他行可分段，但本案整組候選保留一致。
+- 驗收：Excel獨占／原生儲存兩次正常重開、原值與格式保持、CSV／JS逐欄一致；物防／魔防各49～50邊界、只有單邊達標不算、實際getStats／Worker鑲拔／面板與領獎固定鑽石×2／存讀防重領、導航角色頁。格式10全部53個與格式11全部54個合法索引及enhance10AlreadyClaimed標記保持，歷史遷移鏈不重領；相關回歸、Build、候選快取自我Review後依核准完成Commit。
+- 基線：修改前13套99項87過12個既有失敗，均與既有全身+10移至第24項後舊測試仍固定第15項／前後任務序號有關；保存原TAP，必要索引更新保持來源語意，不改來源配合斷言。
+- 使用者裁決：功能／來源與候選驗證完成後，依AI_RULES3.2提出3檔cache-update.patch；本聊天使用者明確選擇「允許更新本次快取並提交」。因此將index的data／schema／QuestGuide／Bridge、Worker的data／schema／tasks及WORKER_ASSET_VERSION改為20261203-task-defense-v1；只改版本字串，不合併或修改ai/claude的05bc477b移動邏輯，保留既有天使餘輝與其他更新。
+- 完成／25檔：Task.xlsx／CSV、data、tasks、save-schema、QuestGuide、config_tables、index／Bridge／Worker必要快取、LV／ONE_TIME_MIGRATIONS、本段及12份任務／版本回歸。第25項為「將物理及魔法防禦提升至50」，reward gem／3|diamond／2；第27項為「將物理及魔法防禦提升至200」，reward gem／3|lapis／3。前者緊接全身+10，後者緊接封魔塔首層，Task共54項；兩項均依使用者更正使用「提升至」。
+- 判定：新增defenseBoth，以一次getStats讀目前穿戴方案的權威def／mdef，較小值取整為進度，兩邊都達到表定門檻才可領；任一降低即回落，不把兩種防禦相加，也不讀未啟用方案預覽。獎勵沿既有指定寶石種類機制，物防為鑽石diamond、魔防為青金石lapis；導航沿角色屬性頁，既有公式／寶石值／實際裝卸與Worker協議保持。
+- 存檔格式11插入雙防50、格式12插入雙防200，涵蓋本輪只看到前一項的中間版本。格式10全部53個合法索引及有效enhance10AlreadyClaimed標記、格式11全部54個合法索引逐一核對；邊界接新任務、已越過者略過，不重領舊獎勵、不改其他資料。原格式9中段已領+10者會先略過+10，再接雙防50；原排序遷移5項回歸保持，新增兩個插入點的身份檢查同步。
+- Excel：來源獨占確認後原生插入2列與1筆參數定義，依使用者更正原生修改兩格任務名稱；每輪兩次正常重開RepairMode=False。708個原有儲存格的值／型別／樣式／字型／填色／邊框／對齊／數字格式／保護／註記／尺寸與物件保持，僅任務順序平移；新增列沿鄰列、數字型別保持，新增說明列AutoFit。兩個任務與參數定義PNG目視通過、公式檢查通過；單表匯出CSV及重建TASKS，三份逐欄一致、apply試跑語意變更0，String稽核寫死0條。
+- 新增專項9/9：50及200兩側邊界與小數、單邊達標拒絕、實際Worker鑲入物防／魔防寶石更新權威值與面板、拔下回落拒領、獎勵只給表定3級鑽石2顆／青金石3顆且其他庫存保持、存讀防重領、前後任務順序、全部歷史索引與已領+10標記、角色頁導引。首版6項在實作前1過5敗，修後6/6，追加雙防200後9/9；未用產品改動配合舊測試。
+- 擴大命令：`node --test --test-reporter=tap tests/task-defense.test.cjs tests/task-system.test.cjs tests/task-skills.test.cjs tests/task-evolution.test.cjs tests/task-chest-upgrade.test.cjs tests/task-tower.test.cjs tests/task-chest-relic.test.cjs tests/task-gem-socket.test.cjs tests/task-forge-parts.test.cjs tests/task-kyanite.test.cjs tests/task-emerald.test.cjs tests/task-reorder-enhance.test.cjs tests/save-schema.test.cjs tests/gm-task.test.cjs tests/quest-guide-input.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，151項139過12個既有失敗。修改前原13套99項87過12敗；修後12個失敗名稱集合與原TAP逐項完全一致，原因為較早全身+10移至第24項後，舊GM／全身強化／零件與5顆鑲嵌／歷史索引測試仍固定舊順序或格式9。本案只同步新增兩筆所必需的總數／後段序號與明確歷史表重建，未放寬失敗斷言或改權威來源；新塔首層的後續任務改為雙防200，可合法接著領，不再假設下一項必定未達成。
+- 額外`node --test --test-reporter=tap --test-name-pattern='格式4熟練' tests/skill2-zero-level.test.cjs`5/5，最終版本期待12；`npm.cmd run build`806檔通過，Git差異／whitespace及自我Review通過。未跑全庫、真人存檔實機瀏覽器或安裝包，不宣稱這些驗收已完成。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、getStats／getViewStats快取與formula物防魔防、Gems的diamond／lapis、item寶石庫存及鑲拔、player／save、Worker面板／協議、原Task資料／參數說明、Claude05bc477b、配置匯出與Build工具；無新玩家字串或素材／素材庫修改，文字由Task表讀取。未開瀏覽器／擷取工作階段、不接觸玩家存檔；天使餘輝2162d9b7與使用者Zone_Stage_Drops變動保持、分段提交本案。
+- 最終核准後驗證：task-defense／task-reorder-enhance／save-schema／quest-guide-input／worker-protocol／worker-shim／vfx-editor-cache-versions／string-table共70/70通過；6支修改JS再node --check通過。固定已stage的25檔tree後，同19套151項139過12敗，失敗名稱與修改前基線完全一致，未依賴使用者尚未提交的Zone_Stage_Drops變動；僅分段提交TASKS與本案快取／文件。
+- 交接：本段所在`[Codex] feat: 新增雙防提升任務與指定寶石獎勵`（SHA見交付），功能無未完成項，已知限制為上述12個既有測試失敗與未實機驗證；可供審閱合併，未合併／推送develop或main，整合至實際啟動工作區重載生效。臨時來源副本／候選／PNG／TAP驗後清理，不納入提交。
+
+## ANGEL-AFTERGLOW-2H-20261203 — 天使餘輝持續兩小時
+
+- Owner：Codex；Done，單人處理。使用者要求天使餘輝持續時間改為2小時；Status持續時間改7200秒，其他效果與精簡說明保持。依既有發放方式套用於新發放的Buff，已保存的到期時間不重設／不重新發放。
+- 允許：Status.xlsx／CSV、js/status.js衍生、js/ui.js有限長時Buff的剩餘時間、tests/new-account-buff.test.cjs、index／Worker／Bridge必要快取、LV與本段。禁止改倍率、發放條件、離線計時、既有存檔到期值、其他配置／素材／存檔格式／協議，不合併推送。
+- 前置／衝突：來源／UI／測試無外部重疊。ai/claude的05bc477b也修改js/bridge.js第19行WORKER_ASSET_VERSION（原值→20261203-far-group-approach），本案需更新同一快取欄；先完成不重疊實作與50項驗證並準備完整cache-update.patch後，依AI_RULES 3.2詢問，使用者已明確選擇「允許更新本次快取版號並提交」。因此更新本次快取為20261203-angel-afterglow-2h-v1，保留Claude分支不動；不改Claude移動邏輯。
+- 驗收：Excel獨占／原生單格編修／正常重開與前後資料格式核對；來源往返、新局7200秒／到期邊界／存讀不重置／普通長時Buff仍為∞而天使顯示真倒數、原收益與離線測試、必要快取、Build及差異自我Review後獨立Commit。交使用者審閱整合。
+- 完成／10檔：config/Excel/Status.xlsx以Excel原生API僅將Status!M99由3600改7200，獨占確認及兩次正常重開通過，2163格型別／樣式／尺寸／凍結／合併皆保持，前後預覽已目視；單表匯出Status.csv並重建js/status.js，其餘來源值與精簡說明保持。ui.js對天使餘輝保留有限倒數，避免兩小時被一般「持續到死亡」狀態的長時∞規則誤判；一般長時戰鬥增益仍顯示∞。必要主端status／ui／bridge、Worker狀態匯入及資源快取同步20261203-angel-afterglow-2h-v1；LV與本段同步。
+- 回歸：new-account-buff同步來源與正式／Demo新局7200秒、7199999／7200000毫秒邊界、死亡／切塔／真轉生保持到期時間、兩小時UI實際倒數；新增一項將真正buffTooltipDesc釘住天使7200s而sgWarGodKill保持∞，並明確覆蓋舊一小時存檔不重置。新專項11/11通過，保留既有真假收益／離線分段及裝備加成測試；沒有以測試接受缺失或改動其他數值。
+- 測試命令：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/active-buffs-panel.test.cjs tests/ui-clock.test.cjs tests/offline-rewards.test.cjs tests/vfx-editor-cache-versions.test.cjs`50/50通過；快取套用後同50/50再次通過。追加舊一小時存檔案例後專項11/11通過；`npm.cmd run build`805檔通過，最終4支修改JS再node --check全過；Status試跑語意變更0、String稽核寫死0條，差異／whitespace與自我Review通過。
+- 唯讀未改：AI規範／Workflow、newGameState資料驅動初始化、player／formula收益及快取、combat帳號狀態投影、save既有到期時間正規化／離線結算、Worker協議／shim、Claude05bc477b移動邏輯、既有回歸與Build工具；使用者Zone_Stage_Drops Excel／CSV及data、其他聊天CSS／測試／文件／快取保留，不納入本案。無新素材／Preset／素材庫變更；本案無未完成項或已知新增風險，限制是已保存的舊Buff沿原到期時間、不補發，未跑全庫／真人長時／桌面安裝包或新瀏覽器畫面。
+- 交接：本段所在`[Codex] feat: 天使餘輝持續時間改為兩小時`（SHA見交付），可供審閱合併；未合併／推送develop或main，Claude分支保持。只提交Status.xlsx／CSV、js/status.js、js/ui.js、tests/new-account-buff.test.cjs、index.html、js/worker/sim.worker.js、js/bridge.js、LV_upgrade_system.md及docs/AI_TASKS.md，整合後重載生效。寶石漸亮已另案獨立提交7a899228；沒有本案瀏覽器或螢幕擷取session。
+
+## GEM-COMPOSE-BRIGHTEN-20261203 — 寶石合成白光逐漸增亮
+
+- Owner：Codex；Done，單人處理。使用者要求合成白光從微亮逐漸變亮後消失，不要一開始直接最亮。診斷：一般模式已有兩秒增亮／放大；減少動態覆寫為最高亮度靜態光暈，造成截圖現象。
+- 前置：既有合成兩秒／ACK流程與共用CSS聖光；fetch與預檢完成。允許：css/gems.css合成專屬減少動態亮度動畫、index對應CSS快取、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段；禁止改合成配方／費用／數值／計時／指令、轉換／拆解效果、配置／素材／存檔／協議與其他工作；不合併推送。
+- 方式：減少動態只固定光暈尺寸，亮度仍沿原合成初始／最終亮度與共用兩秒時間連續增加；一般模式保持原放大與增亮，演出結束清除，權威確認後顯示成功。
+- 衝突隔離：ai/claude的05bc477b在index只改battlefield／Bridge的JS快取，本案只改gems.css快取。以目前HEAD為base，將本案單行差異與對方現況做git merge-file試跑退出0，結果只比對方多本案CSS版本，無語意相依。首輪PowerShell試合副本混用LF／CRLF造成假衝突，改以Git原文及一致LF重跑後乾淨；未修改或合併對方分支。
+- 驗收：隔離靜音瀏覽器的正式CSS／配方與原UI函式，兩種動態偏好×三種合成按鈕真點擊，分別量測開始／中段／結束前亮度單調增加、尺寸依模式、快照重繪保持／兩秒及ACK／成功清除；相關回歸、Build及差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／5檔：gems.css為減少動態的合成專屬光暈加入gem-compose-brighten，沿原起訖亮度與--gconv-fx-duration在兩秒內連續增亮，保持固定尺寸；一般模式、轉換／拆解與JS的兩秒／ACK／清理保持。index的gems.css快取更新20261203-compose-brighten-v1；LV／VFX用途文件與本段同步，沒有新參數、文字、素材／Preset或素材庫變更。
+- 測試：`node --test --test-reporter=tap tests/gem-workshop.test.cjs tests/gem-compose-all.test.cjs tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`69/69通過；`npm.cmd run build`805檔通過，差異／whitespace及自我Review通過。低影響CSS修復不新增鏡像測試，未跑全庫／真人存檔長時／安裝包；本案無未完成項或已知新增風險。
+- 畫面：IAB仍無backend，依cloud-desktop備援以專案launchHeadless隔離profile／全靜音／120秒看門狗、正式合成HTML／全CSS／原UI與合成快照。HEAD舊CSS與新版各跑兩種動態偏好×三按鈕，前者減少動態三次取樣皆0.7，新版約0.15→0.36→0.58，固定scale1.4；一般模式同樣逐漸增亮且連續放大。重繪保留光暈節點、兩秒結束才成功／移除，原轉換減少動態仍無光暈動畫。前後PNG目視通過，正式頁面例外／警告0；fixture初輪因截圖耗時使末段取樣超出兩秒，改為相對開始時間排程，另修正控制組HTML字串跳脫，產品未迎合fixture調整。一次baseline瀏覽器沒有分頁，正常關閉後重跑通過。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立螢幕擷取session。
+- 唯讀未改：共通規範／Workflow、ui.js配方／renderFuseInfo、ui-gem-workshop.js原生單次／全部／最高與權威確認、配置／費用／庫存／存檔／協議、既有回歸及Build／瀏覽器工具。使用者的Zone_Stage_Drops Excel／CSV與data衍生保持，不納入本案；使用者追加天使餘輝2小時另案接續。交接為`[Codex] fix: 寶石合成白光逐漸增亮`（SHA見交付），可供審閱合併，未合併／推送develop或main；整合後重載即可。
+
+## STAGE-AUTO-TIP-20261203 — 自動推進關卡提示補充
+
+- Owner：Codex；Done，單人處理。使用者要求狀態首句後換行加入「啟用時將自動向更高等級關卡推進」，啟用／停用皆顯示淺黃色；原點擊操作提示保留。
+- 前置：既有refreshStageAutoButton與String讀表／匯出；fetch及逐檔衝突預檢乾淨，String.xlsx獨占存取確認成功。
+- 允許：config/Excel/String.xlsx及CSV／strings_data衍生、js/ui.js提示內容、css/world-map.css提示樣式、index及VFX編輯器共用String必要快取、tests/battle-toolbar.test.cjs既有期待、LV_upgrade_system.md及本段。禁止改推關規則／解鎖／Worker／存檔／其他配置／素材或其他任務；不合併推送。
+- 方式：依專案規範使用Excel原生更新API新增戰鬥文字並正常重開驗證，再匯出CSV及String資料；第二行淺黃說明，第三行維持較小淺灰操作文字。
+- 驗收：啟用／停用、等待快照與失敗恢復均保留說明；既有工具列／String／快取回歸、Build、隔離靜音畫面核對與Git差異自我Review後獨立Commit；交使用者審閱整合重載。
+- 完成／10檔：String新增戰鬥2594並集中於原推關提示旁，2577／2578的用途改為第三行；原生Excel工具只寫6格，正常儲存／重開兩輪成功。全表按ID比對，原值僅兩個用途說明改變，型別／樣式／數字格式／註記／欄寬／凍結／合併／篩選／驗證保持；CSV及strings_data由既有工具生成。UI共用狀態入口加入說明，world-map.css以display:block換行、#f3e4b4淺黃呈現，第三行原12px淺灰操作保持；主頁及編輯器共用String快取同步，LV與本段同步。
+- 測試指令：`node --test tests/battle-toolbar.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`21/21通過；`npm.cmd run build`805檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。既有工具列fixture缺zoneMaxStage，補回外部依賴stub，未改產品推關行為或放寬斷言。Git差異／whitespace與自我Review通過。
+- 畫面：IAB無可用backend，依cloud-desktop備援使用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式按鈕HTML、全CSS、String／data及原UI函式，合成header／ACK不啟動遊戲或讀玩家存檔；啟動與真滑鼠點擊關閉均顯示相同說明，計算顏色rgb(243,228,180)、標題／說明／操作上下分行且未溢出視窗，兩張PNG目視通過，頁面例外／警告0。初輪fixture未設定UI畫布高度導致按鈕被裁切，補正式尺寸後通過，產品無迎合fixture修改。
+- 來源保護：初輪Artifact Tool讀取空白儲存格為共享字串索引，逐格比對擋下候選；從本案原始快照重新開始，以原生型別讀取生成更新資料，再由指定Excel原生API處理。最終只有授權的新增文字／用途變更，未手改封裝XML，未把該候選匯出至CSV或提交。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、Strings取字／匯出工具、原按鈕指令等待／失敗恢復、Worker權威推關及關卡上限、原Tooltip定位與主題、Build／瀏覽器清理工具。沒有新參數／素材或素材庫修改，不需素材庫Commit；未跑全庫、真人長時或桌面安裝包，無本案未完成項或已知新增風險。
+- 同副本其他任務：天使Buff說明已獨立提交04fec6b1；技能清單顏色工作在ashen-forge.css／其測試、index的另一CSS快取、LV介面段及任務檔尾，與本案無語意相依。本段移至檔頭以分離文件新增位置，三方試合後只提交本案10檔內容，保留他人工作。
+- 交接：本段所在`[Codex] fix: 補充自動推進關卡提示說明`（SHA見交付）可供審閱合併，未合併／推送develop或main。整合至實際啟動工作區並重載生效，不需資料遷移；未修改VFX編輯內容，已開啟的編輯器保留未儲存工作後重載共用文字資料。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session。
+- 清理例外：已核對tmp/stage-auto-tip-20261203為本案專用目錄及node_modules僅為套件junction；自動核准審查以「blocked by policy」拒絕整段Remove-Item清理，未執行刪除。不換工具重試，來源快照／QA腳本／PNG／更新JSON／junction原位保留且不提交；功能與驗證已完成。
+
+## ANGEL-BUFF-TIP-EFFECT-20261203 — 天使餘輝提示只顯示效果
+
+- Owner：Codex；Done，單人處理。使用者要求Buff tips只寫效果，移除「新帳號初始獲得」等額外說明；改為「升級經驗值與技能熟練經驗+50%，金幣獲得+100%。」，右上剩餘時間保持。
+- 前置：Status.xlsx的angelAfterglow說明與既有匯出／Tooltip；fetch及逐檔預檢無外部來源。允許：Status.xlsx／CSV、js/status.js衍生說明、index／Worker／Bridge必要快取、LV與本段；禁止改數值、計時、發放、UI流程、其他配置／玩家文字、素材／存檔／協議。不合併推送。
+- 驗收：Excel獨占確認、原生API只改U99並正常重開，核對舊值／格式保留；單表匯出重建一致、既有Buff／狀態／快取回歸、實際Tooltip與倒數、Build及差異自我Review後獨立Commit。其他聊天任務紀錄分段保留，交使用者審閱整合。
+- 完成／8檔：config/Excel/Status.xlsx只改Status!U99，文字為「升級經驗值與技能熟練經驗+50%，金幣獲得+100%。」；原生Excel獨占、暫存編修、兩次正常重開後覆蓋，2163格型別／樣式／尺寸／凍結／合併保持，僅一格文字不同，前後預覽已目視。Status.csv／js/status.js由來源匯出重建；index、Worker狀態匯入與Bridge資源快取同步20261203-angel-afterglow-tip-v1；LV與本段同步。名稱／數值／發放／實際時間與右上剩餘時間保持，無新素材或素材庫變更。
+- 驗證：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/active-buffs-panel.test.cjs tests/vfx-editor-cache-versions.test.cjs`34/34通過；`node tools/config_tables.cjs --apply Status`語意變更0，`node tools/string-table/build_string_csv.cjs --check`寫死0條。直接載入正式Status及UI的statTooltipHTML，產生內容只含效果並保留2525.6s，無初始／離線／總時長字樣；低影響文案不新增鏡像測試。
+- 唯讀未改：共通規範／Workflow、Status匯出套用工具、js/ui.js的Buff渲染／Tooltip／倒數、player／formula／combat／save與Worker協議、既有回歸與Build工具；String.xlsx及其他聊天推關提示修改全部保留。本案不開遊戲／瀏覽器、不讀真人存檔，未跑全庫／真人長時／安裝包；kill-test-browsers確認無殘留，未建立螢幕擷取session。無本案未完成項或已知新增風險；可供審閱合併，未合併／推送develop或main，整合後重載即可。
+- 最終交付：`npm.cmd run build`805檔全過；本案差異／whitespace及自我Review通過。以獨立索引只提交上述8檔本案內容；index同hunk內其他聊天的strings_data快取也保留隔離，LV與任務檔不同區段不互相覆蓋。建立`[Codex] fix: 天使餘輝提示只顯示效果`（SHA見交付），無素材庫變更；詳細檔案為Status.xlsx／Status.csv、js/status.js、index.html、js/worker/sim.worker.js、js/bridge.js、LV_upgrade_system.md與docs/AI_TASKS.md。
+
+## BUFF-ICON-BRIGHT-20261203 — 生效中的Buff圖示保持明亮
+
+- Owner：Codex；Done，單人處理。使用者截圖回報天使餘輝圖示發暗。診斷：共用Buff倒數遮罩位於圖示之上，剩餘時間接近全滿時整張圖示被黑色扇形蓋住。
+- 前置：既有battle-buff-badge分層與圓形倒數；fetch及四檔衝突預檢無其他來源。允許：css/style.css的圖示／倒數層級、index.html對應CSS快取、LV_upgrade_system.md及本段；禁止改Buff倍率／時間／初始化／存檔／協議／配置／文字／素材與技能快捷列。
+- 方式：共用狀態圖示放在倒數遮罩上方，黑色扇形仍在底板倒數，疊層數字仍最上層；增益、減益與護盾保持各自外框。低影響CSS修復沿用既有回歸，不新增鏡像測試。
+- 驗收：正式CSS與Buff渲染／Tooltip的隔離靜音瀏覽器，核對滿／半／接近到期、hover／疊層、明亮圖示及背景倒數、到期移除；相關Buff／冷卻／快取回歸、Build與差異自我Review後獨立Commit，交使用者整合重載，不合併推送。
+- 完成／4檔：css/style.css只交換bbb-icon與bbb-cd-mask層級，圖示在上、扇形在下，疊層仍最高；index更新style.css快取20261203-buff-icon-bright-v1，LV與本段同步。倍率、實際時間、圖示文字、存檔／協議與素材均無更動，沒有新素材／素材庫Commit。
+- 測試：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/active-buffs-panel.test.cjs tests/cooldown-repaint.test.cjs tests/ui-clock.test.cjs tests/skill-cooldown-display.test.cjs tests/vfx-editor-cache-versions.test.cjs`39/39通過；`npm.cmd run build`805檔通過，Git差異／whitespace及自我Review通過。低影響CSS調整未新增鏡像測試，未跑全庫／真人存檔長時／安裝包；無本案未完成項或已知新增風險。
+- 畫面：browser-use仍無IAB backend，依cloud-desktop備援使用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式全CSS、Buff渲染／Tooltip與原生引擎合成角色，不啟動遊戲或讀玩家存檔；HEAD舊CSS與修後CSS分別跑3600／1800／1秒，修前圖示z1在遮罩z2之下，修後z2在z1之上，保持opacity1／filter none，背景扇形仍360／180／0度且疊層數字z3。真滑鼠hover仍顯示完整說明與倒數、暫停／加速只走實際時間、到期移除；前後PNG目視確實由暗變亮，頁面例外／警告0。finally關閉本次HTTP／WebSocket／瀏覽器，無本次殘留；kill-test-browsers保留另一進行中測試，不干涉他人，未建立螢幕擷取session。
+- 唯讀未改：共通規範／Workflow、js/ui.js的Buff渲染／時鐘／Tooltip、Status來源及實際效果、player／formula／combat／save與Worker、相關既有測試、Build與瀏覽器工具。交接為`[Codex] fix: 生效中的Buff圖示保持明亮`（SHA見交付），可供審閱合併；未合併／推送develop或main，整合後重載即可。同副本AUTO-EQUIP-NO-FOCUS修改測試及index的UI快取／LV不同區段／任務檔尾，分段隔離提交，不納入本案。
+
+## ANGEL-AFTERGLOW-20261203 — 新帳號天使餘輝
+
+- Owner：Codex；Done，單人處理。使用者要求新帳號初始獲得「天使餘輝」，升級經驗與技能熟練經驗+50%、金幣獲得+100%，持續1小時。
+- 前置：既有Status配置、經驗／金幣加成、gainEnemyXp共用熟練經驗、戰鬥狀態列及存檔預設合併；fetch與逐檔衝突預檢無外部來源。同副本裝備強化標記修改保留，index只改不同JS快取，LV與任務紀錄只新增獨立段落。
+- 允許：Status.xlsx／CSV、tools/config_tables.cjs狀態金幣加成欄、js/status.js、player.js、formula.js、combat.js、save.js、ui.js的Buff實際時間倒數、Worker／bridge／index必要快取、tests/new-account-buff.test.cjs與必要既有測試fixture、LV及本段。禁止更動其他配置／玩法、素材、存檔版本／指令協議與裝備UI；不合併推送。裝備標記已於8f82e72c獨立提交；本案UI重新預檢乾淨。
+- 規則：新局建立時記錄絕對到期時間，離線照常倒數；舊檔缺欄為0，不補發。重登／死亡／轉生／切戰場不刷新；一般經驗與金幣沿既有加成相加，熟練經驗沿已含加成的怪物經驗入帳，避免重乘。離線依各波完成時間判斷，過期後回復原倍率。
+- 驗收：原生Excel獨占／編修／正常重開及前後資料格式核對，單表匯出與重建往返；新局／舊檔／重讀／到期邊界／暫停與加速／死亡重建、線上與離線真收益及Worker面板／UI狀態與快取一致，相關回歸、Build、String稽核及Git差異自我Review後獨立Commit。交使用者審閱整合。
+
+- 完成／17檔：Status來源新增angelAfterglow及可調金幣加成欄，效果數值50同時供升級／熟練經驗、金幣100、時間3600秒；名稱／圖示／說明均由Status表讀取，屬其他配置表已定義文字，不另重複登記String。原生Excel獨占確認後編修暫存副本，正常模式重開兩次並核對全舊資料才覆蓋來源；前後2041格的值／型別／樣式／格式／公式、兩頁名、凍結／格線／合併保持，0圖形，無Table或篩選遺漏，預覽已目視。單表xlsx_to_csv、config_tables --apply --write Status，最終試跑語意變更0，Excel／CSV／JS往返一致，未改其他表或參數錨點。
+- 生命週期：player.angelAfterglowUntil僅在newGameState建立，migrateSave缺項預設0且保留有效時間；無需變更現行存檔版本或指令協議。角色實體帶同一到期時間，Status虛擬列舉不受cleanse或死亡清場移除；getStats／預覽與Worker在到期時作廢快取，刷新header／battle。經驗／金幣併入既有戰鬥收益加成，熟練沿gainEnemyXp只乘一次；離線以每波完成時刻使用有／無加成的逐怪取整收益，跨到期及分批結算一致。
+- 畫面：Buff圖示與Tooltip帶實際到期時間，剩餘時間／圓形遮罩沿實際時鐘，不隨GT加速或暫停；一般技能／狀態保留既有GT倒數。主端status／formula／player／combat／save／ui、Worker匯入與Bridge資源／主頁快取同步20261203-angel-afterglow-v1。沒有新素材、音效、Preset或素材庫變更，不需素材庫Commit。
+- 新增10項專項回歸：來源同一性、正式／Demo新局與原生Worker面板／快照、真擊殺金幣／玩家及熟練經驗與Demo各自倍率、3599999／3600000毫秒到期及快取、舊檔缺欄／非法值／過期／重讀冪等、死亡重建／cleanse／切塔／真轉生、離線0／半段／整點／全段加成、同步／分批與裝備加成相加／塔經驗、各載入快取，以及真UI倒數helper的暫停／加速／到期／一般技能退回。最初9項以唯讀preload在記憶體換回HEAD產品程式9/9失敗，實作後全過；最後追加UI時鐘測試亦通過。offline-rewards與relics僅在fixture停用帳號初始獎勵以隔離原基準，全部既有期望值保持；新獎勵由專項完整測試。
+- 測試指令：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/offline-rewards.test.cjs tests/active-buffs-panel.test.cjs tests/new-game-default-resources.test.cjs tests/new-game-settings.test.cjs tests/relics.test.cjs tests/save-schema.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/sim-offline-schedule.test.cjs tests/vfx-editor-cache-versions.test.cjs`108/108；另`node --test --test-reporter=tap tests/cooldown-repaint.test.cjs tests/skill-cooldown-display.test.cjs tests/ui-clock.test.cjs tests/enemy-buffs-tooltip.test.cjs tests/reincarnate-gate.test.cjs tests/reincarnation-skill-ready.test.cjs tests/reincarnation-mana-cost.test.cjs tests/demo-edition.test.cjs`79/79，合計187/187。初輪skill-mastery兩項舊數值斷言失敗（熟練Lv1期待1260、目前820；0轉總升級經驗期待4990005039960、目前174950626533），同baseline preload維持完全相同2敗，未改現行來源值或放寬測試；沒有本案新增失敗，不宣稱全庫綠燈。
+- 畫面驗收：browser-use初始化無IAB backend，依cloud-desktop備援採專案launchHeadless，隔離profile／靜音設定／120秒看門狗；正式全CSS、Status與完整UI的Buff列／Tooltip／逐幀倒數，原生引擎產生合成角色且不啟動玩家遊戲或讀存檔。真滑鼠hover顯示「天使餘輝」、完整三項效果與3600.0s；實際時鐘各前進10秒，GT停住得3590.0s、GT加速得3580.0s，到期圖示移除，PNG目視完整，頁面例外／警告0。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers確認無殘留；未建立桌面擷取session。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／既有任務、Worker header／battle投影與協議／shim、gainEnemyXp／gainSkillMasteryXp、塔獎勵／真轉生入口、Demo倍率與其他配置、原生sim engine、既有裝備標記成果及Build／headless／String工具。支援腳本／基準／TAP／PNG只存tmp不提交；無素材庫變動。本案無未完成項或已知新增功能風險；限制為上述2個舊數值測試與未跑全庫／真人存檔長時／桌面安裝包。交使用者審閱合併，未合併／推送develop或main，整合後重載生效。
+- 最終交付：`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條；`node tools/config_tables.cjs --apply Status`語意變更0；Git差異／whitespace與自我Review通過，沒有本案未完成項。修改檔案為LV_upgrade_system.md、config/Excel/Status.xlsx、config/CSV/Status.csv、docs/AI_TASKS.md、index.html、js/bridge.js、js/combat.js、js/formula.js、js/player.js、js/save.js、js/status.js、js/ui.js、js/worker/sim.worker.js、tools/config_tables.cjs、tests/new-account-buff.test.cjs、tests/offline-rewards.test.cjs、tests/relics.test.cjs；建立`[Codex] feat: 新帳號獲得天使餘輝限時增益`（SHA見交付），可供審閱合併。裝備標記已另案提交8f82e72c，本案只含上述獨立變更。
+
 ## EXIT-AUTOSAVE-20261202 — 更新與離開前立即自動存檔
 
 - Owner：Codex；Done，單人處理。使用者要求平常維持既有週期自動存檔，按更新、離開及直接關閉視窗時立即存檔，成功後才重啟／關閉；追加完整提交其平衡修改及任務排序舊存檔相容。
@@ -18862,3 +18982,59 @@ Worker 存活且頁面正常完成載入。
 - 交接：本段所在`[Codex] fix: 恢復寶石合成的減少動態白光`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重新載入生效。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session；不提交其他配置／防禦任務。
 - 衝突／提交隔離：5檔的本案候選與其他工作各自以HEAD為base做git merge-file三方試跑，全數退出0且結果等於現檔；同副本防禦工作只在index不同JS快取與文件不同段落，沒有語意相依。獨立暫存索引僅收本案5檔，原六個已stage配置／衍生檔保持。
 - 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/gem-compose-light-20261202內驗證腳本／PNG／試合副本的整段命令，連同該段暫存索引更新皆未執行；不換工具重試刪除。暫存檔原位保留、不提交，後續僅更新本案提交索引及Commit，沒有殘留瀏覽器。
+
+## EQUIP-UPGRADE-BADGE-20261203 — 裝備欄右下角強化等級
+
+- Owner：Codex；Done，單人處理。使用者要求裝備欄右下角顯示如+25的強化等級，小字可接受，腰帶／戒指／項鏈等小框不可溢出。
+- 前置：既有renderEquip、裝備upgrade權威欄位與紙娃娃版面；fetch及五檔衝突預檢無外部來源。
+- 允許：js/ui.js的裝備欄標記、css/style.css對應樣式、index.html必要快取、LV_upgrade_system.md及本段。禁止改強化規則／數值／配置表、背包、存檔／協議、素材及其他任務；不合併推送。
+- 方式：正強化值在框內右下角顯示，腰帶／雙戒指／項鏈縮小字級；雙手共用副手同步原物品等級並上移共用標記以免重疊，空格／未強化不顯示。
+- 驗收：相關裝備／快取回歸、Build與文字表漏登記檢查；隔離靜音瀏覽器搭配正式全CSS／renderEquip與合成快照，檢查13部位、強化刷新／方案切換、雙手共用／停用副手、不同品質／選取／縮放、小框文字及邊界。低影響UI接線不新增鏡像測試；差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：renderEquip直接讀原upgrade欄位，正值顯示eq-upgrade；一般11px、腰帶／雙戒指／項鏈依欄寬在7～9px縮放，固定框內右下角、深色描邊與點擊穿透。腰帶太古列預留右側空間，已強化的雙手共用標記上移；不更動資料／公式。index主端UI與style快取同步20261203-equip-upgrade-badge-v1，LV與本段同步；未新增玩家文案／參數／素材或素材庫變更。
+- 測試指令：`node --test tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/inventory-mythic-skin.test.cjs tests/vfx-editor-cache-versions.test.cjs`39/39通過；`npm.cmd run build`804檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。Git差異／whitespace與自我Review通過。
+- 畫面：IAB初始化無可用backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗，正式全CSS、String／data、原renderEquip及原標記／圖示函式配合合成裝備快照，不啟動遊戲或讀真人存檔。300／320／400px面板×100%／65%縮放×8種品質（含三種神鑄）×+1／+25／+40／+999，共192情境2496標記，文字完整在框內、不與太古／雙手提示相交。空欄、0／缺少／null強化不顯示；+25→+26刷新、方案改+40、副手停用／修羅雙持獨立顯示及選取點擊穿透通過。一般+25與320px神鑄混沌七太古+40兩張PNG目視通過；頁面例外／Console錯誤／警告0。初輪發現腰帶與太古重疊及三位數窄戒指裁字，已修正產品；260px低於現有版面300px最小寬度的額外壓測另有亞像素太古列相交，正式驗收依既有支援寬度，未變更最小寬度。fixture首次缺favicon造成404，補QA圖示後重驗全部通過。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、data裝備部位／圖示與品質映射、item.getItemAncientCount、Worker裝備sets與upgrade投影、原裝備選取／雙手／背包外觀回歸、主題CSS、Build／headless／清理工具。無新素材／素材庫提交；未跑全庫、真人存檔長時或桌面安裝包，本案無已知新增功能風險。finally已關閉HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
+- 交接：本段所在`[Codex] feat: 裝備欄顯示強化等級`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，無存檔遷移。本案功能無未完成項；自動核准審查以「blocked by policy」拒絕清理tmp/equip-upgrade-20261203的整段命令，未執行刪除；不換工具重試，QA腳本／兩張PNG／結果JSON原位保留且不提交。
+- 同副本提交隔離：提交前另一聊天新增ANGEL-AFTERGLOW任務紀錄，僅保留其獨立段落；本段移至檔尾，使雙方新增位置分離，git merge-file三方試跑乾淨且結果等於現檔，無語意相依。其功能與配置來源不納入本案。
+
+## AUTO-EQUIP-NO-FOCUS-20261203 — 自動穿裝不自動選取裝備
+
+- Owner：Codex；Done，單人處理。使用者要求自動穿上的裝備不要取得焦點；保留目前未選取狀態或使用者手動選取。
+- 前置：既有syncEquipmentSelectionMemory首次裝備預設選取與選取偏好；fetch及逐檔衝突預檢無外部來源。同副本BUFF-ICON-BRIGHT在index的CSS快取、LV檔頭及任務檔頭，與本案JS快取／介面段／檔尾紀錄獨立，三方試合後分段提交。
+- 允許：js/ui.js選取同步、tests/equipment-selection-memory.test.cjs、index對應UI快取、LV_upgrade_system.md及本段。禁止改自動穿裝判斷／數值／配置表、強化標記／CSS、Worker／存檔／協議、素材及其他任務；不合併推送。
+- 方式：移除首次裝備到達時的自動選取及寫入偏好；手動點選／取消／裝卸、原有合法偏好恢復與同部位換裝跟隨維持。無選取偏好或偏好損壞時保持未選取。
+- 驗收：先以更新的需求回歸重現修前失敗，再驗無裝備／首件及多件自動穿上／一開始已有裝備皆不選取、手動焦點不被換走、明確取消／刷新／雙戒指／雙手副格／背包／封鎖localStorage正常；相關裝備回歸、Build、String漏登記與Git差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：js/ui.js移除首件裝備預設選取的8行，不再因自動穿裝設定UI.sel或寫入選取偏好；原有合法偏好恢復、手動點選／取消／裝卸及已選部位換裝跟隨維持。index只更新UI快取20261203-auto-equip-no-focus-v1；tests/equipment-selection-memory.test.cjs、LV_upgrade_system.md與本段同步。無資料／協議／存檔格式、String／參數或素材變更，不需素材庫Commit。
+- 回歸：依新需求調整首次／損壞偏好／localStorage封鎖的預期，明確取消案例改由真手動選取後再取消；另補手動部位與背包焦點不被自動穿裝搶走。產品修改前9項4過5敗，產品修改後9/9通過，未以測試接受缺陷。覆蓋空身／初載已有裝備、首件與後續穿裝、選取偏好不被自動寫入、同部位換裝／切方案／雙戒指／雙手副格、刷新與取消、背包ID恢復、非法偏好及localStorage拒絕存取。
+- 測試指令：`node --test tests/equipment-selection-memory.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-tooltip-compare.test.cjs tests/vfx-editor-cache-versions.test.cjs`38/38通過；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。Git差異／whitespace與自我Review通過，沒有本案新增失敗。
+- 同副本隔離：BUFF-ICON-BRIGHT只改style.css、index的CSS快取、LV檔頭及任務檔頭；本案不修改CSS，另三檔只改JS快取／介面功能段／任務檔尾。以4bbcaf08為base，三檔均經git merge-file --object-id -p試跑退出0，合併結果逐字等於工作區，無語意相依；只stage本案候選內容，保留對方進行中修改。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、findSelItem／selectFilledCell與手動detailAction裝卸、renderEquip／updateSelectionUI／Tooltip、factory自動穿裝與Worker投影、裝備選取／雙手／比較／快取既有回歸、Build與清理工具。未開遊戲或瀏覽器、未讀真人存檔，未跑全庫／真人長時／安裝包；本案功能無未完成項或已知新增風險。kill-test-browsers沒有本案孤兒，其他仍在使用的瀏覽器保持；未建立桌面擷取session或本案暫存檔。
+- 交接：本段所在`[Codex] fix: 自動穿裝不再自動選取裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，原有手動選取偏好保留，不需資料遷移。
+## SKILL-LIST-STATE-COLORS-20261203 — 技能選取白框與裝備淺黃底
+
+- Owner：Codex；Done，單人處理。使用者要求技能清單選中時顯示白色外框，已裝備技能以淺黃色底色替代原白框。
+- 前置：既有sgbListItemHTML的is-sel／is-eq與ashen-forge樣式；fetch及逐檔衝突預檢無外部來源。同副本天使Buff說明及自動推關提示在其他來源／JS／CSS，index只改不同載入版本，LV介面區與本任務獨立段落，三方試合後分段提交。
+- 允許：css/ashen-forge.css技能清單樣式、tests/skill-equipped-style.test.cjs既有樣式期待、index對應CSS快取、LV_upgrade_system.md及本段。禁止改技能資料／數值／解鎖／裝備操作、JS／Worker／存檔／協議、String／素材及其他進行中工作，不合併推送。
+- 方式：白色框只代表選取，hover保持；已裝備改淺黃底及深色名稱／標籤／總等級，選中已裝備同時保留淺黃底與白框；鎖定與一般未裝備狀態保持。
+- 驗收：沿用並更新既有樣式回歸，不新增鏡像測試；技能UI／裝卸／快取回歸、Build及隔離靜音瀏覽器正式清單渲染，驗四種狀態組合／hover／真點選切換、文字對比與尺寸保持，Git差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：css/ashen-forge.css讓is-sel與hover只套白色1px框，移除原金褐選取底；is-eq改淺黃#f4e6ad底、名稱深褐#342b1c、標籤／總等級#635125，保留一般銅邊，選取時以白框覆蓋。index只更新ashen-forge.css快取20261203-skill-list-state-colors-v1；tests/skill-equipped-style.test.cjs既有期待、LV_upgrade_system.md與本段同步。沒有JS、數值／配置／String、存檔／協議或素材變更，無素材庫Commit。
+- 測試指令：`node --test tests/skill-equipped-style.test.cjs tests/skill2-ui.test.cjs tests/skill2-unequip-status.test.cjs tests/vfx-editor-cache-versions.test.cjs`最終37/37通過；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條，Git差異／whitespace與自我Review通過。初輪唯一失敗是其他進行中String任務暫時只更新主頁快取；唯讀在記憶體使用HEAD主頁加本案CSS版本時3項快取回歸全過，對方補齊編輯器後原37項全部重跑通過，未修改其JS或快取。
+- 畫面：IAB初始化無backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗；正式全CSS與原sgbListItemHTML、String／技能資料產生合成技能清單，不啟動遊戲或讀玩家存檔。以894892a8舊CSS對照新版，未選／選中×未裝備／已裝備四態及鎖定列、四態真hover和兩次fixture真點擊切換全部通過；選取框RGB255,255,255，裝備底RGB244,230,173，四態卡寬366px／高62.734375px及1px框完全不變，鎖定opacity0.45保持。名稱對比11.12:1、標籤／等級6.13:1，頁面例外／Console錯誤／警告0。預覽skill-list-states.png已目視，交付圖存本次visualizations工作區；QA程式只在記憶體，未新增專案暫存。
+- 同副本隔離：天使Buff提示與自動推關任務的來源／JS／CSS／編輯器及index其他快取維持；本案只收技能CSS、既有測試、index一個CSS版本、LV介面一段與本任務紀錄。共享三檔各以HEAD及對方工作三方試合，git merge-file --object-id -p退出0且結果等於現檔，無相同區段或語意相依；不提交其他進行中工作。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、sgbListItemHTML／選取與裝卸事件、SKILLS2／解鎖／等級／原生裝卸清理、其他主題CSS與技能快捷列、既有技能UI／裝卸／快取回歸、Build／String與headless工具。沒有本案未完成項或已知新增風險；未跑全庫、真人存檔長時或安裝包。finally關閉HTTP／CDP／瀏覽器，kill-test-browsers確認無測試瀏覽器，未建立桌面擷取session。
+- 交接：本段所在`[Codex] fix: 技能選取改白框並以淺黃底標示裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載即可，無資料遷移。
+
+## SKILL-LIST-SUBTLE-BLUE-20261203 — 技能淡黃底與加強藍色選取框
+
+- Owner：Codex；Done，單人處理。使用者回饋已裝備黃底太搶眼、白框難辨識，要求降低底色強度並改用更明顯的藍色選取框。
+- 前置：既有is-eq／is-sel技能清單樣式；fetch及逐檔預檢完成。ai/claude的05bc477b在index只改battlefield／Bridge的JS快取，本案只改ashen-forge.css快取，git merge-file --object-id三方試合退出0且僅增本案CSS版本；同副本寶石合成的gems.css快取亦試合退出0，無語意相依。
+- 允許：css/ashen-forge.css技能清單配色、tests/skill-equipped-style.test.cjs既有期待、index對應CSS快取、LV_upgrade_system.md及本段。禁止改技能資料／數值／解鎖／裝卸、JS／Worker／存檔／協議、String／素材、寶石及其他任務；不合併推送。
+- 方式：裝備黃底降為12%透明度，恢復淺色文字；選取改藍色外框加一圈同色內框，形成清楚的兩像素視覺邊線，維持原尺寸與hover提示。
+- 驗收：既有技能UI／樣式／裝卸／快取回歸、Build；隔離靜音瀏覽器正式CSS／清單函式，核對四種狀態／鎖定／hover／fixture點選切換、底色亮度下降／文字對比與尺寸不變。低影響CSS不新增鏡像測試；差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／5檔：css/ashen-forge.css的已裝備底改rgba(244,230,173,.12)，名稱沿一般淺色、標籤與等級改#dccb91，降低大面積亮度；選取與hover改#68b9ff邊框，加1px同色outline並內收2px，與原1px border形成兩像素視覺邊線，不改卡片尺寸。index只更新ashen-forge.css快取20261203-skill-list-subtle-blue-v1；tests/skill-equipped-style.test.cjs既有期待、LV_upgrade_system.md及本段同步。
+- 測試指令：`node --test tests/skill-equipped-style.test.cjs tests/skill2-ui.test.cjs tests/skill2-unequip-status.test.cjs tests/vfx-editor-cache-versions.test.cjs`37/37通過，最終outline版本已重跑；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條。Git差異／whitespace與自我Review通過，未新增鏡像測試或本案失敗。
+- 畫面：IAB仍無backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗；正式全CSS／sgbListItemHTML及String／技能資料的合成清單，不啟動遊戲或讀真人存檔。344a87e8實色黃底對照新版，四態組合、四態hover、兩次fixture真點擊與鎖定列均通過。已裝備有效底色約RGB59.2,53.12,51.56，藍框RGB104,185,255與同色1px outline／-2px offset生效；卡寬366px／高62.734375px及原1px border保持，鎖定opacity0.45保持。名稱對比9.66:1、小字7.44:1，底色亮度低於原實色黃底20%；頁面例外／Console錯誤／警告0，預覽skill-list-subtle-blue.png目視通過並存visualizations交付。
+- 目視修正：首輪使用inset box-shadow加強邊線，但正式workspace的共用效能規則會以!important移除所有陰影；瀏覽器斷言確實失敗後改用內收outline，保留效能規則且最終量測全過，未放寬驗收。
+- 同副本／分支隔離：ai/claude 05bc477b僅動index第1284與1366行的battlefield／Bridge版本，本案動第14行CSS版本；另同副本寶石合成只動gems.css版本與LV／任務不同段落。分別三方試合退出0、結果只增加本案CSS差異，無語意相依；共享三檔只stage本案候選，不提交其他進行中來源或衍生檔。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、技能渲染／選取／裝卸事件、技能資料與數值／解鎖、其他主題與workspace效能規則、既有技能UI／裝卸／快取回歸、Build／String／headless工具。無新玩家文字／參數／素材或素材庫變更，不需素材庫Commit。本案無未完成項或已知新增功能風險；未跑全庫、真人存檔長時或安裝包。finally關閉HTTP／CDP／瀏覽器，未建立桌面擷取session，QA程式只在記憶體、沒有本案專案暫存。
+- 交接：本段所在`[Codex] fix: 降低技能裝備底色並加強藍色選取框`（SHA見交付）可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載即可，無資料遷移。

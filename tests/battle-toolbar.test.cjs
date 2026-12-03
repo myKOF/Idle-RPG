@@ -40,7 +40,7 @@ function stageSetup() {
   const c = { $id: id => id === 'st-auto' ? button : null,
     nodePendingKey: id => 'node:' + id, isUiCommandPending: () => state.pending,
     UI: { stageHold: {} }, _stagePendingStage: null,
-    peekUiPanelData: () => ({ stage: state }), uiCurrentZoneDef() {}, zoneIconHtml() {},
+    peekUiPanelData: () => ({ stage: state }), uiCurrentZoneDef() {}, zoneIconHtml() {}, zoneMaxStage: () => 200,
     setHtmlIfChanged() {}, setTextIfChanged() {},
     reportUiCommandFailure: (...args) => errors.push(args),
     sendUiCommand: (...args) => { calls.push(args); state.pending = true;
@@ -58,11 +58,11 @@ function stageSetup() {
 test('AUTO 使用既有 Worker 指令、等待 header 期間擋重複與舊快照，完成後依權威狀態更新', async () => {
   const s = stageSetup();
   assert.equal(s.button.attrs['data-tt-title'], '自動推進關卡啟動中');
-  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-action">點擊取消</span>');
+  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-desc">啟用時將自動向更高等級關卡推進</span><span class="stage-auto-tip-action">點擊取消</span>');
   s.button.listeners.click.call(s.button);
   assert.equal(s.button.attrs['aria-pressed'], 'false');
   assert.equal(s.button.attrs['data-tt-title'], '自動推進關卡關閉中');
-  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-action">點擊開啟</span>');
+  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-desc">啟用時將自動向更高等級關卡推進</span><span class="stage-auto-tip-action">點擊開啟</span>');
   assert.deepEqual(JSON.parse(JSON.stringify(s.calls[0])), ['stage.setAutoAdvance', { on: false }, { keys: ['node:stage-auto'], panels: ['battle', 'header'] }]);
   s.c.refreshStageDisplay(); s.button.listeners.click.call(s.button);
   assert.equal(s.button.attrs['aria-pressed'], 'false'); assert.equal(s.calls.length, 1);
@@ -73,14 +73,14 @@ test('AUTO 使用既有 Worker 指令、等待 header 期間擋重複與舊快�
   s.state.autoAdvance = true; s.resolve(); await Promise.resolve(); s.c.refreshStageDisplay();
   assert.equal(s.button.attrs['aria-pressed'], 'true'); assert.ok(s.button.classes.has('active'));
   assert.equal(s.button.attrs['data-tt-title'], '自動推進關卡啟動中');
-  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-action">點擊取消</span>');
+  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-desc">啟用時將自動向更高等級關卡推進</span><span class="stage-auto-tip-action">點擊取消</span>');
 });
 
 test('AUTO 指令失敗會恢復 header 狀態並回報原錯誤', async () => {
   const s = stageSetup(); s.button.listeners.click.call(s.button); s.reject(); await Promise.resolve();
   assert.equal(s.button.attrs['aria-pressed'], 'true'); assert.equal(s.errors.length, 1);
   assert.equal(s.button.attrs['data-tt-title'], '自動推進關卡啟動中');
-  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-action">點擊取消</span>');
+  assert.equal(s.button.attrs['data-tt-desc'], '<span class="stage-auto-tip-desc">啟用時將自動向更高等級關卡推進</span><span class="stage-auto-tip-action">點擊取消</span>');
 });
 
 test('靜音快捷鍵與設置雙向同步、音量停用及本機持久化，取消靜音保留音量', () => {

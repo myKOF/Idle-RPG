@@ -345,8 +345,12 @@ function migrateSave(data) {
   var def = newGameState();
   // 新局贈送的兩項投資不屬於存檔缺項預設；退到零級／刪項後不能復活。
   def.player.skills2 = { levels: {} };
+  // 帳號初始獎勵不是缺項預設：舊檔不補發，讀檔保留原本到期時間。
+  def.player.angelAfterglowUntil = 0;
   
   mergeDefaults(data, def);
+  var angelUntil = Number(data.player.angelAfterglowUntil);
+  data.player.angelAfterglowUntil = isFinite(angelUntil) && angelUntil > 0 ? angelUntil : 0;
   /* 地圖改名相容（2026-08-07）：
      舊版識別碼是 plains → 現在的 desert、desert → 現在的 Icefield。
      第二個名稱重用造成 key 碰撞，不能直接把舊 desert 當成新 desert；
@@ -1296,6 +1300,7 @@ function applyOfflineProgress(options) {
   options = options || {};
   if (!G.savedAt || _offlineProgressState === G) return;
   var state = G;
+  var offlineStartAt = G.savedAt;
   var elapsed = (Date.now() - G.savedAt) / 1000;
   if (elapsed < 60) return; // 一分鐘內不計
   // 上限含遺物「長夜沙漏」（js/relic.js；只載入本檔的測試沒有遺物，退回參數表值）
@@ -1306,6 +1311,11 @@ function applyOfflineProgress(options) {
 
   var st = getStats();
   var waves = offlineWaveCount(elapsed);
+  var angelDef = typeof statusDef === 'function' ? statusDef('angelAfterglow') : null;
+  var angelNow = typeof angelAfterglowRemaining === 'function' && angelAfterglowRemaining(G.player) > 0;
+  var baseXpBonus = st.xpBonus - (angelDef && angelNow ? angelDef.val : 0);
+  var baseGoldBonus = st.goldBonus - (angelDef && angelNow ? angelDef.goldBonus || 0 : 0);
+  var offlineAngelActive = false;
   if (waves < 1) return;
   var onDone = typeof options.done === 'function' ? options.done : null;
   if (onDone) _offlineProgressState = state;
@@ -1340,8 +1350,10 @@ function applyOfflineProgress(options) {
   function rewardFor(monster, rank) {
     var groupMult = eliteGroupMemberRewardMult(rank);
     return {
-      gold: Math.round(monster.gold * rw * groupMult * (1 + st.goldBonus / 100)),
-      xp: Math.round(monster.xp * rw * groupMult * (1 + st.xpBonus / 100) * relicXpMult),
+      gold: Math.round(monster.gold * rw * groupMult * (1 + baseGoldBonus / 100)),
+      xp: Math.round(monster.xp * rw * groupMult * (1 + baseXpBonus / 100) * relicXpMult),
+      angelGold: Math.round(monster.gold * rw * groupMult * (1 + (baseGoldBonus + (angelDef && angelDef.goldBonus || 0)) / 100)),
+      angelXp: Math.round(monster.xp * rw * groupMult * (1 + (baseXpBonus + (angelDef && angelDef.val || 0)) / 100) * relicXpMult),
       dropMult: fieldEnemyDropMult(monster.elite, monster.isBoss)
     };
   }
@@ -1370,8 +1382,8 @@ function applyOfflineProgress(options) {
   function processOfflineKill(rank) {
     var reward = rewards[rank];
     sum.kills++;
-    sum.gold += reward.gold;
-    sum.xp += reward.xp;
+    sum.gold += offlineAngelActive ? reward.angelGold : reward.gold;
+    sum.xp += offlineAngelActive ? reward.angelXp : reward.xp;
     var enemyDropMult = reward.dropMult;
     // 裝備（各品質獨立擲骰；輸送帶滿載時折算碎片，不丟失）
     for (var r = 0; r < rates.length; r++) {
@@ -1405,7 +1417,9 @@ function applyOfflineProgress(options) {
     if (dustRate > 0 && chance(dustRate * enemyDropMult)) sum.dust++;
   }
 
-  function processOfflineWave() {
+  function processOfflineWave(waveIndex) {
+    var waveAt = offlineStartAt + (waveIndex + 1) * Math.max(1, Number(OFFLINE_WAVE_INTERVAL) || 1) * 1000;
+    offlineAngelActive = !!angelDef && angelAfterglowRemaining(G.player, waveAt) > 0;
     var rank = rollFieldWaveRank(stage, zone, bossAvailable, true);
     if (rank === 'eliteGroup') {
       var groups = planEliteWave(stage, zone, eliteStage);
@@ -1491,7 +1505,7 @@ function applyOfflineProgress(options) {
       var end = Math.min(waves, cursor + chunkSize);
       var deadline = Date.now() + 12;
       do {
-        processOfflineWave();
+        processOfflineWave(cursor);
         cursor++;
       } while (cursor < end && Date.now() < deadline);
       if (cursor < waves) setTimeout(processChunk, 0);
@@ -1501,7 +1515,7 @@ function applyOfflineProgress(options) {
     return null;
   }
 
-  for (var k = 0; k < waves; k++) processOfflineWave();
+  for (var k = 0; k < waves; k++) processOfflineWave(k);
   return finishOfflineProgress();
 }
 

@@ -23,7 +23,7 @@ function fill(c, upgrade = 10) {
 
 test('Task新增三筆的類型、門檻與獎勵精確符合來源及使用者裁決', () => {
   const {c} = setup();
-  assert.equal(c.TASKS.length,52);
+  assert.equal(c.TASKS.length,54);
   assert.deepEqual(plain(c.TASKS.filter(t=>[12,13,15].includes(t.order)).map(t=>
     [t.order,t.type,t.param||'',t.count,t.rewardType,t.rewardQty,t.rewardLabel])),[
     [12,'chestLevel','1',20,'scrap',1500,'裝備碎片+1500'],
@@ -134,7 +134,7 @@ test('修羅允許雙持時，單把雙手武器強化仍計2部位；真副手�
 
 test('歷史格式3寶箱任務遷移的44個舊索引依任務身份保持正確，已領項目不重領', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth'&&t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
   const old=previous.filter(t=>![12,13,15].includes(t.order));
   old.splice(13,0,old.splice(5,1)[0]);
   const options={version:3,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=3)};
@@ -162,7 +162,7 @@ test('歷史格式3寶箱任務遷移的44個舊索引依任務身份保持正�
   }
 });
 
-test('格式0／1的全部41個索引依序串接格式2至9，最舊38項已完成者成為52', () => {
+test('格式0／1的全部41個索引依序串接格式2至9，最舊38項已完成者成為54', () => {
   const {c}=setup();
   for(const schema of [0,1])for(let idx=0;idx<=40;idx++){
     const data=c.newGameState();data.saveSchema=schema;data.taskState.idx=idx;
@@ -173,7 +173,7 @@ test('格式0／1的全部41個索引依序串接格式2至9，最舊38項已完
     assert.equal(out.taskState.idx,sequential.taskState.idx);assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);
   }
   const legacy=c.newGameState();delete legacy.saveSchema;delete legacy.taskInsertChestRelicV1;legacy.taskState.idx=38;
-  assert.equal(c.migrateSave(legacy).taskState.idx,52);
+  assert.equal(c.migrateSave(legacy).taskState.idx,54);
 });
 
 test('三個新增任務的導引分別前往熔爐寶箱與裝備頁', () => {

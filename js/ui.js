@@ -3525,10 +3525,11 @@ function statusStackSuffix(entry) {
 }
 
 /* 「持續到死亡為止」的增益（超神【戰神屠錄】）在狀態表上是一個單場戰鬥走不完的持續時間，
-   照實印出來就是「99999s」，對玩家沒有任何意義；超過一小時一律顯示為 ∞。 */
+   照實印出來就是「99999s」，對玩家沒有任何意義；超過門檻改顯示為 ∞。
+   有明確到期時間的帳號增益保留實際倒數。 */
 var BUFF_REMAIN_INFINITE_SEC = 3600;
-function buffRemainHtml(remain) {
-  if (remain > BUFF_REMAIN_INFINITE_SEC) return '<span class="buff-remain">∞</span>';
+function buffRemainHtml(remain, finiteTime) {
+  if (!finiteTime && remain > BUFF_REMAIN_INFINITE_SEC) return '<span class="buff-remain">∞</span>';
   return '<span class="buff-remain">' + Math.max(0, Math.ceil(remain || 0)) + 's</span>';
 }
 
@@ -3540,7 +3541,7 @@ function buffTooltipDesc() {
     var b = buffs[i];
     rows.push('<div class="buff-tip-row"><span>' + buffTipEmoji(b.key) + ' ' +
       esc(buffLabel(b.key)) + '</span><span>' + (b.noVal ? '' : buffSignedValueHtml(b.val) + ' ') +
-      buffRemainHtml(b.remain) + '</span></div>');
+      buffRemainHtml(b.remain, b.key === 'angelAfterglow') + '</span></div>');
   }
   return rows.join('');
 }
@@ -3858,7 +3859,7 @@ function battleBuffBadgeKey(e) {
 }
 
 function battleBuffBadgeMarkup(st) {
-  return '<div class="' + st.cls + '" data-buff-key="' + esc(st.key) + '" data-snap-dur="' + st.dur + '" data-snap-until="' + st.until + '" data-snap-gt="' + st.snapshotGt + '" data-tt-title="' + esc(st.ttTitle) + '" data-tt-desc="' + esc(st.ttDesc) + '">' +
+  return '<div class="' + st.cls + '" data-buff-key="' + esc(st.key) + '" data-snap-dur="' + st.dur + '" data-snap-until="' + st.until + '" data-wall-until="' + (st.wallUntil || 0) + '" data-snap-gt="' + st.snapshotGt + '" data-tt-title="' + esc(st.ttTitle) + '" data-tt-desc="' + esc(st.ttDesc) + '">' +
     '<span class="bbb-icon">' + st.icon + '</span>' +
     '<span class="bbb-cd-mask" style="--cd-deg:' + st.cdDeg + ';"></span>' +
     (st.stacks > 1 ? '<span class="bbb-stacks">' + st.stacks + '</span>' : '') +
@@ -3873,6 +3874,7 @@ function syncBattleBuffBadge(badge, st) {
   setAttrIfChanged(badge, 'data-buff-key', st.key);
   setAttrIfChanged(badge, 'data-snap-dur', st.dur);
   setAttrIfChanged(badge, 'data-snap-until', st.until);
+  setAttrIfChanged(badge, 'data-wall-until', st.wallUntil || 0);
   setAttrIfChanged(badge, 'data-snap-gt', st.snapshotGt);
   setAttrIfChanged(badge, 'data-tt-title', st.ttTitle);
   setAttrIfChanged(badge, 'data-tt-desc', st.ttDesc);
@@ -3964,6 +3966,7 @@ function renderBattleBuffBar(pEnt, snapshotGt) {
       dur: dur,
       cdDeg: cdDeg,
       until: e.until || 0,
+      wallUntil: e.wallUntil || 0,
       snapshotGt: gt,
       ttTitle: ttTitle,
       ttDesc: ttDesc
@@ -4393,10 +4396,9 @@ function updateBattleSkillBarCds() {
     for (var bi = 0; bi < buffBar.children.length; bi++) {
       var bBadge = buffBar.children[bi];
       var bUntil = Number(bBadge.getAttribute('data-snap-until')) || 0;
-      var bSnapGt = Number(bBadge.getAttribute('data-snap-gt')) || 0;
       var bDur = Number(bBadge.getAttribute('data-snap-dur')) || 0;
       if (bUntil <= 0) continue;
-      var bRemain = uiCountdownRemain(Math.max(0, bUntil - bSnapGt), bSnapGt);
+      var bRemain = uiBuffBadgeRemain(bBadge);
       var bMask = bBadge.querySelector('.bbb-cd-mask');
       if (bRemain > 0) {
         hasActive = true;
@@ -4500,7 +4502,7 @@ function refreshStageAutoButton(on) {
   button.setAttribute('aria-pressed', on ? 'true' : 'false');
   button.classList.toggle('active', !!on);
   button.setAttribute('data-tt-title', STR(on ? 2575 : 2576));
-  button.setAttribute('data-tt-desc', '<span class="stage-auto-tip-action">' + STR(on ? 2577 : 2578) + '</span>');
+  button.setAttribute('data-tt-desc', '<span class="stage-auto-tip-desc">' + STR(2594) + '</span><span class="stage-auto-tip-action">' + STR(on ? 2577 : 2578) + '</span>');
 }
 
 function initStageAutoButton() {
@@ -5228,6 +5230,7 @@ function renderEquip() {
       var flashHtml = equipFlashActive(slot) ? '<span class="equip-flash-overlay" aria-hidden="true"></span>' : '';
       h += '<div class="eq-slot filled' + effClass + (twoHandDuplicate ? ' twohand-duplicate' : '') + (inert ? ' eq-inert' : '') + ' slot-' + slot + '" data-id="' + it.id + '" data-src="equip" data-slot="' + slot + '" style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 15px ' + frameColor + '40">' +
         itemForgedFrameHTML(it.rarity) + iconHtml + ancientStarBadgeHTML(it) + flashHtml +
+        (it.upgrade > 0 ? '<span class="eq-upgrade">+' + it.upgrade + '</span>' : '') +
         (twoHandDuplicate ? twoHandSharedBadgeHTML(false) : '') +
         (inert ? '<span class="th-occupied-mark" title="' + STR(1186) + '">🚫</span>' : '') +
         '</div>';
@@ -6340,14 +6343,6 @@ function syncEquipmentSelectionMemory(snapshot) {
     memory.restored = true;
     if (memory.decided) UI.sel = memory.choice ? Object.assign({}, memory.choice) : null;
     else if (UI.sel) rememberEquipmentSelection();
-  }
-  if (!memory.decided && !UI.sel) {
-    var eq = equipViewEquipment(snapshot);
-    var slot = SLOT_LIST.find(function (key) { return eq[key] && eq[key].id; });
-    if (slot) {
-      UI.sel = { source: 'equip', slot: slot, id: eq[slot].id };
-      rememberEquipmentSelection();
-    }
   }
   if (UI.sel && UI.sel.slot) UI.lastEquipSlot = UI.sel.slot;
 }
@@ -9836,12 +9831,16 @@ function showTalentTooltip(ref, anchorEl) {
   UI.tooltipAnchor = anchorEl;
   positionSkTooltip(tip, anchorEl);
 }
-function getAnchorRemainText(anchorEl) {
-  if (!anchorEl || !anchorEl.getAttribute) return '';
+function uiBuffBadgeRemain(anchorEl) {
+  if (!anchorEl || !anchorEl.getAttribute) return 0;
+  var wallUntil = Number(anchorEl.getAttribute('data-wall-until')) || 0;
+  if (wallUntil > 0) return Math.max(0, (wallUntil - Date.now()) / 1000);
   var until = Number(anchorEl.getAttribute('data-snap-until')) || 0;
   var snapGt = Number(anchorEl.getAttribute('data-snap-gt')) || 0;
-  if (until <= 0) return '';
-  var remain = uiCountdownRemain(Math.max(0, until - snapGt), snapGt);
+  return uiCountdownRemain(Math.max(0, until - snapGt), snapGt);
+}
+function getAnchorRemainText(anchorEl) {
+  var remain = uiBuffBadgeRemain(anchorEl);
   if (remain <= 0) return '';
   return Math.max(0, remain).toFixed(1) + 's';
 }
@@ -10077,7 +10076,8 @@ function showEnemyTooltip(anchorEl) {
   }
 
   var dodgeText = Number(m.dodge || 0).toFixed(2);
-  var dropTip = '<div class="skt-name" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;"><span>【' + title + '】</span>' + (elemBadgeHtml ? '<div style="display:flex; align-items:center;">' + elemBadgeHtml + '</div>' : '') + '</div><div class="skt-desc" style="text-align:left;">' + STR(646, (m.magic ? STR(647) : STR(648)), fmt(m.maxHp), fmt(m.atk), fmt(m.def), fmt(m.mdef || m.def * 0.75), fmt1(m.aspd), (m.hit || 100), dodgeText);
+  var hitText = m.hit == null ? 100 : m.hit;
+  var dropTip = '<div class="skt-name" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;"><span>【' + title + '】</span>' + (elemBadgeHtml ? '<div style="display:flex; align-items:center;">' + elemBadgeHtml + '</div>' : '') + '</div><div class="skt-desc" style="text-align:left;">' + STR(646, (m.magic ? STR(647) : STR(648)), fmt(m.maxHp), fmt(m.atk), fmt(m.def), fmt(m.mdef || m.def * 0.75), fmt1(m.aspd), hitText, dodgeText);
 
   // 敵人屬性只列七項（生命值、攻擊力、物理防禦、魔法防禦、攻速、命中率、閃避率）；距離、移速、控制抵抗、元素審判說明不顯示。
   dropTip += '</div>';

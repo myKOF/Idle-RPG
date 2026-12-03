@@ -148,7 +148,8 @@ var STATUS = {
   eRegen: { name: '再生', icon: '💚', kind: 'buff', effect: 'stat', key: 'eRegen', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 0, dur: 99999, interval: 2, stack: 'refresh', maxStacks: 1, desc: '敵人專用（高級敵人技能【再生】）：每隔一段時間回復最大生命的一個比例，直到死亡為止。這是畫面標記，回復由敵人技能引擎結算；每次回復播「作用特效」。', vfx: { tick: 'en-burst-holy' } },
   eCurse: { name: '衰弱詛咒', icon: '🧿', kind: 'debuff', effect: 'stat', key: 'eCurse', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 0, dur: 7, interval: 0, stack: 'refresh', maxStacks: 1, desc: '敵人專用（高級敵人技能【衰弱詛咒】）：被詛咒的玩家攻擊力與防禦力降低（降幅由「攻擊」「防禦」減益狀態結算）。這是畫面標記，用來顯示詛咒的上身特效與剩餘時間。', vfx: { apply: 'en-curse-dark' } },
   sgFirehuntAmp: { name: '烈火狩', icon: '🔥', kind: 'buff', effect: 'stat', key: 'sgFirehuntAmp', elem: 'fire', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 2, dur: 1, interval: 0, stack: 'stack', maxStacks: 20, desc: '傳奇【烈火狩】：火狩持續期間按節拍疊加火屬性傷害提升，最多 20 層，滿層只刷新時間；火狩全部消失後到期，與火焰增幅各自計算層數。' },
-  sgRebirthGuard: { name: '天地共生減傷', icon: '🛡️', kind: 'buff', effect: 'stat', key: 'sgRebirthGuard', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 5, interval: 0, stack: 'refresh', maxStacks: 1, desc: '天地共生復活後受到的傷害降低；不滅意志擊殺可延長持續時間。' }
+  sgRebirthGuard: { name: '天地共生減傷', icon: '🛡️', kind: 'buff', effect: 'stat', key: 'sgRebirthGuard', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 5, interval: 0, stack: 'refresh', maxStacks: 1, desc: '天地共生復活後受到的傷害降低；不滅意志擊殺可延長持續時間。' },
+  angelAfterglow: { name: '天使餘輝', icon: '😇', kind: 'buff', effect: 'stat', key: 'angelAfterglow', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 7200, interval: 0, stack: 'refresh', maxStacks: 1, desc: '升級經驗值與技能熟練經驗+50%，金幣獲得+100%。', goldBonus: 100 }
 };
 
 /* ---- 反查索引 ----
@@ -302,6 +303,19 @@ function statusWrite(ent, sid, def, dur, ctx) {
 /* ---- 統一列舉：實體身上生效中的所有狀態 ----
    UI 的狀態列、提示框與戰鬥日誌一律用這支，圖標與名稱直接來自狀態表。
    回傳 [{ sid, name, icon, kind, effect, until, remain, val, dps }]，順序：控場 → 持續傷害 → 增益／減益。 */
+/* 帳號限時獎勵以實際到期時間保存，與戰鬥 GT／加速／死亡重建分開。 */
+function angelAfterglowRemaining(player, now) {
+  var until = Number(player && player.angelAfterglowUntil);
+  if (!isFinite(until) || !(until > 0)) return 0;
+  return Math.max(0, (until - (now === undefined ? Date.now() : now)) / 1000);
+}
+function angelAfterglowEntry(ent, now) {
+  var remain = angelAfterglowRemaining(ent, now), def = statusDef('angelAfterglow');
+  if (!def || !(remain > 0)) return null;
+  return { sid: 'angelAfterglow', name: def.name, icon: def.icon, kind: def.kind, effect: def.effect,
+    until: GT + remain, wallUntil: ent.angelAfterglowUntil, remain: remain, dur: def.dur, val: 0, dps: 0, stacks: 1 };
+}
+
 function statusEntries(ent) {
   var out = [];
   if (!ent) return out;
@@ -348,6 +362,8 @@ function statusEntries(ent) {
         vfxR: b.vfxR || 0 });
     }
   }
+  var angel = angelAfterglowEntry(ent);
+  if (angel) out.push(angel);
   return out;
 }
 
@@ -355,6 +371,7 @@ function statusEntries(ent) {
 function statusActive(ent, sid) {
   var def = statusDef(sid);
   if (!ent || !def) return false;
+  if (sid === 'angelAfterglow') return angelAfterglowRemaining(ent) > 0;
   if (def.effect === 'ctrl') return (ent.effects && (ent.effects[def.key] || 0) > GT) || false;
   if (def.effect === 'shield') {
     var sb = ent.buffs && ent.buffs.shield;

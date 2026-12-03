@@ -26,6 +26,8 @@ function loadGameContext() {
   context.flog = () => {};
   context.FIELD = { player: null, monster: null, monsters: [] };
   context.G = context.newGameState();
+  // 隔離帳號初始獎勵，維持遺物倍率的獨立收益基準。
+  context.G.player.angelAfterglowUntil = 0;
   return context;
 }
 const relicOf = (c, key) => c.RELIC_BY_EFFECT[key];

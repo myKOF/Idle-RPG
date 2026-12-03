@@ -23,16 +23,16 @@ function maxNormal(e, c) {
 
 test('三個指定任務與獎勵參數符合使用者確認內容', () => {
   const {c} = setup();
-  const data = [5,14,35].map(order => {
+  const data = [5,14,37].map(order => {
     const t = select(c, order);
     return [t.order,t.type,t.param,t.count,t.rewardType,t.rewardParam || '',t.rewardQty];
   });
   assert.deepEqual(data, [
     [5,'skillTier','knife',2,'scrap','',500],
     [14,'skillTier','knife',3,'gold','',250000],
-    [35,'skillUlt','knife:petalStorm',1,'merchantInvitation','',5]
+    [37,'skillUlt','knife:petalStorm',1,'merchantInvitation','',5]
   ]);
-  assert.equal(c.TASKS.length, 52);
+  assert.equal(c.TASKS.length, 54);
 });
 
 test('普通進階必須實際學會指定階，無須裝配；實際發500碎片及250000金幣，領取不重複', () => {
@@ -79,7 +79,7 @@ test('更高普通階符合前階目標，未領前重置／降級重新計算�
 
 test('暴雨梨花需學會指定終極，其他選項不算；券累加、面板更新、防重複與存讀', () => {
   const {e,c,p} = setup();
-  const goal = select(c, 35);
+  const goal = select(c, 37);
   c.addMerchantInvitations(7);
   maxNormal(e,c);
   p.loadout = [];
@@ -92,19 +92,19 @@ test('暴雨梨花需學會指定終極，其他選項不算；券累加、面�
   assert.equal(c.skills2UltSwitch('knife',0,current.idx,current.lv,cost), null);
   assert.equal(c.taskProgressFor(goal), 1);
   c.UI.dirty.tower = false;
-  assert.equal(e.cmd('task.claim').result.claimed, 35);
+  assert.equal(e.cmd('task.claim').result.claimed, 37);
   assert.equal(c.merchantInvitationCount(p), 12);
   assert.equal(c.UI.dirty.tower, true);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(c.merchantInvitationCount(p), 12);
   const loaded = createEngine({seed:31}).boot(JSON.parse(e.saveJson())).ctx;
-  assert.equal(loaded.G.taskState.idx, 35);
+  assert.equal(loaded.G.taskState.idx, 37);
   assert.equal(loaded.merchantInvitationCount(loaded.G.player), 12);
 });
 
 test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及完整遷移鏈不變', () => {
   const {c} = setup();
-  const previous = Array.from(c.TASKS).filter(t => t.type !== 'towerFloor' && t.order !== 7 && t.order !== 17 && t.order !== 18 && t.order !== 19 && ![12,13,15].includes(t.order));
+  const previous = Array.from(c.TASKS).filter(t => t.type !== 'defenseBoth' && t.type !== 'towerFloor' && t.order !== 7 && t.order !== 17 && t.order !== 18 && t.order !== 19 && ![12,13,15].includes(t.order));
   previous.splice(13,0,previous.splice(5,1)[0]);
   const oldTasks = previous.filter(t => t.type !== 'skillTier' && t.type !== 'skillUlt');
   const historical = {version:2,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=2)};
@@ -125,7 +125,7 @@ test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及�
   }
   const legacy = c.newGameState(); delete legacy.saveSchema; delete legacy.taskInsertChestRelicV1;
   legacy.taskState.idx = 38;
-  assert.equal(c.migrateSave(legacy).taskState.idx, 52, '先處理舊38→40項，再轉43、46、48、50及52項');
+  assert.equal(c.migrateSave(legacy).taskState.idx, 54, '先處理舊38→40項，再轉43、46、48、50及54項');
 });
 
 test('新任務導航會進技能頁並展開指定飛刀階級／終極選項', () => {
@@ -140,7 +140,7 @@ test('新任務導航會進技能頁並展開指定飛刀階級／終極選項',
     window:{addEventListener(){},removeEventListener(){}}, MutationObserver:class {observe(){} disconnect(){}}
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/quest-guide.js'),'utf8'), context);
-  for (const [order,focus,index] of [[5,'tier',1],[14,'tier',2],[35,'ult',0]]) {
+  for (const [order,focus,index] of [[5,'tier',1],[14,'tier',2],[37,'ult',0]]) {
     context.QuestGuide.follow(c.TASKS.find(t=>t.order===order));
     assert.equal(tab,'skills');
     assert.equal(context.UI.sgBrowse.gid,'knife');

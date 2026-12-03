@@ -27,10 +27,28 @@ function setup(store = new Map(), eq = {}) {
   ctx.click = (slot, id, src = 'equip') => ctx.selectFilledCell({getAttribute: k => ({'data-slot':slot,'data-id':id,'data-src':src})[k]});
   return ctx;
 }
-test('沒有裝備先等待，首件穿上只自動選一次，之後不跳到其他部位', () => {
-  const c = setup(); c.sync(); assert.equal(c.UI.sel, null);
-  c.snapshot.equipment.amulet = {id:'first'}; c.sync(); assert.equal(c.UI.sel.slot, 'amulet');
-  c.snapshot.equipment.weapon = {id:'later'}; c.sync(); assert.equal(c.UI.sel.slot, 'amulet');
+test('首件及後續自動穿裝保持未選取，初次載入已有裝備也不搶焦點', () => {
+  for (const eq of [{}, {helmet:{id:'existing'}}]) {
+    const store = new Map(), c = setup(store, eq);
+    c.sync(); assert.equal(c.UI.sel, null);
+    c.snapshot.equipment.amulet = {id:'first'}; c.sync(); assert.equal(c.UI.sel, null);
+    c.snapshot.equipment.weapon = {id:'later'}; c.sync(); assert.equal(c.UI.sel, null);
+    assert.equal(store.has(key), false, '自動穿裝不應寫入選取偏好');
+  }
+});
+test('自動穿上其他部位或更換裝備時，保持手動選取的部位或背包物品', () => {
+  const c = setup(new Map(), {ring:{id:'chosen'}});
+  c.sync(); c.click('ring','chosen');
+  const slotChoice = JSON.stringify(c.UI.sel);
+  c.snapshot.equipment.helmet = {id:'auto-helmet'};
+  c.snapshot.equipment.ring = {id:'new-ring'}; c.sync();
+  assert.equal(JSON.stringify(c.UI.sel), slotChoice);
+  assert.equal(c.findSelItem().id, 'new-ring');
+  c.inventory = {bag:{id:'bag'}}; c.click('amulet','bag','inv');
+  const bagChoice = JSON.stringify(c.UI.sel);
+  c.snapshot.equipment.weapon = {id:'auto-weapon'}; c.sync();
+  assert.equal(JSON.stringify(c.UI.sel), bagChoice);
+  assert.equal(c.findSelItem().id, 'bag');
 });
 test('刷新記住第二枚戒指部位，換裝後查新物品而不是背包裡的舊戒指', () => {
   const store = new Map(); let c = setup(store, {ring:{id:'a'},ring2:{id:'b'}});
@@ -39,7 +57,7 @@ test('刷新記住第二枚戒指部位，換裝後查新物品而不是背包�
   assert.equal(c.UI.sel.slot,'ring2'); assert.equal(c.findSelItem().id,'new');
 });
 test('自行取消後刷新及之後新裝備到達，都保持未選取', () => {
-  const store = new Map(); let c = setup(store, {weapon:{id:'a'}}); c.sync(); c.click('weapon','a');
+  const store = new Map(); let c = setup(store, {weapon:{id:'a'}}); c.sync(); c.click('weapon','a'); c.click('weapon','a');
   assert.equal(c.UI.sel,null); c = setup(store, {weapon:{id:'b'}}); c.sync(); assert.equal(c.UI.sel,null);
   c.snapshot.equipment.helmet={id:'c'}; c.sync(); assert.equal(c.UI.sel,null);
 });
@@ -54,19 +72,21 @@ test('雙手武器副格刷新仍選副格，修羅副手獨立時不誤指主�
   c=setup(store,{weapon:{id:'two',twoHand:true}}); c.sync(); assert.equal(c.findSelItem().id,'two');
   assert.equal(c.UI.sel.slot,'weapon2'); c.asura=true; assert.equal(c.findSelItem(),null);
 });
-test('背包選取以ID恢復，不被自動選第一件穿裝取代', () => {
+test('背包選取以ID恢復，不被新穿上的裝備取代', () => {
   const store=new Map(); let c=setup(store,{weapon:{id:'w'}}); c.sync(); c.click('ring','inventory','inv');
   c=setup(store,{weapon:{id:'w'}}); c.inventory={inventory:{id:'inventory'}}; c.sync();
   assert.equal(c.UI.sel.source,'inv'); assert.equal(c.findSelItem().id,'inventory');
 });
 test('損壞或不合法偏好忽略，不能選神鑄來源或任意部位', () => {
   for(const raw of ['{',JSON.stringify({selection:{source:'equip',slot:'fake'}}),JSON.stringify({selection:{source:'forgeinv',id:'x'}})]) {
-    const c=setup(new Map([[key,raw]]),{helmet:{id:'h'}}); c.sync(); assert.equal(c.UI.sel.slot,'helmet');
+    const c=setup(new Map([[key,raw]]),{helmet:{id:'h'}}); c.sync(); assert.equal(c.UI.sel,null);
+    c.click('helmet','h'); assert.equal(c.findSelItem().id,'h');
   }
 });
 test('面板未到達不過早決定；localStorage拒絕存取時仍可正常選取與取消', () => {
   const c=setup(); c.localStorage={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
   c.syncEquipmentSelectionMemory(null); assert.equal(c.UI.equipmentSelectionMemory,undefined);
-  c.snapshot.equipment.weapon={id:'a'}; c.sync(); assert.equal(c.findSelItem().id,'a');
+  c.snapshot.equipment.weapon={id:'a'}; c.sync(); assert.equal(c.UI.sel,null);
+  c.click('weapon','a'); assert.equal(c.findSelItem().id,'a');
   c.click('weapon','a'); c.sync(); assert.equal(c.UI.sel,null);
 });

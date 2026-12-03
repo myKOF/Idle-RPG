@@ -2448,6 +2448,43 @@ textarea#save-io {
   cursor: pointer;
 }
 
+.eq-slot .eq-upgrade {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: -1px -1px 1px #08060a, 1px -1px 1px #08060a, -1px 1px 1px #08060a, 1px 1px 1px #08060a;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.eq-slot:is(.slot-belt, .slot-ring, .slot-ring2, .slot-amulet) {
+  container-type: inline-size;
+}
+
+.eq-slot:is(.slot-belt, .slot-ring, .slot-ring2, .slot-amulet) .eq-upgrade {
+  right: 3px;
+  bottom: 1px;
+  max-width: calc(100% - 6px);
+  font-size: clamp(7px, 24cqi, 9px);
+}
+
+/* 腰帶較扁，太古菱形預留右側強化值空間，縮窄時也不互相遮擋。 */
+.eq-slot.slot-belt:has(> .eq-upgrade) > .ancient-star-badge {
+  max-width: calc(100% - 36px);
+}
+
+.eq-slot.twohand-duplicate:has(> .eq-upgrade) > .twohand-shared-tag {
+  bottom: 21px;
+}
+
 /* 裝�??�右?��?寶石／�?魔�??�示?�：固定�?度�??��??��??��?下推??*/
 .equip-material-panel {
   min-width: 0;
@@ -11498,18 +11535,18 @@ body.battle-canvas-mode #combat-area .battle-scene-wrapper > #btn-toggle-damage 
 .battle-buff-badge .bbb-icon {
   font-size: 15px;
   line-height: 1;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
 }
 
-/* 圓形 CD 倒數遮罩：使用與技能列相同的 conic-gradient 扇形轉圈 */
+/* 圓形倒數只覆蓋底板；生效中的狀態圖示保持明亮，避免看起來像停用。 */
 .battle-buff-badge .bbb-cd-mask {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: conic-gradient(rgba(0, 0, 0, 0.78) 0deg, rgba(0, 0, 0, 0.78) var(--cd-deg, 0deg), transparent var(--cd-deg, 0deg), transparent 360deg);
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
 }
 
 /* 疊層數字顯示於右下角 */

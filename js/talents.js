@@ -248,8 +248,10 @@ function refreshMonsterPower() {
     enemy.hp = enemy.maxHp * hpRatio;
     ['atk', 'def', 'mdef'].forEach(function (key) { enemy[key] *= after[key] / before[key]; });
     if (enemy.towerBoss && enemy.elemAtk && enemy.elem) enemy.elemAtk[enemy.elem] *= after.elemAtkVal / before.elemAtkVal;
-    enemy.hit += after.hit - before.hit;
-    enemy.dodge += after.dodge - before.dodge;
+    var npc = !enemy.towerBoss && typeof NPC_CONFIG_TABLE !== 'undefined' && NPC_CONFIG_TABLE[enemy.npcId];
+    var tier = enemy._npcTier || enemy._tier || (enemy.isBoss ? 'boss' : (enemy.elite ? 'elite' : 'normal'));
+    enemy.hit += (after.hit - before.hit) * (npc && typeof npcFieldStatMult === 'function' ? npcFieldStatMult(npc, tier, 'hitMult') : 1);
+    enemy.dodge += (after.dodge - before.dodge) * (npc && typeof npcFieldStatMult === 'function' ? npcFieldStatMult(npc, tier, 'dodgeMult') : 1);
     enemy.level += bonus - oldBonus;
     enemy._powerLevelBonus = bonus;
   });

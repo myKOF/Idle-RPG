@@ -23,7 +23,7 @@
 
    本檔三種環境都會載入：主執行緒 <script>、Worker importScripts、Node vm 測試。 */
 
-var SAVE_SCHEMA_VERSION = 10;
+var SAVE_SCHEMA_VERSION = 12;
 
 /* 上市後的遷移登錄，依 to 由小到大。每筆：
      { to: 2, name: 'xxxV1', date: 'YYYY-MM-DD', migrate: function (data) { ... } }
@@ -149,6 +149,24 @@ var SAVE_SCHEMA_MIGRATIONS = [{
       data.taskState.idx = idx;
       delete data.taskState.enhance10AlreadyClaimed;
     }
+  }
+}, {
+  to: 11, name: 'taskInsertDefenseBothV1', date: '2026-12-03',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(52, Math.floor(Number(data.taskState.idx) || 0)));
+    // 新順序25：恰在插入點者接著做，已越過者略過，已領+10的身份標記照舊保留。
+    if (idx > 24) idx++;
+    data.taskState.idx = idx;
+  }
+}, {
+  to: 12, name: 'taskInsertDefense200V1', date: '2026-12-03',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(53, Math.floor(Number(data.taskState.idx) || 0)));
+    // 新順序27：也相容本輪只新增雙防50的中間版本，已領+10標記仍保持。
+    if (idx > 26) idx++;
+    data.taskState.idx = idx;
   }
 }];
 

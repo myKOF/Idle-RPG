@@ -419,6 +419,10 @@ function computeStats(equipmentOverride) {
   // 4 轉威能【智慧昇華／點金昇華】與詞條、傳奇、神鑄的經驗／金幣加成相加。
   st.xpBonus = A.xpBonus + (talent.xpBonus || 0);
   st.goldBonus = A.goldBonus + (talent.goldBonus || 0);
+  if (typeof angelAfterglowRemaining === 'function' && angelAfterglowRemaining(p) > 0) {
+    var angelBuff = statusDef('angelAfterglow');
+    if (angelBuff) { st.xpBonus += angelBuff.val; st.goldBonus += angelBuff.goldBonus || 0; }
+  }
   /* 遺物「晨鐘」：回到遊戲後限時經驗值與掉寶率 +10%（js/relic.js；到期由 relicTick 作廢屬性快取）。
      直接加在最終值上，不吃掉寶效果的折算倍率（DROP_RATE_EFFECT_MULT）。 */
   if (typeof relicReturnBuffPct === 'function') {

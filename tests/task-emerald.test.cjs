@@ -6,7 +6,7 @@ function boot(){return createEngine({seed:941}).boot(null);}
 function goal(c){const d=c.TASKS.find(t=>t.type==='socketCount'&&t.param==='emerald');assert.ok(d,'Task表應有綠寶石任務');return d;}
 
 test('第18項緊接藍晶石，任意等級綠寶石2顆獎勵固定3級黑曜石2顆',()=>{
-  const c=boot().ctx,d=goal(c);assert.equal(c.TASKS.length,52);assert.equal(c.TASKS[16].param,'kyanite');
+  const c=boot().ctx,d=goal(c);assert.equal(c.TASKS.length,54);assert.equal(c.TASKS[16].param,'kyanite');
   assert.deepEqual(plain(d),{order:18,name:'鑲嵌2顆綠寶石',type:'socketCount',param:'emerald',count:2,
     rewardType:'gem',rewardParam:'3|onyx',rewardQty:2,rewardLabel:'3級黑曜石×2'});
   assert.equal(c.GEM_TYPES.onyx.name,'黑曜石');
@@ -42,7 +42,7 @@ test('Worker真鑲拔後才達成，固定領黑曜石而非綠寶石；保存�
 });
 
 test('歷史格式8→9全部52個合法索引維持原任務身份，插入點接綠寶石且冪等',()=>{
-  const c=boot().ctx,layout=Array.from(c.TASKS);layout.splice(14,0,layout.splice(23,1)[0]);const previous=layout.filter(t=>t.param!=='emerald');
+  const c=boot().ctx,layout=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth');layout.splice(14,0,layout.splice(23,1)[0]);const previous=layout.filter(t=>t.param!=='emerald');
   for(let idx=0;idx<=51;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=8;data.taskState.idx=idx;
     const before=plain(data),out=data;c.applySaveSchemaMigrations(out,8,{version:9,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=9)});const want=idx>18?idx+1:idx;
