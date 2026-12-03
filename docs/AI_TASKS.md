@@ -1,3 +1,13 @@
+## ANGEL-BUFF-TIP-EFFECT-20261203 — 天使餘輝提示只顯示效果
+
+- Owner：Codex；Done，單人處理。使用者要求Buff tips只寫效果，移除「新帳號初始獲得」等額外說明；改為「升級經驗值與技能熟練經驗+50%，金幣獲得+100%。」，右上剩餘時間保持。
+- 前置：Status.xlsx的angelAfterglow說明與既有匯出／Tooltip；fetch及逐檔預檢無外部來源。允許：Status.xlsx／CSV、js/status.js衍生說明、index／Worker／Bridge必要快取、LV與本段；禁止改數值、計時、發放、UI流程、其他配置／玩家文字、素材／存檔／協議。不合併推送。
+- 驗收：Excel獨占確認、原生API只改U99並正常重開，核對舊值／格式保留；單表匯出重建一致、既有Buff／狀態／快取回歸、實際Tooltip與倒數、Build及差異自我Review後獨立Commit。其他聊天任務紀錄分段保留，交使用者審閱整合。
+- 完成／8檔：config/Excel/Status.xlsx只改Status!U99，文字為「升級經驗值與技能熟練經驗+50%，金幣獲得+100%。」；原生Excel獨占、暫存編修、兩次正常重開後覆蓋，2163格型別／樣式／尺寸／凍結／合併保持，僅一格文字不同，前後預覽已目視。Status.csv／js/status.js由來源匯出重建；index、Worker狀態匯入與Bridge資源快取同步20261203-angel-afterglow-tip-v1；LV與本段同步。名稱／數值／發放／實際時間與右上剩餘時間保持，無新素材或素材庫變更。
+- 驗證：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/active-buffs-panel.test.cjs tests/vfx-editor-cache-versions.test.cjs`34/34通過；`node tools/config_tables.cjs --apply Status`語意變更0，`node tools/string-table/build_string_csv.cjs --check`寫死0條。直接載入正式Status及UI的statTooltipHTML，產生內容只含效果並保留2525.6s，無初始／離線／總時長字樣；低影響文案不新增鏡像測試。
+- 唯讀未改：共通規範／Workflow、Status匯出套用工具、js/ui.js的Buff渲染／Tooltip／倒數、player／formula／combat／save與Worker協議、既有回歸與Build工具；String.xlsx及其他聊天推關提示修改全部保留。本案不開遊戲／瀏覽器、不讀真人存檔，未跑全庫／真人長時／安裝包；kill-test-browsers確認無殘留，未建立螢幕擷取session。無本案未完成項或已知新增風險；可供審閱合併，未合併／推送develop或main，整合後重載即可。
+- 最終交付：`npm.cmd run build`805檔全過；本案差異／whitespace及自我Review通過。以獨立索引只提交上述8檔本案內容；index同hunk內其他聊天的strings_data快取也保留隔離，LV與任務檔不同區段不互相覆蓋。建立`[Codex] fix: 天使餘輝提示只顯示效果`（SHA見交付），無素材庫變更；詳細檔案為Status.xlsx／Status.csv、js/status.js、index.html、js/worker/sim.worker.js、js/bridge.js、LV_upgrade_system.md與docs/AI_TASKS.md。
+
 ## BUFF-ICON-BRIGHT-20261203 — 生效中的Buff圖示保持明亮
 
 - Owner：Codex；Done，單人處理。使用者截圖回報天使餘輝圖示發暗。診斷：共用Buff倒數遮罩位於圖示之上，剩餘時間接近全滿時整張圖示被黑色扇形蓋住。
