@@ -18862,3 +18862,17 @@ Worker 存活且頁面正常完成載入。
 - 交接：本段所在`[Codex] fix: 恢復寶石合成的減少動態白光`（SHA見交付）可供審閱合併，未合併／推送develop或main；整合至實際啟動工作區後重新載入生效。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session；不提交其他配置／防禦任務。
 - 衝突／提交隔離：5檔的本案候選與其他工作各自以HEAD為base做git merge-file三方試跑，全數退出0且結果等於現檔；同副本防禦工作只在index不同JS快取與文件不同段落，沒有語意相依。獨立暫存索引僅收本案5檔，原六個已stage配置／衍生檔保持。
 - 清理例外：自動核准審查以「blocked by policy」拒絕清理tmp/gem-compose-light-20261202內驗證腳本／PNG／試合副本的整段命令，連同該段暫存索引更新皆未執行；不換工具重試刪除。暫存檔原位保留、不提交，後續僅更新本案提交索引及Commit，沒有殘留瀏覽器。
+
+## EQUIP-UPGRADE-BADGE-20261203 — 裝備欄右下角強化等級
+
+- Owner：Codex；Done，單人處理。使用者要求裝備欄右下角顯示如+25的強化等級，小字可接受，腰帶／戒指／項鏈等小框不可溢出。
+- 前置：既有renderEquip、裝備upgrade權威欄位與紙娃娃版面；fetch及五檔衝突預檢無外部來源。
+- 允許：js/ui.js的裝備欄標記、css/style.css對應樣式、index.html必要快取、LV_upgrade_system.md及本段。禁止改強化規則／數值／配置表、背包、存檔／協議、素材及其他任務；不合併推送。
+- 方式：正強化值在框內右下角顯示，腰帶／雙戒指／項鏈縮小字級；雙手共用副手同步原物品等級並上移共用標記以免重疊，空格／未強化不顯示。
+- 驗收：相關裝備／快取回歸、Build與文字表漏登記檢查；隔離靜音瀏覽器搭配正式全CSS／renderEquip與合成快照，檢查13部位、強化刷新／方案切換、雙手共用／停用副手、不同品質／選取／縮放、小框文字及邊界。低影響UI接線不新增鏡像測試；差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：renderEquip直接讀原upgrade欄位，正值顯示eq-upgrade；一般11px、腰帶／雙戒指／項鏈依欄寬在7～9px縮放，固定框內右下角、深色描邊與點擊穿透。腰帶太古列預留右側空間，已強化的雙手共用標記上移；不更動資料／公式。index主端UI與style快取同步20261203-equip-upgrade-badge-v1，LV與本段同步；未新增玩家文案／參數／素材或素材庫變更。
+- 測試指令：`node --test tests/equipment-two-hand-display.test.cjs tests/equipment-selection-border.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/inventory-mythic-skin.test.cjs tests/vfx-editor-cache-versions.test.cjs`39/39通過；`npm.cmd run build`804檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。Git差異／whitespace與自我Review通過。
+- 畫面：IAB初始化無可用backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗，正式全CSS、String／data、原renderEquip及原標記／圖示函式配合合成裝備快照，不啟動遊戲或讀真人存檔。300／320／400px面板×100%／65%縮放×8種品質（含三種神鑄）×+1／+25／+40／+999，共192情境2496標記，文字完整在框內、不與太古／雙手提示相交。空欄、0／缺少／null強化不顯示；+25→+26刷新、方案改+40、副手停用／修羅雙持獨立顯示及選取點擊穿透通過。一般+25與320px神鑄混沌七太古+40兩張PNG目視通過；頁面例外／Console錯誤／警告0。初輪發現腰帶與太古重疊及三位數窄戒指裁字，已修正產品；260px低於現有版面300px最小寬度的額外壓測另有亞像素太古列相交，正式驗收依既有支援寬度，未變更最小寬度。fixture首次缺favicon造成404，補QA圖示後重驗全部通過。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、data裝備部位／圖示與品質映射、item.getItemAncientCount、Worker裝備sets與upgrade投影、原裝備選取／雙手／背包外觀回歸、主題CSS、Build／headless／清理工具。無新素材／素材庫提交；未跑全庫、真人存檔長時或桌面安裝包，本案無已知新增功能風險。finally已關閉HTTP／瀏覽器，kill-test-browsers無殘留，未建立桌面擷取session。
+- 交接：本段所在`[Codex] feat: 裝備欄顯示強化等級`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，無存檔遷移。本案功能無未完成項；自動核准審查以「blocked by policy」拒絕清理tmp/equip-upgrade-20261203的整段命令，未執行刪除；不換工具重試，QA腳本／兩張PNG／結果JSON原位保留且不提交。
+- 同副本提交隔離：提交前另一聊天新增ANGEL-AFTERGLOW任務紀錄，僅保留其獨立段落；本段移至檔尾，使雙方新增位置分離，git merge-file三方試跑乾淨且結果等於現檔，無語意相依。其功能與配置來源不納入本案。
