@@ -4,20 +4,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('技能清單以白框表示選取、淺黃底表示裝配，保留已裝配標籤與卸下按鈕', () => {
+test('技能清單以加強藍框表示選取、低透明度黃底表示裝配，保留標籤與卸下按鈕', () => {
   const root = path.resolve(__dirname, '..');
   const css = fs.readFileSync(path.join(root, 'css/ashen-forge.css'), 'utf8');
 
   // 選取與裝配使用不同提示，同時成立時仍保留底色與外框。
   assert.match(
     css,
-    /\.sgb-item\.is-eq\s*\{[^}]*background:\s*#f4e6ad;/s,
-    '已裝配技能卡片應使用淺黃色底'
+    /\.sgb-item\.is-eq\s*\{[^}]*background:\s*rgba\(244,\s*230,\s*173,\s*\.12\);/s,
+    '已裝配技能卡片應使用12%透明度的淡黃色底'
   );
   assert.match(
     css,
-    /\.sgb-item\.is-sel,\s*\.sgb-item\.is-sel:hover\s*\{[^}]*border-color:\s*#ffffff;/s,
-    '選中技能及其 hover 狀態應維持白色外框'
+    /\.sgb-item\.is-sel,\s*\.sgb-item\.is-sel:hover\s*\{[^}]*border-color:\s*#68b9ff;[^}]*outline:\s*1px solid #68b9ff;[^}]*outline-offset:\s*-2px;/s,
+    '選中技能及其 hover 狀態應維持藍色外框與加強內描邊'
   );
   assert.doesNotMatch(css.match(/\.sgb-item\.is-sel,\s*\.sgb-item\.is-sel:hover\s*\{([^}]+)\}/s)[1], /background:/,
     '選取外框不可覆蓋已裝備的淺黃色底');

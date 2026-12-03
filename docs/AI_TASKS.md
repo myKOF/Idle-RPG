@@ -18969,3 +18969,18 @@ Worker 存活且頁面正常完成載入。
 - 同副本隔離：天使Buff提示與自動推關任務的來源／JS／CSS／編輯器及index其他快取維持；本案只收技能CSS、既有測試、index一個CSS版本、LV介面一段與本任務紀錄。共享三檔各以HEAD及對方工作三方試合，git merge-file --object-id -p退出0且結果等於現檔，無相同區段或語意相依；不提交其他進行中工作。
 - 唯讀未改：共通規範／AGENTS／Workflow／prompts、sgbListItemHTML／選取與裝卸事件、SKILLS2／解鎖／等級／原生裝卸清理、其他主題CSS與技能快捷列、既有技能UI／裝卸／快取回歸、Build／String與headless工具。沒有本案未完成項或已知新增風險；未跑全庫、真人存檔長時或安裝包。finally關閉HTTP／CDP／瀏覽器，kill-test-browsers確認無測試瀏覽器，未建立桌面擷取session。
 - 交接：本段所在`[Codex] fix: 技能選取改白框並以淺黃底標示裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載即可，無資料遷移。
+
+## SKILL-LIST-SUBTLE-BLUE-20261203 — 技能淡黃底與加強藍色選取框
+
+- Owner：Codex；Done，單人處理。使用者回饋已裝備黃底太搶眼、白框難辨識，要求降低底色強度並改用更明顯的藍色選取框。
+- 前置：既有is-eq／is-sel技能清單樣式；fetch及逐檔預檢完成。ai/claude的05bc477b在index只改battlefield／Bridge的JS快取，本案只改ashen-forge.css快取，git merge-file --object-id三方試合退出0且僅增本案CSS版本；同副本寶石合成的gems.css快取亦試合退出0，無語意相依。
+- 允許：css/ashen-forge.css技能清單配色、tests/skill-equipped-style.test.cjs既有期待、index對應CSS快取、LV_upgrade_system.md及本段。禁止改技能資料／數值／解鎖／裝卸、JS／Worker／存檔／協議、String／素材、寶石及其他任務；不合併推送。
+- 方式：裝備黃底降為12%透明度，恢復淺色文字；選取改藍色外框加一圈同色內框，形成清楚的兩像素視覺邊線，維持原尺寸與hover提示。
+- 驗收：既有技能UI／樣式／裝卸／快取回歸、Build；隔離靜音瀏覽器正式CSS／清單函式，核對四種狀態／鎖定／hover／fixture點選切換、底色亮度下降／文字對比與尺寸不變。低影響CSS不新增鏡像測試；差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／5檔：css/ashen-forge.css的已裝備底改rgba(244,230,173,.12)，名稱沿一般淺色、標籤與等級改#dccb91，降低大面積亮度；選取與hover改#68b9ff邊框，加1px同色outline並內收2px，與原1px border形成兩像素視覺邊線，不改卡片尺寸。index只更新ashen-forge.css快取20261203-skill-list-subtle-blue-v1；tests/skill-equipped-style.test.cjs既有期待、LV_upgrade_system.md及本段同步。
+- 測試指令：`node --test tests/skill-equipped-style.test.cjs tests/skill2-ui.test.cjs tests/skill2-unequip-status.test.cjs tests/vfx-editor-cache-versions.test.cjs`37/37通過，最終outline版本已重跑；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條。Git差異／whitespace與自我Review通過，未新增鏡像測試或本案失敗。
+- 畫面：IAB仍無backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗；正式全CSS／sgbListItemHTML及String／技能資料的合成清單，不啟動遊戲或讀真人存檔。344a87e8實色黃底對照新版，四態組合、四態hover、兩次fixture真點擊與鎖定列均通過。已裝備有效底色約RGB59.2,53.12,51.56，藍框RGB104,185,255與同色1px outline／-2px offset生效；卡寬366px／高62.734375px及原1px border保持，鎖定opacity0.45保持。名稱對比9.66:1、小字7.44:1，底色亮度低於原實色黃底20%；頁面例外／Console錯誤／警告0，預覽skill-list-subtle-blue.png目視通過並存visualizations交付。
+- 目視修正：首輪使用inset box-shadow加強邊線，但正式workspace的共用效能規則會以!important移除所有陰影；瀏覽器斷言確實失敗後改用內收outline，保留效能規則且最終量測全過，未放寬驗收。
+- 同副本／分支隔離：ai/claude 05bc477b僅動index第1284與1366行的battlefield／Bridge版本，本案動第14行CSS版本；另同副本寶石合成只動gems.css版本與LV／任務不同段落。分別三方試合退出0、結果只增加本案CSS差異，無語意相依；共享三檔只stage本案候選，不提交其他進行中來源或衍生檔。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、技能渲染／選取／裝卸事件、技能資料與數值／解鎖、其他主題與workspace效能規則、既有技能UI／裝卸／快取回歸、Build／String／headless工具。無新玩家文字／參數／素材或素材庫變更，不需素材庫Commit。本案無未完成項或已知新增功能風險；未跑全庫、真人存檔長時或安裝包。finally關閉HTTP／CDP／瀏覽器，未建立桌面擷取session，QA程式只在記憶體、沒有本案專案暫存。
+- 交接：本段所在`[Codex] fix: 降低技能裝備底色並加強藍色選取框`（SHA見交付）可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載即可，無資料遷移。

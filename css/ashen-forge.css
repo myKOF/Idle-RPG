@@ -2777,21 +2777,22 @@ button:is(.sgb-chip, #gem-filter .gx-chip, #rune-tier-filter .gx-chip).is-on {
   border-color: #3a3d44;
 }
 
-/* 裝配以淺黃底表示，白色外框專供目前選取的技能。 */
+/* 裝配只加淡黃透明底，選取另以兩像素藍色邊線標示，不改卡片尺寸。 */
 .sgb-item.is-eq {
-  border-color: #9c874a;
-  background: #f4e6ad;
-  color: #342b1c;
+  border-color: #746744;
+  background: rgba(244, 230, 173, .12);
   text-shadow: none;
 }
 
 .sgb-item.is-eq:hover {
-  border-color: #c3ab62;
+  border-color: #a18c55;
 }
 
 .sgb-item.is-sel,
 .sgb-item.is-sel:hover {
-  border-color: #ffffff;
+  border-color: #68b9ff;
+  outline: 1px solid #68b9ff;
+  outline-offset: -2px;
 }
 
 .sgb-item.is-locked {
@@ -2838,7 +2839,7 @@ button:is(.sgb-chip, #gem-filter .gx-chip, #rune-tier-filter .gx-chip).is-on {
 
 .sgb-item.is-eq .sgb-item-total,
 .sgb-item-tag.is-eq {
-  color: #635125;
+  color: #dccb91;
 }
 
 .sgb-item-pips {
