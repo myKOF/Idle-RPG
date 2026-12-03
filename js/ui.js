@@ -4501,7 +4501,7 @@ function refreshStageAutoButton(on) {
   button.setAttribute('aria-pressed', on ? 'true' : 'false');
   button.classList.toggle('active', !!on);
   button.setAttribute('data-tt-title', STR(on ? 2575 : 2576));
-  button.setAttribute('data-tt-desc', '<span class="stage-auto-tip-action">' + STR(on ? 2577 : 2578) + '</span>');
+  button.setAttribute('data-tt-desc', '<span class="stage-auto-tip-desc">' + STR(2594) + '</span><span class="stage-auto-tip-action">' + STR(on ? 2577 : 2578) + '</span>');
 }
 
 function initStageAutoButton() {

@@ -1,3 +1,19 @@
+## STAGE-AUTO-TIP-20261203 — 自動推進關卡提示補充
+
+- Owner：Codex；Done，單人處理。使用者要求狀態首句後換行加入「啟用時將自動向更高等級關卡推進」，啟用／停用皆顯示淺黃色；原點擊操作提示保留。
+- 前置：既有refreshStageAutoButton與String讀表／匯出；fetch及逐檔衝突預檢乾淨，String.xlsx獨占存取確認成功。
+- 允許：config/Excel/String.xlsx及CSV／strings_data衍生、js/ui.js提示內容、css/world-map.css提示樣式、index及VFX編輯器共用String必要快取、tests/battle-toolbar.test.cjs既有期待、LV_upgrade_system.md及本段。禁止改推關規則／解鎖／Worker／存檔／其他配置／素材或其他任務；不合併推送。
+- 方式：依專案規範使用Excel原生更新API新增戰鬥文字並正常重開驗證，再匯出CSV及String資料；第二行淺黃說明，第三行維持較小淺灰操作文字。
+- 驗收：啟用／停用、等待快照與失敗恢復均保留說明；既有工具列／String／快取回歸、Build、隔離靜音畫面核對與Git差異自我Review後獨立Commit；交使用者審閱整合重載。
+- 完成／10檔：String新增戰鬥2594並集中於原推關提示旁，2577／2578的用途改為第三行；原生Excel工具只寫6格，正常儲存／重開兩輪成功。全表按ID比對，原值僅兩個用途說明改變，型別／樣式／數字格式／註記／欄寬／凍結／合併／篩選／驗證保持；CSV及strings_data由既有工具生成。UI共用狀態入口加入說明，world-map.css以display:block換行、#f3e4b4淺黃呈現，第三行原12px淺灰操作保持；主頁及編輯器共用String快取同步，LV與本段同步。
+- 測試指令：`node --test tests/battle-toolbar.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs`21/21通過；`npm.cmd run build`805檔通過；`node tools/string-table/build_string_csv.cjs --check`仍寫死0條。既有工具列fixture缺zoneMaxStage，補回外部依賴stub，未改產品推關行為或放寬斷言。Git差異／whitespace與自我Review通過。
+- 畫面：IAB無可用backend，依cloud-desktop備援使用專案launchHeadless隔離profile／全靜音／120秒看門狗。正式按鈕HTML、全CSS、String／data及原UI函式，合成header／ACK不啟動遊戲或讀玩家存檔；啟動與真滑鼠點擊關閉均顯示相同說明，計算顏色rgb(243,228,180)、標題／說明／操作上下分行且未溢出視窗，兩張PNG目視通過，頁面例外／警告0。初輪fixture未設定UI畫布高度導致按鈕被裁切，補正式尺寸後通過，產品無迎合fixture修改。
+- 來源保護：初輪Artifact Tool讀取空白儲存格為共享字串索引，逐格比對擋下候選；從本案原始快照重新開始，以原生型別讀取生成更新資料，再由指定Excel原生API處理。最終只有授權的新增文字／用途變更，未手改封裝XML，未把該候選匯出至CSV或提交。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、Strings取字／匯出工具、原按鈕指令等待／失敗恢復、Worker權威推關及關卡上限、原Tooltip定位與主題、Build／瀏覽器清理工具。沒有新參數／素材或素材庫修改，不需素材庫Commit；未跑全庫、真人長時或桌面安裝包，無本案未完成項或已知新增風險。
+- 同副本其他任務：天使Buff說明已獨立提交04fec6b1；技能清單顏色工作在ashen-forge.css／其測試、index的另一CSS快取、LV介面段及任務檔尾，與本案無語意相依。本段移至檔頭以分離文件新增位置，三方試合後只提交本案10檔內容，保留他人工作。
+- 交接：本段所在`[Codex] fix: 補充自動推進關卡提示說明`（SHA見交付）可供審閱合併，未合併／推送develop或main。整合至實際啟動工作區並重載生效，不需資料遷移；未修改VFX編輯內容，已開啟的編輯器保留未儲存工作後重載共用文字資料。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立桌面擷取session。
+- 清理例外：已核對tmp/stage-auto-tip-20261203為本案專用目錄及node_modules僅為套件junction；自動核准審查以「blocked by policy」拒絕整段Remove-Item清理，未執行刪除。不換工具重試，來源快照／QA腳本／PNG／更新JSON／junction原位保留且不提交；功能與驗證已完成。
+
 ## ANGEL-BUFF-TIP-EFFECT-20261203 — 天使餘輝提示只顯示效果
 
 - Owner：Codex；Done，單人處理。使用者要求Buff tips只寫效果，移除「新帳號初始獲得」等額外說明；改為「升級經驗值與技能熟練經驗+50%，金幣獲得+100%。」，右上剩餘時間保持。
