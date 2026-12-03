@@ -3470,11 +3470,42 @@ function decide(state, policy, memo) {
           /* 穩不穩：宣告的目標全部達標（未知＝資料不足，視為還不能判斷，不當作不穩）。 */
           var skBlocked = false, skKill = null;
           var skReq = skCfg.requireTargets || [];
+          var skLoadSet = skCfg.loadTargets || [];
+          var skByLoad = false, skByOther = false;
           for (var skri = 0; skri < skReq.length; skri++) {
             var skd = state.ctx && state.ctx.deficit && state.ctx.deficit[skReq[skri]];
             if (!skd || skd.unknown) continue;
-            if (!skd.met) skBlocked = true;
+            if (!skd.met) {
+              if (skLoadSet.indexOf(skReq[skri]) >= 0) skByLoad = true; else skByOther = true;
+            }
           }
+
+          /* ---- 場上怪物太多而退關：退了沒用就停（skCfg.loadTargets）----
+
+             場上數量的目標（數量上限、增長趨勢）原本跟其他目標一樣：不達標就每 2 分鐘退一關，退到第 1 關為止。
+             但怪堆起來有兩種原因：怪太硬（退關會變好）、或單純殺得不夠快（出怪速度與關卡無關，退到哪都一樣滿）。
+             實測 96 小時 seed 203661430：第 14 關一次都沒死，卻因為場上 52 隻一路退回第 1 關，
+             在第 1 關場上照樣 99/100，於是 48 小時停在荒漠第 1 關、等級 37→59——掉落與經驗都是全圖最差的地方，
+             也就永遠變不強，死結。
+             改成：因為場上數量連退 loadMaxSteps 關，場上數量卻沒降到起點的 80% 以下＝退關沒用，
+             回到開始退的那一關，並在 loadIgnoreSec 內不再因場上數量退關。死亡的退關照舊。 */
+          if (skLoadSet.length) {
+            if (sk.loadIgnoreUntil && skNow < sk.loadIgnoreUntil) skByLoad = false;
+            var skLive = Number(peekPath(state, skCfg.loadLive || 'panels.fieldLoad.live')) || 0;
+            if (skByLoad && !skByOther) {
+              if (!sk.lr) sk.lr = { startS: Math.max(sk.S, skCur.current), startLive: skLive, steps: 0 };
+              var skMaxSteps = (typeof skCfg.loadMaxSteps === 'number') ? skCfg.loadMaxSteps : 5;
+              if (sk.lr.steps >= skMaxSteps && skLive >= sk.lr.startLive * 0.8) {
+                sk.loadIgnoreUntil = skNow + ((typeof skCfg.loadIgnoreSec === 'number') ? skCfg.loadIgnoreSec : 1800);
+                sk.S = Math.max(sk.S, Math.min(sk.lr.startS, skTop));
+                sk.lr = null;
+                skByLoad = false;
+              }
+            } else {
+              sk.lr = null;
+            }
+          }
+          skBlocked = skByLoad || skByOther;
           var skKd = state.ctx && state.ctx.deficit && state.ctx.deficit[skCfg.killRateTarget || 'killRate'];
           if (skKd && !skKd.unknown && skKd.target > 0) skKill = skKd.value / skKd.target;
           var skCalmSec = (typeof skCfg.calmSec === 'number') ? skCfg.calmSec : 60;
@@ -3486,6 +3517,7 @@ function decide(state, policy, memo) {
             if (skNow - sk.lastDown >= ((typeof skCfg.downEverySec === 'number') ? skCfg.downEverySec : 120)) {
               sk.S = Math.max(skMin, Math.min(sk.S, skCur.current) - 1);
               sk.lastDown = skNow;
+              if (sk.lr) sk.lr.steps++;
             }
           } else if (skCalm && !skWait) {
             var skStableSec = (typeof skCfg.stableSec === 'number') ? skCfg.stableSec : 120;
