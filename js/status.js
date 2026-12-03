@@ -149,7 +149,7 @@ var STATUS = {
   eCurse: { name: '衰弱詛咒', icon: '🧿', kind: 'debuff', effect: 'stat', key: 'eCurse', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 0, dur: 7, interval: 0, stack: 'refresh', maxStacks: 1, desc: '敵人專用（高級敵人技能【衰弱詛咒】）：被詛咒的玩家攻擊力與防禦力降低（降幅由「攻擊」「防禦」減益狀態結算）。這是畫面標記，用來顯示詛咒的上身特效與剩餘時間。', vfx: { apply: 'en-curse-dark' } },
   sgFirehuntAmp: { name: '烈火狩', icon: '🔥', kind: 'buff', effect: 'stat', key: 'sgFirehuntAmp', elem: 'fire', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 2, dur: 1, interval: 0, stack: 'stack', maxStacks: 20, desc: '傳奇【烈火狩】：火狩持續期間按節拍疊加火屬性傷害提升，最多 20 層，滿層只刷新時間；火狩全部消失後到期，與火焰增幅各自計算層數。' },
   sgRebirthGuard: { name: '天地共生減傷', icon: '🛡️', kind: 'buff', effect: 'stat', key: 'sgRebirthGuard', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 5, interval: 0, stack: 'refresh', maxStacks: 1, desc: '天地共生復活後受到的傷害降低；不滅意志擊殺可延長持續時間。' },
-  angelAfterglow: { name: '天使餘輝', icon: '😇', kind: 'buff', effect: 'stat', key: 'angelAfterglow', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 3600, interval: 0, stack: 'refresh', maxStacks: 1, desc: '升級經驗值與技能熟練經驗+50%，金幣獲得+100%。', goldBonus: 100 }
+  angelAfterglow: { name: '天使餘輝', icon: '😇', kind: 'buff', effect: 'stat', key: 'angelAfterglow', elem: '', dmgSource: '', dmg: 0, capStat: '', capMult: 0, val: 50, dur: 7200, interval: 0, stack: 'refresh', maxStacks: 1, desc: '升級經驗值與技能熟練經驗+50%，金幣獲得+100%。', goldBonus: 100 }
 };
 
 /* ---- 反查索引 ----

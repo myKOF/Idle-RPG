@@ -42,7 +42,7 @@ test('天使餘輝配置：Excel、CSV、JS往返與來源數值一致，其他�
   assert.equal(def.angelAfterglow.name, '天使餘輝');
   assert.equal(def.angelAfterglow.val, 50);
   assert.equal(def.angelAfterglow.goldBonus, 100);
-  assert.equal(def.angelAfterglow.dur, 3600);
+  assert.equal(def.angelAfterglow.dur, 7200);
   assert.match(def.angelAfterglow.desc, /技能熟練經驗\+50%/);
   assert.equal(def.angelAfterglow.vfx, undefined);
   for (const [sid, d] of Object.entries(def)) if (sid !== 'angelAfterglow') assert.equal(d.goldBonus, undefined);
@@ -51,14 +51,14 @@ test('天使餘輝配置：Excel、CSV、JS往返與來源數值一致，其他�
 test('新帳號正式與Demo都自動獲得一次獎勵，Worker面板及狀態列同源', () => {
   for (const edition of ['full', 'demo']) {
     const e = boot(edition), c = e.ctx;
-    assert.equal(c.G.player.angelAfterglowUntil, EPOCH_MS + 3600000);
+    assert.equal(c.G.player.angelAfterglowUntil, EPOCH_MS + 7200000);
     const h = e.panel('header');
     assert.equal(h.stats.xpBonus, 50);
     assert.equal(h.stats.goldBonus, 100);
     const ent = plain(e.panel('battle').field.player);
     const entry = c.statusEntries(ent).find(x => x.sid === 'angelAfterglow');
-    assert.equal(entry.remain, 3600);
-    assert.equal(entry.dur, 3600);
+    assert.equal(entry.remain, 7200);
+    assert.equal(entry.dur, 7200);
     assert.equal(entry.name, '天使餘輝');
     assert.equal(entry.val, 0, '複合效果不顯示成單一百分比');
     assert.equal(c.activePlayerBuffs(ent).find(x => x.key === 'angelAfterglow').noVal, true);
@@ -80,9 +80,9 @@ test('新帳號真擊殺：經驗與熟練各加一次，金幣翻倍，Demo倍�
   }
 });
 
-test('一小時到期邊界：快取即時失效，GT加速／暫停不改實際倒數', () => {
+test('兩小時到期邊界：快取即時失效，GT加速／暫停不改實際倒數', () => {
   const e = boot(), c = e.ctx;
-  let now = EPOCH_MS + 3599999;
+  let now = EPOCH_MS + 7199999;
   c.Date.now = () => now;
   assert.equal(c.getStats().xpBonus, 50);
   c.GT = 100000;
@@ -104,7 +104,7 @@ test('一小時到期邊界：快取即時失效，GT加速／暫停不改實際
 
 test('存讀與舊檔：保留原到期時間，缺欄／無效值不補發，已過期不刷新', () => {
   const e = boot();
-  for (const until of [EPOCH_MS + 900000, EPOCH_MS - 1, 0, undefined, 'invalid', Infinity]) {
+  for (const until of [EPOCH_MS + 900000, EPOCH_MS + 3600000, EPOCH_MS - 1, 0, undefined, 'invalid', Infinity]) {
     const save = JSON.parse(e.saveJson());
     if (until === undefined) delete save.player.angelAfterglowUntil;
     else save.player.angelAfterglowUntil = until;
@@ -121,9 +121,9 @@ test('死亡重建、清除戰鬥狀態、切塔與轉生不重置帳號到期�
   c.Date.now = () => EPOCH_MS + 120000;
   c.initFieldPlayer();
   c.cleanse(c.FIELD.player);
-  assert.equal(c.angelAfterglowEntry(c.FIELD.player).remain, 3480);
+  assert.equal(c.angelAfterglowEntry(c.FIELD.player).remain, 7080);
   const tower = c.newPlayerEntity(c.getStats());
-  assert.equal(c.angelAfterglowEntry(tower).remain, 3480);
+  assert.equal(c.angelAfterglowEntry(tower).remain, 7080);
   c.G.player.level = c.REINCARNATION_LEVEL;
   assert.equal(c.reincarnate(), null);
   assert.equal(c.G.player.reincarnations, 1);
@@ -194,12 +194,24 @@ test('Buff圖示與tooltip以實際時間倒數，戰鬥暫停／加速不改倒
   for (const name of ['uiBuffBadgeRemain', 'getAnchorRemainText']) {
     vm.runInContext(ui.match(new RegExp('function ' + name + '\\([^]*?\\n\\}'))[0], c);
   }
-  const anchor = {getAttribute: key => ({'data-wall-until': EPOCH_MS + 3600000, 'data-snap-until': 99999, 'data-snap-gt': 0})[key]};
-  assert.equal(c.getAnchorRemainText(anchor), '3600.0s');
+  const anchor = {getAttribute: key => ({'data-wall-until': EPOCH_MS + 7200000, 'data-snap-until': 99999, 'data-snap-gt': 0})[key]};
+  assert.equal(c.getAnchorRemainText(anchor), '7200.0s');
   now += 1500;
-  assert.equal(c.getAnchorRemainText(anchor), '3598.5s');
-  now += 3598500;
+  assert.equal(c.getAnchorRemainText(anchor), '7198.5s');
+  now += 7198500;
   assert.equal(c.uiBuffBadgeRemain(anchor), 0);
   assert.equal(c.getAnchorRemainText(anchor), '');
   assert.equal(c.uiBuffBadgeRemain({getAttribute: key => ({'data-snap-until': 30, 'data-snap-gt': 10})[key]}), 13);
+});
+
+test('天使餘輝兩小時仍顯示有限倒數，持續到死亡的其他長時Buff保留無限符號', () => {
+  const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
+  const c = vm.createContext({ Math, BUFF_REMAIN_INFINITE_SEC: 3600,
+    activePlayerBuffs: () => [{key:'angelAfterglow',remain:7200,noVal:true},{key:'sgWarGodKill',remain:99999,noVal:true}],
+    currentCombatPlayerEntity: () => ({}), buffTipEmoji: () => '', buffLabel: k => k, esc: String });
+  for (const name of ['buffRemainHtml', 'buffTooltipDesc']) vm.runInContext(ui.match(new RegExp('function ' + name + '\\([^]*?\\n\\}'))[0],c);
+  const html=c.buffTooltipDesc();
+  assert.match(html,/angelAfterglow[^]*?7200s/);
+  assert.match(html,/sgWarGodKill[^]*?∞/);
+  assert.equal((html.match(/∞/g)||[]).length,1);
 });

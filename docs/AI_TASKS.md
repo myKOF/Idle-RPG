@@ -1,3 +1,15 @@
+## ANGEL-AFTERGLOW-2H-20261203 — 天使餘輝持續兩小時
+
+- Owner：Codex；Done，單人處理。使用者要求天使餘輝持續時間改為2小時；Status持續時間改7200秒，其他效果與精簡說明保持。依既有發放方式套用於新發放的Buff，已保存的到期時間不重設／不重新發放。
+- 允許：Status.xlsx／CSV、js/status.js衍生、js/ui.js有限長時Buff的剩餘時間、tests/new-account-buff.test.cjs、index／Worker／Bridge必要快取、LV與本段。禁止改倍率、發放條件、離線計時、既有存檔到期值、其他配置／素材／存檔格式／協議，不合併推送。
+- 前置／衝突：來源／UI／測試無外部重疊。ai/claude的05bc477b也修改js/bridge.js第19行WORKER_ASSET_VERSION（原值→20261203-far-group-approach），本案需更新同一快取欄；先完成不重疊實作與50項驗證並準備完整cache-update.patch後，依AI_RULES 3.2詢問，使用者已明確選擇「允許更新本次快取版號並提交」。因此更新本次快取為20261203-angel-afterglow-2h-v1，保留Claude分支不動；不改Claude移動邏輯。
+- 驗收：Excel獨占／原生單格編修／正常重開與前後資料格式核對；來源往返、新局7200秒／到期邊界／存讀不重置／普通長時Buff仍為∞而天使顯示真倒數、原收益與離線測試、必要快取、Build及差異自我Review後獨立Commit。交使用者審閱整合。
+- 完成／10檔：config/Excel/Status.xlsx以Excel原生API僅將Status!M99由3600改7200，獨占確認及兩次正常重開通過，2163格型別／樣式／尺寸／凍結／合併皆保持，前後預覽已目視；單表匯出Status.csv並重建js/status.js，其餘來源值與精簡說明保持。ui.js對天使餘輝保留有限倒數，避免兩小時被一般「持續到死亡」狀態的長時∞規則誤判；一般長時戰鬥增益仍顯示∞。必要主端status／ui／bridge、Worker狀態匯入及資源快取同步20261203-angel-afterglow-2h-v1；LV與本段同步。
+- 回歸：new-account-buff同步來源與正式／Demo新局7200秒、7199999／7200000毫秒邊界、死亡／切塔／真轉生保持到期時間、兩小時UI實際倒數；新增一項將真正buffTooltipDesc釘住天使7200s而sgWarGodKill保持∞，並明確覆蓋舊一小時存檔不重置。新專項11/11通過，保留既有真假收益／離線分段及裝備加成測試；沒有以測試接受缺失或改動其他數值。
+- 測試命令：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/active-buffs-panel.test.cjs tests/ui-clock.test.cjs tests/offline-rewards.test.cjs tests/vfx-editor-cache-versions.test.cjs`50/50通過；快取套用後同50/50再次通過。追加舊一小時存檔案例後專項11/11通過；`npm.cmd run build`805檔通過，最終4支修改JS再node --check全過；Status試跑語意變更0、String稽核寫死0條，差異／whitespace與自我Review通過。
+- 唯讀未改：AI規範／Workflow、newGameState資料驅動初始化、player／formula收益及快取、combat帳號狀態投影、save既有到期時間正規化／離線結算、Worker協議／shim、Claude05bc477b移動邏輯、既有回歸與Build工具；使用者Zone_Stage_Drops Excel／CSV及data、其他聊天CSS／測試／文件／快取保留，不納入本案。無新素材／Preset／素材庫變更；本案無未完成項或已知新增風險，限制是已保存的舊Buff沿原到期時間、不補發，未跑全庫／真人長時／桌面安裝包或新瀏覽器畫面。
+- 交接：本段所在`[Codex] feat: 天使餘輝持續時間改為兩小時`（SHA見交付），可供審閱合併；未合併／推送develop或main，Claude分支保持。只提交Status.xlsx／CSV、js/status.js、js/ui.js、tests/new-account-buff.test.cjs、index.html、js/worker/sim.worker.js、js/bridge.js、LV_upgrade_system.md及docs/AI_TASKS.md，整合後重載生效。寶石漸亮已另案獨立提交7a899228；沒有本案瀏覽器或螢幕擷取session。
+
 ## GEM-COMPOSE-BRIGHTEN-20261203 — 寶石合成白光逐漸增亮
 
 - Owner：Codex；Done，單人處理。使用者要求合成白光從微亮逐漸變亮後消失，不要一開始直接最亮。診斷：一般模式已有兩秒增亮／放大；減少動態覆寫為最高亮度靜態光暈，造成截圖現象。
