@@ -1,3 +1,22 @@
+## TASK-DEFENSE-50-20261203 — 物理及魔法防禦皆達50
+
+- Owner：Codex；Done，單人處理。使用者要求在全身強化+10後新增物理及魔法防禦皆達50，獎勵2顆3級物理防禦寶石。Task目前52項、全身+10第24項；後續追加封魔塔第1層後雙防200，獎勵3顆3級魔防寶石（lapis／青金石）；物防寶石的權威ID為diamond（鑽石）。
+- 允許：Task.xlsx／CSV、data任務衍生、tasks防禦判定、save-schema格式11／12、QuestGuide、config_tables／Excel參數定義、相關回歸與新task-defense、LV／ONE_TIME_MIGRATIONS與本段；必要index／Worker／Bridge快取先作候選，依實際衝突規則確認後才套用。禁止改防禦公式／寶石值／裝備規則、存檔其他欄位、其他配置／素材或進行中工作，不合併推送。
+- 衝突：fetch與預檢確認ai/claude的05bc477b修改Bridge第19行WORKER_ASSET_VERSION、index的Bridge版本及Worker同一長行的battlefield版本。此案需改同一快取值／匯入列，不以快取用途略過AI_RULES3.2；先完成不重疊工作及可審閱候選，最後請使用者確認。index其他版本與Worker其他行可分段，但本案整組候選保留一致。
+- 驗收：Excel獨占／原生儲存兩次正常重開、原值與格式保持、CSV／JS逐欄一致；物防／魔防各49～50邊界、只有單邊達標不算、實際getStats／Worker鑲拔／面板與領獎固定鑽石×2／存讀防重領、導航角色頁。格式10全部53個與格式11全部54個合法索引及enhance10AlreadyClaimed標記保持，歷史遷移鏈不重領；相關回歸、Build、候選快取自我Review後依核准完成Commit。
+- 基線：修改前13套99項87過12個既有失敗，均與既有全身+10移至第24項後舊測試仍固定第15項／前後任務序號有關；保存原TAP，必要索引更新保持來源語意，不改來源配合斷言。
+- 使用者裁決：功能／來源與候選驗證完成後，依AI_RULES3.2提出3檔cache-update.patch；本聊天使用者明確選擇「允許更新本次快取並提交」。因此將index的data／schema／QuestGuide／Bridge、Worker的data／schema／tasks及WORKER_ASSET_VERSION改為20261203-task-defense-v1；只改版本字串，不合併或修改ai/claude的05bc477b移動邏輯，保留既有天使餘輝與其他更新。
+- 完成／25檔：Task.xlsx／CSV、data、tasks、save-schema、QuestGuide、config_tables、index／Bridge／Worker必要快取、LV／ONE_TIME_MIGRATIONS、本段及12份任務／版本回歸。第25項為「將物理及魔法防禦提升至50」，reward gem／3|diamond／2；第27項為「將物理及魔法防禦提升至200」，reward gem／3|lapis／3。前者緊接全身+10，後者緊接封魔塔首層，Task共54項；兩項均依使用者更正使用「提升至」。
+- 判定：新增defenseBoth，以一次getStats讀目前穿戴方案的權威def／mdef，較小值取整為進度，兩邊都達到表定門檻才可領；任一降低即回落，不把兩種防禦相加，也不讀未啟用方案預覽。獎勵沿既有指定寶石種類機制，物防為鑽石diamond、魔防為青金石lapis；導航沿角色屬性頁，既有公式／寶石值／實際裝卸與Worker協議保持。
+- 存檔格式11插入雙防50、格式12插入雙防200，涵蓋本輪只看到前一項的中間版本。格式10全部53個合法索引及有效enhance10AlreadyClaimed標記、格式11全部54個合法索引逐一核對；邊界接新任務、已越過者略過，不重領舊獎勵、不改其他資料。原格式9中段已領+10者會先略過+10，再接雙防50；原排序遷移5項回歸保持，新增兩個插入點的身份檢查同步。
+- Excel：來源獨占確認後原生插入2列與1筆參數定義，依使用者更正原生修改兩格任務名稱；每輪兩次正常重開RepairMode=False。708個原有儲存格的值／型別／樣式／字型／填色／邊框／對齊／數字格式／保護／註記／尺寸與物件保持，僅任務順序平移；新增列沿鄰列、數字型別保持，新增說明列AutoFit。兩個任務與參數定義PNG目視通過、公式檢查通過；單表匯出CSV及重建TASKS，三份逐欄一致、apply試跑語意變更0，String稽核寫死0條。
+- 新增專項9/9：50及200兩側邊界與小數、單邊達標拒絕、實際Worker鑲入物防／魔防寶石更新權威值與面板、拔下回落拒領、獎勵只給表定3級鑽石2顆／青金石3顆且其他庫存保持、存讀防重領、前後任務順序、全部歷史索引與已領+10標記、角色頁導引。首版6項在實作前1過5敗，修後6/6，追加雙防200後9/9；未用產品改動配合舊測試。
+- 擴大命令：`node --test --test-reporter=tap tests/task-defense.test.cjs tests/task-system.test.cjs tests/task-skills.test.cjs tests/task-evolution.test.cjs tests/task-chest-upgrade.test.cjs tests/task-tower.test.cjs tests/task-chest-relic.test.cjs tests/task-gem-socket.test.cjs tests/task-forge-parts.test.cjs tests/task-kyanite.test.cjs tests/task-emerald.test.cjs tests/task-reorder-enhance.test.cjs tests/save-schema.test.cjs tests/gm-task.test.cjs tests/quest-guide-input.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs`，151項139過12個既有失敗。修改前原13套99項87過12敗；修後12個失敗名稱集合與原TAP逐項完全一致，原因為較早全身+10移至第24項後，舊GM／全身強化／零件與5顆鑲嵌／歷史索引測試仍固定舊順序或格式9。本案只同步新增兩筆所必需的總數／後段序號與明確歷史表重建，未放寬失敗斷言或改權威來源；新塔首層的後續任務改為雙防200，可合法接著領，不再假設下一項必定未達成。
+- 額外`node --test --test-reporter=tap --test-name-pattern='格式4熟練' tests/skill2-zero-level.test.cjs`5/5，最終版本期待12；`npm.cmd run build`806檔通過，Git差異／whitespace及自我Review通過。未跑全庫、真人存檔實機瀏覽器或安裝包，不宣稱這些驗收已完成。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／Codex、getStats／getViewStats快取與formula物防魔防、Gems的diamond／lapis、item寶石庫存及鑲拔、player／save、Worker面板／協議、原Task資料／參數說明、Claude05bc477b、配置匯出與Build工具；無新玩家字串或素材／素材庫修改，文字由Task表讀取。未開瀏覽器／擷取工作階段、不接觸玩家存檔；天使餘輝2162d9b7與使用者Zone_Stage_Drops變動保持、分段提交本案。
+- 最終核准後驗證：task-defense／task-reorder-enhance／save-schema／quest-guide-input／worker-protocol／worker-shim／vfx-editor-cache-versions／string-table共70/70通過；6支修改JS再node --check通過。固定已stage的25檔tree後，同19套151項139過12敗，失敗名稱與修改前基線完全一致，未依賴使用者尚未提交的Zone_Stage_Drops變動；僅分段提交TASKS與本案快取／文件。
+- 交接：本段所在`[Codex] feat: 新增雙防提升任務與指定寶石獎勵`（SHA見交付），功能無未完成項，已知限制為上述12個既有測試失敗與未實機驗證；可供審閱合併，未合併／推送develop或main，整合至實際啟動工作區重載生效。臨時來源副本／候選／PNG／TAP驗後清理，不納入提交。
+
 ## ANGEL-AFTERGLOW-2H-20261203 — 天使餘輝持續兩小時
 
 - Owner：Codex；Done，單人處理。使用者要求天使餘輝持續時間改為2小時；Status持續時間改7200秒，其他效果與精簡說明保持。依既有發放方式套用於新發放的Buff，已保存的到期時間不重設／不重新發放。

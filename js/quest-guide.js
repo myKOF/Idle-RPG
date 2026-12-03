@@ -22,7 +22,8 @@ var QuestGuide = (function () {
     towerFloor: { tab: 'tower', target: '[data-tower-floor]' },
     composeCount: { tab: 'gems', target: '#fuse-btn' },
     relicCount: { tab: 'relics' },
-    maxHp: { tab: 'char' }
+    maxHp: { tab: 'char' },
+    defenseBoth: { tab: 'char' }
   };
 
   function start(save, runId) {

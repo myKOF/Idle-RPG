@@ -181,6 +181,10 @@ function taskProgressFor(def) {
     case 'forgePartLevel': return taskMaxForgePartLevel();
     case 'ancientCount': return taskCountAncientAffixes();
     case 'maxHp': return (typeof getStats === 'function') ? Math.floor(getStats().hp || 0) : 0;
+    case 'defenseBoth': {
+      var defenses = (typeof getStats === 'function') ? getStats() : null;
+      return defenses ? Math.max(0, Math.floor(Math.min(Number(defenses.def) || 0, Number(defenses.mdef) || 0))) : 0;
+    }
     case 'stageClear':
       /* 讀「實際已通關的最高關」（data.js zoneClearedStage）而不是 best-1：
          best 在地圖最後一關會被上限夾住，用 best-1 判定的話「打贏荒漠第 200 關」

@@ -11,12 +11,12 @@ function schema() {
   return ctx;
 }
 function previousLayout(tasks) {
-  const old = Array.from(tasks);
+  const old = Array.from(tasks).filter(t=>t.type!=='defenseBoth');
   old.splice(14, 0, old.splice(23, 1)[0]);
   return old;
 }
 function claimedNames(c) {
-  return Array.from(c.taskPanelData().tasks).filter(t => t.claimed).map(t => c.TASKS[t.idx].name).sort();
+  return Array.from(c.taskPanelData().tasks).filter(t => t.claimed && c.TASKS[t.idx].type !== 'defenseBoth').map(t => c.TASKS[t.idx].name).sort();
 }
 
 test('格式9全部53個合法索引保存已領任務身份；只重新排列未領任務，不發獎', () => {
@@ -25,10 +25,10 @@ test('格式9全部53個合法索引保存已領任務身份；只重新排列�
   for (let idx = 0; idx <= 52; idx++) {
     const saved = plain(c.migrateSave(c.newGameState())); saved.saveSchema = 9; saved.taskState = { idx };
     const before = plain(saved); c.G = c.migrateSave(saved);
-    const want = idx > 14 && idx < 24 ? idx - 1 : idx;
-    assert.equal(c.G.saveSchema, 10); assert.equal(c.G.taskState.idx, want, '舊索引' + idx);
+    let want = idx > 14 && idx < 24 ? idx - 1 : idx;if(want>24)want++;if(want>26)want++;
+    assert.equal(c.G.saveSchema, 12); assert.equal(c.G.taskState.idx, want, '舊索引' + idx);
     assert.deepEqual(claimedNames(c), old.slice(0, idx).map(t => t.name).sort(), '已領身份' + idx);
-    if (idx !== 14 && idx < 52) assert.equal(c.TASKS[want].name, old[idx].name, '下一項' + idx);
+    if (![14,24,25].includes(idx) && idx < 52) assert.equal(c.TASKS[want].name, old[idx].name, '下一項' + idx);
     const after = plain(c.G); delete before.taskState; delete before.saveSchema; delete after.taskState; delete after.saveSchema;
     assert.deepEqual(after, before, '遷移不發獎／改其他狀態');
     const once = plain(c.G); c.G = c.migrateSave(plain(c.G)); assert.deepEqual(plain(c.G), once);
@@ -78,9 +78,9 @@ test('格式0～8先完整跑歷史遷移再移動任務，已領集合相同且
     s.applySaveSchemaMigrations(expected, from, { version: 9, migrations: s.SAVE_SCHEMA_MIGRATIONS.filter(m => m.to <= 9) });
     const oldIndex = expected.taskState.idx;
     s.applySaveSchemaMigrations(old, from);
-    assert.equal(old.taskState.idx, oldIndex > 14 && oldIndex < 24 ? oldIndex - 1 : oldIndex);
+    assert.equal(old.taskState.idx, (()=>{let v=oldIndex>14&&oldIndex<24?oldIndex-1:oldIndex;if(v>24)v++;if(v>26)v++;return v;})());
     assert.equal(!!old.taskState.enhance10AlreadyClaimed, oldIndex > 14 && oldIndex < 24);
-    const once = plain(old); s.applySaveSchemaMigrations(old, 10); assert.deepEqual(old, once);
+    const once = plain(old); s.applySaveSchemaMigrations(old, 12); assert.deepEqual(old, once);
   }
 });
 
@@ -91,6 +91,6 @@ test('中段已領身份隨真正Worker存檔往返保存，未到達新位置�
   assert.equal(migrated.ctx.G.taskState.idx, 16);
   assert.equal(migrated.panel('task').tasks[23].claimed, true);
   const again = createEngine({ seed: 494 }).boot(JSON.parse(migrated.saveJson()));
-  assert.equal(again.ctx.G.saveSchema, 10); assert.equal(again.ctx.G.taskState.idx, 16);
+  assert.equal(again.ctx.G.saveSchema, 12); assert.equal(again.ctx.G.taskState.idx, 16);
   assert.equal(again.panel('task').tasks[23].claimed, true);
 });

@@ -41,10 +41,10 @@ function loadGame() {
 
 /* ---- 1. 登錄表 ---- */
 
-test('目前格式10含任務排序、藍晶石、綠寶石與既有遷移，登錄表自我檢查通過', () => {
+test('目前格式12含雙防任務與既有排序遷移，登錄表自我檢查通過', () => {
   const s = loadSchemaOnly();
-  assert.equal(s.SAVE_SCHEMA_VERSION, 10);
-  assert.equal(s.SAVE_SCHEMA_MIGRATIONS.length, 9);
+  assert.equal(s.SAVE_SCHEMA_VERSION, 12);
+  assert.equal(s.SAVE_SCHEMA_MIGRATIONS.length, 11);
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[0].name, 'taskInsertSkillEvolutionV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[1].name, 'taskInsertChestUpgradeV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[2].name, 'taskInsertTowerBossV1');
@@ -54,6 +54,8 @@ test('目前格式10含任務排序、藍晶石、綠寶石與既有遷移，登
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[6].name, 'taskInsertKyaniteV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[7].name, 'taskInsertEmeraldV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[8].name, 'taskMoveEnhance10V1');
+  assert.equal(s.SAVE_SCHEMA_MIGRATIONS[9].name, 'taskInsertDefenseBothV1');
+  assert.equal(s.SAVE_SCHEMA_MIGRATIONS[10].name, 'taskInsertDefense200V1');
   assert.equal(s.saveSchemaRegistryErrors(s.SAVE_SCHEMA_MIGRATIONS, s.SAVE_SCHEMA_VERSION).length, 0);
 });
 

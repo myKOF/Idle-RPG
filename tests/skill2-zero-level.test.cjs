@@ -71,7 +71,7 @@ for(const oldLevel of [0,100,478,479,480])test(`格式4熟練${oldLevel}重置�
   const e=boot(state),c=e.ctx,np=c.G.player;
   // 舊制80級扣除免費第一級，原投入79點；GM超額投資亦完整返還。
   const earned=Math.max(oldLevel,79);
-  assert.equal(c.G.saveSchema,9);
+  assert.equal(c.G.saveSchema,12);
   assert.deepEqual(plain(np.skillMastery),{level:Math.max(2,oldLevel),xp:123});
   assert.deepEqual(plain(c.skills2PointView()),{total:earned,spent:2,available:earned-2});
   assert.deepEqual(Object.keys(np.skills2.levels).sort(),['fireball','knife']);

@@ -7,7 +7,7 @@ function goal(c){const d=c.TASKS.find(t=>t.type==='socketCount'&&t.param==='kyan
 
 test('第17項緊接5顆任意鑲嵌，固定兩顆3級藍晶石，Excel／CSV同源檢查由task-skills覆蓋',()=>{
   const c=boot().ctx,d=goal(c);
-  assert.equal(c.TASKS.length,52);assert.equal(c.TASKS[15].type,'socketCount');assert.equal(c.TASKS[15].count,5);
+  assert.equal(c.TASKS.length,54);assert.equal(c.TASKS[15].type,'socketCount');assert.equal(c.TASKS[15].count,5);
   assert.deepEqual(plain(d),{order:17,name:'鑲嵌2顆藍晶石',type:'socketCount',param:'kyanite',count:2,
     rewardType:'gem',rewardParam:'3|kyanite',rewardQty:2,rewardLabel:'3級藍晶石×2'});
 });
@@ -63,7 +63,7 @@ test('Worker真鑲拔混合1與10級，未滿2顆拒領，成功發獎／存讀�
 });
 
 test('歷史格式7→9全部51個合法索引維持任務身份與已領狀態，邊界接藍晶石且冪等',()=>{
-  const c=boot().ctx,layout=Array.from(c.TASKS);layout.splice(14,0,layout.splice(23,1)[0]);
+  const c=boot().ctx,layout=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth');layout.splice(14,0,layout.splice(23,1)[0]);
   const previous=layout.filter(t=>t.param!=='kyanite'&&t.param!=='emerald');
   for(let idx=0;idx<=50;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=7;data.taskState.idx=idx;

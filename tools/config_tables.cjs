@@ -1065,6 +1065,7 @@ const TASK_GLOSSARY_ROWS = [
   ['forgePartLevel＝目前等級最高的熔爐零件是幾級（任一種零件達 N 級即可；零件等級是全域的，卸下不影響）。目標參數留空。'],
   ['ancientCount＝身上裝備的太古詞條（帶✡星）總數。目標參數留空。'],
   ['maxHp＝生命最大值（屬性面板數值；掉回門檻以下進度也會掉）。目標參數留空。'],
+  ['defenseBoth＝目前穿戴方案的物理及魔法防禦都達到目標數量（取兩者較小值為進度）。目標參數留空，例數量50＝物防及魔防皆達50，下降後進度即時回落。'],
   ['stageClear＝通關指定地圖第 N 關（N＝目標數量）。目標參數＝地圖識別碼，見下方對照表。可以指定該地圖的最後一關。'],
   ['towerFloor＝高塔已通關的最高層數（N＝目標數量）。目標參數留空；層數與塔別無關（試煉/地獄/煉獄同一條層數軸）。'],
   [''],
@@ -1108,7 +1109,7 @@ const TASK_GLOSSARY_ROWS = [
    目標類型：equipSlots（參數=最低品質|最低等級|最低強化；第三段可省略）/ upgradeCount / rerollCount /
    enchantCount / composeCount / chestOpenCount / chestLevel（參數=寶箱ID）/ relicCount / socketCount（參數可填寶石ID）/ forgeParts / forgePartLevel /
    skillEquipCount / skillUpgradeCount / skillTier（參數=群組ID、數量=普通階數）/
-   skillUlt（參數=群組ID:超神ID、數量=最低等級）/ ancientCount / maxHp / stageClear（參數=地圖識別碼）/ towerFloor。
+   skillUlt（參數=群組ID:超神ID、數量=最低等級）/ ancientCount / maxHp / defenseBoth（數量=雙防最低值）/ stageClear（參數=地圖識別碼）/ towerFloor。
    獎勵類型：gold / scrap / essence / skillXp / merchantInvitation（參數留空、數量=張數）/ gem（參數=寶石等級[|寶石ID]）/
    book（參數=附魔書id）/ equip（參數=品質|等級|太古數；等級 0=依當前關卡、太古空白=自然擲骰）。
    「備註」欄為純說明欄，不寫回 JS（同 Skills 表的「完整描述」欄）。
