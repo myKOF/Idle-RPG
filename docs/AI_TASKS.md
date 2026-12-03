@@ -1,3 +1,15 @@
+## GEM-COMPOSE-BRIGHTEN-20261203 — 寶石合成白光逐漸增亮
+
+- Owner：Codex；Done，單人處理。使用者要求合成白光從微亮逐漸變亮後消失，不要一開始直接最亮。診斷：一般模式已有兩秒增亮／放大；減少動態覆寫為最高亮度靜態光暈，造成截圖現象。
+- 前置：既有合成兩秒／ACK流程與共用CSS聖光；fetch與預檢完成。允許：css/gems.css合成專屬減少動態亮度動畫、index對應CSS快取、LV_upgrade_system.md、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md及本段；禁止改合成配方／費用／數值／計時／指令、轉換／拆解效果、配置／素材／存檔／協議與其他工作；不合併推送。
+- 方式：減少動態只固定光暈尺寸，亮度仍沿原合成初始／最終亮度與共用兩秒時間連續增加；一般模式保持原放大與增亮，演出結束清除，權威確認後顯示成功。
+- 衝突隔離：ai/claude的05bc477b在index只改battlefield／Bridge的JS快取，本案只改gems.css快取。以目前HEAD為base，將本案單行差異與對方現況做git merge-file試跑退出0，結果只比對方多本案CSS版本，無語意相依。首輪PowerShell試合副本混用LF／CRLF造成假衝突，改以Git原文及一致LF重跑後乾淨；未修改或合併對方分支。
+- 驗收：隔離靜音瀏覽器的正式CSS／配方與原UI函式，兩種動態偏好×三種合成按鈕真點擊，分別量測開始／中段／結束前亮度單調增加、尺寸依模式、快照重繪保持／兩秒及ACK／成功清除；相關回歸、Build及差異自我Review後獨立Commit，交使用者整合重載。
+- 完成／5檔：gems.css為減少動態的合成專屬光暈加入gem-compose-brighten，沿原起訖亮度與--gconv-fx-duration在兩秒內連續增亮，保持固定尺寸；一般模式、轉換／拆解與JS的兩秒／ACK／清理保持。index的gems.css快取更新20261203-compose-brighten-v1；LV／VFX用途文件與本段同步，沒有新參數、文字、素材／Preset或素材庫變更。
+- 測試：`node --test --test-reporter=tap tests/gem-workshop.test.cjs tests/gem-compose-all.test.cjs tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs`69/69通過；`npm.cmd run build`805檔通過，差異／whitespace及自我Review通過。低影響CSS修復不新增鏡像測試，未跑全庫／真人存檔長時／安裝包；本案無未完成項或已知新增風險。
+- 畫面：IAB仍無backend，依cloud-desktop備援以專案launchHeadless隔離profile／全靜音／120秒看門狗、正式合成HTML／全CSS／原UI與合成快照。HEAD舊CSS與新版各跑兩種動態偏好×三按鈕，前者減少動態三次取樣皆0.7，新版約0.15→0.36→0.58，固定scale1.4；一般模式同樣逐漸增亮且連續放大。重繪保留光暈節點、兩秒結束才成功／移除，原轉換減少動態仍無光暈動畫。前後PNG目視通過，正式頁面例外／警告0；fixture初輪因截圖耗時使末段取樣超出兩秒，改為相對開始時間排程，另修正控制組HTML字串跳脫，產品未迎合fixture調整。一次baseline瀏覽器沒有分頁，正常關閉後重跑通過。finally關閉HTTP／WebSocket／瀏覽器，kill-test-browsers確認無殘留，未建立螢幕擷取session。
+- 唯讀未改：共通規範／Workflow、ui.js配方／renderFuseInfo、ui-gem-workshop.js原生單次／全部／最高與權威確認、配置／費用／庫存／存檔／協議、既有回歸及Build／瀏覽器工具。使用者的Zone_Stage_Drops Excel／CSV與data衍生保持，不納入本案；使用者追加天使餘輝2小時另案接續。交接為`[Codex] fix: 寶石合成白光逐漸增亮`（SHA見交付），可供審閱合併，未合併／推送develop或main；整合後重載即可。
+
 ## STAGE-AUTO-TIP-20261203 — 自動推進關卡提示補充
 
 - Owner：Codex；Done，單人處理。使用者要求狀態首句後換行加入「啟用時將自動向更高等級關卡推進」，啟用／停用皆顯示淺黃色；原點擊操作提示保留。

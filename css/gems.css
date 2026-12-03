@@ -87,8 +87,12 @@
   #tab-gems .is-converting :is(.gconv-slot.filled, .gem-holy-cell) { animation: none; box-shadow: inset 0 0 12px #f5d47788; border-color: #fff7d6; }
   #tab-gems .is-converting :is(.gconv-slot.filled, .gem-holy-cell) .gem-ico { animation: none; }
   #tab-gems .is-converting :is(.gconv-slot.filled, .gem-holy-cell)::after { display: none; animation: none; }
-  /* 合成仍需清楚的白光回饋；減少動態只取消放大，不隱藏光暈。 */
-  #tab-gems [data-gem-panel="compose"] .is-converting .gem-holy-cell::after { display: block; opacity: .7; transform: scale(1.4); }
+  /* 減少動態固定光暈尺寸，仍依合成時間從微亮連續增亮。 */
+  @keyframes gem-compose-brighten {
+    from { opacity: .12; }
+    to { opacity: .7; }
+  }
+  #tab-gems [data-gem-panel="compose"] .is-converting .gem-holy-cell::after { display: block; transform: scale(1.4); animation: gem-compose-brighten var(--gconv-fx-duration) linear both; }
 }
 #tab-gems :is(#gconv-output, .gem-grid-output) .gconv-slot { cursor: default; pointer-events: auto; }
 #tab-gems :is(#gconv-output, .gem-grid-output) .gconv-slot:hover { filter: none; }
