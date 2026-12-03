@@ -441,6 +441,33 @@ test('背包壓力閥：未達使用率不動，達到才清到「身上最高�
     '身上最高是 R3，清掉 R2 以下——留「配得上最好那件」的標準只在空間稀缺時才啟用');
 });
 
+test('背包壓力閥：全身同品質時，也拆等級落後的同品質舊裝，但不碰更高品質', () => {
+  const rule = {
+    id: 'bf', cmd: 'item.salvageBulk',
+    salvageWhenFull: {
+      count: 'panels.inv.count', cap: 'panels.inv.cap',
+      equippedRarities: 'panels.inv.equipmentRarities',
+      fullRatio: 0.9, belowMaxBy: 1,
+      equipment: 'panels.inv.equipment'
+    }
+  };
+  const p = makePolicy([rule]);
+  const st = (count, equipment) => {
+    const rar = {};
+    for (const k of Object.keys(equipment)) rar[k] = equipment[k] ? equipment[k].rarity : -1;
+    return { gameTimeSec: 100, panels: { inv: { count, cap: 300, equipment, equipmentRarities: rar } } };
+  };
+  const allEpic = { helmet: { rarity: 4, level: 50 }, chest: { rarity: 4, level: 100 }, weapon2: null };
+  assert.deepEqual(p.decide(st(100, allEpic)), [], '沒滿就不動');
+  assert.deepEqual(p.decide(st(299, allEpic)).map((c) => c.args),
+    [{ maxRarity: 3 }, { maxRarity: 4, maxLevel: 99 }],
+    '全身史詩、最高 Lv.100：除了 R3 以下，也拆 Lv.99 以下的史詩（傳說不在範圍內）');
+  const ringLeg = { ring: { rarity: 5, level: 150 }, chest: { rarity: 4, level: 100 } };
+  assert.deepEqual(p.decide(st(299, ringLeg)).map((c) => c.args),
+    [{ maxRarity: 4 }, { maxRarity: 4, maxLevel: 99 }],
+    '一件 Lv.150 傳說戒指不能把 Lv.100 史詩當落後品——等級上限只看最低品質那一階的部位');
+});
+
 /* ---- 卡關追蹤與重試閘門（player_strategy.md 卡關定義）----
    這是直譯器裡唯一有記憶的部分，也是唯一「同樣的面板、不同的歷史會做不同決定」的地方。
    算錯的話症狀是角色一直往同一個菁英關送死，或反過來永遠不敢再試。 */

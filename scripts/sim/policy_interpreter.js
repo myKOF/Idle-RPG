@@ -2498,6 +2498,36 @@ function decide(state, policy, memo) {
         for (var bk in bfRar) { var bv = Number(bfRar[bk]); if (bv > maxRar2) maxRar2 = bv; }
         var cut = maxRar2 - ((typeof bfCfg.belowMaxBy === 'number') ? bfCfg.belowMaxBy : 1);
         if (cut >= 0) out.push({ name: r.cmd, args: { maxRarity: cut }, ruleId: r.id });
+
+        /* ---- 同品質、等級落後的舊裝（bfCfg.equipment）----
+
+           只看品質的清法有個死角：全身都是史詩時，史詩永遠不算「低於身上」。
+           實測 96 小時（3 個 seed）背包 450 格全是史詩，其中 Lv.1／Lv.50 佔八成，
+           背包從第二天起就一直是滿的——之後封魔塔與冰原掉的傳說，
+           一進背包就被遊戲「背包已滿，自動分解」吃掉（上一輪 5 個 seed 各丟 84～790 件傳說）。
+           真人的做法是身上換到 Lv.100 史詩，就把 Lv.50 以下的史詩全拆。
+
+           範圍刻意收窄：只拆**身上最低品質**那一階（及以下），等級上限取「穿著那個品質的部位裡
+           最高的裝等」減一。比身上最低品質高的（例如還沒穿上的傳說首飾）一律不碰；
+           身上有一件 Lv.150 傳說戒指，也不會連帶把 Lv.100 史詩當成落後品拆掉。 */
+        var bfEq = bfCfg.equipment ? (pathVal(state, bfCfg.equipment) || {}) : null;
+        if (bfEq) {
+          var bfMinRar = null;
+          for (var bs in bfEq) {
+            var bi = bfEq[bs];
+            if (!bi || typeof bi.rarity !== 'number') continue;
+            if (bfMinRar === null || bi.rarity < bfMinRar) bfMinRar = bi.rarity;
+          }
+          var bfTopLv = 0;
+          for (var bs2 in bfEq) {
+            var bi2 = bfEq[bs2];
+            if (!bi2 || bi2.rarity !== bfMinRar) continue;
+            bfTopLv = Math.max(bfTopLv, Number(bi2.level) || 0);
+          }
+          if (bfMinRar !== null && bfTopLv > 1) {
+            out.push({ name: r.cmd, args: { maxRarity: bfMinRar, maxLevel: bfTopLv - 1 }, ruleId: r.id });
+          }
+        }
       }
     } else if (r.forgeSlots) {
       /* 熔爐零件格解鎖（金幣）。
