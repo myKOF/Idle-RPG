@@ -18944,3 +18944,16 @@ Worker 存活且頁面正常完成載入。
 - 同副本隔離：BUFF-ICON-BRIGHT只改style.css、index的CSS快取、LV檔頭及任務檔頭；本案不修改CSS，另三檔只改JS快取／介面功能段／任務檔尾。以4bbcaf08為base，三檔均經git merge-file --object-id -p試跑退出0，合併結果逐字等於工作區，無語意相依；只stage本案候選內容，保留對方進行中修改。
 - 唯讀未改：AI規範／AGENTS／Workflow／prompts、findSelItem／selectFilledCell與手動detailAction裝卸、renderEquip／updateSelectionUI／Tooltip、factory自動穿裝與Worker投影、裝備選取／雙手／比較／快取既有回歸、Build與清理工具。未開遊戲或瀏覽器、未讀真人存檔，未跑全庫／真人長時／安裝包；本案功能無未完成項或已知新增風險。kill-test-browsers沒有本案孤兒，其他仍在使用的瀏覽器保持；未建立桌面擷取session或本案暫存檔。
 - 交接：本段所在`[Codex] fix: 自動穿裝不再自動選取裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main。整合至實際啟動工作區後重載即可，原有手動選取偏好保留，不需資料遷移。
+## SKILL-LIST-STATE-COLORS-20261203 — 技能選取白框與裝備淺黃底
+
+- Owner：Codex；Done，單人處理。使用者要求技能清單選中時顯示白色外框，已裝備技能以淺黃色底色替代原白框。
+- 前置：既有sgbListItemHTML的is-sel／is-eq與ashen-forge樣式；fetch及逐檔衝突預檢無外部來源。同副本天使Buff說明及自動推關提示在其他來源／JS／CSS，index只改不同載入版本，LV介面區與本任務獨立段落，三方試合後分段提交。
+- 允許：css/ashen-forge.css技能清單樣式、tests/skill-equipped-style.test.cjs既有樣式期待、index對應CSS快取、LV_upgrade_system.md及本段。禁止改技能資料／數值／解鎖／裝備操作、JS／Worker／存檔／協議、String／素材及其他進行中工作，不合併推送。
+- 方式：白色框只代表選取，hover保持；已裝備改淺黃底及深色名稱／標籤／總等級，選中已裝備同時保留淺黃底與白框；鎖定與一般未裝備狀態保持。
+- 驗收：沿用並更新既有樣式回歸，不新增鏡像測試；技能UI／裝卸／快取回歸、Build及隔離靜音瀏覽器正式清單渲染，驗四種狀態組合／hover／真點選切換、文字對比與尺寸保持，Git差異自我Review後獨立Commit，交使用者審閱整合。
+- 完成／5檔：css/ashen-forge.css讓is-sel與hover只套白色1px框，移除原金褐選取底；is-eq改淺黃#f4e6ad底、名稱深褐#342b1c、標籤／總等級#635125，保留一般銅邊，選取時以白框覆蓋。index只更新ashen-forge.css快取20261203-skill-list-state-colors-v1；tests/skill-equipped-style.test.cjs既有期待、LV_upgrade_system.md與本段同步。沒有JS、數值／配置／String、存檔／協議或素材變更，無素材庫Commit。
+- 測試指令：`node --test tests/skill-equipped-style.test.cjs tests/skill2-ui.test.cjs tests/skill2-unequip-status.test.cjs tests/vfx-editor-cache-versions.test.cjs`最終37/37通過；`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條，Git差異／whitespace與自我Review通過。初輪唯一失敗是其他進行中String任務暫時只更新主頁快取；唯讀在記憶體使用HEAD主頁加本案CSS版本時3項快取回歸全過，對方補齊編輯器後原37項全部重跑通過，未修改其JS或快取。
+- 畫面：IAB初始化無backend，依cloud-desktop備援使用launchHeadless隔離profile／預設靜音／120秒看門狗；正式全CSS與原sgbListItemHTML、String／技能資料產生合成技能清單，不啟動遊戲或讀玩家存檔。以894892a8舊CSS對照新版，未選／選中×未裝備／已裝備四態及鎖定列、四態真hover和兩次fixture真點擊切換全部通過；選取框RGB255,255,255，裝備底RGB244,230,173，四態卡寬366px／高62.734375px及1px框完全不變，鎖定opacity0.45保持。名稱對比11.12:1、標籤／等級6.13:1，頁面例外／Console錯誤／警告0。預覽skill-list-states.png已目視，交付圖存本次visualizations工作區；QA程式只在記憶體，未新增專案暫存。
+- 同副本隔離：天使Buff提示與自動推關任務的來源／JS／CSS／編輯器及index其他快取維持；本案只收技能CSS、既有測試、index一個CSS版本、LV介面一段與本任務紀錄。共享三檔各以HEAD及對方工作三方試合，git merge-file --object-id -p退出0且結果等於現檔，無相同區段或語意相依；不提交其他進行中工作。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、sgbListItemHTML／選取與裝卸事件、SKILLS2／解鎖／等級／原生裝卸清理、其他主題CSS與技能快捷列、既有技能UI／裝卸／快取回歸、Build／String與headless工具。沒有本案未完成項或已知新增風險；未跑全庫、真人存檔長時或安裝包。finally關閉HTTP／CDP／瀏覽器，kill-test-browsers確認無測試瀏覽器，未建立桌面擷取session。
+- 交接：本段所在`[Codex] fix: 技能選取改白框並以淺黃底標示裝備`（SHA見交付）可供審閱合併；未合併／推送develop或main，整合至實際啟動工作區後重載即可，無資料遷移。

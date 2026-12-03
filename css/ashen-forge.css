@@ -2777,18 +2777,21 @@ button:is(.sgb-chip, #gem-filter .gx-chip, #rune-tier-filter .gx-chip).is-on {
   border-color: #3a3d44;
 }
 
-/* 已裝配的技能：外框顯示 1px 的白色外框 */
+/* 裝配以淺黃底表示，白色外框專供目前選取的技能。 */
 .sgb-item.is-eq {
-  border: 1px solid #ffffff;
+  border-color: #9c874a;
+  background: #f4e6ad;
+  color: #342b1c;
+  text-shadow: none;
 }
 
 .sgb-item.is-eq:hover {
-  border-color: #ffffff;
+  border-color: #c3ab62;
 }
 
-.sgb-item.is-sel {
-  border-color: #7a6440;
-  background: #221c16;
+.sgb-item.is-sel,
+.sgb-item.is-sel:hover {
+  border-color: #ffffff;
 }
 
 .sgb-item.is-locked {
@@ -2833,8 +2836,9 @@ button:is(.sgb-chip, #gem-filter .gx-chip, #rune-tier-filter .gx-chip).is-on {
   white-space: nowrap;
 }
 
+.sgb-item.is-eq .sgb-item-total,
 .sgb-item-tag.is-eq {
-  color: #8fd6a0;
+  color: #635125;
 }
 
 .sgb-item-pips {
