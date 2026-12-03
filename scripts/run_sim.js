@@ -625,6 +625,45 @@ function snapshot() {
       const killsThisHour = totalKills - lastKillsTotal;
       if (killsThisHour <= 0) {
         console.warn(`⚠️ [警告] 第 ${Math.floor(onlineHoursNow)} 個在線小時擊殺數為 0！`);
+        /* ---- 戰鬥凍結：中止，並寫出戰場狀態 ----
+
+           原本只印一行警告。實測 96 小時 3 個 seed（2026-12-03）全部在第 23～41 小時凍結：
+           場上 20 隻怪、角色活著，之後幾十小時沒有任何擊殺、傷害、經驗，只剩自我增益技能每 10 秒放一次；
+           把存檔讀回來重開，戰鬥立刻恢復——卡住的是只存在記憶體的戰場狀態，存檔裡看不到。
+           整場的後半段因此全是無效資料，而報表上只像是「卡在冰原」。
+           場上有活著的怪、不在塔裡卻一整個在線小時 0 擊殺，就判定凍結：把戰場狀態寫成
+           combat_freeze.json（存檔裡沒有的那一份）並中止，不產出看起來完成的結果。 */
+        const c = engine.ctx;
+        const live = typeof c.liveFieldEnemies === 'function' ? c.liveFieldEnemies().length : 0;
+        const inTower = !!(G.tower && G.tower.active);
+        if (live > 0 && !inTower) {
+          const prim = (o) => {
+            const out = {};
+            if (!o || typeof o !== 'object') return o;
+            for (const k of Object.keys(o)) {
+              const v = o[k];
+              if (v === null || ['number', 'string', 'boolean'].includes(typeof v)) out[k] = v;
+              else if (Array.isArray(v)) out[k] = '[array ' + v.length + ']';
+              else if (typeof v === 'object') out[k] = '{' + Object.keys(v).slice(0, 12).join(',') + '}';
+            }
+            return out;
+          };
+          const F = c.FIELD || {};
+          const mons = typeof c.liveFieldEnemies === 'function' ? c.liveFieldEnemies() : [];
+          const dump = {
+            gt: c.GT, onlineHours: onlineHoursNow, stage: G.stage, tower: G.tower,
+            paused: typeof c.isCombatPaused === 'function' ? c.isCombatPaused() : null,
+            field: prim(F), player: prim(F.player), target: prim(F.monster),
+            monsters: mons.slice(0, 12).map(prim),
+            towerRuntime: prim(c.TOWER),
+            recentLogs: recentLogTail.slice(-60)
+          };
+          fs.writeFileSync(path.join(OUT_DIR, 'combat_freeze.json'), JSON.stringify(dump, null, 2));
+          fs.writeFileSync(path.join(OUT_DIR, 'failure_state.json'), engine.saveJson());
+          console.error(`\n❌ 戰鬥凍結 @ 遊戲 ${(engine.gameTimeSec() / 3600).toFixed(2)}h：場上 ${live} 隻、一個在線小時 0 擊殺。戰場狀態已寫出 combat_freeze.json`);
+          problems.push({ atGameSec: engine.gameTimeSec(), bad: ['戰鬥凍結：場上有怪、一個在線小時 0 擊殺'] });
+          process.exit(2);
+        }
       }
     }
     lastKillsTotal = totalKills;

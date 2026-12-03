@@ -136,3 +136,14 @@ test('評估器面板的 jewelCands：背包裡傳說以上的首飾，依裝等
   assert.deepEqual(jc.ring.map((x) => x.id), ['j-r100', 'j-r50']);
   assert.deepEqual(jc.amulet.map((x) => x.id), ['j-a']);
 });
+
+test('七份策略：推塔要命中率（含貓眼石）≥ 50% 且付得起，不拿野外命中率擋', () => {
+  for (const f of ['default', 'light', 'moderate', 'heavy', 'lategame', 'extreme', 'extreme.roi']) {
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts/sim/policy.' + f + '.json'), 'utf8'));
+    const r = p.rules.find((x) => x.id === 'tower-auto');
+    const conds = JSON.stringify(r.if);
+    assert.ok(!conds.includes('ctx.towerHitOk'), f + '：不再用野外命中率擋推塔');
+    assert.ok(r.if.some((c) => c[0] === 'ctx.towerHitNow' && c[1] === '>=' && c[2] === 50), f + '：命中率 ≥ 50%');
+    assert.ok(r.if.some((c) => c[0] === 'ctx.towerNextCost' && c[1] === '<='), f + '：付得起才推');
+  }
+});

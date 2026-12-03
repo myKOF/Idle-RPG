@@ -776,6 +776,11 @@ function updateGearContext(state, policy, memo) {
   } else {
     c.towerHitBase = null;
   }
+  /* 推塔用：目前（含貓眼石）對下一層 BOSS 的命中率，與下一層的挑戰費用。
+     推塔每次要付 100 萬以上金幣，命中率只剩 5% 時打不贏也照付——實測 96 小時每 20 分鐘燒一次。 */
+  c.towerHitNow = (tpH && typeof tpH.hitNow === 'number' && typeof tpH.nextBossDodge === 'number')
+    ? Math.max(5, Math.min(100, tpH.hitNow - tpH.nextBossDodge)) : null;
+  c.towerNextCost = (tpH && typeof tpH.nextCost === 'number') ? tpH.nextCost : null;
 }
 
 /* ============ 三套裝備的啟用閘門（使用者 2026-11-27）============

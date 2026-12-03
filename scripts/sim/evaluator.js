@@ -1870,6 +1870,8 @@ function buildTowerFarmPanel() {
     highest: highest, itemTier: tier, rates: rateList,
     nextFloor: highest + 1,
     nextBossDodge: evalTowerBossDodge(highest + 1),
+    nextCost: (typeof towerChallengeCost === 'function') ? towerChallengeCost(highest + 1) : null,
+    hitNow: (typeof computeStats === 'function') ? (computeStats() || {}).hit : null,
     hitNoCatseye: evalHitWithoutGem('catseye')
   };
 }
