@@ -1866,5 +1866,41 @@ function buildTowerFarmPanel() {
     tier.push(equipmentTierLevel(towerRewardFor(f, false).itemLevel));
     rateList.push(towerBossDropFor(f).equipmentRates.slice());
   }
-  return { highest: highest, itemTier: tier, rates: rateList };
+  return {
+    highest: highest, itemTier: tier, rates: rateList,
+    nextFloor: highest + 1,
+    nextBossDodge: evalTowerBossDodge(highest + 1),
+    nextCost: (typeof towerChallengeCost === 'function') ? towerChallengeCost(highest + 1) : null,
+    hitNow: (typeof computeStats === 'function') ? (computeStats() || {}).hit : null,
+    hitNoCatseye: evalHitWithoutGem('catseye')
+  };
+}
+
+/* 第 floor 層塔 BOSS 的閃避，直接取遊戲的 bossStatsFor（js/formula.js），不重算公式。 */
+function evalTowerBossDodge(floor) {
+  if (typeof bossStatsFor !== 'function') return null;
+  var bs = bossStatsFor(floor);
+  return (bs && typeof bs.dodge === 'number') ? bs.dodge : null;
+}
+
+/* 拔掉某種寶石之後的命中（使用者 2026-12-03：打塔 BOSS 命中率低於 70% 才補貓眼石）。
+
+   判斷「要不要補貓眼石」必須用**不含貓眼石**的命中：用面板命中的話，
+   補上貓眼石 → 命中率達標 → 條件不成立 → 貓眼石被換掉 → 又不達標，來回震盪。
+   只拿掉該種寶石，其餘（詞條、其他寶石、共鳴）照遊戲的 computeStats 算。 */
+function evalHitWithoutGem(gemType) {
+  if (typeof computeStats !== 'function' || typeof G === 'undefined' || !G) return null;
+  var eq = G.equipment || {}, override = {};
+  for (var i = 0; i < SLOT_LIST.length; i++) {
+    var s = SLOT_LIST[i], it = eq[s];
+    if (it && Array.isArray(it.sockets) && it.sockets.some(function (g) { return g && g.type === gemType; })) {
+      var clone = Object.assign({}, it);
+      clone.sockets = it.sockets.map(function (g) { return (g && g.type === gemType) ? null : g; });
+      override[s] = clone;
+    } else {
+      override[s] = it;
+    }
+  }
+  var st = computeStats(override);
+  return (st && typeof st.hit === 'number') ? st.hit : null;
 }

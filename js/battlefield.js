@@ -520,7 +520,7 @@ function bfTickPlayer(enemies, dt, preferred, pEnt) {
      起步就保存目標，不能等普攻命中才鎖定，否則追擊途中會反覆抽選。 */
   var target = bfPickPlayerTarget(live, preferred);
   if (pEnt) pEnt._lockTarget = target;
-  if (!target) { BF_PLAYER_CHASING = false; return false; }
+  if (!target) return bfTickPlayerTowardNearest(live, dt, pEnt, home);
 
   /* 起步與停步用兩個不同的門檻（遲滯）。只用一個門檻的話，敵人被推擠而
      來回跨過那條線時，我方就會每個 tick 補一小步——畫面上是持續的微小抽動，
@@ -539,6 +539,29 @@ function bfTickPlayer(enemies, dt, preferred, pEnt) {
   /* 這一步就走到定位了：當下就解除追擊狀態，不要拖到下一個 tick——
      中間那一格空窗會讓「已經站定卻仍算在追」，遲滯就少了半拍。 */
   if (!moved || bfEntityDistance(target) <= stopAt) BF_PLAYER_CHASING = false;
+  return moved;
+}
+
+/* 100 米內沒有可選的敵人、場上卻還有活著的敵人：朝最近的那一隻走，但**不鎖定**——
+   進到 100 米內之後照 bfPickPlayerTarget 逐圈隨機選敵（使用者規格：40 米起每 10 米一圈、不是最近優先）。
+   ⚠️ 不能原地站著等：遠方怪群預置在 70～160 米外（FIELD_ENCOUNTER）、NPC 視野只有 50 米、
+   沒發現玩家的怪只在出生點附近遊走，而場上容量滿了又不補新怪——
+   三者疊在一起，只要剩下的怪都在 100 米外，雙方就永遠不會碰面。
+   模擬器 2026-12-03 三個 seed 都在第 23～41 遊戲小時這樣卡死：場上 20 隻、之後幾十小時 0 擊殺。
+   還在進場的敵人（_enterCd）會自己走到定位，不朝牠們走。 */
+function bfTickPlayerTowardNearest(live, dt, pEnt, home) {
+  var nearest = null, best = Infinity;
+  for (var i = 0; i < live.length; i++) {
+    var e = live[i];
+    if (e._enterCd > 0) continue;
+    var d = bfEntityDistance(e);
+    if (d < best) { best = d; nearest = e; }
+  }
+  if (!nearest) { BF_PLAYER_CHASING = false; return false; }
+  var moved = bfMoveToward(home, nearest.pos, bfPlayerSpeed() * bfPlayerSpeedFactor(pEnt) * dt,
+    (typeof ELITE_PLAYER_BODY_R === 'number' ? ELITE_PLAYER_BODY_R : bfBodyRadius()) * 0.6, bfContactDist() * 0.8 + bfEntityRadius(nearest));
+  bfTerrainPushOut(home, bfPlayerBodyRadius(), nearest.pos.x, nearest.pos.y, BF_PLAYER_OBS);
+  BF_PLAYER_CHASING = moved;
   return moved;
 }
 

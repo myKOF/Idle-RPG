@@ -115,3 +115,67 @@ test('推關：換地圖就從那張圖目前的關卡重新找', () => {
   s.panels.gearTier = { zone: 'Icefield', zones: [{ key: 'Icefield', index: 1, maxStage: 150, current: 1, best: 1, cleared: false }] };
   assert.deepEqual(goes(p.decide(s)), [], '新地圖第 1 關：不會被舊地圖的 S 拉回去');
 });
+
+/* ---- 因為場上怪物太多而退關：退了沒用就停（實測 seed 203661430 在荒漠第 1 關卡了 48 小時）---- */
+
+function loadPolicy() {
+  return createPolicy({
+    name: 'seek-load', decideEveryGameSec: 10, needPanels: [],
+    targets: [
+      { id: 'killRate', kind: 'value', path: 'panels.m.kill', atLeast: 10 },
+      { id: 'fieldCap', kind: 'value', path: 'panels.fieldLoad.live', atMost: 50 }
+    ],
+    rules: [{
+      id: 'seek', cmd: 'stage.go',
+      stageSeek: {
+        zones: 'panels.gearTier', deaths: 'panels.battle.lootStats.sources.field.deaths',
+        requireTargets: ['killRate', 'fieldCap'], killRateTarget: 'killRate',
+        upEverySec: 120, stableSec: 120, downEverySec: 120, calmSec: 60, minStage: 1,
+        loadTargets: ['fieldCap'], loadLive: 'panels.fieldLoad.live', loadMaxSteps: 3, loadIgnoreSec: 1800
+      }
+    }]
+  });
+}
+const lst = (t, cur, live, o) => {
+  const s = st(t, Object.assign({ cur, best: 20, kill: 12 }, o || {}));
+  s.panels.fieldLoad = { live };
+  return s;
+};
+
+test('推關：場上怪多而退關，退幾關數量都沒降＝退關沒用，回到原關並暫停 30 分鐘', () => {
+  const p = loadPolicy();
+  let cur = 14, t = 0;
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    const d = goes(p.decide(lst(t, cur, 95)));
+    seen.push(...d);
+    for (const x of d) cur += x;
+    t += 130;
+  }
+  assert.deepEqual(seen.slice(0, 3), [-1, -1, -1], '先照規則退 3 關（loadMaxSteps）');
+  assert.ok(cur >= 14, '退了 3 關場上還是 95 隻：回到開始退的第 14 關，不是一路退到第 1 關（實際 ' + cur + '）');
+  const after = goes(p.decide(lst(t, cur, 95)));
+  assert.ok(!after.some((x) => x < 0), '暫停期間不再因為場上數量退關');
+});
+
+test('推關：退關之後場上數量真的降了＝怪太硬，照常繼續退', () => {
+  const p = loadPolicy();
+  let cur = 14, t = 0, live = 95;
+  const seen = [];
+  for (let i = 0; i < 5; i++) {
+    const d = goes(p.decide(lst(t, cur, live)));
+    seen.push(...d);
+    for (const x of d) cur += x;
+    live = Math.max(51, live - 12);   // 每退一關少 12 隻，但還在 50 以上
+    t += 130;
+  }
+  assert.deepEqual(seen, [-1, -1, -1, -1, -1], '退關有效（95 → 59），照樣每 2 分鐘退一關');
+});
+
+test('推關：場上怪多時死亡的退關照舊，不被暫停吃掉', () => {
+  const p = loadPolicy();
+  let cur = 14, t = 0;
+  for (let i = 0; i < 5; i++) { for (const x of goes(p.decide(lst(t, cur, 95)))) cur += x; t += 130; }
+  const d = goes(p.decide(lst(t, cur, 95, { deaths: 1 })));
+  assert.ok(d.some((x) => x < 0), '死了就退：' + JSON.stringify(d));
+});

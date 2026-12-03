@@ -765,6 +765,22 @@ function updateGearContext(state, policy, memo) {
   var hitT = cfg.tower && cfg.tower.hitTarget;
   var hd = hitT && c.deficit ? c.deficit[hitT] : null;
   c.towerHitOk = !hd || hd.unknown || !!hd.met;
+
+  /* 下一層塔 BOSS 的命中率，**不含貓眼石**（使用者 2026-12-03：平常固定一條命中詞條即可，
+     打塔 BOSS 命中率低於 70% 才補貓眼石）。寶石分段以 ctx.towerHitBase 判斷要不要補。
+     用不含貓眼石的命中，補上之後條件才不會跟著翻掉（見 evaluator.js evalHitWithoutGem）。
+     面板沒有（舊存檔、策略沒要塔面板）時是 null，分段條件 '<' 對 null 不成立＝不補。 */
+  var tpH = tp || (cfg.tower ? null : peekPath(state, 'panels.towerFarm'));
+  if (tpH && typeof tpH.hitNoCatseye === 'number' && typeof tpH.nextBossDodge === 'number') {
+    c.towerHitBase = Math.max(5, Math.min(100, tpH.hitNoCatseye - tpH.nextBossDodge));
+  } else {
+    c.towerHitBase = null;
+  }
+  /* 推塔用：目前（含貓眼石）對下一層 BOSS 的命中率，與下一層的挑戰費用。
+     推塔每次要付 100 萬以上金幣，命中率只剩 5% 時打不贏也照付——實測 96 小時每 20 分鐘燒一次。 */
+  c.towerHitNow = (tpH && typeof tpH.hitNow === 'number' && typeof tpH.nextBossDodge === 'number')
+    ? Math.max(5, Math.min(100, tpH.hitNow - tpH.nextBossDodge)) : null;
+  c.towerNextCost = (tpH && typeof tpH.nextCost === 'number') ? tpH.nextCost : null;
 }
 
 /* ============ 三套裝備的啟用閘門（使用者 2026-11-27）============
@@ -2498,6 +2514,36 @@ function decide(state, policy, memo) {
         for (var bk in bfRar) { var bv = Number(bfRar[bk]); if (bv > maxRar2) maxRar2 = bv; }
         var cut = maxRar2 - ((typeof bfCfg.belowMaxBy === 'number') ? bfCfg.belowMaxBy : 1);
         if (cut >= 0) out.push({ name: r.cmd, args: { maxRarity: cut }, ruleId: r.id });
+
+        /* ---- 同品質、等級落後的舊裝（bfCfg.equipment）----
+
+           只看品質的清法有個死角：全身都是史詩時，史詩永遠不算「低於身上」。
+           實測 96 小時（3 個 seed）背包 450 格全是史詩，其中 Lv.1／Lv.50 佔八成，
+           背包從第二天起就一直是滿的——之後封魔塔與冰原掉的傳說，
+           一進背包就被遊戲「背包已滿，自動分解」吃掉（上一輪 5 個 seed 各丟 84～790 件傳說）。
+           真人的做法是身上換到 Lv.100 史詩，就把 Lv.50 以下的史詩全拆。
+
+           範圍刻意收窄：只拆**身上最低品質**那一階（及以下），等級上限取「穿著那個品質的部位裡
+           最高的裝等」減一。比身上最低品質高的（例如還沒穿上的傳說首飾）一律不碰；
+           身上有一件 Lv.150 傳說戒指，也不會連帶把 Lv.100 史詩當成落後品拆掉。 */
+        var bfEq = bfCfg.equipment ? (pathVal(state, bfCfg.equipment) || {}) : null;
+        if (bfEq) {
+          var bfMinRar = null;
+          for (var bs in bfEq) {
+            var bi = bfEq[bs];
+            if (!bi || typeof bi.rarity !== 'number') continue;
+            if (bfMinRar === null || bi.rarity < bfMinRar) bfMinRar = bi.rarity;
+          }
+          var bfTopLv = 0;
+          for (var bs2 in bfEq) {
+            var bi2 = bfEq[bs2];
+            if (!bi2 || bi2.rarity !== bfMinRar) continue;
+            bfTopLv = Math.max(bfTopLv, Number(bi2.level) || 0);
+          }
+          if (bfMinRar !== null && bfTopLv > 1) {
+            out.push({ name: r.cmd, args: { maxRarity: bfMinRar, maxLevel: bfTopLv - 1 }, ruleId: r.id });
+          }
+        }
       }
     } else if (r.forgeSlots) {
       /* 熔爐零件格解鎖（金幣）。
@@ -3429,11 +3475,42 @@ function decide(state, policy, memo) {
           /* 穩不穩：宣告的目標全部達標（未知＝資料不足，視為還不能判斷，不當作不穩）。 */
           var skBlocked = false, skKill = null;
           var skReq = skCfg.requireTargets || [];
+          var skLoadSet = skCfg.loadTargets || [];
+          var skByLoad = false, skByOther = false;
           for (var skri = 0; skri < skReq.length; skri++) {
             var skd = state.ctx && state.ctx.deficit && state.ctx.deficit[skReq[skri]];
             if (!skd || skd.unknown) continue;
-            if (!skd.met) skBlocked = true;
+            if (!skd.met) {
+              if (skLoadSet.indexOf(skReq[skri]) >= 0) skByLoad = true; else skByOther = true;
+            }
           }
+
+          /* ---- 場上怪物太多而退關：退了沒用就停（skCfg.loadTargets）----
+
+             場上數量的目標（數量上限、增長趨勢）原本跟其他目標一樣：不達標就每 2 分鐘退一關，退到第 1 關為止。
+             但怪堆起來有兩種原因：怪太硬（退關會變好）、或單純殺得不夠快（出怪速度與關卡無關，退到哪都一樣滿）。
+             實測 96 小時 seed 203661430：第 14 關一次都沒死，卻因為場上 52 隻一路退回第 1 關，
+             在第 1 關場上照樣 99/100，於是 48 小時停在荒漠第 1 關、等級 37→59——掉落與經驗都是全圖最差的地方，
+             也就永遠變不強，死結。
+             改成：因為場上數量連退 loadMaxSteps 關，場上數量卻沒降到起點的 80% 以下＝退關沒用，
+             回到開始退的那一關，並在 loadIgnoreSec 內不再因場上數量退關。死亡的退關照舊。 */
+          if (skLoadSet.length) {
+            if (sk.loadIgnoreUntil && skNow < sk.loadIgnoreUntil) skByLoad = false;
+            var skLive = Number(peekPath(state, skCfg.loadLive || 'panels.fieldLoad.live')) || 0;
+            if (skByLoad && !skByOther) {
+              if (!sk.lr) sk.lr = { startS: Math.max(sk.S, skCur.current), startLive: skLive, steps: 0 };
+              var skMaxSteps = (typeof skCfg.loadMaxSteps === 'number') ? skCfg.loadMaxSteps : 5;
+              if (sk.lr.steps >= skMaxSteps && skLive >= sk.lr.startLive * 0.8) {
+                sk.loadIgnoreUntil = skNow + ((typeof skCfg.loadIgnoreSec === 'number') ? skCfg.loadIgnoreSec : 1800);
+                sk.S = Math.max(sk.S, Math.min(sk.lr.startS, skTop));
+                sk.lr = null;
+                skByLoad = false;
+              }
+            } else {
+              sk.lr = null;
+            }
+          }
+          skBlocked = skByLoad || skByOther;
           var skKd = state.ctx && state.ctx.deficit && state.ctx.deficit[skCfg.killRateTarget || 'killRate'];
           if (skKd && !skKd.unknown && skKd.target > 0) skKill = skKd.value / skKd.target;
           var skCalmSec = (typeof skCfg.calmSec === 'number') ? skCfg.calmSec : 60;
@@ -3445,6 +3522,7 @@ function decide(state, policy, memo) {
             if (skNow - sk.lastDown >= ((typeof skCfg.downEverySec === 'number') ? skCfg.downEverySec : 120)) {
               sk.S = Math.max(skMin, Math.min(sk.S, skCur.current) - 1);
               sk.lastDown = skNow;
+              if (sk.lr) sk.lr.steps++;
             }
           } else if (skCalm && !skWait) {
             var skStableSec = (typeof skCfg.stableSec === 'number') ? skCfg.stableSec : 120;
