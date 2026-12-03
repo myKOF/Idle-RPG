@@ -263,28 +263,43 @@ function npcCombatProfile(mtype, base, zn, tier) {
     };
 }
 
+/* NPC 表各階級的五倍率。缺省＝1；防禦／命中／閃避的 0 有效。 */
+function npcFieldStatMult(mtype, tier, key) {
+    var mults = mtype && mtype.statMults && mtype.statMults[tier];
+    if (!mults || mults[key] == null) return 1;
+    var value = Number(mults[key]);
+    return isFinite(value) && value >= 0 ? value : 1;
+}
+
 /* 一隻野外敵人。普通波、菁英群、召喚與分裂都從這裡出，欄位語意只有一份。
    mtype＝NPC 表一列；base＝monsterStatsFor 的階級基準；zn＝地圖倍率；s＝所屬關卡。
    o：{ elite, boss, hpMult, atkMult, rewardMult, enterCd }（hpMult／atkMult 是額外倍率，給小兵與分身用） */
 function makeFieldEnemy(mtype, base, zn, s, o) {
     o = o || {};
+    var tier = o.tier || (o.boss ? 'boss' : (o.elite ? 'elite' : 'normal'));
     var hpMult = (Number(mtype.hpMult) > 0 ? Number(mtype.hpMult) : 1) * (Number(o.hpMult) > 0 ? Number(o.hpMult) : 1);
     var atkMult = (Number(mtype.atkMult) > 0 ? Number(mtype.atkMult) : 1) * (Number(o.atkMult) > 0 ? Number(o.atkMult) : 1);
     var defMult = Number(mtype.defMult) > 0 ? Number(mtype.defMult) : 1;
+    hpMult *= npcFieldStatMult(mtype, tier, 'hpMult');
+    atkMult *= npcFieldStatMult(mtype, tier, 'atkMult');
+    defMult *= npcFieldStatMult(mtype, tier, 'defMult');
     var rewardMult = (o.rewardMult !== undefined && Number(o.rewardMult) >= 0) ? Number(o.rewardMult) : 1;
-    var profile = npcCombatProfile(mtype, base, zn, o.boss ? 'boss' : (o.elite ? 'elite' : 'normal'));
+    var profile = npcCombatProfile(mtype, base, zn, tier);
     var mAspd = profile.aspd; // NPC 表攻速 × 階級係數 × 場景攻速倍率
     return {
         // 名稱一律用 NPC 原名，不加「菁英・」前綴；階級改由圖示、名稱顏色與血條樣式表示。
         name: mtype.name, emoji: mtype.emoji, npcId: mtype.id || null, appearance: mtype.appearance || mtype.emoji || '',
         level: base.level,
+        _npcTier: tier,
         _powerLevelBonus: typeof monsterPowerLevelBonus === 'function' ? monsterPowerLevelBonus() : 0,
         maxHp: base.hp * zn.hpMult * hpMult, hp: base.hp * zn.hpMult * hpMult,
         atk: base.atk * zn.atkMult * atkMult,
         def: base.def * zn.defMult * defMult, mdef: base.mdef * zn.defMult * defMult,
         magic: !!mtype.magic,          // 魔法系怪物：攻擊對玩家魔防
         attr: mtype.attr || null,      // 屬性標籤（六大屬性；對X屬性傷害加成與 tips 顯示）
-        aspd: mAspd, dodge: base.dodge, hit: base.hit, // 命中率隨敵人等級成長 → formula.js §4
+        aspd: mAspd,
+        dodge: base.dodge * npcFieldStatMult(mtype, tier, 'dodgeMult'),
+        hit: base.hit * npcFieldStatMult(mtype, tier, 'hitMult'), // 先依等級成長，再乘本列倍率
         runSpeed: profile.runSpeed, atkRange: profile.atkRange, // 座標單位；0＝用戰場預設 → js/battlefield.js
         sightRange: profile.sightRange, _alerted: false,
         elite: !!o.elite, isBoss: !!o.boss,
@@ -504,7 +519,7 @@ function spawnEliteWave(append, eliteStage, encounter) {
             var isAdv = rank === 'elite_adv';
             var mt = pickZoneMonsterType(zn);
             var e = makeFieldEnemy(mt, isElite ? eliteBase : normalBase, zn, s, {
-                elite: isElite, enterCd: enterCd + k * 0.03,
+                elite: isElite, tier: isAdv ? 'elite_adv' : (isElite ? 'elite' : 'normal'), enterCd: enterCd + k * 0.03,
                 hpMult: isElite ? (isAdv ? adv.hp : 1) : ELITE_GROUP.minionHp,
                 atkMult: isElite ? (isAdv ? adv.atk : 1) : ELITE_GROUP.minionAtk,
                 rewardMult: eliteGroupMemberRewardMult(rank)
@@ -625,20 +640,22 @@ function gmArenaSpawn(count, kind, hpMult) {
             return [NPC_CONFIG_TABLE && NPC_CONFIG_TABLE[entry.npcId], Number(entry.weight) || 0];
         }).filter(function (pair) { return pair[0] && pair[1] > 0; });
         var mtype = enemyPairs.length ? wpick(enemyPairs) : pick(zn.pool);
-        var npcHpMult = Number(mtype.hpMult) > 0 ? Number(mtype.hpMult) : 1;
-        var npcAtkMult = Number(mtype.atkMult) > 0 ? Number(mtype.atkMult) : 1;
-        var npcDefMult = Number(mtype.defMult) > 0 ? Number(mtype.defMult) : 1;
+        var tier = boss ? 'boss' : (elite ? 'elite' : 'normal');
+        var npcHpMult = (Number(mtype.hpMult) > 0 ? Number(mtype.hpMult) : 1) * npcFieldStatMult(mtype, tier, 'hpMult');
+        var npcAtkMult = (Number(mtype.atkMult) > 0 ? Number(mtype.atkMult) : 1) * npcFieldStatMult(mtype, tier, 'atkMult');
+        var npcDefMult = (Number(mtype.defMult) > 0 ? Number(mtype.defMult) : 1) * npcFieldStatMult(mtype, tier, 'defMult');
         var profile = npcCombatProfile(mtype, base, zn, boss ? 'boss' : (elite ? 'elite' : 'normal'));
         var mAspd = profile.aspd;
         var ang = Math.PI * 2 * i / count;
         enemies.push({
             name: mtype.name, emoji: mtype.emoji, npcId: mtype.id || null, appearance: mtype.appearance || mtype.emoji || '',
             level: base.level,
+            _npcTier: tier,
             maxHp: base.hp * zn.hpMult * npcHpMult * mult, hp: base.hp * zn.hpMult * npcHpMult * mult,
             atk: base.atk * zn.atkMult * npcAtkMult,
             def: base.def * zn.defMult * npcDefMult, mdef: base.mdef * zn.defMult * npcDefMult,
             magic: !!mtype.magic, attr: mtype.attr || null,
-            aspd: mAspd, dodge: base.dodge, hit: base.hit,
+            aspd: mAspd, dodge: base.dodge * npcFieldStatMult(mtype, tier, 'dodgeMult'), hit: base.hit * npcFieldStatMult(mtype, tier, 'hitMult'),
             runSpeed: profile.runSpeed, atkRange: profile.atkRange,
             sightRange: profile.sightRange, _alerted: false,
             elite: elite, isBoss: boss,
@@ -679,7 +696,7 @@ function gmArenaSpawnElite(groups, affixIds, size, hpMult, tier) {
         var cx = home.x + 300 + Math.cos(gi * 2.1) * 120, cy = home.y + Math.sin(gi * 2.1) * 220;
         for (var k = 0; k < size; k++) {
             var mt = pickZoneMonsterType(zn);
-            var e = makeFieldEnemy(mt, base, zn, s, { elite: tier !== 'boss', boss: tier === 'boss', enterCd: 0.2 });
+            var e = makeFieldEnemy(mt, base, zn, s, { elite: tier !== 'boss', boss: tier === 'boss', tier: tier, enterCd: 0.2 });
             e.maxHp *= mult; e.hp = e.maxHp;
             e._gid = gid; e._gRole = k === 0 ? 'leader' : 'elite';
             e._stage = -1;
@@ -1686,7 +1703,7 @@ function monsterAtkCfg(m, mult) {
         critRate: enemyCritRateFor(m), critDmg: ENEMY_CRIT_DMG_PCT,
         /* 新版技能【風切】（真空斬 T3／暴風屏障 T3，js/skills2.js）：命中率折減。
            這裡是全專案「攻擊方命中率」的唯一出口，因此敵人的普攻與技能一體變不準。 */
-        hit: (m.hit || MONSTER_DEFAULT_HIT) *
+        hit: (m.hit == null ? MONSTER_DEFAULT_HIT : m.hit) *
             ((typeof skill2WindRendHitFactor === 'function') ? skill2WindRendHitFactor(m) : 1),
         elemAtk: ea, globalDmgRed: m.globalDmgRed || 0,
         isElite: !!m.elite, isBoss: !!m.isBoss, // 攻擊者敵種：供玩家的敵種傷害抗性選值

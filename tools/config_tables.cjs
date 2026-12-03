@@ -466,10 +466,11 @@ function npcSkillCells(sk) {
    檔名格式正確卻不在 npc.json 就中止套用，免得拼錯字讓敵人靜靜退回 emoji。
    「圖像備註」純說明（新版正式圖像／舊版圖像、缺哪些圖），不寫回遊戲。 */
 const NPC_SPRITE_ACTIONS = [['idle', '站立圖像'], ['walk', '移動圖像'], ['attack', '攻擊圖像'], ['die', '死亡圖像']];
-/* 封魔塔 BOSS 每關的戰鬥倍率（2026-11-08）：乘在參數表「4-高塔BOSS」的樓層公式上（js/formula.js bossStatsFor）。
-   只有 tower_boss 列能填；空白或 1＝不變（欄位不寫入）。元素附傷跟著攻擊倍率走，防禦倍率同時作用於物防與魔防。
-   野外 NPC 的 hpMult／atkMult／defMult 仍在 js/data.js，不歸這幾欄管——其他類型的列填了會中止套用，免得以為有效。 */
-const NPC_TOWER_MULT_COLUMNS = [['生命倍率', 'hpMult'], ['攻擊倍率', 'atkMult'], ['防禦倍率', 'defMult'],
+/* NPC 各階級個別戰鬥倍率：野外四類列寫入各 NPC 的 statMults，僅乘本列所代表的階級；
+   tower_boss 列乘在「4-高塔BOSS」的樓層公式上（js/formula.js bossStatsFor）。
+   空白或 1＝不變（欄位不寫入）；防禦倍率同時作用於物防與魔防。
+   反向匯出時各列缺省值填 1；舊的 NPC 共用 hpMult／atkMult／defMult 保留原語意。 */
+const NPC_STAT_MULT_COLUMNS = [['生命倍率', 'hpMult'], ['攻擊倍率', 'atkMult'], ['防禦倍率', 'defMult'],
   ['命中倍率', 'hitMult'], ['閃避倍率', 'dodgeMult']];
 const NPC_MODEL_COLUMNS = [['idle', '3D站立動作'], ['walk', '3D移動動作'], ['attack1', '3D攻擊1動作'],
   ['attack2', '3D攻擊2動作'], ['attack3', '3D攻擊3動作'], ['die', '3D死亡動作']];
@@ -514,7 +515,7 @@ SCHEMAS.NPC = {
   name: 'NPC', jsFile: 'data', sheet: 'NPC', vars: NPC_POOL_DEFS.map(d => d.varName).concat(['BOSS_LIST']),
   header: ['NPC識別碼', 'NPC名稱', '所屬地圖識別碼', '類型', '屬性', '外觀', '站立圖像', '移動圖像', '攻擊圖像', '死亡圖像', '圖像備註', '縮放比',
     '移動速度(米/秒)', '攻擊速度(次/秒)', '攻擊距離(米)', '視野範圍(米)', '魔法型（1是／0否）', '出現權重']
-    .concat(NPC_TOWER_MULT_COLUMNS.map(([label]) => label),
+    .concat(NPC_STAT_MULT_COLUMNS.map(([label]) => label),
       ['專屬技能', '隨機技能下限', '隨機技能上限', '備註', '3D模型'], NPC_MODEL_COLUMNS.map(([, label]) => label)),
   extract(src) {
     const rows = [];
@@ -531,7 +532,8 @@ SCHEMAS.NPC = {
           const sk = type === 'normal' ? null : (entry.skills && entry.skills[type]) || null;
           const row = [id, entry.name, def.zone, type].concat(base, npcSkillCells(sk), [npcSkillNote(type, sk, catalog)]);
           row.splice(15, 0, numStr(entry.sightRanges && entry.sightRanges[type] != null ? entry.sightRanges[type] : 50));
-          row.splice(18, 0, ...NPC_TOWER_MULT_COLUMNS.map(() => ''));   // 戰鬥倍率只給 tower_boss 列
+          const mults = entry.statMults && entry.statMults[type] || {};
+          row.splice(18, 0, ...NPC_STAT_MULT_COLUMNS.map(([, key]) => numStr(mults[key] == null ? 1 : mults[key])));
           rows.push(row.concat(npcModelCells(entry)));
         });
       });
@@ -543,7 +545,7 @@ SCHEMAS.NPC = {
         b.img || '', b.img || '', b.img || '', b.img || '', '舊版靜態圖（' + (b.img || '無') + '），尚無序列幀：缺移動／攻擊／死亡動畫', numStr(b.scale > 0 ? b.scale : 1),
         numStr(b.runSpeed == null ? '' : b.runSpeed), numStr(b.atkSpeed == null ? '' : b.atkSpeed),
         numStr(b.atkRange == null ? '' : b.atkRange), numStr(b.sightRange == null ? 50 : b.sightRange), b.elem ? '1' : '0', ''].concat(
-        NPC_TOWER_MULT_COLUMNS.map(([, key]) => numStr(b[key] == null ? 1 : b[key])), npcSkillCells(sk), [npcLookNote(b) + npcSkillNote('tower_boss', sk, catalog)], npcModelCells(b)));
+        NPC_STAT_MULT_COLUMNS.map(([, key]) => numStr(b[key] == null ? 1 : b[key])), npcSkillCells(sk), [npcLookNote(b) + npcSkillNote('tower_boss', sk, catalog)], npcModelCells(b)));
     });
     return rows;
   },
@@ -568,6 +570,7 @@ SCHEMAS.NPC = {
     const randomPoolSize = Object.keys(catalog).filter(k => catalog[k].pool === 'random').length;
     const skillsById = {};     // id → { type → { ex, rnd } }
     const sightById = {};      // 各類型列自己的視野（米），不由 normal 列覆蓋
+    const statMultsById = {}; // id → type → 五倍率，各階級獨立，不由 normal 列覆蓋
     const towerRows = [];
     const seen = {};
     const lineOf = index => '第 ' + (index + 2) + ' 列';
@@ -595,9 +598,18 @@ SCHEMAS.NPC = {
       if (!sightById[id]) sightById[id] = {};
       sightById[id][type] = sight;
       if (type !== 'tower_boss') {
-        NPC_TOWER_MULT_COLUMNS.forEach(([label]) => {
-          if (get(row, label).trim() !== '') throw new Error('NPC ' + lineOf(index) + '（' + id + ' ' + type + '）「' + label + '」只有 tower_boss 列能填，其他類型請留白');
+        const mults = {};
+        NPC_STAT_MULT_COLUMNS.forEach(([label, key]) => {
+          const raw = get(row, label).trim();
+          if (raw === '' || Number(raw) === 1) return;
+          const value = Number(raw), positive = key === 'hpMult' || key === 'atkMult';
+          if (!Number.isFinite(value) || value < 0 || (positive && value === 0)) {
+            throw new Error('NPC ' + lineOf(index) + '（' + id + ' ' + type + '）「' + label + '」必須是' + (positive ? '大於 0' : '0 以上') + '的數字：' + raw);
+          }
+          mults[key] = value;
         });
+        if (!statMultsById[id]) statMultsById[id] = {};
+        if (Object.keys(mults).length) statMultsById[id][type] = mults;
       }
       if (NPC_SKILL_TYPES.indexOf(type) >= 0) {
         const where = 'NPC ' + lineOf(index) + '（' + id + ' ' + type + '）';
@@ -662,6 +674,9 @@ SCHEMAS.NPC = {
     });
     NPC_POOL_DEFS.forEach(def => rowsByZone[def.zone].forEach(o => {
       o.sightRanges = sightById[o.id];
+      delete o.statMults;
+      const mults = statMultsById[o.id];
+      if (mults && Object.keys(mults).length) o.statMults = mults;
       const sk = skillsById[o.id];
       if (sk && Object.keys(sk).length) o.skills = sk;
     }));
@@ -697,7 +712,7 @@ SCHEMAS.NPC = {
         b.scale = scale;
       }
       applyMoveAttack(b, t.row, t.index);   // 移動速度／攻擊速度／攻擊距離：以本列為準（js/tower.js makeBoss）
-      NPC_TOWER_MULT_COLUMNS.forEach(([label, key]) => {
+      NPC_STAT_MULT_COLUMNS.forEach(([label, key]) => {
         const raw = get(t.row, label).trim();
         if (raw === '' || Number(raw) === 1) { delete b[key]; return; }
         const v = Number(raw);   // 不用 toNum：非數字也要報出是哪一欄

@@ -27,7 +27,10 @@ test('TBF-1 NPC 表有 50 個獨立 tower_boss，Excel、CSV 與執行資料依�
   const h = rows.shift(), i = n => h.indexOf(n);
   const towers = rows.filter(r => r[i('類型')] === 'tower_boss');
   assert.deepEqual(towers.map(r => r[i('NPC識別碼')]), Array.from({ length: 50 }, (_, k) => 'tower_boss_' + (k + 1)));
-  rows.filter(r => r[i('類型')] !== 'tower_boss').forEach(r => MULTS.forEach(([label]) => assert.equal(r[i(label)], '', r[0] + ' ' + label)));
+  rows.filter(r => r[i('類型')] !== 'tower_boss').forEach(r => MULTS.forEach(([label]) => {
+    assert.notEqual(r[i(label)], '', r[0] + ' ' + label);
+    assert.ok(Number.isFinite(Number(r[i(label)])), r[0] + ' ' + label);
+  }));
 
   const excel = cfg.readXlsxRows(path.join(root, 'config/Excel/NPC.xlsx'), 'NPC');
   const excelHeader = excel.shift();
@@ -78,7 +81,7 @@ test('TBF-3 每關倍率乘在樓層公式上，只影響那一關；元素附�
   close(c.bossStatsFor(57).hp, before.f57.hp * 2, '第 57 層沿用第 7 關那列（地獄塔公式 × 同一組倍率）');
 });
 
-test('TBF-4 套用：倍率寫進 BOSS_LIST、空白或 1 不寫入；非法值與其他類型填寫都會中止', () => {
+test('TBF-4 套用：倍率寫進 BOSS_LIST、空白或 1 不寫入；非法值會中止', () => {
   const base = () => sc.extract(source).map(r => r.slice());
   const towerRow = (rows, n) => rows.find(r => r[0] === 'tower_boss_' + n);
   const listOf = rows => cfg.evalLiteral(cfg.extractLiteral(sc.rebuild(rows, sc.header, source).BOSS_LIST, 'BOSS_LIST').literal);
@@ -95,8 +98,8 @@ test('TBF-4 套用：倍率寫進 BOSS_LIST、空白或 1 不寫入；非法值�
     rows = base(); towerRow(rows, 5)[col(label)] = value;
     assert.throws(() => sc.rebuild(rows, sc.header, source), re, label + '=' + value);
   }
-  rows = base(); rows.find(r => r[3] === 'elite')[col('攻擊倍率')] = '2';
-  assert.throws(() => sc.rebuild(rows, sc.header, source), /只有 tower_boss 列能填/);
+  rows = base(); rows.find(r => r[3] === 'elite')[col('攻擊倍率')] = '-1';
+  assert.throws(() => sc.rebuild(rows, sc.header, source), /攻擊倍率.*大於 0/);
 });
 
 test('TBF-5 套用：可增減關數（從 1 依序），魔法型決定元素；新增的列不需要舊資料', () => {

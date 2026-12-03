@@ -1,3 +1,18 @@
+## NPC-STAT-MULT-20261203 — 所有NPC五項獨立倍率
+
+- Owner：Codex；Done，單人處理。使用者要求NPC表生命／攻擊／防禦／命中／閃避倍率生效，空白補數字1，並明確更正為所有NPC。五種階級每列均可調整，已有值保持，後續自行調表。
+- 允許：NPC.xlsx／CSV、config_tables所有NPC階級倍率讀寫驗證、combat野外／菁英群與演武場生成、talents即時威能刷新、ui的0命中顯示、必要data衍生／index與Worker／Bridge快取、npc-stat-multipliers專項與必要既有回歸、LV及本段。禁止改既有關卡／敵種／塔王基準、其他配置／素材／存檔／協議，不合併推送。
+- 前置：fetch與逐檔預檢完成；NPC來源獨占可用，共530列／2650格，2400空白補數字1，250個原有塔王值保持。來源只改這些空白格，使用Excel原生API保留表格／篩選／格式／另一工作表。倍率1或留白為原值；生命／攻擊須正數，防禦／命中／閃避允許0；防禦同乘物防魔防，倍率僅作用於該NPC的本列階級。
+- 衝突：ai/claude 05bc477b另改Bridge第19行與index的Bridge版本；先完成來源、功能與測試及3檔快取候選，再依AI_RULES3.2取得使用者明確回覆「允許更新快取並提交」。本案Worker只改combat／talents匯入版本；最終index的combat／talents／ui／Bridge與WORKER_ASSET_VERSION同步20261204-npc-stat-multipliers-v1，不納入Claude移動邏輯。保留同副本Zone_Stage_Drops及game_parameters來源／data衍生修改。
+- 驗收：Excel兩次正常重開／RepairMode=False、2400格數字1與其他資料格式／表格篩選保持；Excel→CSV→JS往返、逐欄／階級倍率獨立及0／小數／非法值／空白恢復／重套不累乘；實際野外／菁英群與Worker生成、快照／面板讀值、威能刷新與0命中計算／提示、塔王原有設定保持，必要回歸／Build／String稽核與差異Review。完成後獨立Commit供使用者審閱。
+- 完成／13檔：NPC.xlsx／CSV、tools/config_tables.cjs、js/combat.js／talents.js／ui.js、index.html／js/bridge.js／js/worker/sim.worker.js、tests/npc-stat-multipliers.test.cjs／tower-boss-floors.test.cjs、LV與本段。野外四階級使用statMults[type]分開保存，1／空白省略、反向匯出一律顯示1；塔王原欄位保持。一般波／菁英群（含高級菁英）／召喚及GM沿本列倍率生成，威能即時刷新仍保留命中／閃避乘數，0命中不被攻擊配置與提示退回100。倍率不改獎勵、攻速、技能、屬性或解鎖。
+- Excel：來源獨占與hash保護，Excel原生API只填2400個空白為numeric 1，530列共2650格均有值，原250格及兩頁其餘資料保持；兩次正常重開RepairMode=False。逐格比較28365格，只有授權2400格的值改變，字型／樣式／註記／保護／表格／篩選／凍結／隱藏與其他工作表公式保持；原生儲存的欄寬量化差小於0.06字元、明訂列高還原後量化差不超過0.31pt，空白列預設高度依Excel字型度量正規化。保留原表格而用原生API編修；Artifact只做前後預覽，未將其空白共享字串索引誤讀的候選寫回來源。S~W前後PNG目視及限定範圍公式檢查通過。
+- 來源一致：單表xlsx_to_csv匯出531列×34欄；config_tables --apply NPC語意變更0，因所有新增倍率都是1，無須寫入多餘data欄位。CSV既有數字表示法隨Excel正常儲存正規化，Excel原250個有效數值／型別與JS執行值保持；專項以數字型別核對Excel／CSV／反向匯出。其他使用者4檔（Zone_Stage_Drops.xlsx／CSV、game_parameters.xlsx、js/data.js）的SHA256與開工快照相同，未納入本次Commit。
+- 專項10/10：五類530列來源同步、野外逐欄及各階級獨立、普通／菁英／高級菁英／野外BOSS實際生成、0與小數、非法值、空白恢復與重套冪等、Worker出怪／快照／攻擊配置、GM木樁倍率、威能即時刷新與真UI提示0命中。初始boss原型回歸7/7在產品修改前失敗；使用者改為全部NPC後補齊各階級、威能及顯示驗證。菁英群數值案例關閉額外加血的隨機技能以隔離倍率，技能流程仍由原回歸驗證。
+- 最終命令：`node --test --test-reporter=tap tests/npc-stat-multipliers.test.cjs tests/tower-boss-floors.test.cjs tests/npc-elite-skills.test.cjs tests/npc-move-attack.test.cjs tests/npc-table-scale.test.cjs tests/power-rework.test.cjs tests/boss-tooltip.test.cjs tests/npc-vision.test.cjs tests/npc-roaming.test.cjs tests/boss-single-challenge-verification.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/elite-groups.test.cjs tests/gm-test-map.test.cjs`126項113過13個既有失敗；以HEAD產品／原NPC表的唯讀記憶體preload重跑原116項，103過13敗，失敗名稱集合完全相同，未放寬既有失敗。包括舊退階期待、NPC圖檔／文字格式比較、舊威脅20、塔王舊倍率／浮點嚴格比較、舊體型1.6／2.2及測試場景10種外觀／缺渲染fixture。CV-3一輪fetch暫態失敗，單套3/3及最後126項整組重跑均恢復。
+- 其他：`npm.cmd run build`807檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死0條；Git whitespace及差異自我Review通過。未新增玩家字串／素材／素材庫變更，不需素材庫Commit；未跑全庫、真人存檔瀏覽器長時或安裝包。不開遊戲、不讀玩家存檔、不啟動測試瀏覽器，Excel與測試伺服器正常關閉；外部工作區保留本案來源快照／驗證工具與PNG，不納入專案提交。
+- 交接：本段所在`[Codex] feat: 啟用所有NPC的獨立戰鬥倍率`（SHA見交付）可供審閱合併，未合併／推送develop或main。功能無未完成項，已知限制為上述13個既有回歸失敗與未實機驗證；整合至啟動工作區後重載，之後修改NPC表並執行套用參數即可調整各列倍率。
+
 ## TASK-DEFENSE-50-20261203 — 物理及魔法防禦皆達50
 
 - Owner：Codex；Done，單人處理。使用者要求在全身強化+10後新增物理及魔法防禦皆達50，獎勵2顆3級物理防禦寶石。Task目前52項、全身+10第24項；後續追加封魔塔第1層後雙防200，獎勵3顆3級魔防寶石（lapis／青金石）；物防寶石的權威ID為diamond（鑽石）。
