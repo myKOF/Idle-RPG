@@ -1,3 +1,20 @@
+## ANGEL-AFTERGLOW-20261203 — 新帳號天使餘輝
+
+- Owner：Codex；Done，單人處理。使用者要求新帳號初始獲得「天使餘輝」，升級經驗與技能熟練經驗+50%、金幣獲得+100%，持續1小時。
+- 前置：既有Status配置、經驗／金幣加成、gainEnemyXp共用熟練經驗、戰鬥狀態列及存檔預設合併；fetch與逐檔衝突預檢無外部來源。同副本裝備強化標記修改保留，index只改不同JS快取，LV與任務紀錄只新增獨立段落。
+- 允許：Status.xlsx／CSV、tools/config_tables.cjs狀態金幣加成欄、js/status.js、player.js、formula.js、combat.js、save.js、ui.js的Buff實際時間倒數、Worker／bridge／index必要快取、tests/new-account-buff.test.cjs與必要既有測試fixture、LV及本段。禁止更動其他配置／玩法、素材、存檔版本／指令協議與裝備UI；不合併推送。裝備標記已於8f82e72c獨立提交；本案UI重新預檢乾淨。
+- 規則：新局建立時記錄絕對到期時間，離線照常倒數；舊檔缺欄為0，不補發。重登／死亡／轉生／切戰場不刷新；一般經驗與金幣沿既有加成相加，熟練經驗沿已含加成的怪物經驗入帳，避免重乘。離線依各波完成時間判斷，過期後回復原倍率。
+- 驗收：原生Excel獨占／編修／正常重開及前後資料格式核對，單表匯出與重建往返；新局／舊檔／重讀／到期邊界／暫停與加速／死亡重建、線上與離線真收益及Worker面板／UI狀態與快取一致，相關回歸、Build、String稽核及Git差異自我Review後獨立Commit。交使用者審閱整合。
+
+- 完成／17檔：Status來源新增angelAfterglow及可調金幣加成欄，效果數值50同時供升級／熟練經驗、金幣100、時間3600秒；名稱／圖示／說明均由Status表讀取，屬其他配置表已定義文字，不另重複登記String。原生Excel獨占確認後編修暫存副本，正常模式重開兩次並核對全舊資料才覆蓋來源；前後2041格的值／型別／樣式／格式／公式、兩頁名、凍結／格線／合併保持，0圖形，無Table或篩選遺漏，預覽已目視。單表xlsx_to_csv、config_tables --apply --write Status，最終試跑語意變更0，Excel／CSV／JS往返一致，未改其他表或參數錨點。
+- 生命週期：player.angelAfterglowUntil僅在newGameState建立，migrateSave缺項預設0且保留有效時間；無需變更現行存檔版本或指令協議。角色實體帶同一到期時間，Status虛擬列舉不受cleanse或死亡清場移除；getStats／預覽與Worker在到期時作廢快取，刷新header／battle。經驗／金幣併入既有戰鬥收益加成，熟練沿gainEnemyXp只乘一次；離線以每波完成時刻使用有／無加成的逐怪取整收益，跨到期及分批結算一致。
+- 畫面：Buff圖示與Tooltip帶實際到期時間，剩餘時間／圓形遮罩沿實際時鐘，不隨GT加速或暫停；一般技能／狀態保留既有GT倒數。主端status／formula／player／combat／save／ui、Worker匯入與Bridge資源／主頁快取同步20261203-angel-afterglow-v1。沒有新素材、音效、Preset或素材庫變更，不需素材庫Commit。
+- 新增10項專項回歸：來源同一性、正式／Demo新局與原生Worker面板／快照、真擊殺金幣／玩家及熟練經驗與Demo各自倍率、3599999／3600000毫秒到期及快取、舊檔缺欄／非法值／過期／重讀冪等、死亡重建／cleanse／切塔／真轉生、離線0／半段／整點／全段加成、同步／分批與裝備加成相加／塔經驗、各載入快取，以及真UI倒數helper的暫停／加速／到期／一般技能退回。最初9項以唯讀preload在記憶體換回HEAD產品程式9/9失敗，實作後全過；最後追加UI時鐘測試亦通過。offline-rewards與relics僅在fixture停用帳號初始獎勵以隔離原基準，全部既有期望值保持；新獎勵由專項完整測試。
+- 測試指令：`node --test --test-reporter=tap tests/new-account-buff.test.cjs tests/status-system.test.cjs tests/offline-rewards.test.cjs tests/active-buffs-panel.test.cjs tests/new-game-default-resources.test.cjs tests/new-game-settings.test.cjs tests/relics.test.cjs tests/save-schema.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/sim-offline-schedule.test.cjs tests/vfx-editor-cache-versions.test.cjs`108/108；另`node --test --test-reporter=tap tests/cooldown-repaint.test.cjs tests/skill-cooldown-display.test.cjs tests/ui-clock.test.cjs tests/enemy-buffs-tooltip.test.cjs tests/reincarnate-gate.test.cjs tests/reincarnation-skill-ready.test.cjs tests/reincarnation-mana-cost.test.cjs tests/demo-edition.test.cjs`79/79，合計187/187。初輪skill-mastery兩項舊數值斷言失敗（熟練Lv1期待1260、目前820；0轉總升級經驗期待4990005039960、目前174950626533），同baseline preload維持完全相同2敗，未改現行來源值或放寬測試；沒有本案新增失敗，不宣稱全庫綠燈。
+- 畫面驗收：browser-use初始化無IAB backend，依cloud-desktop備援採專案launchHeadless，隔離profile／靜音設定／120秒看門狗；正式全CSS、Status與完整UI的Buff列／Tooltip／逐幀倒數，原生引擎產生合成角色且不啟動玩家遊戲或讀存檔。真滑鼠hover顯示「天使餘輝」、完整三項效果與3600.0s；實際時鐘各前進10秒，GT停住得3590.0s、GT加速得3580.0s，到期圖示移除，PNG目視完整，頁面例外／警告0。finally關閉WebSocket／HTTP／瀏覽器，kill-test-browsers確認無殘留；未建立桌面擷取session。
+- 唯讀未改：AI_RULES／AGENTS／Workflow／既有任務、Worker header／battle投影與協議／shim、gainEnemyXp／gainSkillMasteryXp、塔獎勵／真轉生入口、Demo倍率與其他配置、原生sim engine、既有裝備標記成果及Build／headless／String工具。支援腳本／基準／TAP／PNG只存tmp不提交；無素材庫變動。本案無未完成項或已知新增功能風險；限制為上述2個舊數值測試與未跑全庫／真人存檔長時／桌面安裝包。交使用者審閱合併，未合併／推送develop或main，整合後重載生效。
+- 最終交付：`npm.cmd run build`805檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條；`node tools/config_tables.cjs --apply Status`語意變更0；Git差異／whitespace與自我Review通過，沒有本案未完成項。修改檔案為LV_upgrade_system.md、config/Excel/Status.xlsx、config/CSV/Status.csv、docs/AI_TASKS.md、index.html、js/bridge.js、js/combat.js、js/formula.js、js/player.js、js/save.js、js/status.js、js/ui.js、js/worker/sim.worker.js、tools/config_tables.cjs、tests/new-account-buff.test.cjs、tests/offline-rewards.test.cjs、tests/relics.test.cjs；建立`[Codex] feat: 新帳號獲得天使餘輝限時增益`（SHA見交付），可供審閱合併。裝備標記已另案提交8f82e72c，本案只含上述獨立變更。
+
 ## EXIT-AUTOSAVE-20261202 — 更新與離開前立即自動存檔
 
 - Owner：Codex；Done，單人處理。使用者要求平常維持既有週期自動存檔，按更新、離開及直接關閉視窗時立即存檔，成功後才重啟／關閉；追加完整提交其平衡修改及任務排序舊存檔相容。

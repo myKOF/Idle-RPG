@@ -3858,7 +3858,7 @@ function battleBuffBadgeKey(e) {
 }
 
 function battleBuffBadgeMarkup(st) {
-  return '<div class="' + st.cls + '" data-buff-key="' + esc(st.key) + '" data-snap-dur="' + st.dur + '" data-snap-until="' + st.until + '" data-snap-gt="' + st.snapshotGt + '" data-tt-title="' + esc(st.ttTitle) + '" data-tt-desc="' + esc(st.ttDesc) + '">' +
+  return '<div class="' + st.cls + '" data-buff-key="' + esc(st.key) + '" data-snap-dur="' + st.dur + '" data-snap-until="' + st.until + '" data-wall-until="' + (st.wallUntil || 0) + '" data-snap-gt="' + st.snapshotGt + '" data-tt-title="' + esc(st.ttTitle) + '" data-tt-desc="' + esc(st.ttDesc) + '">' +
     '<span class="bbb-icon">' + st.icon + '</span>' +
     '<span class="bbb-cd-mask" style="--cd-deg:' + st.cdDeg + ';"></span>' +
     (st.stacks > 1 ? '<span class="bbb-stacks">' + st.stacks + '</span>' : '') +
@@ -3873,6 +3873,7 @@ function syncBattleBuffBadge(badge, st) {
   setAttrIfChanged(badge, 'data-buff-key', st.key);
   setAttrIfChanged(badge, 'data-snap-dur', st.dur);
   setAttrIfChanged(badge, 'data-snap-until', st.until);
+  setAttrIfChanged(badge, 'data-wall-until', st.wallUntil || 0);
   setAttrIfChanged(badge, 'data-snap-gt', st.snapshotGt);
   setAttrIfChanged(badge, 'data-tt-title', st.ttTitle);
   setAttrIfChanged(badge, 'data-tt-desc', st.ttDesc);
@@ -3964,6 +3965,7 @@ function renderBattleBuffBar(pEnt, snapshotGt) {
       dur: dur,
       cdDeg: cdDeg,
       until: e.until || 0,
+      wallUntil: e.wallUntil || 0,
       snapshotGt: gt,
       ttTitle: ttTitle,
       ttDesc: ttDesc
@@ -4393,10 +4395,9 @@ function updateBattleSkillBarCds() {
     for (var bi = 0; bi < buffBar.children.length; bi++) {
       var bBadge = buffBar.children[bi];
       var bUntil = Number(bBadge.getAttribute('data-snap-until')) || 0;
-      var bSnapGt = Number(bBadge.getAttribute('data-snap-gt')) || 0;
       var bDur = Number(bBadge.getAttribute('data-snap-dur')) || 0;
       if (bUntil <= 0) continue;
-      var bRemain = uiCountdownRemain(Math.max(0, bUntil - bSnapGt), bSnapGt);
+      var bRemain = uiBuffBadgeRemain(bBadge);
       var bMask = bBadge.querySelector('.bbb-cd-mask');
       if (bRemain > 0) {
         hasActive = true;
@@ -9837,12 +9838,16 @@ function showTalentTooltip(ref, anchorEl) {
   UI.tooltipAnchor = anchorEl;
   positionSkTooltip(tip, anchorEl);
 }
-function getAnchorRemainText(anchorEl) {
-  if (!anchorEl || !anchorEl.getAttribute) return '';
+function uiBuffBadgeRemain(anchorEl) {
+  if (!anchorEl || !anchorEl.getAttribute) return 0;
+  var wallUntil = Number(anchorEl.getAttribute('data-wall-until')) || 0;
+  if (wallUntil > 0) return Math.max(0, (wallUntil - Date.now()) / 1000);
   var until = Number(anchorEl.getAttribute('data-snap-until')) || 0;
   var snapGt = Number(anchorEl.getAttribute('data-snap-gt')) || 0;
-  if (until <= 0) return '';
-  var remain = uiCountdownRemain(Math.max(0, until - snapGt), snapGt);
+  return uiCountdownRemain(Math.max(0, until - snapGt), snapGt);
+}
+function getAnchorRemainText(anchorEl) {
+  var remain = uiBuffBadgeRemain(anchorEl);
   if (remain <= 0) return '';
   return Math.max(0, remain).toFixed(1) + 's';
 }

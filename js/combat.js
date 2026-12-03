@@ -49,6 +49,7 @@ function newPlayerEntity(st) {
     var ent = { hp: st.hp, mp: st.mp, shield: 0, shieldMax: 0, shieldMaxVersion: SHIELD_MAX_VERSION, atkCd: 1 / st.aspd, _targetSwitchCd: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lastStandAt: 0, _skillCastRemaining: 0, _skillCastId: '' };
     // 純執行期身分，不加入戰鬥快照或存檔欄位。
     Object.defineProperty(ent, 'isPlayer', { value: true });
+    ent.angelAfterglowUntil = typeof G !== 'undefined' && G && G.player ? G.player.angelAfterglowUntil || 0 : 0;
     return ent;
 }
 
@@ -2946,5 +2947,7 @@ function activePlayerBuffs(ent) {
     if (ent.effects && typeof ent.effects.invuln === 'number' && ent.effects.invuln > GT) {
         list.push({ key: 'invuln', val: 0, noVal: true, remain: Math.ceil(ent.effects.invuln - GT) });
     }
+    var angel = typeof angelAfterglowEntry === 'function' ? angelAfterglowEntry(ent) : null;
+    if (angel) list.push({ key: angel.sid, val: 0, noVal: true, remain: Math.ceil(angel.remain) });
     return list;
 }

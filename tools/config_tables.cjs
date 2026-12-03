@@ -1227,7 +1227,10 @@ const STATUS_GLOSSARY_ROWS = [
   ['　代表一個範圍的狀態（以玩家為中心的領域：殺神領域、火神降臨、海淵葬界…）例外：持續特效依領域的實際半徑縮放並跟著玩家走，範圍變大畫面就跟著變大；'],
   ['　這類領域狀態的持續時間填 99999＝「領域在就一直在」，實際由技能決定何時撤掉；'],
   ['作用特效＝持續傷害每跳一次在身體中心播一次（只對 dot 有意義；同一拍多個敵人會合併成一則事件）；'],
-  ['留白＝該狀態沒有那一段畫面。']
+  ['留白＝該狀態沒有那一段畫面。'],
+  [''],
+  ['金幣加成：天使餘輝的金幣獲得加成百分比；效果數值為升級／技能熟練經驗加成百分比，持續時間為新帳號獲得後的實際秒數。'],
+  ['天使餘輝只於新帳號建立時發放，離線仍計時；重登、死亡、轉生與切換戰鬥不刷新，舊帳號不補發。']
 ];
 
 SCHEMAS.Status = {
@@ -1235,7 +1238,7 @@ SCHEMAS.Status = {
   extraSheets: [{ name: '欄位定義', rows: STATUS_GLOSSARY_ROWS }],
   header: ['狀態ID', '狀態名稱', '狀態圖標', '狀態分類', '狀態效果', '效果鍵值', '傷害屬性', '傷害來源',
     '狀態傷害', '傷害上限參照', '傷害上限倍率', '效果數值', '持續時間', '作用間隔時間', '疊加規則', '最大疊層']
-    .concat(STATUS_VFX_COLUMNS.map(c => c[0])).concat(['說明']),
+    .concat(STATUS_VFX_COLUMNS.map(c => c[0])).concat(['金幣加成', '說明']),
   extract(src) {
     const STATUS = evalLiteral(extractLiteral(src, 'STATUS').literal);
     return Object.keys(STATUS).map(id => {
@@ -1243,7 +1246,7 @@ SCHEMAS.Status = {
       return [id, s.name, s.icon, s.kind, s.effect, s.key || '', s.elem || '', s.dmgSource || '',
         numStr(s.dmg || 0), s.capStat || '', numStr(s.capMult || 0), numStr(s.val || 0),
         numStr(s.dur || 0), numStr(s.interval || 0), s.stack || 'refresh', numStr(s.maxStacks || 1)]
-        .concat(vfxCells(s.vfx, STATUS_VFX_COLUMNS)).concat([s.desc || '']);
+        .concat(vfxCells(s.vfx, STATUS_VFX_COLUMNS)).concat([s.goldBonus === undefined ? '' : numStr(s.goldBonus), s.desc || '']);
     });
   },
   rebuild(dataRows, header) {
@@ -1271,6 +1274,8 @@ SCHEMAS.Status = {
         maxStacks: toNum(get(r, '最大疊層').trim() || '1'),
         desc: get(r, '說明')
       };
+      const goldBonus = get(r, '金幣加成').trim();
+      if (goldBonus !== '') o.goldBonus = toNum(goldBonus);
       const statusVfx = vfxFromRow(get, r, STATUS_VFX_COLUMNS);
       if (statusVfx) o.vfx = statusVfx;
       return '  ' + id + ': ' + jsLit(o);
