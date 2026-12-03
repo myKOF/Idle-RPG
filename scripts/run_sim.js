@@ -637,15 +637,15 @@ function snapshot() {
         const live = typeof c.liveFieldEnemies === 'function' ? c.liveFieldEnemies().length : 0;
         const inTower = !!(G.tower && G.tower.active);
         if (live > 0 && !inTower) {
-          const prim = (o) => {
+          /* 展開三層（位置、效果、增益都在第二層以下），遇到循環參照或 DOM 節點就停 */
+          const prim = (o, depth = 3, seen = new Set()) => {
+            if (o === null || typeof o !== 'object') return typeof o === 'function' ? '[fn]' : o;
+            if (seen.has(o)) return '[cycle]';
+            if (depth <= 0) return Array.isArray(o) ? '[array ' + o.length + ']' : '{' + Object.keys(o).slice(0, 12).join(',') + '}';
+            seen.add(o);
+            if (Array.isArray(o)) return o.slice(0, 20).map((v) => prim(v, depth - 1, seen));
             const out = {};
-            if (!o || typeof o !== 'object') return o;
-            for (const k of Object.keys(o)) {
-              const v = o[k];
-              if (v === null || ['number', 'string', 'boolean'].includes(typeof v)) out[k] = v;
-              else if (Array.isArray(v)) out[k] = '[array ' + v.length + ']';
-              else if (typeof v === 'object') out[k] = '{' + Object.keys(v).slice(0, 12).join(',') + '}';
-            }
+            for (const k of Object.keys(o)) out[k] = prim(o[k], depth - 1, seen);
             return out;
           };
           const F = c.FIELD || {};

@@ -85,13 +85,24 @@ test('movement locks the random target before reaching it, and ignores a stale f
   assert.equal(p._lockTarget, other);
 });
 
-test('no automatic chase outside 100m; empty battlefield retains forward movement', () => {
-  const c = battlefield(), far = enemy(100.001), p = { _lockTarget: far };
-  c.BF_PLAYER_CHASING = true;
-  assert.equal(c.bfTickPlayer([far], 0.1, far, p), false);
-  assert.equal(p._lockTarget, null);
-  assert.equal(c.BF_PLAYER_CHASING, false);
+test('nothing within 100m: no lock, but walk toward the nearest live enemy instead of standing still', () => {
+  /* 原本這裡斷言「原地不動」。遠方怪群在 70～160 米外、NPC 視野 50 米、場上容量滿了不補怪，
+     原地不動會讓雙方永遠碰不到面（模擬器 2026-12-03 三個 seed 在第 23～41 遊戲小時卡死）。
+     選敵規格不變：100 米外的敵人不會被鎖定，走進 100 米之後才逐圈隨機選。 */
+  const c = battlefield(), far = enemy(130), farther = enemy(-150), p = { _lockTarget: far };
+  assert.equal(c.bfTickPlayer([farther, far], 0.1, far, p), true);
+  assert.equal(p._lockTarget, null, 'a target beyond 100m is never locked');
+  assert.ok(c.bfPlayerPos().x > 0, 'walks toward the nearer one (+x), not the farther one (-x)');
+  for (let i = 0; i < 40 && !p._lockTarget; i++) c.bfTickPlayer([farther, far], 0.1, p._lockTarget, p);
+  assert.equal(p._lockTarget, far, 'once within 100m the normal circle search picks it up');
+  const entering = enemy(-120, { _enterCd: 1 }), q = {};
+  c.bfPlayerPos().x = 0;
+  assert.equal(c.bfTickPlayer([entering], 0.1, null, q), false, 'entering enemies walk in themselves');
   assert.equal(c.bfPlayerPos().x, 0);
+});
+
+test('empty battlefield retains forward movement', () => {
+  const c = battlefield(), p = {};
   assert.equal(c.bfTickPlayer([], 0.1, null, p), true);
   assert.ok(c.bfPlayerPos().x > 0);
 });
@@ -148,4 +159,21 @@ test('storm dance cannot override pursuit with a global random target or retain 
   list[1].pos.x = 1100;
   c.sgTickStorm(ctx, 0.1);
   assert.equal(p._lockTarget, null);
+});
+
+test('real fieldTick: every live enemy is an unalerted group beyond 100m — the player still walks over and fights', () => {
+  /* 模擬器 2026-12-03 的凍結現場：場上 20 隻全在 100 米外、都沒發現玩家、只在出生點遊走，
+     玩家原地不動，之後幾十個遊戲小時 0 擊殺。 */
+  const { c, list, p } = game();
+  list.forEach((m, i) => {
+    m.pos = { x: 1300 + i * 40, y: -200 + i * 150 };
+    m._passive = false;
+    m.sightRange = 500;
+    c.bfInitRoam(m);
+  });
+  const hits = [];
+  c.doPlayerAttack = (player, target) => { hits.push(target); return { dmg: 1, killed: false }; };
+  for (let i = 0; i < 200 && !hits.length; i++) { c.GT += 0.1; c.fieldTick(0.1); }
+  assert.ok(hits.length, 'the player reaches a far group within 20 seconds and attacks');
+  assert.ok(list.some((m) => m._alerted), 'walking into NPC sight alerts the group');
 });
