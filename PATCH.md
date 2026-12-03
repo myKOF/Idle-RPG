@@ -1,5 +1,14 @@
 # PATCH.md
 
+## 新增 2 分鐘玩法介紹影片前 40 秒樣片自動化拍攝與剪輯管線（WIP，Antigravity 2026-12-04）
+
+- **新增背景離屏實機拍攝與剪輯腳本（`promo_video/`）**：
+  - [`promo_video/record_preview_40s_electron.js`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/record_preview_40s_electron.js) 與 [`promo_video/record_preview_40s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/record_preview_40s.mjs)：全自動背景離屏／無頭拍攝前 40 秒實機素材（S02 荒漠 3D 戰鬥與升級光柱、S03 六大奇幻／神界地圖巡禮、S04 太古神裝、S05 12 座熔爐與神話寶箱開箱、S06 寶石合成／神鑄法陣／符文真言／神祕商人、S07 十重轉生 3D 外觀進化、S08 天堂威能星盤），自動隱藏新手任務氣泡與 FPS 計數器，全程不佔用桌面。
+  - [`promo_video/assemble_preview_40s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/assemble_preview_40s.mjs)：64-bit 兩階段剪輯與多軌混音腳本，串接序章最燃三鏡（`00:00–00:04.5`）與 18 段實機素材，採用雙段連播 BGM 架構（`00:00–00:09` 連播 `desert-ascendant.mp3` → `00:09–00:40` 切入封魔塔 BOSS 戰配樂 `blades-of-the-rising-sun.mp3` 一路到底），產出 [`promo_video/神力之巔_玩法介紹_前40秒樣片.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/神力之巔_玩法介紹_前40秒樣片.mp4)。
+- **待續優化項目**：
+  - 實測確認 Windows 背景離屏模式由 Intel UHD 內顯執行，導致遊戲本體 `requestAnimationFrame` 約 11–23 fps；後續將採用「虛擬時間慢速實錄＋原速還原」或獨顯加速方案消除卡頓，並補拍後 80 秒終極進化技能與封魔塔 BOSS 戰完成完整 2 分鐘介紹片。
+
+
 ## 移除開頭動畫第 3 鏡下方舊版橫幅黑幕（Antigravity 2026-11-30）
 
 - **修正 [`css/intro.css`](file:///d:/MyGame/Idle-RPG/antigravity/css/intro.css)**：
