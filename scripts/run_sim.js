@@ -654,7 +654,7 @@ function snapshot() {
             gt: c.GT, onlineHours: onlineHoursNow, stage: G.stage, tower: G.tower,
             paused: typeof c.isCombatPaused === 'function' ? c.isCombatPaused() : null,
             field: prim(F), player: prim(F.player), target: prim(F.monster),
-            monsters: mons.slice(0, 12).map(prim),
+            monsters: mons.slice(0, 12).map((m) => prim(m)),
             towerRuntime: prim(c.TOWER),
             recentLogs: recentLogTail.slice(-60)
           };
