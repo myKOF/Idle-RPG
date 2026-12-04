@@ -792,7 +792,7 @@ seed 230266934 正好相反。兩臂各有 2/8 個 seed 卡在關卡 50（第一
 
 ### 離線參數（`10-離線`）
 
-2026-11-19 起，離線依存檔所在的地圖與關卡抽取正式野外波次。Excel 的「有效離線時間」設定基本上限，「戰鬥間隔」預設 5 秒。普通與菁英波的隻數由 Zones 表和野外出怪公式決定。上面與下方的實測仍是舊模型的歷史結果，目前規則見 [離線收益](../game_formula.md#11-離線收益)。
+2026-11-19 起，離線依存檔所在的地圖與關卡抽取正式野外波次。Excel 的「有效離線時間」設定基本上限，「戰鬥間隔」為 4 秒。普通與菁英波的隻數由 Zones 表和野外出怪公式決定。上面與下方的實測仍是舊模型的歷史結果，目前規則見 [離線收益](../game_formula.md#11-離線收益)。
 
 ### 那道「命中牆」也一起消失了——它本來就是漏洞的症狀
 
@@ -1633,7 +1633,7 @@ if (tierFloor !== null && tierFloor > floorStage && gStage > tierFloor) floorSta
 
 ### 離線波次結算
 
-模擬器直接呼叫遊戲的 `applyOfflineProgress`。場次由有效離線時間除以 `OFFLINE_WAVE_INTERVAL` 向下取整，預設 5 秒一場。每場依存檔關卡抽取敵種和數量，擊殺數為各場隻數加總。有效時間以 `OFFLINE_MAX_HOURS` 加長夜沙漏封頂，未滿 1 分鐘不結算。
+模擬器直接呼叫遊戲的 `applyOfflineProgress`。場次由有效離線時間除以 `OFFLINE_WAVE_INTERVAL` 向下取整，目前 4 秒一場。每場依存檔關卡抽取敵種和數量，擊殺數為各場隻數加總。有效時間以 `OFFLINE_MAX_HOURS` 加長夜沙漏封頂，未滿 1 分鐘不結算。
 
 `scripts/sim/engine.js` 的 `offlineFor(sec)` 先以目前時間寫入 `savedAt`，推進虛擬時鐘，再走 `applyOfflineProgress()` 的同步路徑。遊戲戰鬥時鐘仍停在離線開始時。
 

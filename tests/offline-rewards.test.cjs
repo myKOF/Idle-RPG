@@ -40,7 +40,7 @@ function setup(c, stage, enemies = 2, equipment = 0) {
   }];
 }
 
-test('按存檔所在關卡結算，每 5 秒 1 場且每場可擊殺多隻普通怪', () => {
+test('按存檔所在關卡結算，每 4 秒 1 場且每場可擊殺多隻普通怪', () => {
   const c = loadGameContext();
   setup(c, 256, 3, 100);
   const goldBefore = c.G.player.gold;
@@ -51,12 +51,12 @@ test('按存檔所在關卡結算，每 5 秒 1 場且每場可擊殺多隻普�
   const summary = c.applyOfflineProgress();
 
   assert.equal(summary.stage, 256);
-  assert.equal(summary.waves, 12);
-  assert.equal(summary.kills, 36);
-  assert.equal(summary.equips[0], 36);
-  assert.equal(c.G.factory.conveyor.length, 36);
-  assert.equal(summary.gold, Math.round(m.gold * rw) * 36);
-  assert.equal(summary.xp, Math.round(m.xp * rw) * 36);
+  assert.equal(summary.waves, 15);
+  assert.equal(summary.kills, 45);
+  assert.equal(summary.equips[0], 45);
+  assert.equal(c.G.factory.conveyor.length, 45);
+  assert.equal(summary.gold, Math.round(m.gold * rw) * 45);
+  assert.equal(summary.xp, Math.round(m.xp * rw) * 45);
   assert.equal(c.G.player.gold - goldBefore, summary.gold);
   assert.deepEqual(achievementGold, [summary.gold]);
 });
@@ -81,16 +81,16 @@ test('普通關逐波選普通或菁英群，高級菁英及小兵分別套用�
   const elite = c.monsterStatsFor(256, true);
   const sum = c.applyOfflineProgress();
 
-  assert.equal(encounterRolls, 12);
-  assert.equal(advancedRolls, 6);
-  assert.equal(sum.kills, 36);
-  assert.equal(sum.equips[0], (30 * 2) + (6 * 3));
+  assert.equal(encounterRolls, 15);
+  assert.equal(advancedRolls, 7);
+  assert.equal(sum.kills, 45);
+  assert.equal(sum.equips[0], (38 * 2) + (7 * 3));
   for (const key of ['gold', 'xp']) {
     const bonus = 1 + st[key + 'Bonus'] / 100;
     const normalReward = Math.round(normal[key] * rw * bonus);
     const minionReward = Math.round(normal[key] * rw * c.ELITE_GROUP.minionReward * bonus);
     const advancedReward = Math.round(elite[key] * rw * c.ELITE_GROUP.advReward / c.FIELD_ELITE.rewardMult * bonus);
-    assert.equal(sum[key], 18 * normalReward + 12 * minionReward + 6 * advancedReward);
+    assert.equal(sum[key], 24 * normalReward + 14 * minionReward + 7 * advancedReward);
   }
 });
 
@@ -107,10 +107,10 @@ test('菁英關每場使用多群與純菁英配置，掉落收益依玩家屬�
   const m = c.monsterStatsFor(260, true);
   const rw = c.ZONES.swamp.rewardMult;
 
-  assert.equal(sum.kills, 72);
-  assert.equal(sum.gold, Math.round(m.gold * rw * 1.5) * 72);
-  assert.equal(sum.xp, Math.round(m.xp * rw * 2) * 72);
-  assert.equal(sum.equips[0], 72 * 3);
+  assert.equal(sum.kills, 90);
+  assert.equal(sum.gold, Math.round(m.gold * rw * 1.5) * 90);
+  assert.equal(sum.xp, Math.round(m.xp * rw * 2) * 90);
+  assert.equal(sum.equips[0], 90 * 3);
 });
 
 test('野外 BOSS 離線只結算一波，記錄隨存檔保留且正式通關另行記錄', () => {
@@ -122,8 +122,8 @@ test('野外 BOSS 離線只結算一波，記錄隨存檔保留且正式通關�
   c.ZONE_STAGE_DROP_TABLE.desert = c.ZONE_STAGE_DROP_TABLE.swamp;
   c.ZONE_ENCOUNTER.desert.elitePure[0][2] = 100;
   const first = c.applyOfflineProgress();
-  assert.equal(first.kills, 1 + 11 * 2);
-  assert.equal(first.equips[0], c.FIELD_BOSS_DROP_MULT + 22);
+  assert.equal(first.kills, 1 + 14 * 2);
+  assert.equal(first.equips[0], c.FIELD_BOSS_DROP_MULT + 28);
   assert.equal(c.zoneClearedStage('desert'), 49);
   assert.equal(c.G.stage.current, 50);
 
@@ -132,8 +132,8 @@ test('野外 BOSS 離線只結算一波，記錄隨存檔保留且正式通關�
   assert.equal(c.G.offlineFieldBossRewards['desert:50'], true);
   c.G.savedAt = Date.now() - 61_000;
   const revisit = c.applyOfflineProgress();
-  assert.equal(revisit.kills, 12 * 2);
-  assert.equal(revisit.equips[0], 24);
+  assert.equal(revisit.kills, 15 * 2);
+  assert.equal(revisit.equips[0], 30);
 });
 
 test('各敵種寶石及材料倍率跟隨各自敵種，滿載仍按品質折算碎片與寶箱經驗', () => {
@@ -148,9 +148,9 @@ test('各敵種寶石及材料倍率跟隨各自敵種，滿載仍按品質折�
   const sum = c.applyOfflineProgress();
   // 普通怪：60% × 沼澤 1.5 = 90%，在此測試的必掉判定中不產出；材料 70% 同理。
   assert.deepEqual([sum.gems[1], sum.essence, sum.dust], [undefined, 0, 0]);
-  assert.equal(sum.equips[0], 24);
-  assert.equal(sum.scrap, Math.round(3 * c.RARITIES[0].salv) * 24);
-  assert.equal(chestXpCount, 24);
+  assert.equal(sum.equips[0], 30);
+  assert.equal(sum.scrap, Math.round(3 * c.RARITIES[0].salv) * 30);
+  assert.equal(chestXpCount, 30);
 });
 
 test('有效離線時間上限與最短時間門檻', () => {
