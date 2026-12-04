@@ -379,6 +379,12 @@ var BF_BOSS_H = 2;             // BOSS 佔格高（列）
 var FIELD_BOSS_STAGE_INTERVAL = 50;
 var FIELD_BOSS_HP_MULT = 15;      // 生命倍率
 var FIELD_BOSS_ATK_MULT = 4;      // 攻擊倍率
+// 各野外地圖依原關卡套用的獨立倍率，由參數表「關卡生命及傷害額外倍率」生成。
+var FIELD_BOSS_STAGE_MULTIPLIERS = [
+  { min: 1, max: 50, hp: 0.5, atk: 0.5 },
+  { min: 51, max: 100, hp: 0.75, atk: 0.75 },
+  { min: 101, max: 9999, hp: 1, atk: 1 }
+];
 var FIELD_BOSS_DEF_MULT = 2;      // 物理／魔法防禦倍率
 var FIELD_BOSS_REWARD_MULT = 10;  // 金幣與經驗倍率
 var FIELD_BOSS_DODGE_ADD = 2;     // 閃避加成（百分點）

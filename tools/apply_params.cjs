@@ -771,6 +771,30 @@ scalar('data', 'FIELD_BOSS_REWARD_MULT', '4-野外BOSS', '數值倍率', 3);
 scalar('data', 'FIELD_BOSS_DODGE_ADD', '4-野外BOSS', '數值倍率', 4);
 scalar('data', 'FIELD_BOSS_ASPD', '4-野外BOSS', '數值倍率', 5);
 scalar('data', 'FIELD_BOSS_DROP_MULT', '4-野外BOSS', '掉落倍率', 0);
+{
+  const name = '關卡生命及傷害額外倍率';
+  const cells = index['4-野外BOSS'][name];
+  if (!cells) throw new Error('CSV 缺少列：4-野外BOSS / ' + name);
+  const pattern = new RegExp('^\\{\\s*(\\d+)\\s*[~～]\\s*(\\d+)\\s*[,，]\\s*(' + NUMBER_SOURCE +
+    ')\\s*[,，]\\s*(' + NUMBER_SOURCE + ')\\s*\\}$');
+  const ranges = cells.map(cell => cell.trim()).filter(cell => cell && cell !== '0').map(cell => {
+    const match = pattern.exec(cell);
+    if (!match) throw new Error(name + '格式錯誤：' + cell);
+    const [min, max, hp, atk] = match.slice(1).map(Number);
+    if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min) {
+      throw new Error(name + '關卡區間無效：' + cell);
+    }
+    if (![hp, atk].every(value => Number.isFinite(value) && value > 0)) {
+      throw new Error(name + '生命及傷害倍率須為正數：' + cell);
+    }
+    return { min, max, hp, atk };
+  }).sort((a, b) => a.min - b.min);
+  ranges.forEach((range, i) => {
+    if (i > 0 && range.min <= ranges[i - 1].max) throw new Error(name + '關卡區間重疊：' + range.min);
+  });
+  const content = ranges.map(({ min, max, hp, atk }) => '  { min: ' + min + ', max: ' + max + ', hp: ' + hp + ', atk: ' + atk + ' }');
+  arrayContent('data', 'FIELD_BOSS_STAGE_MULTIPLIERS', content.length ? '\n' + content.join(',\n') + '\n' : '');
+}
 // 掉落表：重建每個 min 檔的 rates
 // 命中／閃避：CSV 以 {下限~上限=每級增加值} 或 {下限+=每級增加值} 表示。
 function parseLevelGrowthBracket(cell) {

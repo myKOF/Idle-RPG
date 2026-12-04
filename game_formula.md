@@ -339,6 +339,8 @@
 
 ### 4.2 菁英、野外 BOSS 與戰鬥場景
 
+- **野外 BOSS 關卡倍率**：讀 `game_parameters.xlsx`「4-野外BOSS／關卡生命及傷害額外倍率」。各格填 `{關卡下限~關卡上限,生命倍率,傷害倍率}`，上下限均包含。以當前地圖的原始關卡查找區間，魔物威能加上的敵人等級不參與查找。生命及攻擊力各乘額外倍率，再乘場景與 NPC 的既有倍率。攻擊力同時是野外 BOSS 普攻和依攻擊力計算的技能傷害基礎。未設定的關卡使用倍率 1。
+
 - **菁英**：階段為 **10 的倍數** 時出現（`formula.js` `isEliteStage`）。生命／攻擊／金幣經驗／閃避／攻速倍率取自 `data.js` `FIELD_ELITE`（參數表「4-野外怪物」）。**每波出幾群逐張地圖、逐關卡區間設定**（`ZONE_ENCOUNTER[地圖].eliteCount`，Zones 表「菁英群數量權重」欄）。
 - **野外 BOSS**：階段為 `FIELD_BOSS_STAGE_INTERVAL` 的倍數時出現（`formula.js` `isFieldBossStage`），數值倍率取自 `data.js` `FIELD_BOSS_*`（參數表「4-野外BOSS」）。BOSS 階必同時是菁英階，同時符合時**出 BOSS**；BOSS 固定單一敵人、佔 2×2 格、免疫控場。
 - **BOSS 每張地圖只能打一次（2026-08-10）**：該關通關後 BOSS 不再出現，同一階退回**菁英**規則（菁英規則本身不變）。「打過了沒」直接讀該地圖已通關的最高關 `zoneProgress[zone].cleared`（`data.js` `isFieldBossDefeated`／`zoneClearedStage`），不另存 BOSS 擊殺記錄，舊存檔無須遷移；判定逐張地圖獨立，且**轉生保留關卡進度，打過的 BOSS 轉生後同樣不再出現**。死亡退階後若該關尚未通關，BOSS 仍會再次出現。

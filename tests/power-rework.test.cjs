@@ -53,7 +53,8 @@ test('百關普通／菁英／野外BOSS均為102級及102級戰鬥數值，獎�
     const actual=c.monsterStatsFor(100,elite,boss);
     const strength=c.monsterStatsFor(102,elite,boss,0), rewards=c.monsterStatsFor(100,elite,boss,0);
     assert.equal(actual.level,102);
-    for(const key of ['hp','atk','def','mdef','hit','dodge']) assert.equal(actual[key],strength[key],key);
+    for(const key of ['hp','atk']) assert.equal(actual[key],strength[key]*(boss?0.75:1),key);
+    for(const key of ['def','mdef','hit','dodge']) assert.equal(actual[key],strength[key],key);
     assert.equal(actual.gold,rewards.gold); assert.equal(actual.xp,rewards.xp);
   }
 });

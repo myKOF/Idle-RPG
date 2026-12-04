@@ -1417,6 +1417,14 @@ function monsterStatsFor(stage, elite, boss, powerBonus) {
   // 野外 BOSS 優先於菁英（同一階同時符合兩者時出 BOSS）；倍率 → data.js FIELD_BOSS_*
   if (boss) {
     m.hp *= FIELD_BOSS_HP_MULT; m.atk *= FIELD_BOSS_ATK_MULT;
+    // 區間依照地圖關卡，魔物威能加上的等級只用於成長計算。
+    var stageMultiplier = FIELD_BOSS_STAGE_MULTIPLIERS.find(function (range) {
+      return rewardStage >= range.min && rewardStage <= range.max;
+    });
+    if (stageMultiplier) {
+      m.hp *= stageMultiplier.hp;
+      m.atk *= stageMultiplier.atk;
+    }
     m.def *= FIELD_BOSS_DEF_MULT; m.mdef *= FIELD_BOSS_DEF_MULT;
     m.gold *= FIELD_BOSS_REWARD_MULT; m.xp *= FIELD_BOSS_REWARD_MULT;
     m.dodge += FIELD_BOSS_DODGE_ADD; m.aspd = FIELD_BOSS_ASPD;
