@@ -2,7 +2,7 @@
 /* 自動產生，請勿手改。來源：config/Excel/String.xlsx（Excel 是唯一來源）。
    重新產生：node tools/string-table/apply_strings.cjs（套用參數.bat 會自動執行）。
    每列＝[繁體中文, 簡體中文, 英文]；後面的空欄已省略。讀取請用 js/strings.js 的 STR()。 */
-var STRING_DATA_VERSION = 'a2cb9de6';
+var STRING_DATA_VERSION = '76f457bb';
 var STRING_DATA = {
   "1": ["冰霜"],
   "2": ["毒霧"],
@@ -2580,5 +2580,7 @@ var STRING_DATA = {
   "2591": ["合成1次"],
   "2592": ["合成10"],
   "2593": ["寶石及符文將在拆解後返還。"],
-  "2594": ["啟用時將自動向更高等級關卡推進"]
+  "2594": ["啟用時將自動向更高等級關卡推進"],
+  "2595": ["2個相同寶石可轉換為1個其它類型寶石"],
+  "2596": ["寶石數量不足"]
 };

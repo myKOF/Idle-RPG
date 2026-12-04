@@ -1,3 +1,10 @@
+## GEM-CONVERT-FEEDBACK-20261204 — 一鍵轉換提示與不足浮字
+
+- Owner 為 Codex。按鈕懸停顯示使用者指定的說明，空槽或材料無法湊出同階兩顆時，點擊以既有浮字顯示「寶石數量不足」。轉換進行時維持按鈕鎖定，材料足夠沿用既有預覽、Worker 指令與配對規則。
+- 修改主頁、UI、String.xlsx 與兩份衍生資料、VFX 編輯器共用快取、既有寶石提示測試、LV 及本段。Excel 原生正常重開驗證，匯出比對只新增 2595、2596 兩筆。唯讀核對共用寶石配方、Worker 扣料／出貨、浮字與提示定位。
+- `node --test --test-reporter=spec tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/gem-tooltip.test.cjs tests/gem-enabled.test.cjs tests/gem-workshop.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs` 共 57 項通過。`npm.cmd run build` 通過 810 檔，String 同步與寫死文字稽核通過。
+- 隔離靜音瀏覽器用正式頁面與合成庫存驗證滑鼠懸停、1／2／5 階按下顯示按鈕上浮字且未送指令、補第二顆 5 階後的紫水晶預覽及單次送出，未使用玩家存檔。可供審閱合併。
+
 ## GEM-REWARD-DROP-LEVEL-20261204 — 任務與裝備拆解寶石獎勵依掉落等級
 
 - Owner 為 Codex。前置為 Gems 欄位及現有等級權重選擇器，逐檔預檢通過。任務及裝備拆解新產出的寶石依角色進度選出可掉落種類。固定任務寶石等待符合條件再領，取回已鑲寶石走原有返還流程。

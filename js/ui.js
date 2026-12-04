@@ -10618,7 +10618,7 @@ function renderGemConvert(gemsSnapshot) {
   }).join('') : '';
   if (output && output._lastH !== html) { output._lastH = html; output.innerHTML = html; }
   var button = $id('gconv-btn');
-  if (button) button.disabled = !!fx || !html;
+  if (button) button.disabled = !!fx || !isGemEnabled(target);
   if (targetSel) targetSel.disabled = !!fx;
   var clear = $id('gconv-clear');
   if (clear) clear.disabled = !!fx;
@@ -10652,7 +10652,11 @@ function finishGemConvert(fx) {
 function runGemConvert() {
   if (UI.gemConvertFx) return Promise.resolve(null);
   var target = $id('gconv-target').value, slots = copyGemConvertSlots(UI.convertSlots);
-  if (!isGemEnabled(target) || !gemConvertPlan(slots).consumed.length) return Promise.resolve(null);
+  if (!isGemEnabled(target)) return Promise.resolve(null);
+  if (!gemConvertPlan(slots).consumed.length) {
+    showFloatingText($id('gconv-btn'), STR(2596), '#fca5a5');
+    return Promise.resolve(null);
+  }
   var fx = { slots: slots, target: target, phase: 'playing', acknowledged: false, elapsed: false };
   UI.gemConvertFx = fx;
   UI.gemConvertSuccess = false;
