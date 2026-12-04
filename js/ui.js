@@ -10080,7 +10080,7 @@ function showEnemyTooltip(anchorEl) {
     }
   }
 
-  var dropTip = enemyStatsTooltipHTML(m, title, elemBadgeHtml);
+  var dropTip = enemyStatsTooltipHTML(m, title, elemBadgeHtml, showBoss);
 
   if (showBoss) {
     var floor = (towerRuntime && towerRuntime.floor) || 1;
@@ -10141,8 +10141,9 @@ function enemyBossElementBadgeHTML(attr) {
   return '<span style="padding:1px 6px; font-size:12px; font-weight:normal; border-radius:4px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--text);">' + STR(157, emoji, shortName) + '</span>';
 }
 
-function enemyStatsTooltipHTML(m, title, elemBadgeHtml) {
-  var hitText = m.hit == null ? 100 : m.hit;
+function enemyStatsTooltipHTML(m, title, elemBadgeHtml, isTowerBoss) {
+  var hit = m.hit == null ? 100 : m.hit;
+  var hitText = isTowerBoss ? Number(hit).toFixed(2) : hit;
   var dodgeText = Number(m.dodge || 0).toFixed(2);
   var mdef = m.mdef == null ? m.def * 0.75 : m.mdef;
   return '<div class="skt-name" style="margin-bottom:6px;"><span>【' + esc(title) + '】</span>' +
@@ -10169,7 +10170,7 @@ function towerFloorBossTooltipHTML(floor, snapshot) {
   var skills = Array.from(new Set(ids)).map(eliteAffixDef).filter(Boolean).map(function (skill) {
     return '<span>' + esc((skill.emoji || '') + ' ' + skill.name) + '</span>';
   }).join('');
-  return enemyStatsTooltipHTML(m, bd.name, enemyBossElementBadgeHTML(m.attr || m.elem)) +
+  return enemyStatsTooltipHTML(m, bd.name, enemyBossElementBadgeHTML(m.attr || m.elem), true) +
     (skills ? '<div class="skt-name" style="margin:8px 0 6px;">' + STR(41) + '</div><div class="skt-desc tower-boss-tip-skills">' + skills + '</div>' : '');
 }
 

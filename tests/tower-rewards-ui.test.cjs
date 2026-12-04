@@ -122,7 +122,7 @@ test('選中樓層提示使用基礎屬性與配置的固定技能，且內容�
   for (const [label, value] of [
     ['生命值', c.fmt(expected.hp)], ['魔法攻擊力', c.fmt(expected.atk)], ['物理防禦', c.fmt(expected.def)],
     ['魔法防禦', c.fmt(expected.mdef)], ['攻擊速度', c.fmt1(bd.atkSpeed)],
-    ['命中率', expected.hit + '%'], ['閃避率', expected.dodge.toFixed(2) + '%']
+    ['命中率', expected.hit.toFixed(2) + '%'], ['閃避率', expected.dodge.toFixed(2) + '%']
   ]) assert.ok(preview.includes(label + '：' + value), label);
   for (const id of bd.skills.ex) assert.ok(preview.includes(c.eliteAffixDef(id).name));
   assert.doesNotMatch(preview, /可能掉落|附魔精華|闖關獎勵/);
@@ -131,6 +131,7 @@ test('選中樓層提示使用基礎屬性與配置的固定技能，且內容�
   assert.ok(fixed, '至少一層具有固定超神進化技能');
   assert.ok(c.towerFloorBossTooltipHTML(Number(fixed.ult.unlock.tower), null).includes(fixed.ult.name));
   assert.match(c.towerFloorBossTooltipHTML(4, null), /雷屬性[\s\S]*物理攻擊力/);
+  assert.ok(c.towerFloorBossTooltipHTML(17, null).includes('命中率：' + c.bossStatsFor(17, 0).hit.toFixed(2) + '%'));
 });
 
 test('開戰時右上角只對相同樓層使用當場屬性和抽到的技能', () => {
@@ -149,7 +150,7 @@ test('開戰時右上角只對相同樓層使用當場屬性和抽到的技能',
   c.showEnemyTooltip(anchor);
   assert.equal(c.UI.tooltipAnchor, anchor);
   assert.equal(tooltip.style.display, 'block');
-  assert.match(tooltip.innerHTML, /魔法防禦：0<.*命中率：0%/s);
+  assert.match(tooltip.innerHTML, /魔法防禦：0<.*命中率：0\.00%/s);
   assert.ok(tooltip.innerHTML.includes(c.eliteAffixDef(randomSkill).name));
   assert.doesNotMatch(tooltip.innerHTML, /可能掉落/);
   assert.ok(!c.towerFloorBossTooltipHTML(4, snapshot).includes(c.eliteAffixDef(randomSkill).name));
@@ -170,13 +171,14 @@ test('BOSS三個提示入口列出當層裝備品質與機率，支援必掉加�
   const anchors = ['btn-boss-tip', 'btn-tower-result-boss-tip', 'btn-enemy-tip'].map(id => ({ id }));
   // 刻意讓瀏覽選中的樓層不同，掉落提示必須使用正在戰鬥的runtime樓層。
   c.UI.towerBrowse.sel = 150;
-  for (const floor of [1, 5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31, 51, 101, 150]) {
+  for (const floor of [1, 5, 6, 10, 11, 15, 16, 17, 20, 21, 25, 26, 30, 31, 51, 101, 150]) {
     snapshot.runtime.floor = floor;
     snapshot.runtime.boss = c.makeBoss(floor);
     const rows = c.towerEquipDropRows(floor);
     for (const anchor of anchors) {
       c.showEnemyTooltip(anchor);
       const text = tooltip.innerHTML.replace(/<[^>]*>/g, '');
+      assert.ok(text.includes('命中率：' + snapshot.runtime.boss.hit.toFixed(2) + '%'), anchor.id + ' 第' + floor + '層');
       const drops = tooltip.innerHTML.split('【可能掉落】')[1];
       assert.equal((drops.match(/⚔️/g) || []).length, rows.length, anchor.id + ' 第' + floor + '層');
       for (const row of rows) assert.ok(text.includes(row.name + ' (' + row.rate + ')'), row.name + ' 第' + floor + '層');
