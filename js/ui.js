@@ -10618,7 +10618,7 @@ function renderGemConvert(gemsSnapshot) {
   }).join('') : '';
   if (output && output._lastH !== html) { output._lastH = html; output.innerHTML = html; }
   var button = $id('gconv-btn');
-  if (button) button.disabled = !!fx || !html;
+  if (button) button.disabled = !!fx || !isGemEnabled(target);
   if (targetSel) targetSel.disabled = !!fx;
   var clear = $id('gconv-clear');
   if (clear) clear.disabled = !!fx;
@@ -10652,7 +10652,11 @@ function finishGemConvert(fx) {
 function runGemConvert() {
   if (UI.gemConvertFx) return Promise.resolve(null);
   var target = $id('gconv-target').value, slots = copyGemConvertSlots(UI.convertSlots);
-  if (!isGemEnabled(target) || !gemConvertPlan(slots).consumed.length) return Promise.resolve(null);
+  if (!isGemEnabled(target)) return Promise.resolve(null);
+  if (!gemConvertPlan(slots).consumed.length) {
+    showFloatingText($id('gconv-btn'), STR(2596), '#fca5a5');
+    return Promise.resolve(null);
+  }
   var fx = { slots: slots, target: target, phase: 'playing', acknowledged: false, elapsed: false };
   UI.gemConvertFx = fx;
   UI.gemConvertSuccess = false;
@@ -13964,7 +13968,9 @@ function renderQuestBar() {
     '<span class="quest-progress">（' + view.taskProg + ' / ' + def.count + '）</span>' +
     '<span class="quest-reward">' + esc(def.rewardLabel) + '</span>';
   bar.setAttribute('data-tt-title', STR(1927, def.order, TASKS.length));
-  bar.setAttribute('data-tt-desc', view.taskReady ? STR(1928) : STR(1929));
+  var tip = view.taskReady ? STR(1928) : STR(1929);
+  if (!view.taskReady && view.taskProg >= def.count) tip = STR(2486, STR(1915));
+  bar.setAttribute('data-tt-desc', tip);
 }
 
 function spawnQuestRewardFlyFx(rewardType, sourceEl) {
@@ -14174,10 +14180,14 @@ function renderQuestModal() {
     } else {
       rewardHtml = esc(def.rewardLabel);
       if (current) {
-        rewardHtml += ready
-          ? '<button type="button" class="btn sm quest-claim-btn" data-quest-claim ' +
-            pendingUiButtonAttributes('quest-claim') + '>' + STR(1932) + '</button>'
-          : STR(1933);
+        if (ready) {
+          rewardHtml += '<button type="button" class="btn sm quest-claim-btn" data-quest-claim ' +
+            pendingUiButtonAttributes('quest-claim') + '>' + STR(1932) + '</button>';
+        } else if (prog >= def.count) {
+          rewardHtml += '<span class="quest-state-doing">（' + esc(STR(2486, STR(1915))) + '）</span>';
+        } else {
+          rewardHtml += STR(1933);
+        }
       }
     }
     html += '<div class="quest-row ' + cls + '" data-quest-index="' + i + '">' +

@@ -1417,6 +1417,14 @@ function monsterStatsFor(stage, elite, boss, powerBonus) {
   // 野外 BOSS 優先於菁英（同一階同時符合兩者時出 BOSS）；倍率 → data.js FIELD_BOSS_*
   if (boss) {
     m.hp *= FIELD_BOSS_HP_MULT; m.atk *= FIELD_BOSS_ATK_MULT;
+    // 區間依照地圖關卡，魔物威能加上的等級只用於成長計算。
+    var stageMultiplier = FIELD_BOSS_STAGE_MULTIPLIERS.find(function (range) {
+      return rewardStage >= range.min && rewardStage <= range.max;
+    });
+    if (stageMultiplier) {
+      m.hp *= stageMultiplier.hp;
+      m.atk *= stageMultiplier.atk;
+    }
     m.def *= FIELD_BOSS_DEF_MULT; m.mdef *= FIELD_BOSS_DEF_MULT;
     m.gold *= FIELD_BOSS_REWARD_MULT; m.xp *= FIELD_BOSS_REWARD_MULT;
     m.dodge += FIELD_BOSS_DODGE_ADD; m.aspd = FIELD_BOSS_ASPD;
@@ -2675,9 +2683,9 @@ function loadoutSize() {
    打怪／道具獲得技能經驗；初始 0 級、上限 SKILL_MASTERY_MAX_LEVEL。
    經驗需求曲線先沿用玩家升級公式的未轉生版：a × L^b + c。 */
 var SKILL_MASTERY_MAX_LEVEL = 2000;   // 熟練度等級上限
-var SKILL_MASTERY_XP_A = 800;          // 熟練度經驗需求 係數 a
+var SKILL_MASTERY_XP_A = 600;          // 熟練度經驗需求 係數 a
 var SKILL_MASTERY_XP_B = 3;           // 熟練度經驗需求 次方 b
-var SKILL_MASTERY_XP_C = 20;          // 熟練度經驗需求 常數 c
+var SKILL_MASTERY_XP_C = 10;          // 熟練度經驗需求 常數 c
 var SKILL_MASTERY_XP_RATE = 50;      // 擊殺獲得技能經驗 =怪物經驗 × 此% （道具/GM 直接給值）
 function skillMasteryXpForLevel(l) {
   return Math.floor(SKILL_MASTERY_XP_A * Math.pow(l, SKILL_MASTERY_XP_B) + SKILL_MASTERY_XP_C);

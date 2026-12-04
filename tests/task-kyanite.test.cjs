@@ -29,7 +29,7 @@ test('藍晶石1～10級皆算，可混級；其他種類、背包、其他方�
 
 test('固定種類獎勵不抽隨機且恰給2顆3級藍晶石；舊等級單參數仍逐顆隨機',()=>{
   const c=boot().ctx,before=plain(c.G.player.gems);let calls=0;
-  c.randomGemType=()=>{calls++;return 'ruby';};
+  c.randomGemTypeForLevel=level=>{assert.equal(level,c.G.player.level);calls++;return 'ruby';};
   c.taskGrantReward({rewardType:'gem',rewardParam:'3|kyanite',rewardQty:2});
   assert.equal(calls,0);assert.equal(c.gemCount('kyanite',3),(before.kyanite?.[3]||0)+2);
   for(const type of Object.keys(c.GEM_TYPES))for(let lv=1;lv<=10;lv++)if(type!=='kyanite'||lv!==3){

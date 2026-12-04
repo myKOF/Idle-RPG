@@ -540,9 +540,10 @@ function endTowerFight(win, reason) {
    bossXp 省略時依樓層重算（離線「星圖殘頁」沒有實際的 BOSS 實體）；rewards 給陣列就把獎勵文字推進去。
    首通才有的符文真言解鎖不在這裡，仍由 endTowerFight 處理。
    scale＝獎勵比例（省略＝1，一場完整獎勵）。0～1 之間給「部分獎勵」（離線「星圖殘頁」的零頭，2026-11-10）：
-   經驗按比例；每種掉落的機率／掉落率乘上比例；固定數量（2 顆寶石、附魔精華）按比例機率取整——期望值＝完整獎勵 × scale。 */
+   經驗按比例；各階寶石及其他隨機掉落率乘上比例；固定數量的附魔精華按比例機率取整，期望值＝完整獎勵 × scale。 */
 function grantTowerBossRewards(floor, firstClear, bossXp, rewards, scale) {
   rewards = rewards || [];
+  var playerLevel = zeroRebirthLevel(G.player.level, G.player.reincarnations);
   scale = (scale === undefined || scale === null) ? 1 : Math.max(0, Math.min(1, Number(scale) || 0));
   var scaledCount = function (n) { var x = n * scale, base = Math.floor(x); return base + (chance((x - base) * 100) ? 1 : 0); };
   if (bossXp === undefined || bossXp === null) bossXp = bossStatsFor(floor).xp;
@@ -585,13 +586,13 @@ function grantTowerBossRewards(floor, firstClear, bossXp, rewards, scale) {
       rewards.push(lootCounts[i]);
     }
   }
-  // 寶石：表內每個等級獨立擲骰（>100% 必掉 + 餘數機率；部分獎勵的比例直接乘進機率），種類隨機
+  // 寶石：各階級沿樓層配置獨立擲骰；種類依結算前的角色等級套用 Gems 權重。
   var gemLabels = [];
   for (var gl = 0; gl < dropRow.gemRates.length; gl++) {
     if (!dropRow.gemRates[gl]) continue;
     var gemLv = gl + 1;
     for (var gn = rollDropCount(dropRow.gemRates[gl] * scale); gn > 0; gn--) {
-      var gt = randomGemType();
+      var gt = randomGemTypeForLevel(playerLevel);
       if (!gt) break;
       addGem(gt, gemLv, 1);
       if (window.recordLootGem) window.recordLootGem(gt, gemLv, 1, 'tower');

@@ -140,7 +140,7 @@ test('過關配額只認本關生出來的敵人（否則 BOSS 關會被殘留�
      順手清掉一隻殘留，配額就滿了，關卡直接跳過，BOSS 從頭到尾沒出現過。 */
   const context = loadCombatContext();
   context.getStats = () => ({ hp: 100, goldBonus: 0, xpBonus: 0, moveSpeed: 0, passives: {} });
-  context.gainXp = () => {};
+  context.gainEnemyXp = (xp) => xp;
   context.rollFieldDrops = () => [];
   context.G.stage.current = 49;
   context.G.stage.best = 49;
@@ -173,7 +173,7 @@ test('推進改由擊殺配額觸發：殺滿才過關，沒殺滿不過關', ()
   context.FIELD.player = context.newPlayerEntity({ hp: 100, mp: 0, aspd: 1 });
   context.getStats = () => ({ hp: 100, goldBonus: 0, xpBonus: 0, moveSpeed: 0, passives: {} });
   context.healPlayer = () => {};
-  context.gainXp = () => {};
+  context.gainEnemyXp = (xp) => xp;
   context.rollFieldDrops = () => [];
   context.spawnFieldMonster = () => [];
   context.tickSkillCds = () => {};

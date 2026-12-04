@@ -1,3 +1,39 @@
+## TOWER-CHEST-GEM-LEVEL-20261204 — 封魔塔與寶箱寶石依角色等級抽選
+
+- Owner 為 Codex。逐檔衝突預檢通過。沿用 `zeroRebirthLevel` 與 Gems 加權抽選，讓封魔塔與熔爐寶箱按結算開始時的角色進度選種類。驗收應保留有合資格種類時的原定顆數、階級、星圖殘頁比例和雙開戒加倍，另檢查空池、門檻邊界、轉生與同批經驗。
+- 修改 tower、chest、主頁／Worker 快取、寶石獎勵專項、LV、寶箱文件、公式文件與本段。配置表、Worker 協議、存檔格式與商人取得規則沿用。完成回歸及 Build 後交使用者整合。
+- 已完成。`node --test --test-reporter=spec tests/gem-reward-level.test.cjs` 的封魔塔與批次開箱案例在修改前重現越級發放，修正後連同原有五項案例全部通過。`node --test --test-reporter=spec --test-name-pattern='星圖殘頁' tests/relics.test.cjs` 通過。擴大回歸 156 項中 144 項通過，其餘 12 項已於實作前確認為既有失敗，涉及寶箱任務配置、塔王數值及掉落配置。
+- `npm.cmd run build` 檢查 810 檔通過，Git 差異檢查通過。唯讀核對 Gems 表、角色升級及轉生換算、星圖殘頁分批結算、塔王與寶箱結果顯示。未使用玩家存檔或開啟遊戲視窗驗證，可供審閱合併。
+
+## GEM-CONVERT-FEEDBACK-20261204 — 一鍵轉換提示與不足浮字
+
+- Owner 為 Codex。按鈕懸停顯示使用者指定的說明，空槽或材料無法湊出同階兩顆時，點擊以既有浮字顯示「寶石數量不足」。轉換進行時維持按鈕鎖定，材料足夠沿用既有預覽、Worker 指令與配對規則。
+- 修改主頁、UI、String.xlsx 與兩份衍生資料、VFX 編輯器共用快取、既有寶石提示測試、LV 及本段。Excel 原生正常重開驗證，匯出比對只新增 2595、2596 兩筆。唯讀核對共用寶石配方、Worker 扣料／出貨、浮字與提示定位。
+- `node --test --test-reporter=spec tests/gem-convert-stack.test.cjs tests/gem-convert-shift.test.cjs tests/gem-tooltip.test.cjs tests/gem-enabled.test.cjs tests/gem-workshop.test.cjs tests/string-table.test.cjs tests/vfx-editor-cache-versions.test.cjs` 共 57 項通過。`npm.cmd run build` 通過 810 檔，String 同步與寫死文字稽核通過。
+- 隔離靜音瀏覽器用正式頁面與合成庫存驗證滑鼠懸停、1／2／5 階按下顯示按鈕上浮字且未送指令、補第二顆 5 階後的紫水晶預覽及單次送出，未使用玩家存檔。可供審閱合併。
+
+## GEM-REWARD-DROP-LEVEL-20261204 — 任務與裝備拆解寶石獎勵依掉落等級
+
+- Owner 為 Codex。前置為 Gems 欄位及現有等級權重選擇器，逐檔預檢通過。任務及裝備拆解新產出的寶石依角色進度選出可掉落種類。固定任務寶石等待符合條件再領，取回已鑲寶石走原有返還流程。
+- 允許修改 tasks、factory、任務領取提示與相應快取、寶石獎勵回歸、LV 及本段。不修改配置表、其他獎勵來源、存檔格式或 Worker 協議。驗收任務隨機／固定發放、熔爐與手動／離線拆解、等級邊界、轉生、空池與鑲嵌返還，執行相關回歸及 Build。交由使用者整合。
+- 已完成。`node --test --test-reporter=spec tests/gem-reward-level.test.cjs` 的 5 個新情境均通過，含任務欄與總覽提示。任務、熔爐、寶石工坊與 Worker 核心回歸共 103 項通過。擴大到 204 項的相關回歸有 194 項通過，10 項在修正前即失敗，涉及舊寶石門檻、任務順序與獎勵期待、符文。`npm.cmd run build` 檢查 810 檔通過，String 稽核寫死顯示文字 0 條。
+- 唯讀確認 Gems、Task 與共用等級換算、抽選、熔爐離線及存檔流程。主頁／Worker 快取已同步；依正式配置測得元素核心 101 級與火抗寶石 201 級的門檻。可供審閱合併，尚未做實機畫面驗證。
+
+## FIELD-BOSS-MULTIPLIERS-20261204 — 野外 BOSS 關卡生命與傷害倍率
+
+- Owner 為 Codex。新增 `game_parameters.xlsx` 的「4-野外BOSS／關卡生命及傷害額外倍率」（編號 312）。各野外地圖依原始關卡選擇含上下限的區間，再與野外 BOSS、場景及 NPC 的既有倍率相乘。三段設定依序為 `{1~50,0.5,0.5}`、`{51~100,0.75,0.75}`、`{101~9999,1,1}`。區間外使用 1。
+- 套用工具依具名陣列生成資料。生命與傷害可各自調整，驗證區間、倍率及重疊。一般敵人、菁英、封魔塔的計算各走原有入口。同步主頁、Worker 快取與 LV。
+- Excel 原生重開及匯出驗證通過，工作簿既有儲存格、計算公式和樣式逐格核對。套用試跑 612 項一致，562 個純量擾動後 612 個錨點各命中一次。新增專項涵蓋所有地圖實際出怪、區間邊界、NPC 乘區和非法輸入。野外出怪、NPC、快取與 Worker 共 32 項回歸通過，另通過原始關卡與塔掉落接線兩項相關斷言。
+- `npm.cmd run build` 通過 809 檔。全庫測試在 Git 同步測試停滯後中止。威能、法力配置及既有戰鬥快取標記斷言的失敗，以本次修改前的內容重現。全庫執行期間發現的本案測試呼叫名稱已修正，新增專項重跑 4 項均通過。
+
+## FIELD-BOSS-CLEAR-20261204 — 野外 BOSS 死亡退關後誤判通關
+
+- Owner：Codex，單人處理。修正復活後快速回到第 50 關時，BOSS 出場前生成的遠方菁英群被計入首次通關。舊版 Worker 實際重現：第 50 關等待期間生成 12 隻同關敵人，擊殺其中一隻菁英就推到 51 關。
+- 修正：首次 BOSS 關等候登場與交戰時暫停新增遠方怪群，過關配額只計本關 BOSS。留場敵人照常戰鬥與發放擊殺收益，通關後恢復原菁英規則。同步主頁、Bridge、Worker 快取與 LV，保留原存檔格式、已保存的進度與協議。
+- 核心回歸：`node --test tests/boss-single-challenge-verification.test.cjs tests/wave-streaming.test.cjs tests/field-death-retreat.test.cjs tests/death-revive-restore.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs` 50/50。兩項新場景修前失敗、修後通過，確認 Worker 戰鬥快照、復活切關、BOSS 登場、菁英收益、實際通關、主線進度及回刷。波次配額兩項既有測試補正擊殺經驗替身，原斷言保留。
+- 擴大回歸另含 `elite-groups`、`stage-rework`、`world-map`、`npc-roaming`、`player-search-rings`、`stage-jump-ui`、`gm-stage-clear`，共 117 項，111 通過，6 項菁英體型及地圖／配置期待在修改前即失敗。String 稽核寫死 0 條。唯讀檢查關卡控制 UI、戰鬥渲染入口、BOSS 間隔公式與任務／存檔進度來源；未使用玩家存檔或實機畫面。
+- `npm.cmd run build` 808 檔通過，Git 差異與 whitespace 檢查通過。共 8 檔可供審閱合併，保留其他配置／衍生資料修改；未合併或推送。整合後重載即可防止再次誤判，既有誤通關資料須個別確認。
+
 ## SYNC-20261204-B5EADD8 — develop 合併衝突處理
 
 - Owner：Codex。共同基底 42757ed3，develop 原始 HEAD 55db77f0，合入 b5eadd83。三處衝突以新合併快取版本同步，Worker 匯入同時保留遠距尋敵、雙防任務、天使餘輝與 NPC 倍率。String 資料版本 a2cb9de6 同步於主端、編輯器及 Worker。本次無素材庫交付。

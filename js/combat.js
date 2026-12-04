@@ -211,6 +211,10 @@ function hasLiveFieldBoss() {
     return false;
 }
 
+function requiresFieldBoss(stage, zone) {
+    return isFieldBossStage(stage) && !isFieldBossDefeated(zone || 'desert', stage);
+}
+
 /* ---- 波次串流下的關卡推進 ----
    出怪改成「每隔幾秒補一波、不等清場」之後，場上幾乎不會空，
    原本「整波清空才算過關」的判定永遠不會成立、關卡會卡住不動。
@@ -222,7 +226,7 @@ function fieldStageQuota() {
         FIELD.quotaStage = G.stage.current;
         FIELD.stageKills = 0;
         var s = G.stage.current;
-        var isBoss = isFieldBossStage(s) && !isFieldBossDefeated(G.stage.zone, s);
+        var isBoss = requiresFieldBoss(s, G.stage.zone);
         var isElite = !isBoss && isEliteStage(s);
         if (isElite && typeof eliteEquip === 'function' && typeof planEliteWave === 'function' &&
             typeof ELITE_GROUP !== 'undefined') {
@@ -331,7 +335,7 @@ function spawnFieldMonster(append) {
     var zone = G.stage.zone || 'desert';
     /* 野外 BOSS 規則 → formula.js §4（優先於菁英）；每個 BOSS 只能打一次，
        該關通關後 BOSS 不再出現（isFieldBossDefeated → data.js），退回菁英規則。 */
-    var boss = isFieldBossStage(s) && !isFieldBossDefeated(zone, s);
+    var boss = requiresFieldBoss(s, zone);
     var eliteStage = !boss && isEliteStage(s); // 菁英規則 → formula.js §4（打過的 BOSS 階由此接手）
     /* 菁英群：菁英關每一波都是菁英群；普通關每一波有一定機率改成菁英群。
        參數與擲骰 → data.js ELITE_GROUP／formula.js planEliteWave；
@@ -405,7 +409,8 @@ var FIELD_ELITE_GROUP_SEQ = 0;
 var FIELD_ENCOUNTER_RT = { root: null, zones: {}, targetGroups: null, groups: {}, pending: false };
 function tickFieldEncounters() {
     if (typeof FIELD_ENCOUNTER === 'undefined' || typeof eliteEquip !== 'function' ||
-        FIELD._gmArena || FIELD.mapComplete || G.tower.active || hasLiveFieldBoss()) return [];
+        FIELD._gmArena || FIELD.mapComplete || G.tower.active || hasLiveFieldBoss() ||
+        requiresFieldBoss(G.stage.current, G.stage.zone)) return [];
     if (FIELD_ENCOUNTER_RT.root !== G) FIELD_ENCOUNTER_RT = { root: G, zones: {}, targetGroups: null, groups: {}, pending: false };
     var cfg = FIELD_ENCOUNTER, home = bfPlayerPos();
     var world = FIELD_ENCOUNTER_RT;
@@ -2571,13 +2576,14 @@ function onFieldKill(m) {
        改成累計擊殺數達到本關配額。先讀一次配額，讓它在關卡剛換過時把計數歸零，
        否則這一刀的擊殺會被隨後的重置吃掉。
 
-       ⚠️ 只有「這一關生出來的」敵人才算數。換關之後不再清場（設計如此），
-       上一關的殘留會繼續留在場上；若不分關計數，BOSS 關（配額只有 1）
-       會在 BOSS 還沒生出來的那幾秒內，被玩家順手清掉的殘留直接推過去——
-       實測快速清怪時 50 關的 BOSS 完全不會出現。
-       舊存檔在改版當下已在場上的敵人沒有這個欄位，一律照算，避免卡關。 */
+       首次 BOSS 通關必須擊敗本關 BOSS；遠方怪群也曾在 BOSS 等待登場時
+       以相同關卡編號生成。一般及回刷關保留舊敵人缺少關卡欄位時的相容判定。 */
     var quota = fieldStageQuota();
-    if (m._stage === undefined || m._stage === G.stage.current) {
+    var sameStage = m._stage === G.stage.current;
+    var countsForStage = requiresFieldBoss(G.stage.current, G.stage.zone)
+        ? sameStage && m.isBoss
+        : sameStage || m._stage === undefined;
+    if (countsForStage) {
         FIELD.stageKills = (Number(FIELD.stageKills) || 0) + 1;
         if (FIELD.stageKills >= quota) FIELD._waveClearPending = true;
     }

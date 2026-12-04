@@ -87,7 +87,7 @@ test('轉換的上方來源、九宮格原料與成品都提供名稱及能力To
   assert.doesNotMatch(elements.get('gconv-output').innerHTML, /四級/);
 });
 
-test('轉換九宮格可顯示六階寶石圖示、數量及階級，未成組不產出', () => {
+test('轉換九宮格可顯示六階圖示，材料未成組時可點擊並顯示浮字', async () => {
   const { context, elements } = loadGameContext();
   const gems = makeGemInventory(context.GEM_TYPES);
   gems.garnet[6] = 1;
@@ -102,6 +102,21 @@ test('轉換九宮格可顯示六階寶石圖示、數量及階級，未成組�
   assert.match(html, /class="gconv-n">×1/);
   assert.match(html, /class="gconv-level">6/);
   assert.equal(elements.get('gconv-output').innerHTML, '');
-  assert.equal(elements.get('gconv-btn').disabled, true);
+  const button = elements.get('gconv-btn');
+  assert.equal(button.disabled, false);
+  const messages = [];
+  context.showFloatingText = (anchor, text) => {
+    assert.equal(anchor, button);
+    messages.push(text);
+  };
+  context.sendGemUiCommand = () => assert.fail('材料不足不可送出轉換指令');
+  await context.runGemConvert();
+  assert.equal(context.UI.convertSlots.length, 1);
+  context.UI.convertSlots = [];
+  context.renderGemConvert({ gems, fusedGems: [] });
+  assert.equal(button.disabled, false);
+  await context.runGemConvert();
+  assert.deepEqual(messages, ['寶石數量不足', '寶石數量不足']);
+  assert.ok(!context.UI.gemConvertFx);
 });
 
