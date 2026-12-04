@@ -197,6 +197,22 @@ function taskProgressFor(def) {
   }
 }
 
+function taskGemReward(def) {
+  var parts = String(def.rewardParam || '').split('|');
+  return { level: Math.max(1, Math.floor(Number(parts[0]) || 1)), type: String(parts[1] || '').trim() };
+}
+
+function taskGemRewardAvailable(type, playerLevel) {
+  if (type) return gemDropWeight(type, playerLevel) > 0;
+  return Object.keys(GEM_TYPES).some(function (key) { return gemDropWeight(key, playerLevel) > 0; });
+}
+
+function taskRewardAvailable(def) {
+  if (def.rewardType !== 'gem' || !(Number(def.rewardQty) >= 1)) return true;
+  var p = G.player;
+  return taskGemRewardAvailable(taskGemReward(def).type, zeroRebirthLevel(p.level, p.reincarnations));
+}
+
 /* ---- tick 高頻視圖（純量）----
    idx = -1 代表全部任務已完成；此時 prog / ready 無意義。 */
 function taskQuickView() {
@@ -205,7 +221,7 @@ function taskQuickView() {
   var def = TASKS[st.idx];
   if (!def) return { idx: -1, prog: 0, ready: false };
   var prog = taskProgressFor(def);
-  return { idx: st.idx, prog: prog, ready: prog >= def.count };
+  return { idx: st.idx, prog: prog, ready: prog >= def.count && taskRewardAvailable(def) };
 }
 
 /* ---- task 面板投影（任務總覽）----
@@ -224,7 +240,7 @@ function taskPanelData() {
       prog: prog,
       claimed: claimed,
       current: i === st.idx,
-      ready: (i === st.idx) && prog >= def.count
+      ready: (i === st.idx) && prog >= def.count && taskRewardAvailable(def)
     });
   }
   return { idx: st.idx, tasks: list };
@@ -245,10 +261,11 @@ function taskGrantReward(def) {
       UI.dirty.skills = true;
       break;
     case 'gem': {
-      var gemParts = String(def.rewardParam || '').split('|');
-      var lv = Math.max(1, Math.floor(Number(gemParts[0]) || 1));
-      var gemType = String(gemParts[1] || '').trim();
-      for (var i = 0; i < qty; i++) addGem(gemType || randomGemType(), lv, 1);
+      if (!qty) break;
+      var gem = taskGemReward(def);
+      var playerLevel = zeroRebirthLevel(p.level, p.reincarnations);
+      if (!taskGemRewardAvailable(gem.type, playerLevel)) return STR(2486, STR(1915));
+      for (var i = 0; i < qty; i++) addGem(gem.type || randomGemTypeForLevel(playerLevel), gem.level, 1);
       break;
     }
     case 'rune': {   // 符文（param＝符文 id，如 r02）
@@ -306,7 +323,8 @@ function taskClaim() {
   if (!def) return { err: STR(1918) };
   var prog = taskProgressFor(def);
   if (prog < def.count) return { err: STR(1919, prog, def.count) };
-  taskGrantReward(def);
+  var rewardError = taskGrantReward(def);
+  if (rewardError) return { err: rewardError };
   st.idx++;
   taskState(); // 先略過遷移前已領的移動任務，ACK／下一任務提示與面板必須一致。
   UI.dirty.task = true;

@@ -180,7 +180,8 @@ function doSalvage(it, silent, bonus) {
   var gemDrops = [];
   var gemChance = raw('gemCollector') + relicV('salvageGemChance');   // 遺物「寶石回收器」與寶石採集器相加
   if (gemChance > 0 && chance(gemChance)) {
-    var gemType = randomGemType();
+    var player = G.player;
+    var gemType = randomGemTypeForLevel(zeroRebirthLevel(player.level, player.reincarnations));
     if (gemType) gemDrops.push({ type: gemType, level: 1, count: 1 });
   }
 

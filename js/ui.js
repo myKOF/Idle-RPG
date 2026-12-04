@@ -13964,7 +13964,9 @@ function renderQuestBar() {
     '<span class="quest-progress">（' + view.taskProg + ' / ' + def.count + '）</span>' +
     '<span class="quest-reward">' + esc(def.rewardLabel) + '</span>';
   bar.setAttribute('data-tt-title', STR(1927, def.order, TASKS.length));
-  bar.setAttribute('data-tt-desc', view.taskReady ? STR(1928) : STR(1929));
+  var tip = view.taskReady ? STR(1928) : STR(1929);
+  if (!view.taskReady && view.taskProg >= def.count) tip = STR(2486, STR(1915));
+  bar.setAttribute('data-tt-desc', tip);
 }
 
 function spawnQuestRewardFlyFx(rewardType, sourceEl) {
@@ -14174,10 +14176,14 @@ function renderQuestModal() {
     } else {
       rewardHtml = esc(def.rewardLabel);
       if (current) {
-        rewardHtml += ready
-          ? '<button type="button" class="btn sm quest-claim-btn" data-quest-claim ' +
-            pendingUiButtonAttributes('quest-claim') + '>' + STR(1932) + '</button>'
-          : STR(1933);
+        if (ready) {
+          rewardHtml += '<button type="button" class="btn sm quest-claim-btn" data-quest-claim ' +
+            pendingUiButtonAttributes('quest-claim') + '>' + STR(1932) + '</button>';
+        } else if (prog >= def.count) {
+          rewardHtml += '<span class="quest-state-doing">（' + esc(STR(2486, STR(1915))) + '）</span>';
+        } else {
+          rewardHtml += STR(1933);
+        }
       }
     }
     html += '<div class="quest-row ' + cls + '" data-quest-index="' + i + '">' +
