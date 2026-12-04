@@ -60,7 +60,7 @@ test('參數表包含合併的高塔樓層與攻擊/生命倍率', () => {
   const csv = fs.readFileSync(path.join(root, 'config/CSV/game_parameters.csv'), 'utf8');
   const applyParams = fs.readFileSync(path.join(root, 'tools/apply_params.cjs'), 'utf8');
   const applyLines = applyParams.split(/\r?\n/);
-  assert.match(csv, /試練之塔範圍.*\{煉獄之塔：第a~b層\}/);
+  assert.match(csv, /4-高塔BOSS,試練之塔範圍,.*?,\{1~50\},\{51~100\},\{101~150\},/);
   assert.match(csv, /4-高塔BOSS,生命,.*?,20,400,4000/);
   assert.match(csv, /4-高塔BOSS,攻擊,.*?,3,15,75/);
   assert.match(applyParams, /TOWER_PURGATORY_MAX_FLOOR/);
