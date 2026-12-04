@@ -2702,7 +2702,7 @@ function skillCdFor(sk) {
 
 /* 離線依存檔所在關卡抽野外波次。時間只決定戰鬥場次，敵種與隻數由每一波的權重決定。 */
 var OFFLINE_MAX_HOURS = 24;      // 基礎離線上限（小時）
-var OFFLINE_WAVE_INTERVAL = 5;  // 每隔此秒數結算一場野外戰鬥
+var OFFLINE_WAVE_INTERVAL = 4;  // 每隔此秒數結算一場野外戰鬥
 
 function offlineWaveCount(elapsed) {
   var interval = Math.max(1, Number(OFFLINE_WAVE_INTERVAL) || 1);

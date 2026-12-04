@@ -133,14 +133,14 @@ test('死亡重建、清除戰鬥狀態、切塔與轉生不重置帳號到期�
 });
 
 test('離線真收益依每波完成時刻分段，跨到期不整段加成，熟練不重乘', () => {
-  for (const [until, boosted] of [[0, 0], [30, 5], [60, 11], [120, 12]]) {
+  for (const [until, boosted] of [[0, 0], [28, 6], [30, 7], [60, 14], [120, 15]]) {
     const e = boot(), c = e.ctx; offlineSetup(e, until);
     let mastery; c.gainSkillMasteryXp = n => { mastery = n; };
     const gold = c.G.player.gold, xp = c.G.player.xp;
     const sum = e.offlineFor(60);
-    assert.equal(sum.kills, 12);
-    assert.equal(sum.gold, 1200 + boosted * 100);
-    assert.equal(sum.xp, 2400 + boosted * 100);
+    assert.equal(sum.kills, 15);
+    assert.equal(sum.gold, 1500 + boosted * 100);
+    assert.equal(sum.xp, 3000 + boosted * 100);
     assert.equal(c.G.player.gold - gold, sum.gold);
     assert.equal(c.G.player.xp - xp, sum.xp);
     assert.equal(mastery, Math.round(sum.xp * c.SKILL_MASTERY_XP_RATE / 100));
