@@ -530,8 +530,10 @@ function createWindow() {
     }
     return { action: 'deny' };
   });
-  wc.on('render-process-gone', function (event, details) {
-    log('[desktop] 畫面行程結束：', details.reason, details.exitCode);
+  // 畫面行程崩潰（長時間背景後曾整片黑掉）→ 記日誌並自動重載頁面
+  require('./crash-recovery.cjs').bindCrashRecovery(win, log);
+  app.on('child-process-gone', function (event, details) {
+    if (details && details.type === 'GPU') log('[desktop] GPU 行程結束：', details.reason, details.exitCode);
   });
   wc.on('unresponsive', function () { log('[desktop] 頁面無回應'); });
   wc.on('console-message', function (event) {
