@@ -25,6 +25,62 @@ function completeRerollTask(c) {
   return { index, task };
 }
 
+test('封魔塔寶石依結算開始時的角色等級選種類，完整與部分獎勵照給原定階級及數量', () => {
+  for (const [level, reincarnations, scale, expected] of [
+    [100, 0, 1, 'ruby'], [101, 0, 1, 'coreFire'], [1, 1, 0.5, 'coreFire'], [100, 0, 0.5, null]
+  ]) {
+    const c = boot(expected ? ['ruby', 'coreFire'] : ['coreFire']).ctx;
+    Object.assign(c.G.player, { level, reincarnations });
+    const drop = c.towerBossDropFor(1);
+    c.towerBossDropFor = () => ({ ...drop, equipmentRates: [], gemRates: [400, 0, 200] });
+    const loot = [];
+    c.recordLootGem = (...event) => loot.push(event);
+    // 這場經驗剛好升級，依本場結算前的等級抽寶石。
+    const earnsLevel = level === 100 && scale === 1;
+    if (earnsLevel) c.G.player.xp = c.xpForLevel(level) - 1;
+    const rewards = c.grantTowerBossRewards(1, false, earnsLevel ? 1 : 0, [], scale);
+    if (earnsLevel) assert.equal(c.G.player.level, 101);
+    assert.deepEqual(Object.keys(c.G.player.gems), expected ? [expected] : []);
+    assert.equal(loot.length, expected ? 6 * scale : 0);
+    if (expected) {
+      assert.equal(c.gemCount(expected, 1), 4 * scale);
+      assert.equal(c.gemCount(expected, 3), 2 * scale);
+      assert.ok(loot.every(([type, tier, n, source]) => type === expected && [1, 3].includes(tier) && n === 1 && source === 'tower'));
+      assert.match(rewards.join(''), new RegExp(c.GEM_TYPES[expected].name));
+    } else {
+      assert.doesNotMatch(rewards.join(''), /💎/);
+    }
+  }
+});
+
+test('Worker 批次開箱依開箱結算開始時的角色等級選種類，保留階級、輪數及雙開戒倍率', () => {
+  for (const [level, reincarnations, expected] of [[200, 0, 'ruby'], [201, 0, 'wardFire'], [1, 1, 'wardFire'], [200, 0, null]]) {
+    const e = boot(expected ? ['ruby', 'wardFire'] : ['wardFire']);
+    const c = e.ctx;
+    Object.assign(c.G.player, { level, reincarnations });
+    if (level === 200) c.G.player.xp = c.xpForLevel(level) - 1;
+    const chest = c.CHESTS[0];
+    chest.levels[0] = { ...chest.levels[0], rolls: 2, drops: [
+      { k: 'xp', q: [1, 1], w: 100 },
+      { k: 'gem', p: [4, 4], q: [3, 3], w: 100 },
+      { k: 'gold', q: [5, 5], w: 100 }
+    ] };
+    c.chestState(chest.id).n = 2;
+    c.relicChestDoubleChance = () => 100;
+
+    const result = e.cmd('chest.open', { chestId: chest.id, count: 2 }).result;
+    assert.equal(result.opened, 2);
+    assert.equal(result.doubled, 2);
+    assert.equal(c.chestState(chest.id).n, 0);
+    if (level === 200) assert.equal(c.G.player.level, 201);
+    assert.ok(result.rewards.some(reward => reward.k === 'gold' && reward.n === 40));
+    const gems = JSON.parse(JSON.stringify(result.rewards.filter(reward => reward.k === 'gem')));
+    assert.deepEqual(gems, expected ? [{ k: 'gem', type: expected, lv: 4, n: 24 }] : []);
+    assert.deepEqual(Object.keys(c.G.player.gems), expected ? [expected] : []);
+    if (expected) assert.equal(c.gemCount(expected, 4), 24);
+  }
+});
+
 test('Task 任意寶石以角色等級抽選，201 級邊界與轉生後皆能抽到火抗寶石', () => {
   for (const [level, reincarnations, expected] of [[200, 0, 'ruby'], [201, 0, 'wardFire'], [1, 1, 'wardFire']]) {
     const e = boot(['ruby', 'wardFire']);

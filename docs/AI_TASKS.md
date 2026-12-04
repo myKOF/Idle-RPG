@@ -1,3 +1,10 @@
+## TOWER-CHEST-GEM-LEVEL-20261204 — 封魔塔與寶箱寶石依角色等級抽選
+
+- Owner 為 Codex。逐檔衝突預檢通過。沿用 `zeroRebirthLevel` 與 Gems 加權抽選，讓封魔塔與熔爐寶箱按結算開始時的角色進度選種類。驗收應保留有合資格種類時的原定顆數、階級、星圖殘頁比例和雙開戒加倍，另檢查空池、門檻邊界、轉生與同批經驗。
+- 修改 tower、chest、主頁／Worker 快取、寶石獎勵專項、LV、寶箱文件、公式文件與本段。配置表、Worker 協議、存檔格式與商人取得規則沿用。完成回歸及 Build 後交使用者整合。
+- 已完成。`node --test --test-reporter=spec tests/gem-reward-level.test.cjs` 的封魔塔與批次開箱案例在修改前重現越級發放，修正後連同原有五項案例全部通過。`node --test --test-reporter=spec --test-name-pattern='星圖殘頁' tests/relics.test.cjs` 通過。擴大回歸 156 項中 144 項通過，其餘 12 項已於實作前確認為既有失敗，涉及寶箱任務配置、塔王數值及掉落配置。
+- `npm.cmd run build` 檢查 810 檔通過，Git 差異檢查通過。唯讀核對 Gems 表、角色升級及轉生換算、星圖殘頁分批結算、塔王與寶箱結果顯示。未使用玩家存檔或開啟遊戲視窗驗證，可供審閱合併。
+
 ## GEM-CONVERT-FEEDBACK-20261204 — 一鍵轉換提示與不足浮字
 
 - Owner 為 Codex。按鈕懸停顯示使用者指定的說明，空槽或材料無法湊出同階兩顆時，點擊以既有浮字顯示「寶石數量不足」。轉換進行時維持按鈕鎖定，材料足夠沿用既有預覽、Worker 指令與配對規則。

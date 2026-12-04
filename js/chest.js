@@ -228,6 +228,7 @@ var CHEST_SIMPLE_RES = { scrap: 1, essence: 1, ancientEssence: 1, dust: 1, soulO
 /* 發放袋子內容，回傳顯示用清單（寶石依實際種類、遺物依實際編號展開）。 */
 function chestGrantBag(bag, tally) {
   var p = G.player, out = [], keys = Object.keys(bag), i, j;
+  var playerLevel = zeroRebirthLevel(p.level, p.reincarnations);
   var equipmentGroups = Object.create(null);
   var stage = Math.max(1, Math.floor(Number(G.stage && G.stage.current) || 1));
   for (i = 0; i < keys.length; i++) {
@@ -239,7 +240,11 @@ function chestGrantBag(bag, tally) {
     else if (e.k === 'xp') { if (typeof gainXp === 'function') gainXp(n); out.push({ k: e.k, n: n }); }
     else if (e.k === 'gem') {
       var byType = {};
-      for (j = 0; j < n; j++) { var t = randomGemType(); if (t) byType[t] = (byType[t] || 0) + 1; }
+      for (j = 0; j < n; j++) {
+        var t = randomGemTypeForLevel(playerLevel);
+        if (!t) break;
+        byType[t] = (byType[t] || 0) + 1;
+      }
       Object.keys(byType).forEach(function (t) { addGem(t, e.p, byType[t]); out.push({ k: 'gem', type: t, lv: e.p, n: byType[t] }); });
     } else if (e.k === 'rune') {
       var rune = typeof RUNES !== 'undefined' ? RUNES[e.p - 1] : null;
