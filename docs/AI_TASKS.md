@@ -1,3 +1,10 @@
+## TOWER-BOSS-STATS-20261204 — 樓層詳情右上角 BOSS 情報
+
+- Owner 為 Codex。使用者指定在 BOSS 卡右上角新增戰鬥式屬性提示，可顯示特殊技能。新提示使用共用屬性呈現與實際樓層資料，包含元素及七項屬性，省略掉落。開戰前查看固定技能，正在挑戰的樓層顯示當場技能。
+- 允許修改 UI、塔卡 CSS、主頁快取、相關回歸、等級解鎖總表與本段。逐檔預檢通過。驗收滑鼠、點按、鍵盤、切層與戰鬥快照，保留既有樓層獎勵區和戰鬥／結算提示。交由使用者整合。
+- 已完成。`node --test --test-reporter=spec tests/tower-rewards-ui.test.cjs tests/tower-info-during-fight.test.cjs tests/boss-tooltip.test.cjs tests/tower-head-layout.test.cjs tests/npc-stat-multipliers.test.cjs tests/esc-shortcut.test.cjs tests/vfx-editor-cache-versions.test.cjs` 37 項通過。擴大回歸共 66 項，60 項通過。其餘 6 項是既有威能／超神回歸及舊測試仍呼叫已移除的 `showTowerTooltip`。Build 檢查 810 檔通過，String 稽核 0 條寫死文字。
+- 在正式遊戲頁 HTML、CSS 與合成快照中，以隔離靜音瀏覽器驗證 1920×1000 及 1280×720，確認按鈕位置、鼠標懸停、兩次點按、Enter／Esc、切換樓層及實際呈現。頁面例外 0，未讀取玩家存檔。唯讀核對 NPC／Skills2 設定、塔王公式、Worker 快照及既有戰鬥掉落提示。可供審閱合併。
+
 ## TOWER-CHEST-GEM-LEVEL-20261204 — 封魔塔與寶箱寶石依角色等級抽選
 
 - Owner 為 Codex。逐檔衝突預檢通過。沿用 `zeroRebirthLevel` 與 Gems 加權抽選，讓封魔塔與熔爐寶箱按結算開始時的角色進度選種類。驗收應保留有合資格種類時的原定顆數、階級、星圖殘頁比例和雙開戒加倍，另檢查空池、門檻邊界、轉生與同批經驗。

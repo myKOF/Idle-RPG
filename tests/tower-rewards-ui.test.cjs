@@ -9,6 +9,14 @@ const { loadEliteEnv } = require('./helpers/elite-env.cjs');
 const root = path.resolve(__dirname, '..');
 const ui = readExpanded(path.join(root, 'js/ui.js'));
 
+function loadUiFunctions(c, names) {
+  for (const name of names) {
+    const start = ui.indexOf('function ' + name + '(');
+    assert.ok(start >= 0, name);
+    vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
+  }
+}
+
 function uiContext() {
   const c = loadEliteEnv();
   c.UI.towerBrowse = { tier: 'trial', sel: 35 };
@@ -16,12 +24,9 @@ function uiContext() {
   c.uiTalentPanelSnapshot = () => ({});
   c.talentViewLevels = () => ({});
   c.talentThreatTotal = () => 0;
-  for (const name of ['divineStoneIconHTML', 'divineStoneTextHTML', 'towerTiers', 'towerTierOf', 'towerBossOf', 'towerBossIconHTML',
-    'towerGemDropTexts', 'towerRewardRows', 'towerEquipDropRows', 'towerFloorRowHTML', 'towerDetailHTML']) {
-    const start = ui.indexOf('function ' + name + '(');
-    assert.ok(start >= 0, name);
-    vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
-  }
+  loadUiFunctions(c, ['divineStoneIconHTML', 'divineStoneTextHTML', 'towerTiers', 'towerTierOf', 'towerBossOf', 'towerBossIconHTML',
+    'towerGemDropTexts', 'towerRewardRows', 'towerEquipDropRows', 'towerFloorRowHTML', 'towerDetailHTML', 'towerViewActive',
+    'showEnemyTooltip', 'enemyBossElementBadgeHTML', 'enemyStatsTooltipHTML', 'towerFloorBossTooltipHTML', 'showSkillTooltipHTML']);
   return c;
 }
 
@@ -59,7 +64,7 @@ for (const floor of [1, 35, 51, 101, 150]) {
   });
 }
 
-test('全塔樓層不再有BOSS hover或技能施放說明，顯示正式配置的真言等級與名稱', () => {
+test('全塔以 BOSS 卡片右上角按鈕顯示屬性，樓層列與配置的真言解鎖維持', () => {
   const c = uiContext();
   for (let floor = 1; floor <= c.TOWER_MAX_FLOOR; floor++) {
     const row = c.towerFloorRowHTML(floor, floor - 1);
@@ -67,6 +72,7 @@ test('全塔樓層不再有BOSS hover或技能施放說明，顯示正式配置�
     assert.match(row, /role="button" tabindex="0"/);
     assert.match(row, new RegExp('data-tower-pick="' + floor + '"'));
     assert.doesNotMatch(row, /data-tower-tip|data-tip|title=/);
+    assert.ok(html.includes('id="btn-tower-floor-boss-tip" class="btn sm info-btn" type="button" data-boss-floor="' + floor + '"'));
     assert.doesNotMatch(html, /twx-boss-skillnote|BOSS 專屬技能|BOSS 每場隨機|BOSS 額外隨機|首通.*倍/);
     for (const word of c.RUNEWORDS.filter(w => w.towerUnlockFloor === floor)) {
       assert.ok(html.includes('第 ' + word.tier + ' 級（' + c.RUNEWORD_TIER_NAMES[word.tier] + '）【' + word.name + '】'));
@@ -107,6 +113,51 @@ test('附魔開關兩種狀態均不再顯示附魔書獎勵，其他材料仍�
   assert.ok(c.towerRewardRows(35).every(r => r.label !== '附魔書' && r.label !== '符文'));
 });
 
+test('選中樓層提示使用基礎屬性與配置的固定技能，且內容省略掉落', () => {
+  const c = uiContext();
+  const preview = c.towerFloorBossTooltipHTML(8, null);
+  const bd = c.towerBossOf(8);
+  const expected = c.bossStatsFor(8, 0);
+  assert.match(preview, /石像鬼.*聖屬性/s);
+  for (const [label, value] of [
+    ['生命值', c.fmt(expected.hp)], ['魔法攻擊力', c.fmt(expected.atk)], ['物理防禦', c.fmt(expected.def)],
+    ['魔法防禦', c.fmt(expected.mdef)], ['攻擊速度', c.fmt1(bd.atkSpeed)],
+    ['命中率', expected.hit + '%'], ['閃避率', expected.dodge.toFixed(2) + '%']
+  ]) assert.ok(preview.includes(label + '：' + value), label);
+  for (const id of bd.skills.ex) assert.ok(preview.includes(c.eliteAffixDef(id).name));
+  assert.doesNotMatch(preview, /可能掉落|附魔精華|闖關獎勵/);
+
+  const fixed = c.bskOptionList().find(option => Number(option.ult.unlock?.tower) > 0);
+  assert.ok(fixed, '至少一層具有固定超神進化技能');
+  assert.ok(c.towerFloorBossTooltipHTML(Number(fixed.ult.unlock.tower), null).includes(fixed.ult.name));
+  assert.match(c.towerFloorBossTooltipHTML(4, null), /雷屬性[\s\S]*物理攻擊力/);
+});
+
+test('開戰時右上角只對相同樓層使用當場屬性和抽到的技能', () => {
+  const c = uiContext(), tooltip = { style: {} };
+  const boss = c.makeBoss(8);
+  const randomSkill = c.eliteSkillIds('random')[0];
+  boss.affixes.push(randomSkill);
+  boss.hit = 0;
+  boss.mdef = 0;
+  const snapshot = { tower: { active: true }, runtime: { floor: 8, boss } };
+  c.$id = () => tooltip;
+  c.uiTowerPanelSnapshot = () => snapshot;
+  c.positionSkTooltip = () => {};
+  c.setHtmlIfChanged = (element, html) => { element.innerHTML = html; };
+  const anchor = { id: 'btn-tower-floor-boss-tip', getAttribute: () => '8' };
+  c.showEnemyTooltip(anchor);
+  assert.equal(c.UI.tooltipAnchor, anchor);
+  assert.equal(tooltip.style.display, 'block');
+  assert.match(tooltip.innerHTML, /魔法防禦：0<.*命中率：0%/s);
+  assert.ok(tooltip.innerHTML.includes(c.eliteAffixDef(randomSkill).name));
+  assert.doesNotMatch(tooltip.innerHTML, /可能掉落/);
+  assert.ok(!c.towerFloorBossTooltipHTML(4, snapshot).includes(c.eliteAffixDef(randomSkill).name));
+  snapshot.tower.active = false;
+  c.showEnemyTooltip(anchor);
+  assert.ok(!tooltip.innerHTML.includes(c.eliteAffixDef(randomSkill).name));
+});
+
 test('BOSS三個提示入口列出當層裝備品質與機率，支援必掉加餘數並省略零機率', () => {
   const c = uiContext(), tooltip = { style: {} };
   const snapshot = { tower: { highest: 150 }, runtime: { floor: 1, boss: c.makeBoss(1) } };
@@ -116,8 +167,6 @@ test('BOSS三個提示入口列出當層裝備品質與機率，支援必掉加�
   c.uiTowerPanelSnapshot = () => snapshot;
   c.towerViewActive = () => true;
   c.positionSkTooltip = () => {};
-  const start = ui.indexOf('function showEnemyTooltip(');
-  vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
   const anchors = ['btn-boss-tip', 'btn-tower-result-boss-tip', 'btn-enemy-tip'].map(id => ({ id }));
   // 刻意讓瀏覽選中的樓層不同，掉落提示必須使用正在戰鬥的runtime樓層。
   c.UI.towerBrowse.sel = 150;
@@ -160,8 +209,6 @@ test('塔層獎勵和BOSS提示使用相同邀請券機率，零機率時隱藏'
   c.uiTowerPanelSnapshot = () => snapshot;
   c.towerViewActive = () => true;
   vm.runInContext(ui.slice(ui.indexOf('function positionSkTooltip('), ui.indexOf('function showSkillTooltipHTML(')), c);
-  const start = ui.indexOf('function showEnemyTooltip(');
-  vm.runInContext(ui.slice(start, ui.indexOf('\n}', start) + 2), c);
   for (const id of ['btn-boss-tip', 'btn-tower-result-boss-tip', 'btn-enemy-tip']) {
     const anchor = { id, getBoundingClientRect: () => ({ right: 100, top: 100 }) };
     snapshot.runtime.floor = 39;
