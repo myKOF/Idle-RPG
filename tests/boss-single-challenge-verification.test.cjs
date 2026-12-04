@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createEngine } = require('../scripts/sim/engine.js');
 
 const root = path.resolve(__dirname, '..');
 
@@ -61,21 +62,84 @@ test('驗證 1: 第一次到 50 關出 BOSS、打贏推進至 51；手動退回 
   assert.equal(c.bfEntityRadius(m2), c.BF_BODY_RADIUS, '菁英怪體型不該是 BOSS 尺寸');
 });
 
-test('驗證 2: 50 關 BOSS 戰中死亡退階 -> 回到 50 關時 BOSS 仍在', () => {
-  const c = loadGameContext({ desert: { current: 50, best: 50, cleared: 49 } });
-  c.G.stage.current = 50;
-  c.spawnFieldMonster();
-  assert.equal(c.FIELD.monsters[0].isBoss, true);
+function bootUnclearedBossStage() {
+  const engine = createEngine({ seed: 120404 }).boot(null);
+  const c = engine.ctx;
+  Object.assign(c.G.stage, { current: 50, best: 50, autoAdvance: true });
+  c.G.zoneProgress.desert = { current: 50, best: 50, cleared: 49 };
+  return engine;
+}
 
-  // 死亡退階（退至 40 關）
+test('第 50 關死亡退回 40 關，復活後直達最高關須等 BOSS 登場並擊敗才通關', () => {
+  const engine = bootUnclearedBossStage();
+  const c = engine.ctx;
+  const task = { type: 'stageClear', param: 'desert', count: 50 };
+  engine.step(1);
+  assert.equal(engine.panel('battle').field.monsters[0].isBoss, true);
+
+  c.FIELD.player.hp = 0;
   c.onPlayerFieldDeath();
-  assert.equal(c.G.stage.current, 40);
-  assert.equal(c.zoneClearedStage('desert'), 49, 'cleared 仍為 49');
+  assert.equal(engine.panel('battle').stage.current, 40);
+  assert.equal(c.zoneClearedStage('desert'), 49);
+  const reviveTime = c.REVIVE_DIE_SEC + c.REVIVE_DELAY + c.REVIVE_RISE_SEC;
+  engine.step(Math.ceil(reviveTime / engine.dt));
+  assert.ok(c.FIELD.player.hp > 0);
+  assert.equal(engine.cmd('stage.goMax').ok, true);
+  engine.step(2);
 
-  // 再次推進回到 50 關
-  c.G.stage.current = 50;
-  c.spawnFieldMonster();
-  assert.equal(c.FIELD.monsters[0].isBoss, true, '死亡退階後重新挑戰 50 關 BOSS 仍在');
+  const waiting = engine.panel('battle');
+  assert.equal(waiting.stage.current, 50);
+  assert.equal(waiting.field.monsters.length, 0, 'BOSS 登場前的空檔不生成遠方菁英群');
+  assert.equal(c.taskProgressFor(task), 49);
+
+  engine.stepSeconds(c.FIELD_STAGE_SWITCH_DELAY + c.FIELD_ENEMY_ENTER_DELAY);
+  const retry = engine.panel('battle');
+  assert.equal(retry.stage.current, 50);
+  assert.equal(retry.field.monsters.length, 1);
+  const boss = retry.field.monsters[0];
+  assert.equal(boss.isBoss, true);
+  assert.equal(boss._stage, 50);
+  assert.equal(boss._enterCd, 0);
+  assert.equal(c.taskProgressFor(task), 49);
+
+  boss.hp = 0;
+  c.onFieldDeaths();
+  engine.step(1);
+  assert.equal(engine.panel('battle').stage.current, 51);
+  assert.equal(c.taskProgressFor(task), 50);
+  assert.equal(engine.cmd('stage.go', { delta: -1 }).ok, true);
+  engine.stepSeconds(c.FIELD_STAGE_SWITCH_DELAY + c.FIELD_ENEMY_ENTER_DELAY);
+  const farm = engine.panel('battle');
+  assert.equal(farm.stage.current, 50);
+  assert.equal(farm.field.monsters.some(m => m.hp > 0 && m.isBoss), false);
+  assert.equal(farm.field.monsters.some(m => m.hp > 0 && m.elite), true);
+});
+
+test('首次 BOSS 通關只計本關 BOSS，場上同關菁英及無關卡標記的敵人仍可正常擊殺', () => {
+  const engine = bootUnclearedBossStage();
+  const c = engine.ctx;
+  c.holdFieldSpawn(c.FIELD_STAGE_SWITCH_DELAY);
+  const group = c.spawnEliteWave(true, false, { key: 'desert:1,0', x: c.bfMeterPx(100), y: 0 });
+  const elite = group.find(m => m.elite);
+  assert.ok(elite);
+  assert.equal(elite._stage, 50);
+  engine.stepSeconds(c.FIELD_ENEMY_ENTER_DELAY + 2 * engine.dt);
+  const gold = c.G.player.gold;
+  elite.hp = 0;
+  c.onFieldDeaths();
+  engine.step(1);
+  assert.ok(c.G.player.gold > gold, '菁英擊殺仍照常發放收益');
+  assert.equal(engine.panel('battle').stage.current, 50);
+  assert.equal(c.zoneClearedStage('desert'), 49);
+
+  const untagged = group.find(m => m.hp > 0);
+  assert.ok(untagged);
+  delete untagged._stage;
+  untagged.hp = 0;
+  c.onFieldDeaths();
+  engine.step(1);
+  assert.equal(engine.panel('battle').stage.current, 50);
+  assert.equal(c.zoneClearedStage('desert'), 49);
 });
 
 test('驗證 3: 換圖：冰原第 50 關仍出 BOSS（逐圖獨立進度）', () => {

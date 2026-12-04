@@ -1,3 +1,11 @@
+## FIELD-BOSS-CLEAR-20261204 — 野外 BOSS 死亡退關後誤判通關
+
+- Owner：Codex，單人處理。修正復活後快速回到第 50 關時，BOSS 出場前生成的遠方菁英群被計入首次通關。舊版 Worker 實際重現：第 50 關等待期間生成 12 隻同關敵人，擊殺其中一隻菁英就推到 51 關。
+- 修正：首次 BOSS 關等候登場與交戰時暫停新增遠方怪群，過關配額只計本關 BOSS。留場敵人照常戰鬥與發放擊殺收益，通關後恢復原菁英規則。同步主頁、Bridge、Worker 快取與 LV，保留原存檔格式、已保存的進度與協議。
+- 核心回歸：`node --test tests/boss-single-challenge-verification.test.cjs tests/wave-streaming.test.cjs tests/field-death-retreat.test.cjs tests/death-revive-restore.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs` 50/50。兩項新場景修前失敗、修後通過，確認 Worker 戰鬥快照、復活切關、BOSS 登場、菁英收益、實際通關、主線進度及回刷。波次配額兩項既有測試補正擊殺經驗替身，原斷言保留。
+- 擴大回歸另含 `elite-groups`、`stage-rework`、`world-map`、`npc-roaming`、`player-search-rings`、`stage-jump-ui`、`gm-stage-clear`，共 117 項，111 通過，6 項菁英體型及地圖／配置期待在修改前即失敗。String 稽核寫死 0 條。唯讀檢查關卡控制 UI、戰鬥渲染入口、BOSS 間隔公式與任務／存檔進度來源；未使用玩家存檔或實機畫面。
+- `npm.cmd run build` 808 檔通過，Git 差異與 whitespace 檢查通過。共 8 檔可供審閱合併，保留其他配置／衍生資料修改；未合併或推送。整合後重載即可防止再次誤判，既有誤通關資料須個別確認。
+
 ## SYNC-20261204-B5EADD8 — develop 合併衝突處理
 
 - Owner：Codex。共同基底 42757ed3，develop 原始 HEAD 55db77f0，合入 b5eadd83。三處衝突以新合併快取版本同步，Worker 匯入同時保留遠距尋敵、雙防任務、天使餘輝與 NPC 倍率。String 資料版本 a2cb9de6 同步於主端、編輯器及 Worker。本次無素材庫交付。

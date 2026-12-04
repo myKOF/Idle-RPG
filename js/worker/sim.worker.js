@@ -24,7 +24,7 @@ importScripts(
   '../item.js?v=20261130-drop-table', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261201-offhand-dagger-v1',
   '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261202-ice-tears-one-wave-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261204-develop-merge-55db77f-b5eadd8',
   '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
-  '../combat.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../elite.js?v=20261120-integrated-v1', '../elite_boss.js?v=20261110-boss-indomitable-ground-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261106-ai-integration', '../tower.js?v=20261130-drop-table',
+  '../combat.js?v=20261204-field-boss-clear-v1', '../elite.js?v=20261120-integrated-v1', '../elite_boss.js?v=20261110-boss-indomitable-ground-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261106-ai-integration', '../tower.js?v=20261130-drop-table',
   '../factory.js?v=20261126-reroll-min-cost-v1', '../newforge.js?v=20261105-forge-offline2', '../forge.js?v=20261109-relics', '../save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow',
   '../tasks.js?v=20261204-develop-merge-55db77f-b5eadd8', '../achievements.js?v=20261120-integrated-v1'
 );
