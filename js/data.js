@@ -1981,7 +1981,7 @@ var TOWER_BOSS_TRIAL = {                                  // 試煉之塔 1~50 �
   hitBase: 200, hitPerFloor: 70,                          // 命中率 = hitBase + 樓層×hitPerFloor
   hpMult: 20, atkMult: 3, defMult: 10,                    // 生命/攻擊/物魔防 = 基準 × 倍率
   ctrlRes: 70,                                            // 控制抵抗%（攻速改由 NPC 表 tower_boss 列逐隻設定）
-  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 15,   // 閃避 = min(base + 樓層×per, cap)%
+  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 10,   // 閃避 = min(base + 樓層×per, cap)%
   elemMult: 3,                                            // 元素附傷 = 總魔攻 × elemMult
   xpMult: 2,                                              // 經驗 = 建議野外階段普通怪經驗 × xpMult
   timeLimit: 60, enrageTime: 40, enrageMult: 3, chargePeriod: 8 // 戰鬥規則：限時/狂暴檢查秒/狂暴倍率/蓄力周期秒
@@ -1992,7 +1992,7 @@ var TOWER_BOSS_HELL = {                                   // 地獄之塔 51~100
   hitBase: 200, hitPerFloor: 70,
   hpMult: 400, atkMult: 15, defMult: 10,
   ctrlRes: 70,
-  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 17,
+  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 12,
   elemMult: 3,
   xpMult: 2,
   timeLimit: 60, enrageTime: 40, enrageMult: 3, chargePeriod: 8
@@ -2003,7 +2003,7 @@ var TOWER_BOSS_PURGATORY = {                              // 煉獄之塔 101~15
   hitBase: 200, hitPerFloor: 70,
   hpMult: 4000, atkMult: 75, defMult: 10,
   ctrlRes: 70,
-  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 20,
+  dodgeBase: 8, dodgeCap: 10000000, dodgePerFloor: 15,
   elemMult: 3,
   xpMult: 2,
   timeLimit: 60, enrageTime: 40, enrageMult: 3, chargePeriod: 8
