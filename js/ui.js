@@ -2830,6 +2830,7 @@ function markTabDirty(name) {
 
 function switchTab(name) {
   if (typeof QuestGuide !== 'undefined') QuestGuide.clearHighlight();
+  if (UI.tab === 'tower' && name !== 'tower' && UI.tooltipAnchor && UI.tooltipAnchor.id === 'btn-tower-floor-boss-tip') hideTooltip();
   if (name !== 'forge') closeForgeStonePicker();
   if (name === 'settings' && typeof GameMenu !== 'undefined') { GameMenu.openSettings(); return; }
   if (name === 'talents') {
@@ -7427,7 +7428,9 @@ function towerDetailHTML(fl, highest) {
   }).map(function (word) {
     return '<div>' + STR(1801, word.tier, esc(RUNEWORD_TIER_NAMES[word.tier]), esc(word.name)) + '</div>';
   }).join('');
-  return '<div class="twx-boss" style="--c:' + color + '"><div class="twx-boss-art">' + towerBossIconHTML(bd, 'twx-boss-img') + '</div><div class="twx-boss-main"><span class="twx-boss-tier ' + tier.id + '">' + STR(158, tier.name, fl) + '</span><span class="twx-boss-name' + (isPurgatoryTowerFloor(fl) ? ' purgatory-boss' : '') + '">' + esc(bd.name) + '</span><span class="twx-tags">' + tags + '</span><span class="twx-stats">' + stat(STR(638), 'Lv.' + fmtFull(Math.round(stats.level))) + stat(STR(427), fmt(stats.hp), '#ff8a80') + stat(STR(160), (4 + fl * 5) + '+', '#f0cf86') + '</span><span class="twx-status' + (cleared ? ' is-cleared' : (next ? ' is-next' : ' is-locked')) + '">' + status + '</span></div></div><div class="twx-loot"><div class="twx-loot-title">' + STR(159) + '<span>' + STR(1211) + '</span></div><div class="twx-rws">' + rewards + '</div>' + (equips ? '<div class="twx-loot-title">' + STR(1212) + '<span>' + STR(1455) + '</span></div><div class="twx-eqs">' + equips + '</div>' : '') + '</div>' + (wordUnlocks ? '<div class="twx-skill-unlocks twx-word-unlocks">' + wordUnlocks + '</div>' : '') + (unlocks ? '<div class="twx-skill-unlocks">' + unlocks + '</div>' : '');
+  return '<div class="twx-boss" style="--c:' + color + '">' +
+    '<button id="btn-tower-floor-boss-tip" class="btn sm info-btn" type="button" data-boss-floor="' + fl + '" aria-label="' + esc(STR(645)) + '">!</button>' +
+    '<div class="twx-boss-art">' + towerBossIconHTML(bd, 'twx-boss-img') + '</div><div class="twx-boss-main"><span class="twx-boss-tier ' + tier.id + '">' + STR(158, tier.name, fl) + '</span><span class="twx-boss-name' + (isPurgatoryTowerFloor(fl) ? ' purgatory-boss' : '') + '">' + esc(bd.name) + '</span><span class="twx-tags">' + tags + '</span><span class="twx-stats">' + stat(STR(638), 'Lv.' + fmtFull(Math.round(stats.level))) + stat(STR(427), fmt(stats.hp), '#ff8a80') + stat(STR(160), (4 + fl * 5) + '+', '#f0cf86') + '</span><span class="twx-status' + (cleared ? ' is-cleared' : (next ? ' is-next' : ' is-locked')) + '">' + status + '</span></div></div><div class="twx-loot"><div class="twx-loot-title">' + STR(159) + '<span>' + STR(1211) + '</span></div><div class="twx-rws">' + rewards + '</div>' + (equips ? '<div class="twx-loot-title">' + STR(1212) + '<span>' + STR(1455) + '</span></div><div class="twx-eqs">' + equips + '</div>' : '') + '</div>' + (wordUnlocks ? '<div class="twx-skill-unlocks twx-word-unlocks">' + wordUnlocks + '</div>' : '') + (unlocks ? '<div class="twx-skill-unlocks">' + unlocks + '</div>' : '');
 }
 
 function towerActionsHTML(fl, highest, gold, active) {
@@ -7501,8 +7504,10 @@ function renderTower() {
   var merchantPanel = $id('mystery-merchant-panel');
   var merchant = snapshot.merchant;
   var merchantActive = !!(merchant && merchant.active && !towerState.active);
+  var bossTip = UI.tooltipAnchor && UI.tooltipAnchor.id === 'btn-tower-floor-boss-tip' ? UI.tooltipAnchor : null;
   if (merchantPanel) merchantPanel.hidden = !merchantActive;
   if (merchantActive) {
+    if (bossTip) hideTooltip();
     fightBox.style.display = 'none'; listBox.style.display = 'none';
     renderGemShop(merchant, headerSnapshot.player);
     renderMerchantCountdown(merchant);
@@ -7517,6 +7522,7 @@ function renderTower() {
     advanceToggle.checked = towerState.autoAdvance !== false;
   }
   if (towerState.active && !towerCanvasHudActive()) {
+    if (bossTip) hideTooltip();
     fightBox.style.display = '';
     listBox.style.display = 'none';
     // 動態部分由 renderTowerFight 處理
@@ -7554,9 +7560,12 @@ function renderTower() {
     var detail = $id('tower-detail');
     var detailH = towerDetailHTML(st.sel, highest);
     if (detail && detail._lastH !== detailH) {
+      if (bossTip) hideTooltip();
       detail._lastH = detailH;
       detail.innerHTML = detailH;
       bindTowerBossImageFallback(detail);
+    } else if (bossTip) {
+      showEnemyTooltip(bossTip);
     }
     var actions = $id('tower-actions');
     var actionsH = towerActionsHTML(st.sel, highest, player.gold || 0, towerState.active || (viewState() || {}).towerActive);
@@ -9997,11 +10006,13 @@ function showItemTooltip(it, anchorEl, opts) {
   tip.style.display = 'block';
   positionSkTooltip(tip, anchorEl);
 }
-/* 敵人提示的「攻擊距離／移動速度」兩行（NPC 表欄位；座標單位 ÷ 10＝米）。
-   沒有這兩項的敵人（高塔 BOSS、表格留白）不顯示，避免出現一個不是實際生效的數字。 */
 function showEnemyTooltip(anchorEl) {
   var tip = $id('sk-tooltip');
   if (!tip || !anchorEl) return;
+  if (anchorEl.id === 'btn-tower-floor-boss-tip') {
+    showSkillTooltipHTML(tip, towerFloorBossTooltipHTML(Number(anchorEl.getAttribute('data-boss-floor')), uiTowerPanelSnapshot()), anchorEl);
+    return;
+  }
   UI.tooltipAnchor = anchorEl;
 
   var isBossTip = (anchorEl.id === 'btn-boss-tip' || anchorEl.id === 'btn-tower-result-boss-tip');
@@ -10050,13 +10061,7 @@ function showEnemyTooltip(anchorEl) {
   var elemBadgeHtml = '';
 
   if (showBoss) {
-    var mAttr = m.attr || m.elem || null;
-    if (mAttr && ELEM_INFO[mAttr]) {
-      var info = ELEM_INFO[mAttr];
-      var emoji = (mAttr === 'poison' ? '🟢' : (mAttr === 'dark' ? '🟣' : info.emoji));
-      var shortName = info.short || info.name;
-      elemBadgeHtml = '<span style="padding:1px 6px; font-size:12px; font-weight:normal; border-radius:4px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--text);">' + STR(157, emoji, shortName) + '</span>';
-    }
+    elemBadgeHtml = enemyBossElementBadgeHTML(m.attr || m.elem);
   } else {
     /* 以場景權重標籤作為唯一來源，保留目前敵人的屬性在第一個位置。
        舊邏輯先加入無百分比的 m.attr，再加入同屬性的加權標籤，會造成
@@ -10075,12 +10080,7 @@ function showEnemyTooltip(anchorEl) {
     }
   }
 
-  var dodgeText = Number(m.dodge || 0).toFixed(2);
-  var hitText = m.hit == null ? 100 : m.hit;
-  var dropTip = '<div class="skt-name" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between;"><span>【' + title + '】</span>' + (elemBadgeHtml ? '<div style="display:flex; align-items:center;">' + elemBadgeHtml + '</div>' : '') + '</div><div class="skt-desc" style="text-align:left;">' + STR(646, (m.magic ? STR(647) : STR(648)), fmt(m.maxHp), fmt(m.atk), fmt(m.def), fmt(m.mdef || m.def * 0.75), fmt1(m.aspd), hitText, dodgeText);
-
-  // 敵人屬性只列七項（生命值、攻擊力、物理防禦、魔法防禦、攻速、命中率、閃避率）；距離、移速、控制抵抗、元素審判說明不顯示。
-  dropTip += '</div>';
+  var dropTip = enemyStatsTooltipHTML(m, title, elemBadgeHtml);
 
   if (showBoss) {
     var floor = (towerRuntime && towerRuntime.floor) || 1;
@@ -10131,6 +10131,46 @@ function showEnemyTooltip(anchorEl) {
   tip.innerHTML = dropTip;
   tip.style.display = 'block';
   positionSkTooltip(tip, anchorEl);
+}
+
+function enemyBossElementBadgeHTML(attr) {
+  var info = ELEM_INFO[attr];
+  if (!info) return '';
+  var emoji = attr === 'poison' ? '🟢' : (attr === 'dark' ? '🟣' : info.emoji);
+  var shortName = info.short || info.name;
+  return '<span style="padding:1px 6px; font-size:12px; font-weight:normal; border-radius:4px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--text);">' + STR(157, emoji, shortName) + '</span>';
+}
+
+function enemyStatsTooltipHTML(m, title, elemBadgeHtml) {
+  var hitText = m.hit == null ? 100 : m.hit;
+  var dodgeText = Number(m.dodge || 0).toFixed(2);
+  var mdef = m.mdef == null ? m.def * 0.75 : m.mdef;
+  return '<div class="skt-name" style="margin-bottom:6px;"><span>【' + esc(title) + '】</span>' +
+    (elemBadgeHtml ? '<div style="display:flex; align-items:center;">' + elemBadgeHtml + '</div>' : '') +
+    '</div><div class="skt-desc" style="text-align:left;">' +
+    STR(646, STR(m.magic ? 647 : 648), fmt(m.maxHp), fmt(m.atk), fmt(m.def), fmt(mdef), fmt1(m.aspd), hitText, dodgeText) + '</div>';
+}
+
+function towerFloorBossTooltipHTML(floor, snapshot) {
+  var bd = towerBossOf(floor);
+  var runtime = snapshot && snapshot.runtime;
+  var liveBoss = towerViewActive(snapshot) && runtime && runtime.floor === floor && runtime.boss;
+  var m = liveBoss, ids;
+  if (liveBoss) {
+    ids = liveBoss.affixes || [];
+  } else {
+    var powerBonus = Math.floor(talentThreatTotal(talentViewLevels(uiTalentPanelSnapshot())) / 10);
+    var stats = bossStatsFor(floor, powerBonus);
+    m = Object.assign({ maxHp: stats.hp, magic: !!bd.elem, attr: bd.attr || bd.elem,
+      aspd: npcCombatProfile(bd, { aspd: 1 }, null, 'tower_boss').aspd }, stats);
+    // 開戰前只列配置可確定的技能，隨機技能由當場快照提供。
+    ids = (bd.skills && bd.skills.ex || []).concat(bskFixedOptions(floor).map(function (option) { return bskIdOf(option.ult.id); }));
+  }
+  var skills = Array.from(new Set(ids)).map(eliteAffixDef).filter(Boolean).map(function (skill) {
+    return '<span>' + esc((skill.emoji || '') + ' ' + skill.name) + '</span>';
+  }).join('');
+  return enemyStatsTooltipHTML(m, bd.name, enemyBossElementBadgeHTML(m.attr || m.elem)) +
+    (skills ? '<div class="skt-name" style="margin:8px 0 6px;">' + STR(41) + '</div><div class="skt-desc tower-boss-tip-skills">' + skills + '</div>' : '');
 }
 
 function hideTooltip() {
@@ -11630,6 +11670,10 @@ function closeTopmostModalOrOverlay() {
     }
   }
 
+  if (UI.tooltipAnchor && UI.tooltipAnchor.id === 'btn-tower-floor-boss-tip') {
+    hideTooltip();
+    return true;
+  }
   return false;
 }
 if (typeof window !== 'undefined') {
@@ -12089,7 +12133,7 @@ function initUI() {
       return;
     }
     // 敵人情報 Tooltip（手機點擊支援）
-    var etip = e.target.closest('#btn-enemy-tip') || e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip');
+    var etip = e.target.closest('#btn-enemy-tip') || e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip') || e.target.closest('#btn-tower-floor-boss-tip');
     if (etip) {
       var tip = $id('sk-tooltip');
       if (tip && tip.style.display === 'block' && UI.tooltipAnchor === etip && UI.tooltipOpenByClick) {
@@ -12424,7 +12468,7 @@ function initUI() {
       showSkillTooltip(ultTipCard.getAttribute('data-sk'), ultTipCard);
       return;
     }
-    var etip = e.target.closest('#btn-enemy-tip') || e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip');
+    var etip = e.target.closest('#btn-enemy-tip') || e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip') || e.target.closest('#btn-tower-floor-boss-tip');
     if (etip) { showEnemyTooltip(etip); return; }
     if (e.target.closest('button') || e.target.closest('.btn')) {
       hideTooltip();
@@ -12472,7 +12516,7 @@ function initUI() {
       e.target.closest('[data-tt-title]') ||
       e.target.closest('[data-talent-tip]') ||
       e.target.closest('#btn-enemy-tip') ||
-      e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip') ||
+      e.target.closest('#btn-boss-tip') || e.target.closest('#btn-tower-result-boss-tip') || e.target.closest('#btn-tower-floor-boss-tip') ||
       e.target.closest('[data-tip]') || e.target.closest('[data-buff-tip]') ||
       e.target.closest('[data-enemy-buff-tip]') ||
       e.target.closest('.battle-skill-slot')) {
