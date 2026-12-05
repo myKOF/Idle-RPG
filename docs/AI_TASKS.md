@@ -1,3 +1,18 @@
+## SOUL-ORIGIN-REWARD-ICON-20261205 — 魔魂本源掉落資訊與全介面圖示
+
+- Owner：Codex；Done，單人處理。使用者要求指出掉落參數表，在封魔塔BOSS通關獎勵區顯示魔魂本源，另製作精緻圖示，連置頂資源區及其他使用處一併替換。
+- 前置：共通規範已讀、fetch及逐檔衝突預檢乾淨，遊戲與素材庫開工皆乾淨。控制來源為Zone_Stage_Drops.xlsx的tower逐層列／魔魂本源掉落率（L欄）；不修改掉率或發放規則。修正UI只在地獄／煉獄顯示的過時限制，依實際表值>0呈現。
+- 允許：ui／ui-chest／stats的素材顯示、主頁與必要快取／樣式、images/icon_soul_origin.png、既有素材匯出工具、相關回歸、LV與本段；素材庫自製圖示來源／匯出與製作記錄。禁止更動掉落配置、玩家文案來源、戰鬥／存檔／協議或其他素材，不合併推送。
+- 方式：imagegen自製透明紫晶魂焰圖示，保留原圖／提示詞與來源記錄並沿既有resource-icons匯出；置頂、塔獎勵／結果／提示／日誌、掉落統計及寶箱結果統一圖示，不替換無關技能或狀態的同形emoji。表格只唯讀核對，不需編修Excel。
+- 驗收：掉率0／第25與36層／地獄與煉獄及動態改表的顯示，圖示各入口／數量／比例／無關符號保留、來源透明度及素材庫雜湊一致；相關回歸、隔離靜音瀏覽器正式HTML／CSS與合成快照目視、Build及String稽核。雙倉庫各自Review後先素材庫、再遊戲Commit，交使用者審閱。
+- 完成／12檔：js/ui.js／ui-chest.js／stats.js、index.html、js/bridge.js／worker/sim.worker.js、images/icon_soul_origin.png、tools/resource-icons/sync-library.cjs、tests/soul-origin-icon.test.cjs／tower-rewards-ui.test.cjs、LV與本段。towerRewardRows按表值>0顯示魂源，每次×1；原本第36層不顯示的問題已用HEAD函式在記憶體重現，新版呈現11%。既有String資源標記依名稱裝飾為圖片，不影響其他技能／狀態的🧿；沒有新增玩家文案、掉落數值、存檔或協議變更。
+- 表單定位：唯讀型別讀取Zone_Stage_Drops.xlsx／Zone_Stage_Drops頁，A欄tower、B~C欄指定樓層，L欄魔魂本源掉落率；第25層為L105=8、第36層L116=11、第50層L130=16、第100層L180=33、第150層L230=49。與CSV／實際TOWER_BOSS_DROP_TABLE及grantTowerBossRewards核對；介面依表讀取，不把機率寫死。本次未編修掉落表，工作期間使用者另有Zone_Stage_Drops.xlsx變動，保留且不納入本案Commit。
+- 圖示：內建image_gen製作，transparent_background=true，無外部圖像輸入；使用者明確回覆「好，這張圖可以，換上吧」。原圖1254×1254 RGBA，沿整張畫布以sharp lanczos3匯出128×128，不重畫／裁切／改色。Alpha範圍0~255、兩角0，28,844 bytes。來源由既有library-root解析至codex-authored/soul-origin-icon-20261205，保留approved.png、icon_soul_origin.png、完整提示詞及SHA256的source.json；既有resource-icons匯出工具核對八種圖示全部來源／遊戲雜湊相同。素材庫已先提交07a52600，素材庫工作區乾淨。
+- 測試：`node --test --test-reporter=tap tests/soul-origin-icon.test.cjs tests/tower-rewards-ui.test.cjs tests/header-resources.test.cjs tests/resource-tooltip.test.cjs tests/tower-info-during-fight.test.cjs tests/boss-tooltip.test.cjs tests/offline-rewards.test.cjs tests/vfx-editor-cache-versions.test.cjs`42/42通過；專項4項包含PNG／置頂、各塔按表顯示／零值隱藏、動態設定試煉第1層掉率／小數、名稱限制的字串替換、塔結果／日誌／提示、統計與寶箱。最後將配置期待改為來源讀值以允許日後正常調表，四項重跑通過。
+- 其他驗證：`npm.cmd run build`811檔通過，`node tools/string-table/build_string_csv.cjs --check`寫死0條，素材匯出--check與Git whitespace／差異自我Review通過。主頁ui／ui-chest／stats／Bridge、Worker的stats匯入與WORKER_ASSET_VERSION同步20261205-soul-origin-icon-v1。未改CSS；更新既有塔UI測試fixture以載入新圖示函式，未放寬原斷言。
+- 畫面：IAB初始化無後端，依cloud-desktop備援使用專案launchHeadless、隔離profile／預設靜音／120秒看門狗；正式全部CSS、置頂HTML及原towerDetailHTML／統計／資源文字函式，合成快照不啟動遊戲或讀取玩家存檔。1280與1000px×24／25／36／51／101／150六層共12情境通過，零機率隱藏、魂源列×1／實際百分比、16px獎勵圖與128px原圖載入、無水平溢出及頁面例外0。第36層PNG已目視，置頂與獎勵列紫晶魂焰可辨識，結果／日誌／統計也呈現新圖。HTTP／WebSocket／瀏覽器finally關閉，清理工具確認無測試瀏覽器殘留；QA檔及整合預覽只在外部visualizations工作區，不納入專案。
+- 交接：本段所在`[Codex] feat: 更新魔魂本源圖示與封魔塔掉落資訊`（SHA見交付），可供審閱合併；未合併／推送develop或main。無本案未完成項或已知新增風險，未跑全庫／玩家存檔長時或安裝包。唯讀核對掉落來源與發放、String既有名稱／標記、共用圖示／資源顯示及素材匯出流程；整合至實際啟動工作區後重新載入生效。
+
 ## OFFLINE-WAVE-4S-20261204 — 離線戰鬥間隔改為四秒
 
 - Owner 為 Codex。使用者指定離線每四秒結算一波。修改參數表的既有戰鬥間隔、CSV 及套用結果、主頁與 Worker 快取、相關離線回歸、公式與等級總表及本段。逐檔預檢通過，來源可獨占。驗收一分鐘 15 波、一小時 900 波、未滿一分鐘門檻、BOSS 單次與天使餘輝逐波到期。交由使用者整合。

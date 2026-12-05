@@ -29,6 +29,11 @@ const stone = JSON.parse(fs.readFileSync(path.join(stoneRoot, 'source.json'), 'u
 for (const entry of [stone.reference, stone.approved, stone.icon]) {
   if (hash(path.join(stoneRoot, entry.file)) !== entry.sha256) throw new Error('神性之石來源SHA256不同：' + entry.file);
 }
+const soulRoot = path.join(sourceRoot, '..', 'soul-origin-icon-20261205');
+const soul = JSON.parse(fs.readFileSync(path.join(soulRoot, 'source.json'), 'utf8'));
+for (const entry of [soul.approved, soul.icon]) {
+  if (hash(path.join(soulRoot, entry.file)) !== entry.sha256) throw new Error('魔魂本源來源SHA256不同：' + entry.file);
+}
 for (const name of names) {
   const icon = record.icons.find(entry => entry.name === name);
   const source = path.join(sourceRoot, 'transparent', 'icon_' + name + '.png');
@@ -40,4 +45,8 @@ const stoneSource = path.join(stoneRoot, stone.icon.file);
 const stoneTarget = path.join(REPO_ROOT, 'images/icon_divine_stone.png');
 if (mode === '--apply') fs.copyFileSync(stoneSource, stoneTarget);
 if (hash(stoneTarget) !== stone.icon.sha256) throw new Error('神性之石遊戲匯出與素材庫不同');
-console.log('七張貨幣／材料圖示：原圖、透明來源與遊戲匯出SHA256核對通過。');
+const soulSource = path.join(soulRoot, soul.icon.file);
+const soulTarget = path.join(REPO_ROOT, 'images/icon_soul_origin.png');
+if (mode === '--apply') fs.copyFileSync(soulSource, soulTarget);
+if (hash(soulTarget) !== soul.icon.sha256) throw new Error('魔魂本源遊戲匯出與素材庫不同');
+console.log('八張貨幣／材料圖示：原圖、透明來源與遊戲匯出SHA256核對通過。');
