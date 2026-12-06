@@ -69,11 +69,12 @@ test('主迴圈暫停時凍結戰鬥時間，但不停止工廠與鑄造計時',
   assert.equal(calls.newForge, 1.5);
 });
 
-test('戰鬥控制列提供暫停按鈕與可辨識的繼續狀態', () => {
+test('戰況明細保留暫停入口與可辨識的繼續狀態，上方入口移除', () => {
   const html = readExpanded(path.join(root, 'index.html'));
   const ui = readExpanded(path.join(root, 'js/ui.js'));
 
-  assert.match(html, /id="btn-combat-pause"/);
+  assert.doesNotMatch(html, /id="btn-combat-pause"/);
+  assert.match(html, /id="btn-detail-combat-pause"/);
   assert.match(html, /⏸ 暫停/);
   assert.match(ui, /sendUiCommand\('combat\.togglePaused'/);
   assert.match(ui, /aria-pressed/);
@@ -91,14 +92,14 @@ test('戰鬥關卡控制列使用正式 tooltip，不使用原生 title', () => 
   assert.match(combatBlock, /id="btn-world-map"[^>]*aria-haspopup="dialog"[^>]*aria-controls="world-map-modal"/);
   assert.match(combatBlock, /data-tt-title="後退關卡"/);
   assert.match(combatBlock, /data-tt-title="前進關卡"/);
-  assert.match(combatBlock, /data-tt-title="戰鬥控制"/);
+  assert.doesNotMatch(combatBlock, /id="btn-combat-pause"/);
   assert.match(combatBlock, /data-tt-title="迷你視窗"/);
   assert.match(combatBlock, /data-tt-title="統計面板"/);
   assert.match(ui, /el\.setAttribute\('data-tt-desc', paused \? '繼續野外與封魔塔戰鬥'/);
   assert.doesNotMatch(ui, /el\.title\s*=/);
 });
 
-test('戰鬥控制版面將 AUTO、暫停、統計與迷你視窗放在場景上方', () => {
+test('戰鬥控制版面將 AUTO、統計與迷你視窗放在場景上方並移除暫停', () => {
   const html = readExpanded(path.join(root, 'index.html'));
   const stageStart = html.indexOf('<div id="stage-bar">');
   const stageEnd = html.indexOf('<!-- 任務快捷列', stageStart);
@@ -108,7 +109,7 @@ test('戰鬥控制版面將 AUTO、暫停、統計與迷你視窗放在場景上
   const logHeader = html.slice(logStart, logEnd);
 
   assert.match(stageBar, /id="st-auto"/);
-  assert.match(stageBar, /id="btn-combat-pause"/);
+  assert.doesNotMatch(stageBar, /id="btn-combat-pause"/);
   assert.match(stageBar, /id="btn-battle-info"/);
   assert.match(stageBar, /id="btn-pip"/);
   assert.doesNotMatch(stageBar, /id="btn-summary"/);

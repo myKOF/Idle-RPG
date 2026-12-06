@@ -1,3 +1,14 @@
+## BATTLE-TOOLBAR-NO-PAUSE-20261206 — 移除上方暫停並讓AUTO往右補齊
+
+- Owner：Codex；Done，單人處理。使用者要求刪除戰鬥區上方暫停按鈕，並更正只讓AUTO向右補齊，原本靠左的按鈕保持原位。
+- 前置：既有battle-toolbar／stage-tools、明細視窗暫停入口及空節點防護；開工工作區乾淨，fetch與六檔衝突預檢均無外部來源。
+- 允許：index.html上方按鈕、既有battle-toolbar／combat-pause回歸、LV_upgrade_system.md與本段。禁止改原有CSS對齊、左側按鈕位置、戰鬥暫停規則、Worker／協議／存檔、配置／素材及其他功能，不合併或推送。
+- 完成／5檔：index.html只刪除上方btn-combat-pause一行；tests/battle-toolbar.test.cjs與combat-pause.test.cjs更新既有入口期待，LV與本段同步。原CSS及其快取完全保持，AUTO由原flex排列自然向右補齊；主端JS既有空節點防護可保留明細按鈕，無需改JS／Worker／協議／存檔、String／配置或素材，無素材庫變更。
+- 測試：`node --test tests/battle-toolbar.test.cjs tests/combat-pause.test.cjs tests/battle-fullscreen.test.cjs tests/game-menu-pause.test.cjs tests/vfx-editor-cache-versions.test.cjs`24/24通過；`npm.cmd run build`811檔通過，Git差異／whitespace與自我Review通過。未新增鏡像測試，保留戰鬥暫停／繼續、背景生產與菜單暫停的原行為驗證。
+- 版面：IAB初始化無後端，依cloud-desktop流程使用專案launchHeadless、隔離profile／預設靜音／120秒看門狗。正式HTML、String展開與全部CSS的合成工具列，在一般780／1000px與全螢幕1000／1280px、撤退顯示／隱藏共8情境量測：AUTO向右補齊70.5px，左側四鈕及右側統計／全螢幕／迷你視窗位置完全保持，無新增溢出，Console錯誤／警告0。未載入遊戲或真人存檔。首次Node REPL缺WebSocket已關閉預覽後改用專案Node；600／420px額外fixture保留舊最小寬度，故未列為窄版驗收。擷取回傳空白，未宣稱完成截圖目視；不因驗證容器問題改產品。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、world-map.css與其他主題、refreshCombatPauseButton／既有事件及空節點防護、全螢幕與GameClock／Worker暫停、String及Build／headless工具。HTTP／WebSocket／瀏覽器均finally關閉，kill-test-browsers確認無殘留；未建立桌面擷取session，外部臨時QA腳本／空白PNG驗後清理。
+- 交接：本段所在`[Codex] fix: 移除戰鬥區上方暫停按鈕`（SHA見交付），可供審閱合併，未合併或推送develop／main。功能無未完成項或已知新增風險；限制為未跑全庫／真人遊戲／安裝包與截圖目視，整合至實際啟動工作區後重新載入生效。
+
 ## SOUL-ORIGIN-REWARD-ICON-20261205 — 魔魂本源掉落資訊與全介面圖示
 
 - Owner：Codex；Done，單人處理。使用者要求指出掉落參數表，在封魔塔BOSS通關獎勵區顯示魔魂本源，另製作精緻圖示，連置頂資源區及其他使用處一併替換。
