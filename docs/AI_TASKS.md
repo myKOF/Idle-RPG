@@ -1,3 +1,17 @@
+## SOULHUNTER-TWO-KNIVES-20261206 — 無限追魂刃同時射出兩把金色飛刀
+
+- Owner：Codex；Done，單人處理。使用者要求無限追魂刃改成丟出兩把金色飛刀，並補充同步技能說明、把數量參數加入Skills2。
+- 前置：既有追魂刃控制器、金色配置與飛行事件；開工乾淨，fetch及逐檔衝突預檢通過。兩把各自追擊、累加增傷及依原期限結束。
+- 允許：Skills2.xlsx／CSV數量與說明、skills2.js生成／施放、必要主端與Worker快取、追魂刃相關回歸、LV及本段。禁止改普通飛刀數量、解鎖／其他技能、存檔／協議、素材或其他任務；不合併推送。
+- 驗收：Excel獨占、原生正常重開與資料格式保持，來源／CSV／JS一致；真施放兩把不同身份金刀、各自傷害／期限／待機／重鎖、Worker事件與Runtime同時顯示兩把。相關回歸、Build、String稽核及差異自我Review後獨立Commit，交使用者整合。
+- 完成／10檔：Skills2.xlsx的Skills2頁BH9加入count:2，BI9說明及BJ9用途改讀{count}；CSV與skills2.js沿既有工具生成。sgKnifeSoulhunter依表定數量建立獨立控制器，首次用本體deg分開曲線、空場用不同角度待機，既有事件完整傳遞位置／曲線／時長／身份。index、Bridge及Worker快取同步20261206-soulhunter-two-knives-v1；兩份回歸、LV與本段同步。原單刀增傷／40米搜敵／15秒期限、普通飛刀、解鎖與協議保持；沒有素材／素材庫變更，不需素材庫Commit。
+- 來源驗證：確認無Skills2鎖定並取得檔案獨占；Artifact API編修與前後渲染，Excel原生API僅套用3格以保留來源物件／格式，未手工改XML。正常重開兩次RepairMode=False；typed reader核對全部22211格，僅BH9／BI9／BJ9值改變，型別／字型／填色／邊框／對齊／格式／保護／註記、表格／篩選／驗證／凍結／合併與隱藏保持，尺寸在Excel原生量化誤差內。單表xlsx_to_csv匯出283列×64欄，CSV僅一列改變；config_tables --apply Skills2語意變更0。
+- 測試：`node --test --test-reporter=tap tests/soulhunter.test.cjs tests/knife-flight.test.cjs tests/skill2-knife-range.test.cjs tests/skill2-bounce-dodge.test.cjs tests/vfx-preset-usage.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs`105/105。追魂專項11項另重跑全過，含真施放兩把／普通刀保色、各自首擊與彈射增傷、共用到期與pending清零、同目標雙曲線經Worker後Runtime逐點一致、不同身份停止、空場相反角度待機／再出發與死亡清除、count改3後Lv1／10施放及真describeSkill2Ult文字同步。
+- 既有測試修正：單把控制器狀態測試明訂count:1／sec:10的fixture，與真表count:2／sec:15整合驗收分離，原期限斷言保留；相關超神整合案例補足施放法力、用id尋找選項，增加兩把金刀身份與色彩斷言。修改前五套122項89過33敗；本案修正6項fixture／需求驗收後，擴大超神檔74項47過27敗，27個失敗名稱全部存在原基線，無新失敗，不修改其他技能產品或放寬其斷言。
+- 其他：`npm.cmd run build`811檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0條；Git差異／whitespace與自我Review通過。唯讀檢查AI規範／AGENTS／Workflow／prompts、VFX預設與Runtime／Core／Pixi、Worker shim／protocol、普通飛刀飛行與閃避、配置匯出及Build工具，未修改。IAB初始化無backend，未開遊戲／真人存檔或測試瀏覽器，未宣稱實機畫面驗收；kill-test-browsers確認無殘留，未建立螢幕擷取session。
+- 交接：本段所在`[Codex] feat: 無限追魂刃改為兩把金色飛刀`（SHA見交付），可供審閱合併，未合併或推送develop／main。功能無未完成項或已知新增風險；限制為27項既有擴大回歸失敗，未跑全庫／真人遊戲／安裝包。建議整合至實際啟動工作區後重新載入；後續可直接調Skills2的count並套用。
+- 清理例外：自動核准審查以「blocked by policy」拒絕「清理本次外部暫存並提交」整段命令，沒有執行刪除或該段Commit。不重試或換工具刪除；TEMP下codex-soulhunter-two-20261206的來源快照、QA腳本／PNG／TAP與依賴junction原位保留，不納入專案。後續只執行不含刪除的Git檢查與獨立提交。
+
 ## BATTLE-TOOLBAR-NO-PAUSE-20261206 — 移除上方暫停並讓AUTO往右補齊
 
 - Owner：Codex；Done，單人處理。使用者要求刪除戰鬥區上方暫停按鈕，並更正只讓AUTO向右補齊，原本靠左的按鈕保持原位。

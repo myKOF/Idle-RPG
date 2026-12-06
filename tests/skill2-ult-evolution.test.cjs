@@ -960,12 +960,12 @@ test('【死亡收割者】：擊殺疊層，且層數直接進入「造成的�
   assert.match(s2, /function skills2AllDamageUpPct[\s\S]{0,320}sgDeathReaper/, '加總入口要含死亡收割');
 });
 
-test('【無限追魂刃】：額外射出 1 支飛刀，40 米內持續彈射並累加增傷', () => {
+test('【無限追魂刃】：額外射出 2 把金色飛刀，40 米內各自持續彈射並累加增傷', () => {
   const c = loadContext(['js/legendary.js']);
   const calls = stubHits(c); stubVfx(c);
   forceRolls(c, 0.999);
   maxLevels(c, 'knife'); equip(c, 'knife');
-  const p = playerEnt(); c.FIELD = { player: p };
+  const p = playerEnt(); p.mp = 1e9; c.FIELD = { player: p };
   const mk = () => [enemy(1e12, 3 * M, 0), enemy(1e12, 4 * M, 0)];
   const specs = [];
   c.playCombatVfx = (spec) => specs.push(spec);
@@ -978,16 +978,19 @@ test('【無限追魂刃】：額外射出 1 支飛刀，40 米內持續彈射�
   calls.length = 0;
   specs.length = 0;
   castKnifeAndFinish(c,p,mk());
-  assert.ok(specs.some((s) => s.variant === 'knife-soulhunter' && s.fxKind === 'projectile'),
-    'Soulhunter opening knife should use its dedicated VFX variant');
+  const opening = specs.filter((s) => s.variant === 'knife-soulhunter' && s.fxKind === 'projectile' && s.area?.soulMode === 'flight');
+  assert.equal(opening.length, 2, '每次施放額外兩把金刀');
+  assert.equal(new Set(opening.map(s => s.area.soulId)).size, 2, '兩把金刀各自保持身份');
+  assert.ok(opening.every(s => s.vfx.projectile === 'proj-knife-gold'));
   assert.ok(specs.some((s) => s.variant === 'knife-soulhunter' && s.fxKind === 'chain'),
     'Soulhunter bounce chain should keep its dedicated VFX variant');
-  const boostPct = c.sgVal(c.SKILLS2.knife.ult[2].fx, 'pct', c.SG_TIER_MAX_LV);
-  assert.equal(c.SKILLS2.knife.ult[2].fx.m, 40,
+  const soulDef = c.SKILLS2.knife.ult.find(u => u.id === 'soulhunterBlade');
+  const boostPct = c.sgVal(soulDef.fx, 'pct', c.SG_TIER_MAX_LV);
+  assert.equal(soulDef.fx.m, 40,
     'Soulhunter追擊範圍應為40米');
   assert.ok(calls.some((k) => Math.abs(k.atk - body * (1 + boostPct / 100)) < 1e-6),
     '追魂刃的傷害要比本體高 ' + boostPct + '%');
-  assert.ok(calls.length > baseHits, '追魂刃是額外多出來的一支');
+  assert.ok(calls.length > baseHits, '追魂刃是額外多出來的兩把');
 });
 
 test('Soulhunter returns to the only in-range target through straight segments instead of A-to-A bounce', () => {
