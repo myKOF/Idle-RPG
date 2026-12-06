@@ -177,7 +177,7 @@ function chestRewardIconHTML(rw) {
     case 'essence': return chestResultImage('images/icon_essence.png');
     case 'ancientEssence': return chestResultImage('images/icon_ancient_essence.png');
     case 'dust': return chestResultImage('images/icon_divine_stone.png');
-    case 'soulOrigin': return '🧿';
+    case 'soulOrigin': return chestResultImage('images/icon_soul_origin.png');
     case 'invitation': return '🎟';
     case 'skillXp': return '📘';
     case 'xp': return '⭐';

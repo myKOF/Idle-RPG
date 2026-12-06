@@ -1833,10 +1833,16 @@ function divineStoneIconHTML() {
   return '<img src="images/icon_divine_stone.png" class="res-icon" alt="" aria-hidden="true">';
 }
 
-// 只替換神性之石的舊圖示標記，保留String來源、Worker訊息及其他魔法符號。
+function soulOriginIconHTML() {
+  return '<img src="images/icon_soul_origin.png" class="res-icon" alt="" aria-hidden="true">';
+}
+
+// 沿用既有文字裝飾入口；依資源名稱替換對應舊圖示，保留String、Worker訊息及無關技能符號。
 function divineStoneTextHTML(text) {
-  if (typeof text !== 'string' || text.indexOf(STR(100)) < 0) return text;
-  return text.replace(/💫/g, divineStoneIconHTML());
+  if (typeof text !== 'string') return text;
+  if (text.indexOf(STR(100)) >= 0) text = text.replace(/💫/g, divineStoneIconHTML());
+  if (text.indexOf(STR(101)) >= 0) text = text.replace(/🧿/g, soulOriginIconHTML());
+  return text;
 }
 
 function addLog(elId, msg, cls, cap, cat) {
@@ -7352,7 +7358,8 @@ function towerRewardRows(fl, highest) {
   if (ticketRate > 0) rows.push({ icon: '🎟', label: STR(2447), value: STR(2448, Number(ticketRate.toPrecision(12))) });
   var ancientRate = ancientEssenceDropChanceForBoss(fl);
   if (ancientRate > 0) rows.push({ icon: '<img src="images/icon_ancient_essence.png" class="res-icon" alt="">', label: STR(13), value: fmt1(ancientRate) + '%' });
-  if (isHellTowerFloor(fl) || isPurgatoryTowerFloor(fl)) rows.push({ icon: '🧿', label: STR(101), value: fmt1(hellSoulOriginDropChance(fl)) + '%', note: STR(1869) });
+  var soulRate = hellSoulOriginDropChance(fl);
+  if (soulRate > 0) rows.push({ icon: soulOriginIconHTML(), label: STR(101), value: fmt1(soulRate) + '%', note: '×1' });
   if (isPurgatoryTowerFloor(fl)) rows.push({ icon: '🌱', label: STR(120), value: fmt1(demonSeedDropChanceForBoss(fl)) + '%', note: STR(1828) });
   return rows;
 }
@@ -10099,7 +10106,7 @@ function showEnemyTooltip(anchorEl) {
     towerGemDropTexts(floor).forEach(function (txt) { rewardLines.push('💎 ' + STR(1866) + ' ' + txt); });
     rewardLines.push(STR(652, rw.essence, ''));
     if (dustRate > 0) rewardLines.push(divineStoneTextHTML(STR(653, fmt1(dustRate))));
-    if (soulOriginRate > 0) rewardLines.push(STR(654, fmt1(soulOriginRate)));
+    if (soulOriginRate > 0) rewardLines.push(divineStoneTextHTML(STR(654, fmt1(soulOriginRate))));
     if (ancientEssenceRate > 0) rewardLines.push(STR(655, fmt1(ancientEssenceRate)));
     if (ticketRate > 0) rewardLines.push('🎟 ' + STR(2447) + ' ' + STR(2448, Number(ticketRate.toPrecision(12))));
 

@@ -24,7 +24,7 @@ function uiContext() {
   c.uiTalentPanelSnapshot = () => ({});
   c.talentViewLevels = () => ({});
   c.talentThreatTotal = () => 0;
-  loadUiFunctions(c, ['divineStoneIconHTML', 'divineStoneTextHTML', 'towerTiers', 'towerTierOf', 'towerBossOf', 'towerBossIconHTML',
+  loadUiFunctions(c, ['divineStoneIconHTML', 'soulOriginIconHTML', 'divineStoneTextHTML', 'towerTiers', 'towerTierOf', 'towerBossOf', 'towerBossIconHTML',
     'towerGemDropTexts', 'towerRewardRows', 'towerEquipDropRows', 'towerFloorRowHTML', 'towerDetailHTML', 'towerViewActive',
     'showEnemyTooltip', 'enemyBossElementBadgeHTML', 'enemyStatsTooltipHTML', 'towerFloorBossTooltipHTML', 'showSkillTooltipHTML']);
   return c;
