@@ -483,7 +483,7 @@ function computeStats(equipmentOverride) {
    物攻對物防、魔攻對魔防；未造成該類傷害的零攻擊段不憑空產生傷害。
    敵人承傷與DoT沿用比例段，不額外扣除定值防禦。
    a 取自參數表「3-戰鬥核心／防禦減傷率」，由 tools/apply_params.cjs 寫入。 */
-var DEF_REDUCTION_CONST = 100000000;   // 參數表「3-戰鬥核心／防禦減傷率」a
+var DEF_REDUCTION_CONST = 10000000;   // 參數表「3-戰鬥核心／防禦減傷率」a
 function defReduction(def) {
   var defense = Math.max(0, Number(def) || 0);
   if (defense <= 0) return 0;
