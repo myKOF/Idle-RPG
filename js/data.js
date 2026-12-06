@@ -146,7 +146,7 @@ var RARITIES = [
   { key: 'rare', name: '稀有', color: '#38bdf8', mult: 2, affix: [2, 2], sockets: 1, enchants: 1, runeSlots: 0, salv: 2.8 },
   { key: 'unique', name: '獨特', color: '#ffd700', mult: 2.8, affix: [3, 3], sockets: 1, enchants: 1, runeSlots: 0, salv: 4.5 },
   { key: 'epic', name: '史詩', color: '#c084fc', mult: 4, affix: [4, 4], sockets: 2, enchants: 2, runeSlots: 1, salv: 7.5 },
-  { key: 'legendary', name: '傳說', color: '#fb923c', mult: 5, affix: [5, 5], sockets: 2, enchants: 2, runeSlots: 1, salv: 12 },
+  { key: 'legendary', name: '傳說', color: '#fb923c', mult: 5, affix: [5, 5], sockets: 2, enchants: 2, runeSlots: 2, salv: 12 },
   { key: 'mythic', name: '神話', color: '#f87171', mult: 6.5, affix: [6, 6], sockets: 2, enchants: 2, runeSlots: 2, salv: 19 },
   { key: 'genesis', name: '創世', color: '#b8860b', mult: 8, affix: [7, 7], sockets: 3, enchants: 3, runeSlots: 3, salv: 24.5 },
   { key: 'mythicGodforged', baseRarity: 6, name: STR(2158), color: '#78bfff', mult: 9.5, affix: [7, 7], sockets: 3, enchants: 2, runeSlots: 3, salv: 28.5 },
