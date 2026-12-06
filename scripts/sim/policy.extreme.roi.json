@@ -74,6 +74,10 @@
     }
   },
   "lists": {
+    "affixAgi": [
+      "agi"
+    ],
+    "affixAgi_依據": "使用者 2026-12-06：敏捷同時加命中與爆傷，命中打封魔塔 BOSS 有用，爆傷增加的程度不輸給單獨的爆傷詞條；敏捷詞條還會乘上轉生的四維倍率，轉越多加越多。1 轉後（view.reinc ≥ 1）所有部位都保留，不當成無用詞條洗掉",
     "slotList": [
       "weapon",
       "helmet",
@@ -192,7 +196,8 @@
       "gemEff",
       "enhanceSuccess",
       "xpBonus",
-      "loot"
+      "loot",
+      "goldBonus"
     ],
     "affixSpecial": [
       "luck",
@@ -2002,9 +2007,13 @@
         "equipment": "panels.inv.equipment",
         "keepAfterCompose": 5,
         "maxSocketsPerDecision": 24,
-        "maxComposePerDecision": 20
+        "maxComposePerDecision": 20,
+        "preferWords": ["rw_gambler", "rw_chaoslord", "rw_smith", "rw_scavenger"],
+        "preferWords_依據": "使用者 2026-12-06：以拼出符文真言為優先，尤其項鏈戒指上加掉寶率、金幣的真言。清單依序是優先度，只對放得下的裝備生效（都是首飾）：賭徒之戒（戒指 4 孔：幸運、暴擊、掉寶）→ 混沌之主（首飾 3 孔：幸運）→ 鐵匠之魂（項鍊 4 孔：寶石鑲嵌率、強化成功率）→ 拾荒者（首飾 2 孔：金幣、經驗、掉寶；傳說就放得下，最常用到）。湊不齊時把位置留給最短的那組，不塞雜符文",
+        "erase": { "resources": "view", "keepEssence": 100, "maxPerDecision": 6 },
+        "erase_依據": "擋住清單真言的符文用 rune.erase 抹掉（符文退回庫存，花裝備碎片與附魔精華，費用由遊戲算好放在 panels.rune）。附魔精華洗詞條也要用，抹完至少留 100。實測 seed 371734464 三件傳說首飾第 1 孔被雜符文佔掉，庫存有微光、風語卻整場拼不出拾荒者"
       },
-      "why": "player_strategy.md §5：①真言優先（手上符文湊得齊、類型符合的最高階真言）②其餘空孔補滿最高階符文③合成只在升階後該符文仍留有5顆以上時才做。規則（孔數、真言適用的裝備、合成上限階）全部取自遊戲面板 panels.rune，策略不自己抄。不拆已鑲符文（取下要付碎片與精華）"
+      "why": "player_strategy.md §5：①真言優先（手上符文湊得齊、類型符合的最高階真言）②其餘空孔補滿最高階符文③合成只在升階後該符文仍留有5顆以上時才做。首飾的打寶真言（preferWords）優先於其他真言，必要時抹除擋路的符文。規則（孔數、真言適用的裝備、合成上限階、抹除費用）全部取自遊戲面板 panels.rune，策略不自己抄"
     },
     {
       "id": "skill-plan",
@@ -2050,6 +2059,16 @@
               "weapon2"
             ],
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "wBasePhys",
                 "when": [
@@ -2210,6 +2229,16 @@
               "amulet"
             ],
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "affixArmorPhys",
                 "when": [
@@ -2410,6 +2439,16 @@
           },
           {
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "affixVsNormalRed",
                 "when": [
@@ -3181,6 +3220,20 @@
       "說明": "§1.1-2：至少 1 條掉寶率加成"
     },
     {
+      "id": "jewelGold",
+      "kind": "affixCount",
+      "affixKey": "goldBonus",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "amulet",
+        "ring",
+        "ring2"
+      ],
+      "atLeast": 1,
+      "說明": "首飾至少 1 條金幣加成",
+      "依據": "使用者 2026-12-06「接著處理首飾」：金幣加成是史詩首飾就洗得出來的打寶詞條（經驗、掉寶率要傳說），技能改成裝配群組一起升之後金幣是主要瓶頸。原本首飾保留清單沒有它，洗掉無用詞條的規則還會把洗出來的金幣加成當成無用詞條洗掉"
+    },
+    {
       "id": "jewelGemEff",
       "kind": "affixCount",
       "affixKey": "gemEff",
@@ -3357,12 +3410,21 @@
     "panel": "panels.skill",
     "gold": "view.gold",
     "magicChance": 0,
+    "mode": "magic",
     "elemPool": [
       "fire",
-      "lightning",
-      "ice",
-      "wind"
+      "earth"
     ],
+    "mode_依據": "使用者 2026-12-06：整體而言目前走魔系比物理系強——火狩、火球、岩甲術、大地守護都是魔法技能。組合固定為火系＋土系（火狩、火球術、火龍捲、岩甲術、泥沼術；大地守護是被動，由 priority 帶進來）",
+    "priority": [
+      "firehunt",
+      "rockarmor",
+      "earthguard",
+      "fireball"
+    ],
+    "priorityUntilReinc": 4,
+    "priorityShare": 0.1,
+    "priority_依據": "使用者 2026-12-06：「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護，這是能打高層的關鍵，因為傷害是夠的但是防禦不足，而這兩個技能剛好可以讓我們佔得住 200 或 300 級菁英」。清單一律排在裝配最前面；升級依序直升：第一個還沒升完的群組付得起就先升它，其他群組只升不超過它下一級 1 成（priorityShare）的便宜級數，存錢也只看它。4 轉（priorityUntilReinc）起回到裝配群組一起升",
     "elemCount": 2,
     "survival": [
       "rockarmor",
@@ -3505,6 +3567,8 @@
     "required": [
       "knife"
     ],
+    "requiredUntilReinc": 1,
+    "requiredUntilReinc_依據": "使用者 2026-12-06：飛刀是過渡期用的，1 轉後可以逐漸替換下來——轉生次數 ≥ 1 起從組合拿掉，欄位讓給魔法技能",
     "required_依據": "使用者指定：技能初始至少要選飛刀（物理系）；其餘任意，初期最好物理系。所以必選飛刀排最前面，組合預設全物理（magicChance 0）",
     "focus_說明": "裝配中的群組一起升（使用者 2026-12-06，取代 2026-11-29 的主力優先）：同時只帶 6 個技能、6×80＝480 點，熟練度上限 2000，點數夠用，要花的是金幣。每一步付得起的新開放一階（Lv.0→1）優先、多個時主力群組（未設 focus 時取 required 的第一個）先；否則升最便宜的下一級，不分群組",
     "save": {

@@ -1062,6 +1062,23 @@ test('洗詞條：目標清單依部位分組', () => {
     '爆率沒到 50% 時爆傷也要洗掉');
 });
 
+test('敏捷：1 轉前照常洗掉，1 轉後（view.reinc ≥ 1）所有部位都保留（使用者 2026-12-06）', () => {
+  /* 用實際的 extreme.roi 策略：保留清單與條件都來自 JSON，改了 JSON 這裡就會反映 */
+  const pol = JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../scripts/sim/policy.extreme.roi.json'), 'utf8'));
+  const rule = pol.rules.find((r) => r.rerollOffTarget);
+  const p = createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: ['inv'], lists: pol.lists, rules: [rule] });
+  const run = (reinc) => p.decide({
+    gameTimeSec: 100 + reinc * 1000, view: { reinc, essence: 1e6 }, ctx: { skillMode: 'magic', stageMax: 1 },
+    panels: { inv: { equipment: {
+      weapon: { id: 'w', rarity: 5, affixes: [{ key: 'agi' }, { key: 'matkPct' }] },
+      ring: { id: 'r', rarity: 5, affixes: [{ key: 'agi' }, { key: 'gemEff' }] },
+      boots: { id: 'b', rarity: 5, affixes: [{ key: 'agi' }, { key: 'int' }] }
+    } } }
+  }).filter((c) => c.args.affixKey === 'agi').map((c) => c.args.itemId);
+  assert.deepEqual(run(0).sort(), ['b', 'r', 'w']);
+  assert.deepEqual(run(1), []);
+});
+
 test('洗詞條：只洗不在目標清單的詞條，太古詞條不動', () => {
   const rule = {
     id: 'rr', cmd: 'item.rerollAffix',

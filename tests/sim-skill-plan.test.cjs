@@ -44,7 +44,7 @@ function state(groups, opts) {
     gameTimeSec: opts.t || 100, seed: opts.seed === undefined ? 1 : opts.seed, view: { gold: opts.gold === undefined ? 1e6 : opts.gold },
     ctx: opts.ctx,
     panels: {
-      skill: { loadoutSize: opts.size || 4, loadout: opts.loadout || [], prefix: 'sg:', tierMax: 10, groups },
+      skill: { loadoutSize: opts.size || 4, loadout: opts.loadout || [], prefix: 'sg:', tierMax: 10, reinc: opts.reinc || 0, groups },
       inv: { equipmentRarities: opts.rar || {} },
       tower: { tower: { active: !!opts.tower } }
     }
@@ -1031,6 +1031,65 @@ test('主力技能卡在等級門檻（下一階未開放）：其他群組照�
   const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
   assert.ok(names(cmds, 'skill2.learn').includes('thrust'));
   assert.ok(!names(cmds, 'skill2.learn').includes('knife'));
+});
+
+/* ---- 優先清單與轉生後換掉必選（使用者 2026-12-06）----
+   「4 轉之前火狩直升到終極進化，然後是岩甲術與大地守護」「1 轉後飛刀可以逐漸替換下來」 */
+const MAGIC = { mode: 'magic', elemPool: ['fire'], elemCount: 1, required: ['knife'], requiredUntilReinc: 1,
+  priority: ['firehunt', 'rockarmor', 'earthguard'], priorityUntilReinc: 4, priorityShare: 0.1 };
+function magicGroups(fh) {
+  return {
+    knife: group('phys', null, SEVEN(1)),
+    firehunt: group('magic', 'fire', fh || SEVEN(1)),
+    fireball: group('magic', 'fire', SEVEN(1)),
+    rockarmor: group('magic', 'earth', SEVEN(1)),
+    earthguard: group('magic', 'earth', SEVEN(1), { passive: true })
+  };
+}
+
+test('優先清單排在裝配最前面（被動群組也算）；轉生前飛刀照樣必選', () => {
+  const cmds = policy(MAGIC).decide(state(magicGroups(), { size: 4 }));
+  assert.deepEqual(names(cmds, 'skill.equipLoadout'), ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife']);
+});
+
+test('1 轉後飛刀從組合拿掉，欄位讓給魔法技能', () => {
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const before = policy(MAGIC).decide(state(magicGroups(), { size: 4, loadout: on, reinc: 0 }));
+  assert.deepEqual(names(before, 'skill.unequipLoadout'), []);
+  const after = policy(MAGIC).decide(state(magicGroups(), { size: 4, loadout: on, reinc: 1 }));
+  assert.deepEqual(names(after, 'skill.unequipLoadout'), ['sg:knife']);
+  assert.deepEqual(names(after, 'skill.equipLoadout'), ['sg:fireball']);
+});
+
+test('直升：優先群組付得起就先升它，其他群組只升不超過它下一級 1 成的便宜級數', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
+  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; });
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 1.5e5; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; });
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 6 })).decide(state(groups, { size: 4, loadout: on, gold: 3.12e6 }));
+  assert.deepEqual(learned(cmds), ['firehunt:0', 'firehunt:1', 'firehunt:2', 'knife:1', 'knife:2'],
+    '火狩 3 級花掉 300 萬；剩 12 萬只升便宜的（≤ 10 萬：飛刀 5 萬），岩甲術 15 萬、大地守護 20 萬不收');
+});
+
+test('優先群組前 7 階升滿後換清單下一個（岩甲術）', () => {
+  const full = SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null }));
+  const groups = magicGroups(full);
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 1e6; });
+  groups.knife.tiers.forEach((t) => { t.cost = 2e5; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 3e5; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 6 })).decide(state(groups, { size: 4, loadout: on, gold: 2.05e6 }));
+  assert.deepEqual(learned(cmds), ['rockarmor:0', 'rockarmor:1'], '飛刀 20 萬、大地守護 30 萬都超過岩甲術 100 萬的 1 成，不收');
+});
+
+test('4 轉後優先清單失效，回到裝配群組一起升', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
+  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:fireball'];
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 2 })).decide(state(groups, { size: 4, loadout: on, gold: 1e7, reinc: 4 }));
+  assert.ok(!learned(cmds).some((x) => x.startsWith('firehunt')), '最便宜的先：' + learned(cmds).join(','));
 });
 
 function savePolicy() {
