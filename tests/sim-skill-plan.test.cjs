@@ -990,10 +990,37 @@ test('封魔塔刷裝煞車：連續失敗 3 次就暫停 60 分鐘，再失敗�
 
 /* ---- 使用者 2026-11-29：主力技能優先升到第 7 階、存錢、第 8 階看法力 ---- */
 
-test('主力技能（required 第一個）7 階沒滿且下一階開放：只升它，不升其他群組', () => {
-  const groups = { knife: group('phys', null, SEVEN(1)), thrust: group('phys', null, SEVEN(1)) };
-  const cmds = policy({ mode: 'phys', required: ['knife'] }).decide(state(groups, { gold: 1e9, loadout: ['sg:knife', 'sg:thrust'] }));
-  assert.deepEqual([...new Set(names(cmds, 'skill2.learn'))], ['knife']);
+/* 使用者 2026-12-06：同時只帶 6 個技能、6 × 80＝480 點，熟練度上限 2000——點數夠用，要花的是金幣。
+   取代 2026-11-29 的「飛刀 7 階沒滿就不升別的」：裝配中的群組一起升。 */
+const learned = (cmds) => cmds.filter((c) => c.name === 'skill2.learn').map((c) => c.args.group + ':' + c.args.tier);
+
+test('裝配中的群組一起升：飛刀下一級太貴時，其他群組照升，不再停在 Lv.1', () => {
+  /* 96 小時批次（2026-12-03）：飛刀每級 1,400～2,300 萬一直存不到，其他 5 個群組全停在 Lv.1 */
+  const k = SEVEN(8).map((t) => Object.assign(t, { lv: 8, cost: 2e7 }));
+  const th = SEVEN(1).map((t) => Object.assign(t, { lv: 1, cost: 150000 }));
+  const groups = { knife: group('phys', null, k), thrust: group('phys', null, th) };
+  const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 3 }).decide(state(groups, { gold: 1e6, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual(learned(cmds), ['thrust:0', 'thrust:1', 'thrust:2']);
+});
+
+test('一般升級不分群組，挑最便宜的下一級；同價時主力先', () => {
+  const k = SEVEN(5).map((t, i) => Object.assign(t, { lv: 5, cost: [900, 800, 700, 600, 500, 400, 300][i] }));
+  const th = SEVEN(5).map((t, i) => Object.assign(t, { lv: 5, cost: [350, 950, 950, 950, 950, 950, 300][i] }));
+  const groups = { knife: group('phys', null, k), thrust: group('phys', null, th) };
+  const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 3 }).decide(state(groups, { gold: 1e7, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual(learned(cmds), ['knife:6', 'thrust:6', 'thrust:0']);
+});
+
+test('新開放的一階（Lv.0→1）優先於一般升級；有多個時主力先', () => {
+  const k = SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 100 }));
+  Object.assign(k[6], { lv: 0, cost: 3e6 });                     // 神速飛刀起價 300 萬
+  const th = SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 100 }));
+  Object.assign(th[6], { lv: 0, cost: 5000 });
+  const groups = { knife: group('phys', null, k), thrust: group('phys', null, th) };
+  const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 3 }).decide(state(groups, { gold: 1e7, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual(learned(cmds), ['knife:6', 'thrust:6', 'knife:0']);
+  const poor = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 2 }).decide(state(groups, { gold: 1e5, loadout: ['sg:knife', 'sg:thrust'] }));
+  assert.deepEqual(learned(poor), ['thrust:6', 'knife:0'], '付不起的新階不擋其他升級');
 });
 
 test('主力技能卡在等級門檻（下一階未開放）：其他群組照原本的順序升', () => {

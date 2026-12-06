@@ -1672,23 +1672,6 @@ function enhanceGateOk(info, currentUpgrade) {
   return true;
 }
 
-/* 主力技能這一步要升哪一階（使用者 2026-11-29：先進化到第 7 階）。
-   ① 有「還沒學（Lv.0）、已開放、前一階已學」的階：先學最前面那一階的第 1 級——遊戲只要求前一階 ≥ Lv.1，
-      不必先升滿。實測飛刀第 6 階最後一級要 6,920 萬，第 7 階「神速飛刀」第 1 級只要 300 萬，
-      卻因為「先升滿前一階」卡在第 6 階。
-   ② 每一階都學了：升已開放、還沒滿的階裡下一級最便宜的。
-   回傳 { index, tier } 或 null（全滿或都卡在等級門檻）。 */
-function focusNextTier(grp, skip) {
-  var cheapest = null;
-  for (var i = 0; i < grp.tiers.length; i++) {
-    var t = grp.tiers[i];
-    if (t.maxed || !t.unlocked || !t.prevOk || (skip && skip[i])) continue;
-    if (!(t.lv > 0)) return { index: i, tier: t };
-    if (t.cost !== null && (!cheapest || t.cost < cheapest.tier.cost)) cheapest = { index: i, tier: t };
-  }
-  return cheapest;
-}
-
 /* 這個群組離「7 階全滿＝可進超神進化」還差幾級。 */
 function skillRemaining(grp) {
   var n = 0;
@@ -1696,7 +1679,7 @@ function skillRemaining(grp) {
   return n;
 }
 
-/* ============ 主力技能存錢（使用者 2026-11-29）============
+/* ============ 技能存錢（使用者 2026-11-29；2026-12-06 起看裝配群組裡最便宜的下一級）============
 
    主力技能的下一級動輒幾百萬金幣（飛刀第 4 階滿級約 770 萬、神速飛刀起價 300 萬），而強化規則每 15 秒
    就把手上的金幣花掉，技能規則每 60 秒才分到零頭——實測 96 小時賺了 18.7 億，結束時只剩 39 萬，
@@ -1811,16 +1794,16 @@ function planSkills(state, policy, memo, ruleId) {
     var ranked = desired.slice().sort(function (a, b) {
       return (skillRemaining(P.groups[a]) - skillRemaining(P.groups[b])) || (a < b ? -1 : 1);
     });
-    /* ---- 主力技能優先（使用者 2026-11-29）----
-       「在解鎖允許的情況下，某個技能應先進化至第 7 階為優先」：主力群組（cfg.focus，預設 required 的第一個＝飛刀）
-       7 階沒滿、而且下一階現在開放時，這一輪只升它，其他群組等它滿了再說。卡在等級門檻（例如神速飛刀要 100 級）
-       時才讓其他群組照原本的順序升。
-       實測 96 小時：飛刀停在 [10,10,10,9,0,0,0]，零錢被拿去把岩甲術、大地守護等第 1 階升到 7 級。 */
-    var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
-    var fg = focus && desired.indexOf(focus) >= 0 ? P.groups[focus] : null;
-    var fPick = (fg && skillRemaining(fg) > 0) ? focusNextTier(fg) : null;
-    if (fPick) ranked = [focus];
-    skillSavePlan(state, cfg, memo, (fPick && points >= 1) ? fPick.tier.cost : null, gold);
+    /* ---- 裝配中的群組一起升（使用者 2026-12-06）----
+       角色同時只能帶 6 個技能，一個群組 7 階＋第 8 階全滿是 80 點，6 個合計 480 點；熟練度上限 2000（轉生後一路累積），
+       點數長期是夠的，要花的是金幣——換技能時另一個群組得重新花錢學。所以不再「飛刀 7 階沒滿就不升別的」：
+       實測 96 小時（2026-12-03）飛刀每一級要 1,400～2,300 萬、一直存不到，岩甲術、大地守護等 5 個群組全停在 Lv.1，
+       手上卻有 500～1,300 萬金幣、8～33 個沒用的技能點。
+       取代 2026-11-29 的主力優先（「在解鎖允許的情況下，某個技能應先進化至第 7 階為優先」）。
+       挑法（每一步重新挑，同一輪最多 maxLearnsPerDecision 步）：
+         ① 付得起的「新開放的一階（Lv.0→1）」優先——開新階最便宜也最有感；有多個時主力群組（cfg.focus／required 第一個）先。
+         ② 否則升付得起的下一級裡最便宜的那一個（不分群組）。
+       每一階一輪只升一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
     for (var ri = 0; ri < ranked.length && learns < maxLearns; ri++) {
       var gid = ranked[ri], grp = P.groups[gid];
       /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
@@ -1828,48 +1811,64 @@ function planSkills(state, policy, memo, ruleId) {
       /* 7 階全滿才輪到第 8 階。⚠️ 面板的 ult.unlocked 只看等級與封魔塔層數，不看前 7 階滿了沒；
          少了 skillRemaining 這道，第 8 階一解鎖（例：等級 250＋塔 19 層）規劃器就跳進這裡、再被法力條件擋掉，
          前 7 階從此不升——96 小時批次飛刀停在 [9,3,1,1,1,1,1]，手上 950 萬金幣、93 技能點。 */
-      if (grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0) {
-        var ultOk = true;
-        for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
-          if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
-        }
-        if (!ultOk) continue;
-        if (grp.ult.pick < 0) {
-          var want = skillUltChoice(state, cfg, gid, ctx, grp.ult.optUnlocked);
-          if (want < 0) continue;                       // 三個選項都還沒解鎖（封魔塔層數不夠）
-          var oc = grp.ult.optCosts[want];
-          if (points >= 1 && oc <= gold) {
-            gold -= oc; points--; learns++;
-            out.push({ name: 'skill2.ultPick', args: { group: gid, opt: want }, ruleId: ruleId });
-          }
-        } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
-          gold -= grp.ult.nextCost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
-        }
-        continue;
+      if (!(grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0)) continue;
+      var ultOk = true;
+      for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
+        if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
       }
-      /* 主力技能：照 focusNextTier 挑這一步（先把每一階學起來，再升最便宜的）。 */
-      if (fPick && gid === focus) {
-        /* 同一輪可以升好幾個不同的階，每一階一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
-        var fDone = {}, fp = fPick;
-        while (fp && learns < maxLearns && points >= 1 && fp.tier.cost !== null && fp.tier.cost <= gold) {
-          gold -= fp.tier.cost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: fp.index }, ruleId: ruleId });
-          fDone[fp.index] = true;
-          fp = focusNextTier(grp, fDone);
+      if (!ultOk) continue;
+      if (grp.ult.pick < 0) {
+        var want = skillUltChoice(state, cfg, gid, ctx, grp.ult.optUnlocked);
+        if (want < 0) continue;                       // 三個選項都還沒解鎖（封魔塔層數不夠）
+        var oc = grp.ult.optCosts[want];
+        if (points >= 1 && oc <= gold) {
+          gold -= oc; points--; learns++;
+          out.push({ name: 'skill2.ultPick', args: { group: gid, opt: want }, ruleId: ruleId });
         }
-        continue;
+      } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
+        gold -= grp.ult.nextCost; points--; learns++;
+        out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
       }
-      /* 一般階：第一個還沒滿的階，且解鎖、前一階 ≥ Lv.1、付得起。卡在等級門檻就換下一個群組。 */
-      for (var ti = 0; ti < grp.tiers.length; ti++) {
-        var tr = grp.tiers[ti];
-        if (tr.maxed) continue;
-        if (points >= 1 && tr.unlocked && tr.prevOk && tr.cost !== null && tr.cost <= gold) {
-          gold -= tr.cost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: ti }, ruleId: ruleId });
+    }
+    var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
+    var stepDone = {};
+    var nextStep = function (affordableOnly) {
+      var best = null;
+      for (var si = 0; si < desired.length; si++) {
+        var sgid = desired[si], sg = P.groups[sgid];
+        if (!sg) continue;
+        for (var sti = 0; sti < sg.tiers.length; sti++) {
+          var st = sg.tiers[sti];
+          if (st.maxed || !st.unlocked || !st.prevOk || st.cost === null || stepDone[sgid + ':' + sti]) continue;
+          if (affordableOnly && st.cost > gold) continue;
+          var c = { gid: sgid, index: sti, cost: st.cost, fresh: !(st.lv > 0), focus: sgid === focus };
+          /* 新階優先；新階之間主力先、再比價格；一般升級只比價格（同價主力先） */
+          var better = !best ? true
+            : c.fresh !== best.fresh ? c.fresh
+            : (c.fresh && c.focus !== best.focus) ? c.focus
+            : c.cost !== best.cost ? c.cost < best.cost
+            : (c.focus && !best.focus);
+          if (better) best = c;
         }
-        break;
       }
+      return best;
+    };
+    /* 存錢看的是裝配群組裡最便宜的下一級：付不起但窗口內存得到就先存（強化暫停），見 skillSavePlan。 */
+    var saveCost = null;
+    for (var ci2 = 0; points >= 1 && ci2 < desired.length; ci2++) {
+      var cg = P.groups[desired[ci2]];
+      for (var ct = 0; cg && ct < cg.tiers.length; ct++) {
+        var ctr = cg.tiers[ct];
+        if (!ctr.maxed && ctr.unlocked && ctr.prevOk && ctr.cost !== null && (saveCost === null || ctr.cost < saveCost)) saveCost = ctr.cost;
+      }
+    }
+    skillSavePlan(state, cfg, memo, saveCost, gold);
+    while (learns < maxLearns && points >= 1) {
+      var step = nextStep(true);
+      if (!step) break;
+      gold -= step.cost; points--; learns++;
+      stepDone[step.gid + ':' + step.index] = true;
+      out.push({ name: 'skill2.learn', args: { group: step.gid, tier: step.index }, ruleId: ruleId });
     }
 
     /* ---- 3. 超神進化的情境切換 ----
