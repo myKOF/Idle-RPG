@@ -1,9 +1,16 @@
-/* 背包與開箱共用靜態底圖；不包含裝備圖示、星等或互動狀態。 */
+/* 背包與開箱共用靜態底圖；不包含裝備圖示、星等或互動狀態。
+
+   神話、創世、混沌三種品質的格子底圖結構相同（::before 滿版金屬框＋::after 內縮 2px 的雕飾面板），
+   各自烘成一張 PNG，存進各自的 CSS 變數與 ready class，互不影響：
+   預設（不傳 options）＝神話，開箱沿用；創世／混沌傳 InventorySkin.GENESIS / CHAOS。 */
 'use strict';
 
 var InventorySkin = (function () {
+  // box → { 變數名: 狀態 }；同一個容器上每種品質各自一份狀態與版本號
   var states = new WeakMap();
-  var readyClass = 'inventory-mythic-skin-ready';
+  var MYTHIC = { property: '--inventory-mythic-skin', readyClass: 'inventory-mythic-skin-ready' };
+  var GENESIS = { property: '--inventory-genesis-skin', readyClass: 'inventory-genesis-skin-ready' };
+  var CHAOS = { property: '--inventory-chaos-skin', readyClass: 'inventory-chaos-skin-ready' };
   var maxAttempts = 3;
   var skinProperties = ['background', 'box-shadow', 'border-top', 'border-right',
     'border-bottom', 'border-left', 'border-radius', 'border-image-source', 'border-image-slice',
@@ -20,15 +27,22 @@ var InventorySkin = (function () {
     }).join(';');
   }
 
-  function prepare(box, width, selector) {
+  function prepare(box, width, selector, options) {
     if (!box || !(width > 0)) return;
+    var property = (options && options.property) || MYTHIC.property;
+    var readyClass = (options && options.readyClass) || MYTHIC.readyClass;
     var dpr = Math.min(3, Math.max(1, Number(window.devicePixelRatio) || 1));
     var sampleSelector = selector || '.item-cell.eff-mythic';
     var key = width + ':' + dpr + ':' + sampleSelector;
-    var state = states.get(box);
+    var perBox = states.get(box);
+    if (!perBox) {
+      perBox = Object.create(null);
+      states.set(box, perBox);
+    }
+    var state = perBox[property];
     if (!state) {
       state = { revision: 0, frame: 0 };
-      states.set(box, state);
+      perBox[property] = state;
     }
     if (state.requestedKey !== key) {
       state.requestedKey = key;
@@ -60,7 +74,7 @@ var InventorySkin = (function () {
         state.failedKey = state.attempts >= maxAttempts ? requestedKey : null;
         state.readyKey = null;
         box.classList.remove(readyClass);
-        box.style.removeProperty('--inventory-mythic-skin');
+        box.style.removeProperty(property);
       }
 
       try {
@@ -88,7 +102,7 @@ var InventorySkin = (function () {
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
             var url = canvas.toDataURL('image/png');
             // 完整解碼及點陣化成功後才切換；不支援的瀏覽器維持原 CSS。
-            box.style.setProperty('--inventory-mythic-skin', 'url("' + url + '")');
+            box.style.setProperty(property, 'url("' + url + '")');
             box.classList.add(readyClass);
             state.readyKey = requestedKey;
             state.pendingKey = null;
@@ -99,5 +113,5 @@ var InventorySkin = (function () {
     });
   }
 
-  return { prepare: prepare };
+  return { prepare: prepare, GENESIS: GENESIS, CHAOS: CHAOS };
 })();

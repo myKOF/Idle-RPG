@@ -1485,7 +1485,13 @@ function buildRunePanel() {
     for (var k = 0; k < RUNEWORDS.length; k++) {
       if (rwItemMatches(it, RUNEWORDS[k].bases)) fits.push(RUNEWORDS[k].id);
     }
-    equip[slot] = { slots: rwSlots(it), cap: runeSlotCountFor(it), fits: fits };
+    var rs = rwSlots(it);
+    /* 每一孔的抹除費用（空孔為 null）：策略要拆掉擋住真言的符文時，用遊戲的算式判斷付不付得起。 */
+    var erase = [];
+    for (var ei = 0; ei < rs.length; ei++) {
+      erase.push(rs[ei] && typeof runeEraseCost === 'function' ? runeEraseCost(it, rs[ei]) : null);
+    }
+    equip[slot] = { slots: rs, cap: runeSlotCountFor(it), fits: fits, erase: erase };
   }
   return {
     words: words,
@@ -1561,6 +1567,8 @@ function buildSkillPanel() {
     /* 技能升級現在每次要 1 個技能點（加金幣）：點數來自技能熟練度等級。 */
     points: (typeof skills2PointView === 'function') ? skills2PointView() : { total: 0, spent: 0, available: 0 },
     loadout: (G.player.loadout || []).slice(),
+    /* 轉生次數：策略的「幾轉前／幾轉後」技能規則（requiredUntilReinc／priorityUntilReinc）看這個。 */
+    reinc: prg ? (Number(prg.reinc) || 0) : 0,
     prefix: SG_PREFIX,
     tierMax: SG_TIER_MAX_LV,
     groups: groups

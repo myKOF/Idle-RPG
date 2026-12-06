@@ -27,6 +27,10 @@
     "towerFarm"
   ],
   "lists": {
+    "affixAgi": [
+      "agi"
+    ],
+    "affixAgi_依據": "使用者 2026-12-06：敏捷同時加命中與爆傷，命中打封魔塔 BOSS 有用，爆傷增加的程度不輸給單獨的爆傷詞條；敏捷詞條還會乘上轉生的四維倍率，轉越多加越多。1 轉後（view.reinc ≥ 1）所有部位都保留，不當成無用詞條洗掉",
     "slotList": [
       "weapon",
       "helmet",
@@ -142,7 +146,8 @@
       "gemEff",
       "enhanceSuccess",
       "xpBonus",
-      "loot"
+      "loot",
+      "goldBonus"
     ],
     "affixSpecial": [
       "luck",
@@ -1953,9 +1958,13 @@
         "equipment": "panels.inv.equipment",
         "keepAfterCompose": 5,
         "maxSocketsPerDecision": 24,
-        "maxComposePerDecision": 20
+        "maxComposePerDecision": 20,
+        "preferWords": ["rw_gambler", "rw_chaoslord", "rw_smith", "rw_scavenger"],
+        "preferWords_依據": "使用者 2026-12-06：以拼出符文真言為優先，尤其項鏈戒指上加掉寶率、金幣的真言。清單依序是優先度，只對放得下的裝備生效（都是首飾）：賭徒之戒（戒指 4 孔：幸運、暴擊、掉寶）→ 混沌之主（首飾 3 孔：幸運）→ 鐵匠之魂（項鍊 4 孔：寶石鑲嵌率、強化成功率）→ 拾荒者（首飾 2 孔：金幣、經驗、掉寶；傳說就放得下，最常用到）。湊不齊時把位置留給最短的那組，不塞雜符文",
+        "erase": { "resources": "view", "keepEssence": 100, "maxPerDecision": 6 },
+        "erase_依據": "擋住清單真言的符文用 rune.erase 抹掉（符文退回庫存，花裝備碎片與附魔精華，費用由遊戲算好放在 panels.rune）。附魔精華洗詞條也要用，抹完至少留 100。實測 seed 371734464 三件傳說首飾第 1 孔被雜符文佔掉，庫存有微光、風語卻整場拼不出拾荒者"
       },
-      "why": "player_strategy.md §5：①真言優先（手上符文湊得齊、類型符合的最高階真言）②其餘空孔補滿最高階符文③合成只在升階後該符文仍留有5顆以上時才做。規則（孔數、真言適用的裝備、合成上限階）全部取自遊戲面板 panels.rune，策略不自己抄。不拆已鑲符文（取下要付碎片與精華）"
+      "why": "player_strategy.md §5：①真言優先（手上符文湊得齊、類型符合的最高階真言）②其餘空孔補滿最高階符文③合成只在升階後該符文仍留有5顆以上時才做。首飾的打寶真言（preferWords）優先於其他真言，必要時抹除擋路的符文。規則（孔數、真言適用的裝備、合成上限階、抹除費用）全部取自遊戲面板 panels.rune，策略不自己抄"
     },
     {
       "id": "skill-plan",
@@ -2019,6 +2028,16 @@
               "weapon2"
             ],
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "wBasePhys",
                 "when": [
@@ -2179,6 +2198,16 @@
               "amulet"
             ],
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "affixArmorPhys",
                 "when": [
@@ -2379,6 +2408,16 @@
           },
           {
             "lists": [
+              {
+                "list": "affixAgi",
+                "when": [
+                  [
+                    "view.reinc",
+                    ">=",
+                    1
+                  ]
+                ]
+              },
               {
                 "list": "affixVsNormalRed",
                 "when": [
@@ -2990,6 +3029,20 @@
       "說明": "§1.1-2：至少 1 條掉寶率加成"
     },
     {
+      "id": "jewelGold",
+      "kind": "affixCount",
+      "affixKey": "goldBonus",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "amulet",
+        "ring",
+        "ring2"
+      ],
+      "atLeast": 1,
+      "說明": "首飾至少 1 條金幣加成",
+      "依據": "使用者 2026-12-06「接著處理首飾」：金幣加成是史詩首飾就洗得出來的打寶詞條（經驗、掉寶率要傳說），技能改成裝配群組一起升之後金幣是主要瓶頸。原本首飾保留清單沒有它，洗掉無用詞條的規則還會把洗出來的金幣加成當成無用詞條洗掉"
+    },
+    {
       "id": "jewelGemEff",
       "kind": "affixCount",
       "affixKey": "gemEff",
@@ -3229,7 +3282,7 @@
       "knife"
     ],
     "required_依據": "使用者指定：技能初始至少要選飛刀（物理系）；其餘任意，初期最好物理系。所以必選飛刀排最前面，組合預設全物理（magicChance 0）",
-    "focus_說明": "主力群組（未設 focus 時取 required 的第一個＝飛刀）：7 階沒滿且下一階開放時只升它，卡在等級門檻才讓其他群組升（使用者 2026-11-29：在解鎖允許的情況下，某個技能應先進化至第 7 階為優先）",
+    "focus_說明": "裝配中的群組一起升（使用者 2026-12-06，取代 2026-11-29 的主力優先）：同時只帶 6 個技能、6×80＝480 點，熟練度上限 2000，點數夠用，要花的是金幣。每一步付得起的新開放一階（Lv.0→1）優先、多個時主力群組（未設 focus 時取 required 的第一個）先；否則升最便宜的下一級，不分群組",
     "save": {
       "windowMin": 60,
       "goldEarned": "panels.battle.lootStats.gold",

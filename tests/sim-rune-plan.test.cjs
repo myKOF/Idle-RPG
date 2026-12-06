@@ -120,6 +120,84 @@ test('合成：達到遊戲的合成上限階就不送', () => {
   assert.deepEqual(composes(cmds), [], '第 20 階以上只能掉落，送了只會被遊戲回絕');
 });
 
+/* ---- 指定優先的真言（preferWords，使用者 2026-12-06：首飾以打寶真言為優先）---- */
+
+function preferPolicy(extra) {
+  const rule = JSON.parse(JSON.stringify(RULE));
+  Object.assign(rule.runePlan, { preferWords: ['wC', 'wA'], erase: { resources: 'view', keepEssence: 10, maxPerDecision: 6 } }, extra || {});
+  return createPolicy({ name: 't', decideEveryGameSec: 1, needPanels: ['gems', 'inv'], lists: {}, rules: [rule] });
+}
+/* 每個已鑲的孔抹除費用都是 scrap 5／essence 4。 */
+function preferState(equip, runes, res) {
+  const s = state(equip, runes);
+  for (const k of Object.keys(s.panels.rune.equip)) {
+    s.panels.rune.equip[k].erase = s.panels.rune.equip[k].slots.map((r) => (r ? { gold: 0, scrap: 5, essence: 4 } : null));
+  }
+  s.view = Object.assign({ gold: 0, scrap: 100, essence: 100 }, res || {});
+  return s;
+}
+const erases = (cmds) => cmds.filter((c) => c.name === 'rune.erase').map((c) => c.args.itemId + ':' + c.args.index);
+const order = (cmds) => cmds.filter((c) => c.name !== 'rune.compose').map((c) => c.name.replace('rune.', '') + ' ' + c.args.index);
+
+test('清單裡的真言先於階數更高的其他真言', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { ring: { slots: [null, null], fits: ['wA', 'wB'] } },
+    { r01: 1, r02: 1, r03: 1, r04: 1 }
+  ));
+  assert.deepEqual(sockets(cmds), ['id_ring:0=r01', 'id_ring:1=r02'], 'wB 階數高，但 wA 在優先清單上');
+});
+
+test('擋住清單真言的符文會先抹除（符文退回庫存），再鑲', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { ring: { slots: ['r09', null], fits: ['wA'] } },
+    { r01: 1, r02: 1 }
+  ));
+  assert.deepEqual(order(cmds), ['erase 0', 'socket 0', 'socket 1'], '抹除必須排在鑲嵌之前');
+  assert.deepEqual(sockets(cmds), ['id_ring:0=r01', 'id_ring:1=r02']);
+});
+
+test('附魔精華低於保留量就不抹除', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { ring: { slots: ['r09', null], fits: ['wA'] } },
+    { r01: 1, r02: 1 }, { essence: 13 }
+  ));
+  assert.deepEqual(erases(cmds), [], '13 − 4 < 保留 10');
+});
+
+test('沒設定 erase 的策略維持「不抹除」', () => {
+  const cmds = preferPolicy({ erase: undefined }).decide(preferState(
+    { ring: { slots: ['r09', null], fits: ['wA'] } },
+    { r01: 1, r02: 1 }
+  ));
+  assert.deepEqual(erases(cmds), []);
+});
+
+test('湊不齊時把位置留給清單真言：手上有的先鑲，其餘不塞雜符文', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { ring: { slots: [null, null, null], fits: ['wA', 'wB'] } },
+    { r01: 1, r03: 1, r04: 1, r09: 2 }
+  ));
+  assert.deepEqual(sockets(cmds), ['id_ring:0=r01', 'id_ring:2=r09'],
+    '第 0、1 孔留給 wA（缺 r02，第 1 孔留空）；不放 wB；第 2 孔才補最高階');
+});
+
+test('已成形的是清單後面的真言，湊得齊前面的就換', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { ring: { slots: ['r01', 'r02', null], fits: ['wA', 'wC'] } },
+    { r05: 1, r06: 1, r07: 1 }
+  ));
+  assert.deepEqual(erases(cmds), ['id_ring:0', 'id_ring:1']);
+  assert.deepEqual(sockets(cmds), ['id_ring:0=r05', 'id_ring:1=r06', 'id_ring:2=r07']);
+});
+
+test('清單真言要用的符文庫存不多時，不拿去補別件的空孔', () => {
+  const cmds = preferPolicy().decide(preferState(
+    { helmet: { slots: [null], fits: [] } },
+    { r07: 3, r03: 1 }
+  ));
+  assert.deepEqual(sockets(cmds), ['id_helmet:0=r03'], 'r07 是 wC 的符文、只剩 3 顆，留著；改補不在清單上的 r03');
+});
+
 /* ---- 與遊戲的連動 ---- */
 
 test('面板投影與遊戲函式一致（孔數、真言適用裝備）', () => {

@@ -287,7 +287,13 @@ function createEngine(opts) {
        指令名不在 js/worker/protocol.js 的指令表內會被它自己擋下。 */
     cmd(name, args) { return ctx.runCommand(name, args || {}); },
 
-    view() { ctx.updateShownRes(); return ctx.buildView(); },
+    /* reinc（轉生次數）是 harness 補的：遊戲的 view 沒有它，策略要寫「1 轉後」這類條件時讀 view.reinc。 */
+    view() {
+      ctx.updateShownRes();
+      const v = ctx.buildView();
+      if (v && typeof ctx.reincarnationCount === 'function') v.reinc = ctx.reincarnationCount();
+      return v;
+    },
 
     /* 'eval' 是 harness 自己的面板，不在遊戲的 buildPanel 裡。
        走同一個 panel() 進入點是刻意的：策略端不需要知道哪些面板是遊戲給的、

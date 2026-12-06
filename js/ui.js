@@ -5049,10 +5049,17 @@ function onKeywordFilterInput() {
 }
 
 /* ---- 裝備分頁 ---- */
-function ancientStarBadgeHTML(it) {
+/* compact＝背包格專用：整排菱形由單一元素加偽元素畫出（css/style.css 的 .ancient-star-lite），
+   不逐顆建立 span。背包格同時掛上百格，節點數直接決定每次樣式／版面重算的成本。
+   格內的星星只有「菱形外框」一種外觀，所以不必保留每顆的神鑄順序 class。 */
+function ancientStarBadgeHTML(it, compact) {
   var count = getItemAncientCount(it);
   if (!count) return '';
   var shown = Math.min(7, count);
+  if (compact) {
+    return '<span class="ancient-star-badge ancient-star-lite ancient-star-lite-' + shown +
+      '" aria-label="' + STR(1184, count) + '"></span>';
+  }
   var stars = '';
   var orders = divineForgeAncientOrders(it);
   for (var i = 0; i < shown - orders.length; i++) stars += '<span class="ancient-star">✡</span>';
@@ -5072,11 +5079,15 @@ function itemCellHTML(it, source, extraClass, pendingKey) {
   // data-eqslots：此「實例」可裝入的欄位（武器依類型而異），供選取比對用
   var eqSlots = (typeof equipSlotsForItem === 'function')
     ? equipSlotsForItem(it, uiAsuraDualWield()).join(',') : it.slot;
-  return '<div class="item-cell' + effClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
+  // item-forged：流光由 ForgedFx 統一畫在背包共用的一張 canvas 上（js/ui-forged-fx.js），格內不放流光節點
+  var forgedClass = divineForgeBaseRarity(it.rarity) !== it.rarity ? ' item-forged' : '';
+  return '<div class="item-cell' + effClass + forgedClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
     (pendingKey ? pendingUiButtonAttributes(pendingKey) : '') + ' ' +
-    'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33">' +
-    itemForgedFrameHTML(it.rarity) + iconHtml +
-    ancientStarBadgeHTML(it) +
+    'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33' +
+    // 精簡流光沒有自己的內側光暈（遮罩會吃掉），改由格子的 box-shadow 帶：55% ≈ #8c
+    (forgedClass ? ',inset 0 0 5px ' + frameColor + '8c' : '') + '">' +
+    iconHtml +
+    ancientStarBadgeHTML(it, true) +
     (it.upgrade ? '<span class="ic-up">+' + it.upgrade + '</span>' : '') +
     (itemEnchants(it).length ? '<span class="ic-enc">' + (ENCHANTS[itemEnchants(it)[0].key] || {}).emoji +
       (itemEnchants(it).length > 1 ? '×' + itemEnchants(it).length : '') + '</span>' : '') +
@@ -5126,6 +5137,13 @@ function supportsIncrementalCells(box) {
    兩個陣列等長，順序即畫面順序。 */
 function syncItemGridCells(box, keys, htmls) {
   if (!box) return;
+  // 流光 canvas 是格線的子節點，但不是格子：重建前摘下、之後掛回，並通知它重新量測
+  var fxCanvas = typeof ForgedFx !== 'undefined' ? ForgedFx.detach(box) : null;
+  syncItemGridCellsCore(box, keys, htmls);
+  if (typeof ForgedFx !== 'undefined') { ForgedFx.attach(box, fxCanvas); ForgedFx.invalidate(box); }
+}
+
+function syncItemGridCellsCore(box, keys, htmls) {
   if (!supportsIncrementalCells(box)) { box.innerHTML = htmls.join(''); return; }
 
   var wanted = Object.create(null);
@@ -5712,7 +5730,12 @@ function renderInventory(scrollOnly) {
   }
   if (!scrollWindowOnly) {
     applyInventoryVisibleRows(box);
-    if (typeof InventorySkin !== 'undefined') InventorySkin.prepare(box, entryClientWidth);
+    if (typeof InventorySkin !== 'undefined') {
+      // 三種高品質各烘一張共用底圖；該品質沒有格子在畫面上時不會建立
+      InventorySkin.prepare(box, entryClientWidth);
+      InventorySkin.prepare(box, entryClientWidth, '.item-cell.eff-genesis', InventorySkin.GENESIS);
+      InventorySkin.prepare(box, entryClientWidth, '.item-cell.eff-chaos', InventorySkin.CHAOS);
+    }
   }
   // 神鑄頁沒有詳情面板，格子也不套選取標示（updateSelectionUI 會跳過）
   if (inventoryForgeMode()) return;
@@ -6406,6 +6429,8 @@ function updateSelectionUI() {
     if (el.classList.contains('dimmed') !== dimmed) el.classList[dimmed ? 'add' : 'remove']('dimmed');
     if (el.classList.contains('inventory-selection-match') !== match) el.classList[match ? 'add' : 'remove']('inventory-selection-match');
   });
+  // 置灰的格子不畫流光
+  if (typeof ForgedFx !== 'undefined') ForgedFx.invalidate(document.getElementById('inventory-grid'));
 }
 
 function showFloatingText(btn, text, color, point) {

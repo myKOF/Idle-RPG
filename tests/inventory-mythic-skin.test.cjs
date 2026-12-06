@@ -153,3 +153,58 @@ test('快取只作用背包神話格，選取置灰共用底圖，關鍵字不�
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(index.indexOf('src="js/ui-inventory-skin.js') < index.indexOf('src="js/ui.js'));
 });
+
+test('創世與混沌各有獨立快取：變數、ready class、版本互不影響，神話預設不變', () => {
+  const m = mount();
+  const S = m.c.InventorySkin;
+  S.prepare(m.box, 1080);
+  S.prepare(m.box, 1080, '.item-cell.eff-genesis', S.GENESIS);
+  S.prepare(m.box, 1080, '.item-cell.eff-chaos', S.CHAOS);
+  assert.equal(m.frames.length, 3);
+  while (m.frames.length) m.flush();
+  assert.deepEqual(m.selectors.slice(-3), ['.item-cell.eff-mythic', '.item-cell.eff-genesis', '.item-cell.eff-chaos']);
+  assert.equal(m.images.length, 3);
+  m.images[1].onload();
+  assert.ok(m.classes.has('inventory-genesis-skin-ready'));
+  assert.ok(m.properties.has('--inventory-genesis-skin'));
+  assert.ok(!m.classes.has('inventory-mythic-skin-ready') && !m.classes.has('inventory-chaos-skin-ready'));
+  m.images[2].onload();
+  m.images[0].onload();
+  assert.deepEqual([...m.classes].sort(),
+    ['inventory-chaos-skin-ready', 'inventory-genesis-skin-ready', 'inventory-mythic-skin-ready']);
+  // 全部就緒後，重複 render 不再排任何一張
+  for (let i = 0; i < 50; i++) {
+    S.prepare(m.box, 1080);
+    S.prepare(m.box, 1080, '.item-cell.eff-genesis', S.GENESIS);
+    S.prepare(m.box, 1080, '.item-cell.eff-chaos', S.CHAOS);
+  }
+  assert.equal(m.frames.length, 0); assert.equal(m.canvases.length, 3);
+});
+
+test('其中一種品質烘焙失敗，只清掉自己的變數與 class', () => {
+  const m = mount();
+  const S = m.c.InventorySkin;
+  S.prepare(m.box, 1080); S.prepare(m.box, 1080, '.item-cell.eff-chaos', S.CHAOS);
+  while (m.frames.length) m.flush();
+  m.images[0].onload();
+  m.images[1].onerror();
+  assert.ok(m.classes.has('inventory-mythic-skin-ready'));
+  assert.ok(!m.classes.has('inventory-chaos-skin-ready'));
+  assert.ok(m.properties.has('--inventory-mythic-skin') && !m.properties.has('--inventory-chaos-skin'));
+});
+
+test('創世、混沌快取規則只作用背包格，不碰選取與置灰', () => {
+  const BS = String.fromCharCode(92);
+  const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
+  for (const [name, eff] of [['genesis', 'eff-genesis'], ['chaos', 'eff-chaos']]) {
+    const rules = css.match(new RegExp('#inventory-grid' + BS + '.inventory-' + name + '-skin-ready[^}]+}', 'g'));
+    assert.equal(rules.length, 2);
+    for (const rule of rules) {
+      assert.ok(rule.includes('.item-cell.' + eff + ':not(.item-cell-dimmed)'));
+      assert.doesNotMatch(rule, /:not\(\.dimmed\)|\.eq-slot|#sk-tooltip|\.selected/);
+    }
+  }
+  const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
+  assert.match(ui, /InventorySkin\.prepare\(box, entryClientWidth, '\.item-cell\.eff-genesis', InventorySkin\.GENESIS\)/);
+  assert.match(ui, /InventorySkin\.prepare\(box, entryClientWidth, '\.item-cell\.eff-chaos', InventorySkin\.CHAOS\)/);
+});

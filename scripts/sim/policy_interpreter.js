@@ -1369,15 +1369,45 @@ function planRunes(state, cfg, ruleId) {
   });
 
   /* 庫存裡階數最高、且還有貨的符文。 */
-  function topRune() {
+  function topRune(allow) {
     var best = null;
     for (var id in stock) {
-      if (stock[id] > 0 && (best === null || (tiers[id] || 0) > (tiers[best] || 0))) best = id;
+      if (stock[id] > 0 && (!allow || allow(id)) && (best === null || (tiers[id] || 0) > (tiers[best] || 0))) best = id;
     }
     return best;
   }
 
   var sockets = 0, maxSockets = (typeof cfg.maxSocketsPerDecision === 'number') ? cfg.maxSocketsPerDecision : 24;
+
+  /* ---- 指定優先的真言（cfg.preferWords，使用者 2026-12-06）----
+     「以可以拼出符文真言為優先，尤其是項鏈戒指，都有增加掉落率或金幣掉落的符文真言」。
+     清單依序是優先度；只對 fits 裡有它、孔數放得下的裝備生效（實際上就是首飾）。
+     ① 湊得齊就拼，擋在位置上的符文用 rune.erase 抹掉（符文退回庫存，花碎片與附魔精華）；
+        已成形的若是清單裡較後面的，湊得齊前面的也會換。
+     ② 湊不齊時把那幾格留給清單裡最短的那組：手上有的先鑲在對應位置，其餘留空，
+        不塞雜符文也不放清單外的真言——實測 seed 371734464 三件傳說首飾第 1 孔被當時
+        最高階的符文佔掉，庫存 7 顆微光、7 顆風語卻整場拼不出拾荒者（策略原本從不抹除）。
+     抹除受 cfg.erase 的保留量限制：附魔精華洗詞條也要用，見底時不拆。 */
+  var prefer = cfg.preferWords || [];
+  var prefRank = {};
+  for (var pi = 0; pi < prefer.length; pi++) prefRank[prefer[pi]] = pi;
+  var wordById = {};
+  for (var wbi = 0; wbi < view.words.length; wbi++) wordById[view.words[wbi].id] = view.words[wbi];
+  var eraseCfg = cfg.erase || null;
+  var res = eraseCfg ? (pathVal(state, eraseCfg.resources || 'view') || {}) : null;
+  var budget = res ? {
+    gold: (Number(res.gold) || 0) - (Number(eraseCfg.keepGold) || 0),
+    scrap: (Number(res.scrap) || 0) - (Number(eraseCfg.keepScrap) || 0),
+    essence: (Number(res.essence) || 0) - (Number(eraseCfg.keepEssence) || 0)
+  } : null;
+  var erases = 0, maxErases = eraseCfg && typeof eraseCfg.maxPerDecision === 'number' ? eraseCfg.maxPerDecision : 6;
+  /* 清單裡的真言用到的符文：補空孔時庫存剩這麼多以下就不拿去當雜符文。 */
+  var prefRuneKeep = (typeof cfg.preferRuneKeep === 'number') ? cfg.preferRuneKeep : 3;
+  var prefRunes = {};
+  for (var pri = 0; pri < prefer.length; pri++) {
+    var pw = wordById[prefer[pri]];
+    for (var prr = 0; pw && prr < pw.runes.length; prr++) prefRunes[pw.runes[prr]] = true;
+  }
 
   /* 兩輪：第一輪所有裝備只處理真言，第二輪才補滿。
      補滿若跟真言在同一件裝備的迴圈裡做，排在前面的裝備會把後面那件湊真言要用的符文吃光
@@ -1386,16 +1416,97 @@ function planRunes(state, cfg, ruleId) {
   for (var wk = 0; wk < keys.length; wk++) {
     var wInfo = view.equip[keys[wk]], wItem = equipment[keys[wk]];
     if (!wItem || !wItem.id || !(wInfo.cap > 0)) continue;
-    work.push({ item: wItem, info: wInfo, slots: wInfo.slots.slice() });
+    work.push({ item: wItem, info: wInfo, slots: wInfo.slots.slice(), hold: {} });
+  }
+
+  /* 在 st 起拼 w：要抹掉哪幾孔、要鑲哪幾孔；庫存（含抹除退回的）與抹除費用都過得去才回傳。 */
+  function planWordAt(slots, info, w, st) {
+    var n = w.runes.length, conflicts = [], fills = [], need = {}, back = {}, cost = { gold: 0, scrap: 0, essence: 0 };
+    for (var k = 0; k < n; k++) {
+      var cur = slots[st + k], want = w.runes[k];
+      if (cur === want) continue;
+      if (cur !== null) {
+        var ec = info.erase && info.erase[st + k];
+        if (!ec || !budget) return null;
+        conflicts.push(st + k);
+        back[cur] = (back[cur] || 0) + 1;
+        cost.gold += ec.gold || 0; cost.scrap += ec.scrap || 0; cost.essence += ec.essence || 0;
+      }
+      fills.push(st + k);
+      need[want] = (need[want] || 0) + 1;
+    }
+    if (!fills.length) return null;
+    for (var nr in need) if ((stock[nr] || 0) + (back[nr] || 0) < need[nr]) return null;
+    if (conflicts.length) {
+      if (erases + conflicts.length > maxErases) return null;
+      if (cost.gold > budget.gold || cost.scrap > budget.scrap || cost.essence > budget.essence) return null;
+    }
+    return { word: w, start: st, conflicts: conflicts, fills: fills, cost: cost };
+  }
+
+  function applyPlan(wo, p) {
+    for (var ci = 0; ci < p.conflicts.length; ci++) {
+      var idx = p.conflicts[ci];
+      stock[wo.slots[idx]] = (stock[wo.slots[idx]] || 0) + 1;   // 抹除的符文退回庫存
+      wo.slots[idx] = null;
+      erases++;
+      out.push({ name: 'rune.erase', args: { itemId: wo.item.id, index: idx }, ruleId: ruleId });
+    }
+    if (p.conflicts.length) {
+      budget.gold -= p.cost.gold; budget.scrap -= p.cost.scrap; budget.essence -= p.cost.essence;
+    }
+    for (var fi2 = 0; fi2 < p.fills.length; fi2++) {
+      var at = p.fills[fi2], rid = p.word.runes[at - p.start];
+      stock[rid]--;
+      wo.slots[at] = rid;
+      sockets++;
+      out.push({ name: 'rune.socket', args: { itemId: wo.item.id, runeId: rid, index: at }, ruleId: ruleId });
+    }
   }
 
   for (var ki = 0; ki < work.length && sockets < maxSockets; ki++) {
-    var item = work[ki].item, info = work[ki].info, slots = work[ki].slots;
+    var wo = work[ki], info = wo.info, slots = wo.slots;
     var fitsSet = {};
     for (var fi = 0; fi < info.fits.length; fi++) fitsSet[info.fits[fi]] = true;
+    var active = runeActiveWord(slots, words, fitsSet);
+
+    /* 規則 0：清單裡的真言。 */
+    var activeRank = (active && prefRank[active.id] !== undefined) ? prefRank[active.id] : Infinity;
+    var prefFit = [];
+    for (var pfi = 0; pfi < prefer.length && pfi < activeRank; pfi++) {
+      var pwd = wordById[prefer[pfi]];
+      if (pwd && fitsSet[pwd.id] && pwd.runes.length <= info.cap) prefFit.push(pwd);
+    }
+    if (prefFit.length) {
+      var best = null;
+      for (var pfj = 0; pfj < prefFit.length && !best; pfj++) {
+        for (var pst = 0; pst + prefFit[pfj].runes.length <= slots.length; pst++) {
+          var cand = planWordAt(slots, info, prefFit[pfj], pst);
+          if (cand && (!best || cand.conflicts.length < best.conflicts.length)) best = cand;
+        }
+      }
+      if (best && sockets + best.fills.length <= maxSockets) { applyPlan(wo, best); continue; }
+      if (activeRank !== Infinity) continue;          // 已有清單裡的真言，湊不齊更好的就維持
+      if (!active) {
+        /* 湊不齊：留位給最短的那組（清單同長取前面的），手上有的先鑲在對應位置。 */
+        var shortest = prefFit[0];
+        for (var sfi = 1; sfi < prefFit.length; sfi++) if (prefFit[sfi].runes.length < shortest.runes.length) shortest = prefFit[sfi];
+        for (var hk = 0; hk < shortest.runes.length; hk++) {
+          wo.hold[hk] = true;
+          var hr = shortest.runes[hk];
+          if (slots[hk] === null && (stock[hr] || 0) > 0 && sockets < maxSockets) {
+            stock[hr]--;
+            slots[hk] = hr;
+            sockets++;
+            out.push({ name: 'rune.socket', args: { itemId: wo.item.id, runeId: hr, index: hk }, ruleId: ruleId });
+          }
+        }
+        continue;
+      }
+    }
 
     /* 規則 1：真言優先（已有成形真言就跳過）。 */
-    if (!runeActiveWord(slots, words, fitsSet)) {
+    if (!active) {
       var picked = null;
       for (var wi = 0; wi < words.length && !picked; wi++) {
         var w = words[wi];
@@ -1420,18 +1531,19 @@ function planRunes(state, cfg, ruleId) {
           stock[rid]--;
           slots[picked.start + pk] = rid;
           sockets++;
-          out.push({ name: 'rune.socket', args: { itemId: item.id, runeId: rid, index: picked.start + pk }, ruleId: ruleId });
+          out.push({ name: 'rune.socket', args: { itemId: wo.item.id, runeId: rid, index: picked.start + pk }, ruleId: ruleId });
         }
       }
     }
 
   }
 
-  /* 規則 2：其餘空孔補滿庫存最高階的符文（真言都放完之後）。 */
+  /* 規則 2：其餘空孔補滿庫存最高階的符文（真言都放完之後）。留給清單真言的孔不補；
+     清單真言要用的符文庫存剩 preferRuneKeep 顆以下時也不拿來補。 */
   for (var fk = 0; fk < work.length && sockets < maxSockets; fk++) {
     for (var si = 0; si < work[fk].slots.length && sockets < maxSockets; si++) {
-      if (work[fk].slots[si] !== null) continue;
-      var top = topRune();
+      if (work[fk].slots[si] !== null || work[fk].hold[si]) continue;
+      var top = topRune(function (id) { return !prefRunes[id] || stock[id] > prefRuneKeep; });
       if (top === null) break;
       stock[top]--;
       work[fk].slots[si] = top;
@@ -1672,23 +1784,6 @@ function enhanceGateOk(info, currentUpgrade) {
   return true;
 }
 
-/* 主力技能這一步要升哪一階（使用者 2026-11-29：先進化到第 7 階）。
-   ① 有「還沒學（Lv.0）、已開放、前一階已學」的階：先學最前面那一階的第 1 級——遊戲只要求前一階 ≥ Lv.1，
-      不必先升滿。實測飛刀第 6 階最後一級要 6,920 萬，第 7 階「神速飛刀」第 1 級只要 300 萬，
-      卻因為「先升滿前一階」卡在第 6 階。
-   ② 每一階都學了：升已開放、還沒滿的階裡下一級最便宜的。
-   回傳 { index, tier } 或 null（全滿或都卡在等級門檻）。 */
-function focusNextTier(grp, skip) {
-  var cheapest = null;
-  for (var i = 0; i < grp.tiers.length; i++) {
-    var t = grp.tiers[i];
-    if (t.maxed || !t.unlocked || !t.prevOk || (skip && skip[i])) continue;
-    if (!(t.lv > 0)) return { index: i, tier: t };
-    if (t.cost !== null && (!cheapest || t.cost < cheapest.tier.cost)) cheapest = { index: i, tier: t };
-  }
-  return cheapest;
-}
-
 /* 這個群組離「7 階全滿＝可進超神進化」還差幾級。 */
 function skillRemaining(grp) {
   var n = 0;
@@ -1696,7 +1791,7 @@ function skillRemaining(grp) {
   return n;
 }
 
-/* ============ 主力技能存錢（使用者 2026-11-29）============
+/* ============ 技能存錢（使用者 2026-11-29；2026-12-06 起看裝配群組裡最便宜的下一級）============
 
    主力技能的下一級動輒幾百萬金幣（飛刀第 4 階滿級約 770 萬、神速飛刀起價 300 萬），而強化規則每 15 秒
    就把手上的金幣花掉，技能規則每 60 秒才分到零頭——實測 96 小時賺了 18.7 億，結束時只剩 39 萬，
@@ -1757,12 +1852,24 @@ function planSkills(state, policy, memo, ruleId) {
     return x && (x.castable || (x.tiers[0].unlocked && x.tiers[0].prevOk));
   }
   function isOn(g) { return P.groups[g].castable && cur.indexOf(g) >= 0; }
-  var mainOk = S.comp.filter(usable);
-  var backOk = (S.fallback || []).filter(usable);
-  /* 順序：主力已裝配 → 主力新開放 → 備用已裝配 → 備用新開放。
+  /* ---- 幾轉之後換掉必選、幾轉之前照優先清單（使用者 2026-12-06）----
+     「整體而言目前走魔系是比物理系更強的…在過度期後（1 轉後），飛刀可以逐漸替換下來」：
+     required 只在轉生次數 < requiredUntilReinc 時必選，之後從組合拿掉（欄位讓給魔法技能）。
+     「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護…能佔得住 200 或 300 級菁英」：
+     priority 清單在轉生次數 < priorityUntilReinc 時一律排在裝配最前面（被動群組也算），升級也照它的順序，見下面的 nextStep。 */
+  var reinc = Number(P.reinc) || 0;
+  var dropReq = typeof cfg.requiredUntilReinc === 'number' && reinc >= cfg.requiredUntilReinc;
+  var reqIds = cfg.required || [];
+  function keepComp(g) { return !(dropReq && reqIds.indexOf(g) >= 0); }
+  var prio = (cfg.priority && !(typeof cfg.priorityUntilReinc === 'number' && reinc >= cfg.priorityUntilReinc)) ? cfg.priority : [];
+  var prioOk = prio.filter(function (g) { return P.groups[g] && usable(g) && keepComp(g); });
+  function notPrio(g) { return prioOk.indexOf(g) < 0; }
+  var mainOk = S.comp.filter(usable).filter(keepComp).filter(notPrio);
+  var backOk = (S.fallback || []).filter(usable).filter(keepComp).filter(notPrio);
+  /* 順序：優先清單 → 主力已裝配 → 主力新開放 → 備用已裝配 → 備用新開放。
      備用成員排在主力之後，所以主力一開放就會把備用擠掉。 */
-  var ordered = mainOk.filter(isOn).concat(mainOk.filter(function (g) { return !isOn(g); }),
-                                          backOk.filter(isOn), backOk.filter(function (g) { return !isOn(g); }));
+  var ordered = prioOk.concat(mainOk.filter(isOn), mainOk.filter(function (g) { return !isOn(g); }),
+                              backOk.filter(isOn), backOk.filter(function (g) { return !isOn(g); }));
   var desired = ordered.slice(0, size);
   /* 生存瓶頸（卡在同一關死太多次）升到 survivalStall.skillTier 階時也走同一條：player_strategy.md
      「亦可切換防禦性技能，如果技能點足夠且金幣足夠切換的話」——點數與金幣在下面的學習段本來就會檢查，
@@ -1811,16 +1918,16 @@ function planSkills(state, policy, memo, ruleId) {
     var ranked = desired.slice().sort(function (a, b) {
       return (skillRemaining(P.groups[a]) - skillRemaining(P.groups[b])) || (a < b ? -1 : 1);
     });
-    /* ---- 主力技能優先（使用者 2026-11-29）----
-       「在解鎖允許的情況下，某個技能應先進化至第 7 階為優先」：主力群組（cfg.focus，預設 required 的第一個＝飛刀）
-       7 階沒滿、而且下一階現在開放時，這一輪只升它，其他群組等它滿了再說。卡在等級門檻（例如神速飛刀要 100 級）
-       時才讓其他群組照原本的順序升。
-       實測 96 小時：飛刀停在 [10,10,10,9,0,0,0]，零錢被拿去把岩甲術、大地守護等第 1 階升到 7 級。 */
-    var focus = cfg.focus || (cfg.required && cfg.required[0]) || null;
-    var fg = focus && desired.indexOf(focus) >= 0 ? P.groups[focus] : null;
-    var fPick = (fg && skillRemaining(fg) > 0) ? focusNextTier(fg) : null;
-    if (fPick) ranked = [focus];
-    skillSavePlan(state, cfg, memo, (fPick && points >= 1) ? fPick.tier.cost : null, gold);
+    /* ---- 裝配中的群組一起升（使用者 2026-12-06）----
+       角色同時只能帶 6 個技能，一個群組 7 階＋第 8 階全滿是 80 點，6 個合計 480 點；熟練度上限 2000（轉生後一路累積），
+       點數長期是夠的，要花的是金幣——換技能時另一個群組得重新花錢學。所以不再「飛刀 7 階沒滿就不升別的」：
+       實測 96 小時（2026-12-03）飛刀每一級要 1,400～2,300 萬、一直存不到，岩甲術、大地守護等 5 個群組全停在 Lv.1，
+       手上卻有 500～1,300 萬金幣、8～33 個沒用的技能點。
+       取代 2026-11-29 的主力優先（「在解鎖允許的情況下，某個技能應先進化至第 7 階為優先」）。
+       挑法（每一步重新挑，同一輪最多 maxLearnsPerDecision 步）：
+         ① 付得起的「新開放的一階（Lv.0→1）」優先——開新階最便宜也最有感；有多個時主力群組（cfg.focus／required 第一個）先。
+         ② 否則升付得起的下一級裡最便宜的那一個（不分群組）。
+       每一階一輪只升一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
     for (var ri = 0; ri < ranked.length && learns < maxLearns; ri++) {
       var gid = ranked[ri], grp = P.groups[gid];
       /* 超神進化階：已選就繼續升；7 階全滿但還沒選就依情境挑一個。
@@ -1828,48 +1935,87 @@ function planSkills(state, policy, memo, ruleId) {
       /* 7 階全滿才輪到第 8 階。⚠️ 面板的 ult.unlocked 只看等級與封魔塔層數，不看前 7 階滿了沒；
          少了 skillRemaining 這道，第 8 階一解鎖（例：等級 250＋塔 19 層）規劃器就跳進這裡、再被法力條件擋掉，
          前 7 階從此不升——96 小時批次飛刀停在 [9,3,1,1,1,1,1]，手上 950 萬金幣、93 技能點。 */
-      if (grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0) {
-        var ultOk = true;
-        for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
-          if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
+      if (!(grp.ult && grp.ult.unlocked && skillRemaining(grp) === 0)) continue;
+      var ultOk = true;
+      for (var uq = 0; cfg.ultRequires && uq < cfg.ultRequires.length; uq++) {
+        if (!testCond(state, cfg.ultRequires[uq])) { ultOk = false; break; }
+      }
+      if (!ultOk) continue;
+      if (grp.ult.pick < 0) {
+        var want = skillUltChoice(state, cfg, gid, ctx, grp.ult.optUnlocked);
+        if (want < 0) continue;                       // 三個選項都還沒解鎖（封魔塔層數不夠）
+        var oc = grp.ult.optCosts[want];
+        if (points >= 1 && oc <= gold) {
+          gold -= oc; points--; learns++;
+          out.push({ name: 'skill2.ultPick', args: { group: gid, opt: want }, ruleId: ruleId });
         }
-        if (!ultOk) continue;
-        if (grp.ult.pick < 0) {
-          var want = skillUltChoice(state, cfg, gid, ctx, grp.ult.optUnlocked);
-          if (want < 0) continue;                       // 三個選項都還沒解鎖（封魔塔層數不夠）
-          var oc = grp.ult.optCosts[want];
-          if (points >= 1 && oc <= gold) {
-            gold -= oc; points--; learns++;
-            out.push({ name: 'skill2.ultPick', args: { group: gid, opt: want }, ruleId: ruleId });
+      } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
+        gold -= grp.ult.nextCost; points--; learns++;
+        out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
+      }
+    }
+    var focus = cfg.focus || (prioOk.length ? prioOk[0] : null) || (!dropReq && cfg.required && cfg.required[0]) || null;
+    var stepDone = {};
+    /* 優先清單裡第一個還沒升完的群組（前 7 階還有級數可升）。它在的時候：
+       它的下一級付得起就先升它；別的群組只升「不超過它最便宜下一級 × priorityShare」的便宜級數，
+       存錢也只看它——這就是「直升」。前 7 階全滿後由上面的超神進化段接手，清單換下一個。 */
+    var topGid = null, topCost = null;
+    for (var tpi = 0; tpi < prioOk.length && topGid === null; tpi++) {
+      var tg = P.groups[prioOk[tpi]];
+      if (!tg || desired.indexOf(prioOk[tpi]) < 0 || skillRemaining(tg) === 0) continue;
+      for (var tti = 0; tti < tg.tiers.length; tti++) {
+        var ttr = tg.tiers[tti];
+        if (!ttr.maxed && ttr.unlocked && ttr.prevOk && ttr.cost !== null && (topCost === null || ttr.cost < topCost)) topCost = ttr.cost;
+      }
+      if (topCost !== null) topGid = prioOk[tpi];
+    }
+    var share = (typeof cfg.priorityShare === 'number') ? cfg.priorityShare : 0.1;
+    var nextStep = function (affordableOnly) {
+      var best = null;
+      for (var si = 0; si < desired.length; si++) {
+        var sgid = desired[si], sg = P.groups[sgid];
+        if (!sg) continue;
+        for (var sti = 0; sti < sg.tiers.length; sti++) {
+          var st = sg.tiers[sti];
+          if (st.maxed || !st.unlocked || !st.prevOk || st.cost === null || stepDone[sgid + ':' + sti]) continue;
+          if (affordableOnly && st.cost > gold) continue;
+          if (topGid !== null) {
+            /* 優先群組付得起的級數一律先（取最便宜的那一階）；其餘只收便宜的。 */
+            if (sgid === topGid) {
+              if (!best || best.gid !== topGid || st.cost < best.cost) best = { gid: sgid, index: sti, cost: st.cost, fresh: false, focus: true };
+              continue;
+            }
+            if (best && best.gid === topGid) continue;
+            if (st.cost > topCost * share) continue;
           }
-        } else if (points >= 1 && grp.ult.nextCost !== null && grp.ult.nextCost <= gold) {
-          gold -= grp.ult.nextCost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: grp.tiers.length }, ruleId: ruleId });
+          var c = { gid: sgid, index: sti, cost: st.cost, fresh: !(st.lv > 0), focus: sgid === focus };
+          /* 新階優先；新階之間主力先、再比價格；一般升級只比價格（同價主力先） */
+          var better = !best ? true
+            : c.fresh !== best.fresh ? c.fresh
+            : (c.fresh && c.focus !== best.focus) ? c.focus
+            : c.cost !== best.cost ? c.cost < best.cost
+            : (c.focus && !best.focus);
+          if (better) best = c;
         }
-        continue;
       }
-      /* 主力技能：照 focusNextTier 挑這一步（先把每一階學起來，再升最便宜的）。 */
-      if (fPick && gid === focus) {
-        /* 同一輪可以升好幾個不同的階，每一階一級：面板只給下一級的價格，再下一級要等下一輪才知道。 */
-        var fDone = {}, fp = fPick;
-        while (fp && learns < maxLearns && points >= 1 && fp.tier.cost !== null && fp.tier.cost <= gold) {
-          gold -= fp.tier.cost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: fp.index }, ruleId: ruleId });
-          fDone[fp.index] = true;
-          fp = focusNextTier(grp, fDone);
-        }
-        continue;
+      return best;
+    };
+    /* 存錢看的是裝配群組裡最便宜的下一級：付不起但窗口內存得到就先存（強化暫停），見 skillSavePlan。 */
+    var saveCost = points >= 1 ? topCost : null;
+    for (var ci2 = 0; topGid === null && points >= 1 && ci2 < desired.length; ci2++) {
+      var cg = P.groups[desired[ci2]];
+      for (var ct = 0; cg && ct < cg.tiers.length; ct++) {
+        var ctr = cg.tiers[ct];
+        if (!ctr.maxed && ctr.unlocked && ctr.prevOk && ctr.cost !== null && (saveCost === null || ctr.cost < saveCost)) saveCost = ctr.cost;
       }
-      /* 一般階：第一個還沒滿的階，且解鎖、前一階 ≥ Lv.1、付得起。卡在等級門檻就換下一個群組。 */
-      for (var ti = 0; ti < grp.tiers.length; ti++) {
-        var tr = grp.tiers[ti];
-        if (tr.maxed) continue;
-        if (points >= 1 && tr.unlocked && tr.prevOk && tr.cost !== null && tr.cost <= gold) {
-          gold -= tr.cost; points--; learns++;
-          out.push({ name: 'skill2.learn', args: { group: gid, tier: ti }, ruleId: ruleId });
-        }
-        break;
-      }
+    }
+    skillSavePlan(state, cfg, memo, saveCost, gold);
+    while (learns < maxLearns && points >= 1) {
+      var step = nextStep(true);
+      if (!step) break;
+      gold -= step.cost; points--; learns++;
+      stepDone[step.gid + ':' + step.index] = true;
+      out.push({ name: 'skill2.learn', args: { group: step.gid, tier: step.index }, ruleId: ruleId });
     }
 
     /* ---- 3. 超神進化的情境切換 ----
