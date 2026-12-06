@@ -5726,7 +5726,12 @@ function renderInventory(scrollOnly) {
   }
   if (!scrollWindowOnly) {
     applyInventoryVisibleRows(box);
-    if (typeof InventorySkin !== 'undefined') InventorySkin.prepare(box, entryClientWidth);
+    if (typeof InventorySkin !== 'undefined') {
+      // 三種高品質各烘一張共用底圖；該品質沒有格子在畫面上時不會建立
+      InventorySkin.prepare(box, entryClientWidth);
+      InventorySkin.prepare(box, entryClientWidth, '.item-cell.eff-genesis', InventorySkin.GENESIS);
+      InventorySkin.prepare(box, entryClientWidth, '.item-cell.eff-chaos', InventorySkin.CHAOS);
+    }
   }
   // 神鑄頁沒有詳情面板，格子也不套選取標示（updateSelectionUI 會跳過）
   if (inventoryForgeMode()) return;

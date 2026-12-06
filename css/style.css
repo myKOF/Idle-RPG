@@ -2886,6 +2886,24 @@ textarea#save-io {
   display: none;
 }
 
+/* 創世、混沌：同一套做法，各用自己的底圖變數（js/ui-inventory-skin.js 的 GENESIS / CHAOS）。 */
+#inventory-grid.inventory-genesis-skin-ready .item-cell.eff-genesis:not(.item-cell-dimmed) {
+  background: var(--inventory-genesis-skin) center / 100% 100% no-repeat !important;
+  isolation: auto;
+}
+#inventory-grid.inventory-genesis-skin-ready .item-cell.eff-genesis:not(.item-cell-dimmed)::before,
+#inventory-grid.inventory-genesis-skin-ready .item-cell.eff-genesis:not(.item-cell-dimmed)::after {
+  display: none;
+}
+#inventory-grid.inventory-chaos-skin-ready .item-cell.eff-chaos:not(.item-cell-dimmed) {
+  background: var(--inventory-chaos-skin) center / 100% 100% no-repeat !important;
+  isolation: auto;
+}
+#inventory-grid.inventory-chaos-skin-ready .item-cell.eff-chaos:not(.item-cell-dimmed)::before,
+#inventory-grid.inventory-chaos-skin-ready .item-cell.eff-chaos:not(.item-cell-dimmed)::after {
+  display: none;
+}
+
 /* 神鑄圖示疊加寶箱式流光；旋轉層只穿過邊緣遮罩，不覆蓋圖示與品質雕飾。 */
 .item-forged-fx {
   position: absolute;
