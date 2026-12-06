@@ -1,3 +1,14 @@
+## SKILL-DRAG-HIDE-TIP-20261206 — 技能快捷列拖曳時關閉提示
+
+- Owner：Codex；Done，單人處理。使用者提供快捷列拖曳技能icon仍留有tips的畫面，要求拖曳時讓提示消失。
+- 前置：既有技能拖曳排序與委派mouseover；開工乾淨，fetch及五檔衝突預檢乾淨。
+- 允許：js/ui.js技能拖曳與hover、index對應UI快取、tests/battle-skill-hover.test.cjs、LV及本段。禁止修改技能數值／配置、排序指令／存檔／Worker協議、素材及其他功能，不合併推送。
+- 方式／驗收：有效技能dragstart立即hideTooltip清除錨點，沿既有draggedSlotIndex在拖曳期間抑制提示重開；完成drop或取消dragend後恢復正常hover。回歸涵蓋戰鬥／裝配欄、移至其他槽／提示區、交換／同槽／取消、無效及鎖定拖曳，相關技能／提示／快取測試與Build、String稽核及差異自我Review後獨立Commit，交使用者整合。
+- 完成／5檔：js/ui.js只增加dragstart的hideTooltip及mouseover的拖曳狀態早退；沿原drop／dragend解除，不新增狀態。index只更新UI快取20261206-skill-drag-hide-tip-v1，既有battle-skill-hover回歸加入真委派事件執行，LV與本段同步。無技能參數、玩家文字、素材／素材庫或Worker／存檔／協議變更。
+- 回歸：新增兩項後、產品修改前共6項5過1敗，修後6/6；驗收快捷列與裝配欄dragstart關閉且清除錨點／點開狀態、移至其他技能與data-tip不重開、排序指令參數保持、正常放下／同槽／取消後hover恢復、無效及BOSS鎖定拖曳不留下抑制。`node --test --test-reporter=spec tests/battle-skill-hover.test.cjs tests/battle-skill-summary.test.cjs tests/tooltip-modal-close.test.cjs tests/boss-skill-lock.test.cjs tests/skill2-ui.test.cjs tests/vfx-editor-cache-versions.test.cjs`58/58通過。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、技能tips內容與hideTooltip／定位、排序交換樂觀更新／Worker指令、技能／BOSS鎖定與快取既有回歸、Build與瀏覽器清理工具。未開遊戲、未接觸玩家存檔或建立螢幕擷取session；kill-test-browsers確認無殘留。無本案暫存檔或新素材，先前任務被拒絕清理的外部暫存保持原狀。
+- 交接：`npm.cmd run build`811檔通過、`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0條，Git差異／whitespace及自我Review通過。本段所在`[Codex] fix: 技能拖曳時關閉提示框`（SHA見交付）可供審閱合併，未合併／推送develop或main。無本案未完成項或已知新增風險；未跑全庫、遊戲實機或安裝包驗證。建議整合至實際啟動工作區後重新載入。
+
 ## SOULHUNTER-TWO-KNIVES-20261206 — 無限追魂刃同時射出兩把金色飛刀
 
 - Owner：Codex；Done，單人處理。使用者要求無限追魂刃改成丟出兩把金色飛刀，並補充同步技能說明、把數量參數加入Skills2。

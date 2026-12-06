@@ -12355,6 +12355,7 @@ function initUI() {
     var idx = slot.getAttribute('data-slot-index') || slot.getAttribute('data-index');
     if (idx === null || idx === undefined) return;
     draggedSlotIndex = parseInt(idx, 10);
+    hideTooltip();
     e.dataTransfer.setData('text/plain', String(draggedSlotIndex));
     e.dataTransfer.effectAllowed = 'move';
     slot.classList.add('dragging');
@@ -12411,6 +12412,8 @@ function initUI() {
 
   // 懸停提示（事件委派）
   document.addEventListener('mouseover', function (e) {
+    // 技能拖曳期間不重開提示；drop／dragend會清除既有拖曳狀態。
+    if (draggedSlotIndex !== null) return;
     // 捲動中不建提示（見 initUI 的 workspaceScroller 繫結說明）
     if (panelScrollHoverSuppressed(e)) return;
     var tipBtn = e.target.closest('[data-tip]');
