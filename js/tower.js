@@ -111,6 +111,12 @@ function startTowerFight(floor) {
   TOWER.boss = makeBoss(floor);
   TOWER.boss._spawnAt = GT;
   TOWER.player = newPlayerEntity(st);
+  // 死亡後立即連挑只帶入尚未結束的復活保護，不重置計時或帶入其他技能無敵。
+  var reviveUntil = FIELD.player && FIELD.player._reviveInvulnUntil || 0;
+  if (reviveUntil > GT) {
+    TOWER.player._reviveInvulnUntil = reviveUntil;
+    applyStatus(TOWER.player, 'invuln', { dur: reviveUntil - GT });
+  }
   placeTowerCombatants(TOWER.boss);
   if (typeof eliteReset === 'function') eliteReset();
   // 塔戰玩家實體全新建立＝新一場戰鬥，清空技能執行期狀態（比照 skillCds 全新重置）
@@ -676,6 +682,8 @@ function stopTowerAutoFromResult() {
 }
 
 function finishTowerFight() {
+  var playerDied = !!(TOWER.player && TOWER.player.hp <= 0);
+  var reviveUntil = TOWER.player && TOWER.player._reviveInvulnUntil || 0;
   TOWER.showingResult = false;
   G.tower.active = false;
   if (typeof eliteReset === 'function') eliteReset();
@@ -691,6 +699,11 @@ function finishTowerFight() {
     var fieldSt = getStats();
     FIELD.player.hp = fieldSt.hp;
     FIELD.player.mp = fieldSt.mp;
+    if (playerDied) grantPlayerReviveProtection(FIELD.player);
+    else if (reviveUntil > GT) {
+      FIELD.player._reviveInvulnUntil = Math.max(FIELD.player._reviveInvulnUntil || 0, reviveUntil);
+      applyStatus(FIELD.player, 'invuln', { dur: reviveUntil - GT });
+    }
   }
   FIELD.monster = null; FIELD.monsters = []; FIELD._waveClearPending = false;
   holdFieldSpawn(TOWER_EXIT_SPAWN_HOLD_SEC);   // 回野外的轉場期間不出怪（見 TOWER_INTRO_SEC 的說明）

@@ -1,3 +1,20 @@
+## PLAYER-REVIVE-INVULN-20261206 — 各種復活自帶一秒無敵
+
+- Owner：Codex；Done，單人處理。使用者要求角色無論以何種形式復活，自帶1秒無敵，與技能／Buff無敵同時計算，不串接延長。
+- 前置：野外起身、塔戰死亡返回、天地共生與符文真言輪迴的復活入口，以及共用invuln效果／傷害免疫／狀態投影。開工乾淨，來源與程式逐檔衝突預檢乾淨。
+- 允許：game_parameters.xlsx／CSV新增時間參數、data與apply_params錨點、combat共用保護及野外、formula直接傷害免疫接線、skills2／runeword／tower復活入口、必要快取、復活專項與既有earthguard回歸、LV與本段。禁止改其他技能數值／解鎖、復活等待／回血、敵人復活、存檔／協議／素材，不合併推送。
+- 驗收：來源原生Excel編修與重開／型別／樣式保留、Excel→CSV→程式一致與參數錨點；各復活方式、精確1秒邊界、既有長短無敵重疊不延長／縮短、普通／直接／持續傷害與負面狀態免疫、GT暫停／投影、原減傷／冷卻保持。回歸與Build、差異自我Review後獨立Commit，交使用者整合。
+- 完成／16檔：來源／CSV、data／apply_params、combat／formula／skills2／runeword／tower、主頁／Bridge／Worker快取、revive-invulnerability專項與既有earthguard回歸、LV與本段。PLAYER_REVIVE_INVULN_SEC沿表讀1秒；一般死亡起身完成才開始、天地共生與輪迴復活完成時開始、塔戰死亡回野外開始。只把復活保護的剩餘時間帶入連挑／退出，不因切場重設；活著首次入塔／退塔與新局不觸發。
+- 共用無敵以max(原到期,GT+持續秒數)同時計時，不把秒數相加或用較短效果截斷。沿既有invuln效果、負面狀態／持續傷害免疫及Worker／狀態列投影；補上applyEnemyHpDamage的無敵檢查，使直接扣血也受保護。天地共生原5秒減傷照常從復活時倒數，不因基礎無敵延後；不屈鬥魂仍是免死，未改其技能／判死規則。沒有新玩家文案／素材或協議／存檔格式變更，無素材庫變更。
+- Excel：來源可獨占後由原生Excel API新增計算表A276:R276（編號274，名稱復活無敵時間，G276數字1），鏡像頁同列18個直接引用；沿鄰列格式，僅新列AutoFit。兩次正常模式重開及來源／鏡像儲存值1通過，13750個原有格的值／型別／樣式完全保持，兩頁原列高／欄寬／隱藏／分組／合併／凍結／篩選及驗證數量保持；還原原開頁／選取與捲動位置。首輪COM單格型別轉換失敗時未儲存，改用typed矩陣重做；Artifact僅做前後預覽與檢查，未重匯出來源或改XML。預覽目視新參數與說明完整；保留來源autoNoTable／未啟用迭代計算的既有設定，公式檢查依來源iteration off通過，鏡像18格直接引用通過。
+- 接線：xlsx_to_csv只新增一列；apply_params試跑613項一致／變更0／錨點問題0（原612新增1），--check-anchors擾動563個數值後613個錨點均各命中一次。主頁data／formula／combat／skills2／runeword／tower／Bridge與Worker匯入／WORKER_ASSET_VERSION同步20261206-revive-invuln-v1；編輯器未共載此次變更的檔案，無須更新。
+- 專項修前7/7失敗，修後加上暫停共8/8通過。最終`node --test tests/revive-invulnerability.test.cjs tests/death-revive-restore.test.cjs tests/field-death-retreat.test.cjs tests/skill-cooldown-death.test.cjs tests/runeword-all-words.test.cjs tests/game-menu-pause.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`117/117通過。涵蓋普通／直接／持續傷害與負面狀態、精確1秒邊界、先有長短無敵與後施加技能取max、各種復活與塔戰切換、既有狀態圖示／快照及菜單停120秒不消耗保護。
+- 擴大回歸原175項163過12敗（不屈鬥魂9、符文舊掉落／任務3），記憶體載入HEAD原產品重跑相關59項47過12敗，名稱完全一致。earthguard既有5項4過1敗，原HEAD產品與原測試重現同一魔法盾28.08對舊期待26.1；只改本需求的無敵期待並在半傷驗證前走完一秒，未放寬原數值。全庫另見player-control-immunity3項失敗，HEAD原產品同樣14項11過3敗。未修復或降低這些既有斷言。
+- 全庫依規範執行`node --test --test-concurrency=4 --test-timeout=60000 "tests/*.test.cjs"`，仍有多項其他既有期待／資料失敗，並在sync-auto-conflicts／sync-shortcut-recovery等同步工具套件長時間未退出；已核對本次runner身份後停止其程序樹，未取得完整總結，不宣稱全庫通過。最終核心117項於獨立程序全部通過；全庫部分輸出與基線TAP保留TEMP供審閱。終止時已退出的子PID無殘留，未動使用者或其他AI程序。
+- 其他：`npm.cmd run build`812檔通過，String寫死稽核0條，Git whitespace與完整差異自我Review通過。唯讀檢查既有無敵狀態／傷害／技能／符文、Worker投影／協議、死亡冷卻與免死、Excel鏡像／樣式及Build／參數工具；無真人存檔、遊戲實機或安裝包驗證。Excel已正常關閉，未開遊戲／瀏覽器或建立擷取session，kill-test-browsers無殘留；保留失敗驗收TAP作風險證據。
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理外部visualizations/revive-20261206內來源副本／兩張PNG／preview.mjs及node_modules依賴junction的整段命令，連同該段只讀Git檢查皆未執行。檔案原位保留、不提交，不換工具重試刪除；後續僅另行執行Git檢查與本案提交。
+- 交接：本段所在`[Codex] feat: 新增角色復活後一秒無敵保護`（SHA見交付），功能無未完成項，可供審閱合併；已知限制為上述既有測試失敗／全庫未完成與未實機驗證。未合併／推送develop或main，整合至啟動工作區重新載入即可。
+
 ## CHEST-UNMERGED-RESULTS-20261206 — 開箱物品按單箱順序列出
 
 - Owner：Codex；Done，單人處理。使用者要求金幣、材料、寶石、符文等所有開箱物品不合併，依單個寶箱的開出順序列出。

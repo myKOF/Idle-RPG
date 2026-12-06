@@ -7962,6 +7962,7 @@ function sgTickEarthguardRevival(pEnt) {
   pEnt.mp = st.mp;
   delete pEnt._sgRevival;
   SKILL2_RT.earthguardRevival = null;
+  grantPlayerReviveProtection(pEnt);
   var fx = SKILLS2.earthguard.tiers[6].fx;
   sgApplySlot(pEnt, 'earthguard', '7', 'self', 0, { dur: fx.sec, val: fx.red });
   SKILL2_RT.rebirthGuardOwner = pEnt;

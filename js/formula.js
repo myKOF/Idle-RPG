@@ -837,6 +837,7 @@ function bossPctHpFactor(ent) {
 // 目前只有超神【地爆天星】（2026-10-26 使用者決策）。
 // opts.towerCapExempt＝特殊技能指定的 BOSS 扣血量，不受高塔 BOSS 單次 5% 上限（2026-11-09 使用者決策）。
 function applyEnemyHpDamage(ent, damage, drainHits, opts) {
+  if (ent && typeof effectActive === 'function' && effectActive(ent, 'invuln')) return 0;
   HIT_DIRECT++;
   var wasAlive = ent && ent.hp > 0;
   var amount = Math.max(0, Number(damage) || 0);

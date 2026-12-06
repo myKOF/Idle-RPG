@@ -1030,10 +1030,19 @@ function applyEffect(ent, key, dur) {
     if (isBossControlImmune(ent) && isAttackFrequencyControlKey(key)) return false;
     if (typeof legendaryControlDuration === 'function') dur = legendaryControlDuration(ent, key, dur);
     ccRegister(ent, statusControlCats(key), dur);
-    ent.effects[key] = GT + dur;
+    // 無敵來源各自從施加時倒數，重疊只保留較晚到期，不相加或縮短。
+    ent.effects[key] = key === 'invuln' ? Math.max(ent.effects[key] || 0, GT + dur) : GT + dur;
     return dur;
 }
 function effectActive(ent, key) { return ((ent && ent.effects && ent.effects[key]) || 0) > GT; }
+/* 所有玩家復活出口共用既有無敵狀態，傷害／控制免疫及畫面投影沿原流程。 */
+function grantPlayerReviveProtection(ent) {
+    if (!ent || !(ent.hp > 0) || !(PLAYER_REVIVE_INVULN_SEC > 0)) return;
+    if (!ent.effects) ent.effects = {};
+    ent._reviveInvulnUntil = Math.max(ent._reviveInvulnUntil || 0, GT + PLAYER_REVIVE_INVULN_SEC);
+    applyStatus(ent, 'invuln', { dur: PLAYER_REVIVE_INVULN_SEC });
+    UI.dirty.battle = true;
+}
 // 減速攻速倍率公式 slowFactor → js/formula.js §3
 
 /* 中毒不再自成一套（原 poisonDps／poisonUntil 已移除）：它就是狀態表的 poison，
@@ -2219,6 +2228,7 @@ function fieldTick(dt) {
             cleanse(p);
             blog(STR(510), 'info');
             FIELD.riseCd = REVIVE_RISE_SEC;   // 倒數結束才起身；起身播完才恢復戰鬥
+            if (!(FIELD.riseCd > 0)) grantPlayerReviveProtection(p);
             UI.dirty.battle = true;
         }
         return;
@@ -2228,6 +2238,7 @@ function fieldTick(dt) {
         tickSkillCds(p, dt);
         tickFieldDeathDespawn(dt);
         FIELD.riseCd -= dt;
+        if (FIELD.riseCd <= 0) grantPlayerReviveProtection(p);
         UI.dirty.battle = true;
         return;
     }

@@ -33,7 +33,7 @@ test('天地共生五秒演出保留原場敵人與關卡，HP 從零回滿後�
   assert.equal(p.mp, c.getStats().mp);
   assert.equal(c.buildPanel('battle').field.player.mp, c.getStats().mp);
   assert.equal(p._sgRevival, undefined);
-  assert.equal(c.effectActive(p, 'invuln'), false);
+  assert.equal(c.effectActive(p, 'invuln'), true);
   assert.equal(c.sgRoleBuffVal(p, 'rebirthGuard'), 50);
   assert.equal(c.FIELD.reviveCd, 0);
   assert.equal(c.G.stage.current, stage);
@@ -78,7 +78,7 @@ test('高塔復甦五秒保留同一位 BOSS，倒數結束才繼續挑戰', () 
   assert.equal(p.hp,c.getStats().hp);
   assert.equal(p.mp,c.getStats().mp);
   assert.equal(p._sgRevival,undefined);
-  assert.equal(c.effectActive(p,'invuln'),false);
+  assert.equal(c.effectActive(p,'invuln'),true);
   assert.equal(c.sgRoleBuffVal(p,'rebirthGuard'),50);
   assert.equal(c.TOWER.boss,boss);
   assert.equal(c.G.tower.active,true);
@@ -90,6 +90,7 @@ test('復活半傷涵蓋普通、元素、持續與直接傷害，獨立乘算�
   c.G.player.loadout=['sg:earthguard'];c.G.player.level=1000;c.markStatsDirty();c.initFieldPlayer();
   const p=c.FIELD.player;
   p.hp=0;c.skills2TryRebirth(p);c.GT=5+c.SG_REBIRTH_DIE_SEC;c.sgTickEarthguardRevival(p);
+  c.GT+=c.PLAYER_REVIVE_INVULN_SEC; // 共用無敵結束後，繼續驗證原有減傷與控制規則。
   assert.equal(c.skill2RebirthDamageTakenMultiplier(p),0.5);
   const base=c.skill2PassiveDamageTakenMultiplier();
   assert.equal(c.skill2DamageTakenMultiplier(p),base*0.5);

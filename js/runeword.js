@@ -942,6 +942,7 @@ function rwTryRevive(pEnt) {
   pEnt.mp = st.mp;
   if (typeof cleanse === 'function') cleanse(pEnt);
   if (fx.reviveInvulnSec > 0) applyStatus(pEnt, 'invuln', { dur: fx.reviveInvulnSec });
+  grantPlayerReviveProtection(pEnt);
   if (fx.reviveDmgPct > 0 && fx.reviveDmgSec > 0) {
     applyStatus(pEnt, 'allDmgUp', { val: fx.reviveDmgPct, dur: fx.reviveDmgSec });
   }
