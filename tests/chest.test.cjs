@@ -92,10 +92,15 @@ test('Chest 表：解析器擋下壞格、範圍與名稱寫法正確', () => {
   // 第 2 級留白＝沿用第 1 級（含整組掉落）
   const two = parse([base(['金幣=1']), base([], { '寶箱名稱': '', '寶箱品質': '', '初始解鎖': '', '升級金幣a': '', '升級金幣b': '', '寶箱鍛造經驗': '', '開啟掉落數': '', '等級': '2' })]);
   assert.deepStrictEqual(two[0].levels[1], two[0].levels[0]);
-  [['金幣'], ['鑽石=1'], ['寶石=1'], ['寶石:11=1'], ['金幣:3=1'], ['金幣=0'], ['金幣=100.5'], ['裝備:12=1'], ['遺物:9999=1'], ['符文:999=1']].forEach((cells) => {
+  [['金幣'], ['鑽石=1'], ['寶石=1'], ['寶石:11=1'], ['金幣:3=1'], ['金幣=0'], ['金幣=-1'], ['金幣=Infinity'], ['金幣=NaN'], ['裝備:12=1'], ['遺物:9999=1'], ['符文:999=1']].forEach((cells) => {
     assert.throws(() => parse([base(cells)]), undefined, '應拒絕：' + cells[0]);
   });
-  assert.equal(parse([base(['金幣=100'])])[0].levels[0].drops[0].w, 100, '機率上限 100 可填');
+  for (const rate of [100, 100.5, 150, 200, 250]) {
+    const parsed = parse([base(['金幣=' + rate, '遺物=' + rate])]);
+    assert.deepEqual(parsed[0].levels[0].drops.map(d => d.w), [rate, rate]);
+    const rebuilt = parse(SCHEMAS.Chest.extract('var CHESTS = ' + JSON.stringify(parsed) + ';'));
+    assert.deepEqual(rebuilt, parsed, '超過100%的機率匯出再重建不截斷');
+  }
   // 開啟掉落數：整數＝固定輪數；a~b＝隨機輪數；0／超過 100／下限大於上限都拒絕；留白沿用上一級
   assert.equal(parse([base(['金幣=1'], { '開啟掉落數': '2' })])[0].levels[0].rolls, 2);
   assert.deepStrictEqual(parse([base(['金幣=1'], { '開啟掉落數': '1~3' })])[0].levels[0].rolls, [1, 3]);
@@ -385,8 +390,8 @@ test('遺物：雙開戒讓獎勵加倍、幸運符放大遺物格權重', () =>
   const w = 1 + luck.levels[0].value / 100;
   assert.ok(Math.abs(c.chestDropOdds(row)[1].pct - w) < 1e-9, '幸運符只放大遺物格');
   assert.ok(Math.abs(c.chestDropOdds(row)[0].pct - 30) < 1e-9);
-  // 放大後超過 100% 以 100% 計
-  assert.equal(c.chestDropOdds({ drops: [{ k: 'relic', q: [1, 1], w: 99 }] })[0].pct, 100);
+  // 放大後超過100%保留完整機率，供保底次數及餘數抽選共用。
+  assert.equal(c.chestDropOdds({ drops: [{ k: 'relic', q: [1, 1], w: 99 }] })[0].pct, 99 * w);
 });
 
 test('開啟：每個掉落格每輪各自獨立擲骰（格與格不互斥、機率就是格上數字）', () => {
@@ -422,6 +427,105 @@ test('開啟：每個掉落格每輪各自獨立擲骰（格與格不互斥、�
   const goldHit = real.G.player.gold - g0, scrapHit = real.G.player.scrap - s0;
   assert.ok(Math.abs(goldHit - 2700) < 250, '金幣約 30%，實際 ' + goldHit);
   assert.ok(Math.abs(scrapHit - 6300) < 250, '碎片約 70%，實際 ' + scrapHit);
+});
+
+test('累積掉落：150%保底一次加50%，200%兩次，250%兩次加50%，支援小數餘數', () => {
+  for (const [rate, hit, expected, checks] of [
+    [50, false, 0, [50]], [50, true, 1, [50]], [100, true, 1, [100]],
+    [100.5, false, 1, [0.5]], [100.5, true, 2, [0.5]],
+    [150, false, 1, [50]], [150, true, 2, [50]],
+    [200, false, 2, []], [250, false, 2, [50]], [250, true, 3, [50]]
+  ]) {
+    const c = loadGameContext(), seen = [];
+    const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ k: 'gold', q: [1, 1], w: rate }] }] });
+    c.chance = pct => { seen.push(pct); return hit; };
+    c.chestState(def.id).n = 1;
+    const before = c.G.player.gold, result = c.chestOpen(def.id, 1);
+    assert.equal(c.G.player.gold - before, expected, rate + '%');
+    assert.equal(result.rewards.length, expected, '每次追加的資源保留獨立格');
+    assert.deepEqual(seen, checks, '只對餘數判定；不超過100%維持原擲骰');
+    assert.ok(result.rewards.every(rw => rw.n === 1));
+  }
+});
+
+test('累積掉落：全部物品種類都能發放兩次，實際庫存與逐件結果一致', () => {
+  const drops = [
+    { k: 'gold' }, { k: 'scrap' }, { k: 'essence' }, { k: 'ancientEssence' }, { k: 'dust' },
+    { k: 'soulOrigin' }, { k: 'invitation' }, { k: 'skillXp' }, { k: 'xp' },
+    { k: 'gem', p: [3, 3] }, { k: 'rune', p: [1, 1] }, { k: 'equip', p: [6, 6] }, { k: 'relic', p: [1, 1] }
+  ];
+  for (const drop of drops) {
+    const c = loadGameContext();
+    c.G.player.level = 201;
+    const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ ...drop, q: [1, 1], w: 200 }] }] });
+    c.chestState(def.id).n = 1;
+    const resource = ['gold', 'scrap', 'essence', 'ancientEssence', 'dust', 'soulOrigin'].includes(drop.k);
+    const before = resource ? c.G.player[drop.k] || 0 : 0;
+    const result = c.chestOpen(def.id, 1);
+    assert.equal(result.rewards.length, 2, drop.k);
+    assert.ok(result.rewards.every(rw => rw.k === drop.k && rw.n === 1), drop.k);
+    if (resource) assert.equal(c.G.player[drop.k] - before, 2, drop.k);
+    if (drop.k === 'relic') assert.deepEqual(JSON.parse(JSON.stringify(c.G.player.relics[1])), { lv: 1, n: 1 });
+  }
+});
+
+test('累積掉落：每次獨立抽數量及參數，不把首次抽到的數量直接倍乘', () => {
+  const c = loadGameContext(), values = [11, 19];
+  const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ k: 'gold', q: [10, 20], w: 200 }] }] });
+  c.ri = (a, b) => { assert.deepEqual([a, b], [10, 20]); return values.shift(); };
+  c.chestState(def.id).n = 1;
+  const before = c.G.player.gold, result = c.chestOpen(def.id, 1);
+  assert.equal(c.G.player.gold - before, 30);
+  assert.deepEqual(Array.from(result.rewards, rw => rw.n), [11, 19]);
+  assert.equal(values.length, 0);
+
+  const d = loadGameContext(), tiers = [1, 2];
+  const runes = addTestChest(d, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ k: 'rune', p: [1, 2], q: [1, 1], w: 200 }] }] });
+  d.ri = (a, b) => { if (a === b) return a; assert.deepEqual([a, b], [1, 2]); return tiers.shift(); };
+  d.chestState(runes.id).n = 1;
+  const out = d.chestOpen(runes.id, 1);
+  assert.deepEqual(Array.from(out.rewards, rw => rw.id), [d.RUNES[0].id, d.RUNES[1].id]);
+});
+
+test('累積掉落：幸運符加成後不截斷，雙開戒、輪數與批次相乘且順序保持', () => {
+  const c = loadGameContext();
+  const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 2, drops: [
+    { k: 'gold', q: [1, 1], w: 150 }, { k: 'scrap', q: [2, 2], w: 200 }, { k: 'relic', p: [1, 1], q: [1, 1], w: 75 }
+  ] }] });
+  c.relicChestRelicChanceMult = () => 2;
+  c.relicChestDoubleChance = () => 100;
+  c.chance = pct => pct > 0;
+  c.chestState(def.id).n = 2;
+  const gold = c.G.player.gold, scrap = c.G.player.scrap;
+  const result = c.chestOpen(def.id, 2);
+  assert.equal(result.doubled, 2);
+  assert.equal(c.G.player.gold - gold, 2 * 2 * 2 * 2);
+  assert.equal(c.G.player.scrap - scrap, 2 * 2 * 2 * 2 * 2);
+  const round = ['gold', 'gold', 'scrap', 'scrap', 'relic', 'relic', 'relic', 'relic'];
+  assert.deepEqual(Array.from(result.rewards, rw => rw.k), [...round, ...round, ...round, ...round]);
+  assert.ok(result.rewards.slice(0, round.length * 2).every(rw => rw.opening === 0));
+  assert.ok(result.rewards.slice(round.length * 2).every(rw => rw.opening === 1));
+  assert.deepEqual(JSON.parse(JSON.stringify(c.G.player.relics[1])), { lv: 1, n: 15 });
+  const odds = c.chestDropOdds(def.levels[0]);
+  assert.deepEqual(Array.from(odds, o => o.pct), [150, 200, 150]);
+});
+
+test('累積掉落：提示顯示完整機率，正式Worker指令發放且存讀不重領', () => {
+  const { createEngine } = require('../scripts/sim/engine.js');
+  const e = createEngine({ seed: 8 }).boot(null), c = e.ctx;
+  c.setCombatPaused(true);
+  const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ k: 'scrap', q: [3, 3], w: 200 }] }] });
+  c.chestState(def.id).n = 1;
+  const before = c.G.player.scrap;
+  const result = c.runCommand('chest.open', { chestId: def.id, count: 1 });
+  assert.equal(result.result.opened, 1);
+  assert.equal(c.G.player.scrap - before, 6);
+  assert.deepEqual(Array.from(result.result.rewards, rw => rw.n), [3, 3]);
+  const loaded = createEngine({ seed: 8 }).boot(JSON.parse(e.saveJson()));
+  assert.equal(loaded.ctx.G.player.scrap, c.G.player.scrap);
+
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/ui-chest.js'), 'utf8'), c);
+  assert.match(c.chestDropTipHTML(def, c.chestState(def.id)), /200\.0%/);
 });
 
 test('開啟掉落數：整數＝固定輪數；[a,b]＝每個寶箱各自在 a~b 輪間隨機', () => {

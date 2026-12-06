@@ -1,3 +1,18 @@
+## CHEST-OVER100-DROPS-20261206 — 寶箱全物品機率累積掉落
+
+- Owner：Codex；Done，單人處理。使用者要求寶箱所有機率掉落物品支援超過100%，每滿100%保底掉落一次，剩餘百分比再獨立判定一次；150%為保底一次加50%再一次。
+- 前置：既有Chest配置解析、chestDropPairs／chestOpen、幸運符與雙開戒、逐箱獎勵順序及提示。開工工作區乾淨，fetch及逐檔衝突預檢無外部來源。
+- 允許：tools/config_tables.cjs解析、js/chest.js通用機率／發放與必要chest_data／ui-chest接線及註釋、tests/chest.test.cjs及必要專項、主頁／Bridge／Worker快取、Chest.xlsx既有說明與使用者剛儲存的配置原樣納入及必要衍生同步、String既有提示必要調整、docs/CHEST_SYSTEM.md／game_formula.md／LV及本段。禁止AI另行調整寶箱數值／配方／升級／解鎖、遺物效果數值、協議／存檔格式、素材及其他任務，不合併推送。
+- 規則：適用全部掉落格，幸運符放大後同樣累積掉落；每次掉落各自抽配置數量／參數，仍受每箱輪數與雙開戒倍數影響，維持箱／輪／格／追加次序。既有不超過100%的行為與亂數順序保持。驗收150%命中／未中、100／200／250%及小數、全種類／多輪／批次／雙開／幸運符、提示與實際發放一致、解析拒絕非法值、來源說明原生Excel正常重開與範圍保護、相關回歸／Build／差異自我Review後Commit交使用者整合。
+- 完成／13檔：config_tables允許正有限機率超過100%，chestDropPairs不再截斷幸運符加成後的值；chestRollDropCount將完整百分比份數轉為保底次數、餘數交原chance。每次獨立呼叫chestRollInto並遞增結果序號，維持資源分筆與各類物品逐件顯示；原不超過100%仍走一次原chance。主頁／Worker的chest與chest_data、Bridge／WORKER_ASSET_VERSION同步20261206-chest-over100-v1，文件／公式／LV同步。ui-chest原有chestDropOdds已可顯示完整200.0%，不需修改UI或新增玩家文字／String。
+- 來源：使用者確認儲存並關閉Chest.xlsx後取得獨占確認。保留其本輪500筆Chest!AK2:AK501遺物掉率與工作表2的460格數值／公式調整；比較HEAD與衍生資料，只有該500筆遺物機率變動，其中100筆超過100%、最大500%，其他遊戲配置保持。xlsx_to_csv匯出501列×37欄，config_tables --apply Chest --write正常生成，後續試跑語意變更0。新增機制沿既有機率欄位，沒有另加可調係數／參數或改遺物效果表。
+- Excel說明：依試算表技能使用Artifact匯入、修改計畫及前後渲染，最終由原生Excel API只寫欄位說明!B12，副本正常重開兩次、最終來源正常重開一次，皆RepairMode=False。以使用者剛儲存的來源為base逐格驗35607格，僅B12文字改變；四頁的值／公式／型別、字型／填色／邊框／對齊／格式／保護／註記與連結、欄寬／列高／隱藏／分組／合併／凍結／篩選／驗證／表格保持；沿原auto與iteration off計算設定，scoped check_formulas通過。既有窄說明欄版面保持，更新內容完整目視通過。未手改XML、重建來源工作簿或改使用者Excel偏好。
+- 專項：原81項基線全部通過；更新解析／加成兩項需求期待並新增5項行為測試後，修前25項18過7敗，修後25/25。涵蓋100.5／150／200／250%、餘數命中與落空、全部13種物品、數量與參數逐次抽選、幸運符／雙開／批次／多輪與獎勵順序、真Worker指令／存讀及200.0%提示。首輪新fixture誤認固定數量不經ri，已改為保留正式固定區間的ri呼叫；未為測試更動產品數量／機率。
+- 最終`node --test --test-reporter=spec tests/chest.test.cjs tests/chest-opening.test.cjs tests/relics.test.cjs tests/gem-reward-level.test.cjs tests/forge-chest-badge.test.cjs tests/soul-origin-icon.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/task-chest-relic.test.cjs`118/118通過。以HEAD原chest.js與新版在唯讀記憶體各跑4個種子×一般／滿載8組、各20箱混合獎勵及隨機輪數，完整saveJson、rewards與後續亂數完全一致，確認舊機率未漂移。
+- 其他：`npm.cmd run build`815檔語法／編譯全過；String寫死稽核0條；Git差異／whitespace與自我Review通過。唯讀核對AI規範／AGENTS／Workflow／prompts、ui-chest提示／結果虛擬格、relic實際發放／加成、寶石等級來源與Worker指令／存讀、Excel匯出／原生工具，未修改。無素材／素材庫或協議／存檔格式變更；未開真人遊戲／存檔或建立擷取session。kill-test-browsers清掉1個既有孤兒，不動有畫面瀏覽器；Excel已正常關閉。
+- 交接：本段所在`[Codex] feat: 寶箱機率超過百分百時累積掉落`（SHA見交付）可供審閱合併，未合併或推送develop／main。功能無未完成項或已知新增風險；未跑全庫／遊戲實機／安裝包。整合後重新載入，既有寶箱存量與存檔格式沿用；使用者後續可填如遺物=150或任意其他項目=250並依原流程套用配置。
+- 清理例外：自動核准審查以「blocked by policy」拒絕移除本次外部visualizations/chest-over100驗證副本／PNG／腳本及依賴junction，整段刪除命令未執行。不重試或換工具刪除；檔案原位保留、不納入專案，後續只執行Git檢查及本案Commit。正式來源與功能交付不受影響。
+
 ## FORGE-AFFIX-CAP-20261206 — 裝備神鑄套用詞條上限率
 
 - Owner：Codex；Done，單人處理。使用者要求神鑄裝備時，詞條上限率沿用洗煉機制，提高普通詞條數值偏高的機率。
