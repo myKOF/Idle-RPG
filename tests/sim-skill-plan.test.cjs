@@ -1083,14 +1083,26 @@ test('1 轉後飛刀從組合拿掉，欄位讓給魔法技能', () => {
 
 test('直升：優先群組付得起就先升它，其他群組只升不超過它下一級 1 成的便宜級數', () => {
   const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
-  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; });
-  groups.rockarmor.tiers.forEach((t) => { t.cost = 1.5e5; });
-  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; });
-  groups.knife.tiers.forEach((t) => { t.cost = 5e4; });
+  /* 各階都已學到 Lv.1（新階另有測試） */
+  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 1.5e5; t.lv = t.lv || 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
   const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
   const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 6 })).decide(state(groups, { size: 4, loadout: on, gold: 3.12e6 }));
-  assert.deepEqual(learned(cmds), ['firehunt:0', 'firehunt:1', 'firehunt:2', 'knife:1', 'knife:2'],
+  assert.deepEqual(learned(cmds), ['firehunt:0', 'firehunt:1', 'firehunt:2', 'knife:0', 'knife:1'],
     '火狩 3 級花掉 300 萬；剩 12 萬只升便宜的（≤ 10 萬：飛刀 5 萬），岩甲術 15 萬、大地守護 20 萬不收');
+});
+
+test('新階（Lv.0→1）最先學，不受直升限制：技能 Lv.1 就有全滿效果的 50%，先求有效果再提升強度', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
+  groups.rockarmor.tiers.forEach((t, i) => { t.cost = 1.5e5; if (i < 3) t.lv = 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 3 })).decide(state(groups, { size: 4, loadout: on, gold: 5e6 }));
+  assert.deepEqual(learned(cmds), ['rockarmor:3', 'rockarmor:4', 'rockarmor:5'],
+    '岩甲術第 4～6 階還沒學（15 萬，超過火狩下一級 100 萬的 1 成）照樣排在火狩前面先學');
 });
 
 /* 火狩前 7 階全滿、沒有終極進化可選時：看掛不掛得住決定先升誰（使用者 2026-12-06） */

@@ -1992,8 +1992,10 @@ function planSkills(state, policy, memo, ruleId) {
        ① 直升清單（cfg.upgradeFirst，預設＝priority）裡第一個還沒到終極進化的群組：前 7 階還有級數可升，
           或 7 階全滿、終極進化已解鎖但還沒選。選到終極進化就算完成。
        ② 否則看掛不掛得住（skillDanger）：掛不住 → 生存群組（cfg.survivalFocus.groups）；掛得住 → 其餘裝配群組（傷害）。
-       favor 裡付得起的級數先升（新階優先、再比價格）；favor 以外只升「不超過 favor 最便宜下一步 × priorityShare」的便宜級數，
-       存錢也只看 favor。 */
+       使用者 2026-12-06 補充：「技能 1 級時其實已經擁有全滿效果的 50%……重點是要先求有效果，再提升強度」
+       → 所有裝配群組付得起的新階（Lv.0→1）一律最先學，不受 favor 限制；新階也算存錢目標。
+       之後 favor 裡付得起的級數先升（比價格）；favor 以外只升「不超過 favor 最便宜下一步 × priorityShare」的便宜級數，
+       存錢看 favor 與新階。 */
     function nextCostOf(gid) {
       var g0 = P.groups[gid], m = null;
       for (var t0i = 0; g0 && t0i < g0.tiers.length; t0i++) {
@@ -2040,13 +2042,15 @@ function planSkills(state, policy, memo, ruleId) {
           if (st.maxed || !st.unlocked || !st.prevOk || st.cost === null || stepDone[sgid + ':' + sti]) continue;
           if (affordableOnly && st.cost > gold) continue;
           var inFavor = !favor || favor.indexOf(sgid) >= 0;
-          /* favor 以外只收便宜的級數 */
-          if (!inFavor && st.cost > topCost * share) continue;
-          var c = { gid: sgid, index: sti, cost: st.cost, fresh: !(st.lv > 0), focus: sgid === focus, fav: inFavor };
-          /* favor 先；再來新階優先；新階之間主力先、再比價格；一般升級只比價格（同價主力先） */
+          var fresh = !(st.lv > 0);
+          /* favor 以外只收便宜的級數；新階（Lv.0→1）不受限 */
+          if (!inFavor && !fresh && st.cost > topCost * share) continue;
+          var c = { gid: sgid, index: sti, cost: st.cost, fresh: fresh, focus: sgid === focus, fav: inFavor };
+          /* 新階最優先（使用者 2026-12-06：技能 Lv.1 就有全滿效果的 50%，先求有效果再提升強度）；
+             再來 favor；新階之間主力先、再比價格；一般升級只比價格（同價主力先） */
           var better = !best ? true
-            : c.fav !== best.fav ? c.fav
             : c.fresh !== best.fresh ? c.fresh
+            : c.fav !== best.fav ? c.fav
             : (c.fresh && c.focus !== best.focus) ? c.focus
             : c.cost !== best.cost ? c.cost < best.cost
             : (c.focus && !best.focus);
@@ -2057,6 +2061,14 @@ function planSkills(state, policy, memo, ruleId) {
     };
     /* 存錢看的是裝配群組裡最便宜的下一級：付不起但窗口內存得到就先存（強化暫停），見 skillSavePlan。 */
     var saveCost = points >= 1 ? topCost : null;
+    /* 還沒學的新階也是存錢目標（先求有效果） */
+    for (var fi2 = 0; favor !== null && points >= 1 && fi2 < desired.length; fi2++) {
+      var fg2 = P.groups[desired[fi2]];
+      for (var ft2 = 0; fg2 && ft2 < fg2.tiers.length; ft2++) {
+        var ftr = fg2.tiers[ft2];
+        if (!(ftr.lv > 0) && !ftr.maxed && ftr.unlocked && ftr.prevOk && ftr.cost !== null && (saveCost === null || ftr.cost < saveCost)) saveCost = ftr.cost;
+      }
+    }
     for (var ci2 = 0; favor === null && points >= 1 && ci2 < desired.length; ci2++) {
       var cg = P.groups[desired[ci2]];
       for (var ct = 0; cg && ct < cg.tiers.length; ct++) {
