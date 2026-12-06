@@ -346,7 +346,9 @@ function doForge() {
     if (mode === 'equip') {
       if (typeof achAddStat === 'function') achAddStat('divineConsumed', items.length);
       var maxLevel = Math.max.apply(null, items.map(function (it) { return it.level; }));
-      var out = makeEquipment(maxLevel, { rarity: divineForgeOutputRarity(items[0].rarity), level: maxLevel });
+      var out = makeEquipment(maxLevel, {
+        rarity: divineForgeOutputRarity(items[0].rarity), level: maxLevel, affixCap: getStats().affixCap
+      });
       forgeReturnItem(out);
       f.result = { name: out.name, rarity: out.rarity, slot: out.slot, level: out.level };
       message = STR(2169, out.name);

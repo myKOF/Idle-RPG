@@ -1,3 +1,15 @@
+## FORGE-AFFIX-CAP-20261206 — 裝備神鑄套用詞條上限率
+
+- Owner：Codex；Done，單人處理。使用者要求神鑄裝備時，詞條上限率沿用洗煉機制，提高普通詞條數值偏高的機率。
+- 前置：既有makeEquipment／rollAffixStrength／affixRerollUnit與三秒Worker神鑄結算。工作區乾淨，fetch及逐檔衝突預檢沒有外部來源。
+- 允許：js/item.js選擇性傳入詞條上限率、js/forge.js裝備結算、formula相關註釋、必要index／Bridge／Worker快取、tests/forge-affix-cap.test.cjs、docs/DIVINE_FORGE.md、game_formula.md、LV_upgrade_system.md及本段。禁止改機率／數值配置表、洗煉公式／費用、神鑄成功率／配方、太古生成／精鑄／刻印／寶石、協議／存檔格式、素材及其他任務，不合併推送。
+- 驗收：先以需求回歸重現修前失敗，再驗神話／創世／混沌三種產物套用目前穿戴方案於結算時的詞條上限率，零值與超過100%沿用洗煉分段，太古滿值與幸運抽選保持，一般產裝不受影響；真Worker三秒結算／存讀、相關回歸、Build、String稽核與Git差異自我Review後獨立Commit，交使用者整合。
+- 完成／11檔：doForge僅於裝備神鑄成功時把getStats().affixCap傳入makeEquipment的新選擇性參數，直接沿用rollAffixStrength／affixRerollUnit；formula僅修正註釋，既有分段公式與參數不變。一般產裝未傳此參數，維持原亂數與行為；太古條數／滿強度、配方／成功率／消耗、精鑄／刻印／寶石及存檔／協議格式保持。主頁formula／item／Bridge、Worker三檔匯入及WORKER_ASSET_VERSION同步20261206-forge-affix-cap-v1；神鑄文件、公式文件、LV與本段同步。無新玩家文字／數值配置或素材，無素材庫變更。
+- 專項：`node --test --test-reporter=spec tests/forge-affix-cap.test.cjs`修前6項2過4敗，修後6/6通過。三種神鑄品質各驗0%、100%與800%，固定強度亂數時低段200／高段700；詞條池與太古位置相同、太古必滿值，金幣／神石扣款保持。一般產裝跨屬性保持同種子產物（排除時間型uid）；失敗不擲詞條；正式Worker三秒內改穿戴詞條上限率，結算採新值且產物強度讀檔不變。首輪fixture把時間型uid納入種子結果、並把段內亂數0.4的期待誤寫為0.3，已修正fixture後重驗，未為測試調整產品公式。
+- 回歸：`node --test --test-reporter=spec tests/forge-affix-cap.test.cjs tests/divine-forge.test.cjs tests/forge-duration.test.cjs tests/forge-failure.test.cjs tests/ancient-luck-weight.test.cjs tests/ancient-affix.test.cjs tests/affix-roll-storage.test.cjs tests/affix-reroll-bias.test.cjs tests/stat-cap-unlimited.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`85項81過4敗。以唯讀記憶體載入HEAD原item／forge／formula，相關四套40項36過4敗，失敗名稱完全相同：洗煉基準值34對42、太古精華2.5對6、刻印250對2353、舊存檔強度251對250。未修改既有斷言或配置消除失敗，沒有本案新增回歸失敗。
+- 其他：`npm.cmd run build`813檔語法／編譯全過；`node tools/string-table/build_string_csv.cjs --check`寫死0條，Git whitespace及完整差異自我Review通過。唯讀檢查AI規範／AGENTS／Workflow／prompts、stats穿戴方案快取／計算、Worker指令與模擬引擎、三種品質與既有詞條／太古／洗煉／存讀／快取回歸、String與Build工具，均未改。未開遊戲或操作真人存檔／瀏覽器／擷取session；本案無新增素材或臨時檔。
+- 交接：本段所在`[Codex] feat: 裝備神鑄套用詞條上限率`（SHA見交付）可供審閱合併；未合併或推送develop／main。功能無未完成項；限制為上述4項既有失敗，未跑全庫、遊戲實機或安裝包。整合至實際啟動工作區後重新載入生效，已存在的裝備不重骰。
+
 ## PLAYER-REVIVE-INVULN-20261206 — 各種復活自帶一秒無敵
 
 - Owner：Codex；Done，單人處理。使用者要求角色無論以何種形式復活，自帶1秒無敵，與技能／Buff無敵同時計算，不串接延長。

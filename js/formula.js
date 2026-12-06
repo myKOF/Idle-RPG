@@ -1986,7 +1986,7 @@ function equipmentLevelRarityIndex(level) {
 /* ---- 詞條數值 ----
    基準值 = (基礎值 + 成長基礎值 × lv係數 × (裝備等級-1)) × 稀有度倍率
    一般產出值 = 基準值 × (0.8 + 強度值/STRENGTH_ROLL_MAX × 0.4)（即洗煉區間 ±20%）
-   洗煉值（傳入 affixCap 時）先把 80%~120% 平分為 A/B 兩段，再依權重選段。
+   洗煉／裝備神鑄（傳入 affixCap 時）先把數值區間平分為 A/B 兩段，再依權重選段。
 
    ---- 為什麼存檔不存數值（2026-08-01 裝備數值存檔改造）----
    裝備上所有隨機／衍生數值都不進存檔，存檔只留「能把數值重算出來的來源」：
@@ -2052,7 +2052,7 @@ function affixRoundValue(key, v) {
   var def = AFFIX_POOL[key];
   return (def && def.pct) ? Math.round(v * 10) / 10 : Math.round(v);
 }
-// 擲強度值：0 ~ STRENGTH_ROLL_MAX 的整數。affixCap（詞條上限率）只在洗煉時偏重高數值段。
+// 擲強度值：0 ~ STRENGTH_ROLL_MAX 的整數。洗煉與裝備神鑄以 affixCap（詞條上限率）偏重高數值段。
 // ⚠️ 每次呼叫消耗的 Math.random 次數必須與改造前的 rollAffixValue 一致，
 //    否則 ?seed=N 決定論模式與 headless 模擬器的逐檢查點比對會分岔。
 function rollAffixStrength(affixCap) {
