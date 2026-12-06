@@ -629,7 +629,7 @@ function makeEquipment(stage, opts) {
   }
   var twoHand = !!(weaponType && WEAPON_TYPES[weaponType].cat === 'twoHand');
   var affixCount = ri(r.affix[0], r.affix[1]) + (twoHand ? TWO_HAND_BONUS_AFFIXES : 0);
-  // 玩家屬性：幸運值（洗煉數值取優）；詞條上限率只在洗煉時偏重高數值段
+  // 幸運值影響太古條數；需偏重高數值的產出流程以 opts.affixCap 明確傳入詞條上限率。
   var luck = 0;
   if (typeof G !== 'undefined' && G && G.player) {
     var pst = getStats();
@@ -648,7 +648,7 @@ function makeEquipment(stage, opts) {
     rarity: rarity,
     level: lvl,
     name: RARITY_PREFIX[rarity] + pick(weaponType ? WEAPON_TYPES[weaponType].basenames : SLOT_BASENAMES[slot]),
-    affixes: rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, undefined, lvl),
+    affixes: rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, opts.affixCap, lvl),
     passive: null,
     enchant: null,   // { key, val }
     sockets: [],     // 寶石插槽 [{type, level}|null, ...]
