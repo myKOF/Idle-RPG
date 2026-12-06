@@ -5079,12 +5079,14 @@ function itemCellHTML(it, source, extraClass, pendingKey) {
   // data-eqslots：此「實例」可裝入的欄位（武器依類型而異），供選取比對用
   var eqSlots = (typeof equipSlotsForItem === 'function')
     ? equipSlotsForItem(it, uiAsuraDualWield()).join(',') : it.slot;
-  return '<div class="item-cell' + effClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
+  // item-forged：流光由 ForgedFx 統一畫在背包共用的一張 canvas 上（js/ui-forged-fx.js），格內不放流光節點
+  var forgedClass = divineForgeBaseRarity(it.rarity) !== it.rarity ? ' item-forged' : '';
+  return '<div class="item-cell' + effClass + forgedClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
     (pendingKey ? pendingUiButtonAttributes(pendingKey) : '') + ' ' +
     'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33' +
     // 精簡流光沒有自己的內側光暈（遮罩會吃掉），改由格子的 box-shadow 帶：55% ≈ #8c
-    (divineForgeBaseRarity(it.rarity) !== it.rarity ? ',inset 0 0 5px ' + frameColor + '8c' : '') + '">' +
-    itemForgedFrameHTML(it.rarity, true) + iconHtml +
+    (forgedClass ? ',inset 0 0 5px ' + frameColor + '8c' : '') + '">' +
+    iconHtml +
     ancientStarBadgeHTML(it, true) +
     (it.upgrade ? '<span class="ic-up">+' + it.upgrade + '</span>' : '') +
     (itemEnchants(it).length ? '<span class="ic-enc">' + (ENCHANTS[itemEnchants(it)[0].key] || {}).emoji +
@@ -5135,6 +5137,13 @@ function supportsIncrementalCells(box) {
    兩個陣列等長，順序即畫面順序。 */
 function syncItemGridCells(box, keys, htmls) {
   if (!box) return;
+  // 流光 canvas 是格線的子節點，但不是格子：重建前摘下、之後掛回，並通知它重新量測
+  var fxCanvas = typeof ForgedFx !== 'undefined' ? ForgedFx.detach(box) : null;
+  syncItemGridCellsCore(box, keys, htmls);
+  if (typeof ForgedFx !== 'undefined') { ForgedFx.attach(box, fxCanvas); ForgedFx.invalidate(box); }
+}
+
+function syncItemGridCellsCore(box, keys, htmls) {
   if (!supportsIncrementalCells(box)) { box.innerHTML = htmls.join(''); return; }
 
   var wanted = Object.create(null);
@@ -5192,13 +5201,8 @@ function itemFrameColor(rarity) {
   return RARITIES[divineForgeBaseRarity(rarity)].color;
 }
 // 沿用寶箱的雙光頭遮罩外框；獨立於品質底圖，點陣化背包仍可保留流光。
-function itemForgedFrameHTML(rarity, compact) {
+function itemForgedFrameHTML(rarity) {
   if (divineForgeBaseRarity(rarity) === rarity) return '';
-  // compact＝背包格專用：少一層節點（遮罩直接掛在自己身上），光暈改由格子 box-shadow 帶
-  if (compact) {
-    return '<span class="item-forged-lite" style="--item-forged-color:' + itemFrameColor(rarity) +
-      '" aria-hidden="true"></span>';
-  }
   return '<span class="item-forged-fx" style="--item-forged-color:' + itemFrameColor(rarity) +
     '" aria-hidden="true"><i></i></span>';
 }
@@ -6425,6 +6429,8 @@ function updateSelectionUI() {
     if (el.classList.contains('dimmed') !== dimmed) el.classList[dimmed ? 'add' : 'remove']('dimmed');
     if (el.classList.contains('inventory-selection-match') !== match) el.classList[match ? 'add' : 'remove']('inventory-selection-match');
   });
+  // 置灰的格子不畫流光
+  if (typeof ForgedFx !== 'undefined') ForgedFx.invalidate(document.getElementById('inventory-grid'));
 }
 
 function showFloatingText(btn, text, color, point) {

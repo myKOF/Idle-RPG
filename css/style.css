@@ -2826,6 +2826,7 @@ textarea#save-io {
 }
 
 #inventory-grid {
+  position: relative;   /* 流光 canvas 以它為定位基準 */
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--inventory-slot-size));
   grid-auto-rows: var(--inventory-slot-size);
@@ -3167,45 +3168,13 @@ textarea#save-io {
 .ancient-star-lite-6 { --lite-w: 50px; --lite-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 9'%3E%3Cpath d='M4.5 0.26L8.74 4.5L4.5 8.74L0.26 4.5ZM1.67 4.5L4.5 7.33L7.33 4.5L4.5 1.67ZM12.7 0.26L16.94 4.5L12.7 8.74L8.46 4.5ZM9.87 4.5L12.7 7.33L15.53 4.5L12.7 1.67ZM20.9 0.26L25.14 4.5L20.9 8.74L16.66 4.5ZM18.07 4.5L20.9 7.33L23.73 4.5L20.9 1.67ZM29.1 0.26L33.34 4.5L29.1 8.74L24.86 4.5ZM26.27 4.5L29.1 7.33L31.93 4.5L29.1 1.67ZM37.3 0.26L41.54 4.5L37.3 8.74L33.06 4.5ZM34.47 4.5L37.3 7.33L40.13 4.5L37.3 1.67ZM45.5 0.26L49.74 4.5L45.5 8.74L41.26 4.5ZM42.67 4.5L45.5 7.33L48.33 4.5L45.5 1.67Z'/%3E%3C/svg%3E"); --lite-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 9'%3E%3Cpath d='M4.5 -1.16L10.16 4.5L4.5 10.16L-1.16 4.5ZM0.26 4.5L4.5 8.74L8.74 4.5L4.5 0.26ZM12.7 -1.16L18.36 4.5L12.7 10.16L7.04 4.5ZM8.46 4.5L12.7 8.74L16.94 4.5L12.7 0.26ZM20.9 -1.16L26.56 4.5L20.9 10.16L15.24 4.5ZM16.66 4.5L20.9 8.74L25.14 4.5L20.9 0.26ZM29.1 -1.16L34.76 4.5L29.1 10.16L23.44 4.5ZM24.86 4.5L29.1 8.74L33.34 4.5L29.1 0.26ZM37.3 -1.16L42.96 4.5L37.3 10.16L31.64 4.5ZM33.06 4.5L37.3 8.74L41.54 4.5L37.3 0.26ZM45.5 -1.16L51.16 4.5L45.5 10.16L39.84 4.5ZM41.26 4.5L45.5 8.74L49.74 4.5L45.5 0.26Z'/%3E%3C/svg%3E"); }
 .ancient-star-lite-7 { --lite-w: 50px; --lite-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 9'%3E%3Cpath d='M4.5 0.26L8.74 4.5L4.5 8.74L0.26 4.5ZM1.67 4.5L4.5 7.33L7.33 4.5L4.5 1.67ZM11.33 0.26L15.57 4.5L11.33 8.74L7.09 4.5ZM8.5 4.5L11.33 7.33L14.16 4.5L11.33 1.67ZM18.17 0.26L22.41 4.5L18.17 8.74L13.93 4.5ZM15.34 4.5L18.17 7.33L21 4.5L18.17 1.67ZM25 0.26L29.24 4.5L25 8.74L20.76 4.5ZM22.17 4.5L25 7.33L27.83 4.5L25 1.67ZM31.83 0.26L36.07 4.5L31.83 8.74L27.59 4.5ZM29 4.5L31.83 7.33L34.66 4.5L31.83 1.67ZM38.67 0.26L42.91 4.5L38.67 8.74L34.43 4.5ZM35.84 4.5L38.67 7.33L41.5 4.5L38.67 1.67ZM45.5 0.26L49.74 4.5L45.5 8.74L41.26 4.5ZM42.67 4.5L45.5 7.33L48.33 4.5L45.5 1.67Z'/%3E%3C/svg%3E"); --lite-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 9'%3E%3Cpath d='M4.5 -1.16L10.16 4.5L4.5 10.16L-1.16 4.5ZM0.26 4.5L4.5 8.74L8.74 4.5L4.5 0.26ZM11.33 -1.16L16.99 4.5L11.33 10.16L5.67 4.5ZM7.09 4.5L11.33 8.74L15.57 4.5L11.33 0.26ZM18.17 -1.16L23.83 4.5L18.17 10.16L12.51 4.5ZM13.93 4.5L18.17 8.74L22.41 4.5L18.17 0.26ZM25 -1.16L30.66 4.5L25 10.16L19.34 4.5ZM20.76 4.5L25 8.74L29.24 4.5L25 0.26ZM31.83 -1.16L37.49 4.5L31.83 10.16L26.17 4.5ZM27.59 4.5L31.83 8.74L36.07 4.5L31.83 0.26ZM38.67 -1.16L44.33 4.5L38.67 10.16L33.01 4.5ZM34.43 4.5L38.67 8.74L42.91 4.5L38.67 0.26ZM45.5 -1.16L51.16 4.5L45.5 10.16L39.84 4.5ZM41.26 4.5L45.5 8.74L49.74 4.5L45.5 0.26Z'/%3E%3C/svg%3E"); }
 
-/* 背包格專用的精簡神鑄流光：外框光環只剩一個元素（遮罩直接掛在自己身上，旋轉層是 ::before）。
-   原本的內側光暈 box-shadow 與遮罩不能同在一個元素（會被遮罩吃掉），改由格子自己的 box-shadow 帶（見 ui.js itemCellHTML）。 */
-.item-forged-lite {
+/* 背包神鑄流光：所有格子共用一張 canvas（js/ui-forged-fx.js）。canvas 是格線的絕對定位子節點，
+   跟著內容一起捲動；位置與大小由 JS 依掛載中的神鑄格量測。 */
+.forged-fx-canvas {
   position: absolute;
   z-index: 2;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--item-forged-color) 25%, transparent);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
   pointer-events: none;
 }
-.item-forged-lite::before {
-  content: '';
-  position: absolute;
-  inset: -50%;
-  background: conic-gradient(transparent 0deg, var(--item-forged-color) 55deg, #fff 72deg,
-    transparent 90deg 180deg, var(--item-forged-color) 235deg, #fff 252deg, transparent 270deg);
-  /* 預設靜態：旋轉會讓每個流光格各佔一個獨立合成層，背包同時有上百格時，每幀的合成成本
-     隨層數線性上升。實測（Chrome 158、Intel UHD 內顯、真實遊戲、300 件神鑄、可視約 90 格）：
-     全部格子都轉 ≈32 FPS，靜態 ≈121 FPS，只有 hover／選取的格子轉 ≈130 FPS。
-     成本與寫法無關（mask、clip-path、四條邊裁切、無遮罩的純旋轉層都一樣受層數影響），
-     所以只能限制「同時在轉的格數」：游標所在與被選取的格子才流動。 */
-}
-.item-cell:hover > .item-forged-lite::before,
-.item-cell.selected > .item-forged-lite::before {
-  animation: item-forged-light-spin 3.2s linear infinite;
-}
-#inventory-grid .item-cell[data-slot].dimmed > .item-forged-lite,
-.item-cell.item-cell-dimmed > .item-forged-lite {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .item-forged-lite::before,
-  .item-cell:hover > .item-forged-lite::before,
-  .item-cell.selected > .item-forged-lite::before { animation: none; }
-}
-
 .ic-up {
   position: absolute;
   top: 1px;

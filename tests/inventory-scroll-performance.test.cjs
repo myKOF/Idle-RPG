@@ -158,7 +158,10 @@ test('視窗跨排只移除離開的格子並新增進入的格子，不搬動�
   const c = { supportsIncrementalCells: () => true, itemCellNodeFromHtml(html) {
     return { _cellHtml: html, get nextElementSibling() { return children[children.indexOf(this) + 1] || null; } };
   } };
-  vm.createContext(c); vm.runInContext(source.match(/^function syncItemGridCells\([^]*?^}/m)[0], c);
+  c.ForgedFx = { detach: () => null, attach() {}, invalidate() {} };
+  vm.createContext(c);
+  vm.runInContext(source.match(/^function syncItemGridCells\([^]*?^}/m)[0], c);
+  vm.runInContext(source.match(/^function syncItemGridCellsCore\([^]*?^}/m)[0], c);
   c.syncItemGridCells(box, ['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']);
   const retained = children.slice(1); ops.insert = ops.remove = 0;
   c.syncItemGridCells(box, ['b', 'c', 'd', 'e'], ['b', 'c', 'd', 'e']);
