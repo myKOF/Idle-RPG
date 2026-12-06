@@ -164,8 +164,6 @@ function renderNewForgeChests(nfSnapshot, headerSnapshot) {
 }
 
 /* ---- 開箱獎勵 ---- */
-var CHEST_RESULT_PRIORITY = { relic: 0, rune: 1, gem: 3, equip: 4 };
-
 function chestResultImage(src) {
   return '<img src="' + chestUiEsc(src) + '" alt="" draggable="false" decoding="async">';
 }
@@ -209,10 +207,6 @@ function chestRewardFrameColor(rw) {
 }
 
 function chestResultSlots(rewards) {
-  var sorted = rewards.slice().sort(function (a, b) {
-    var diff = (CHEST_RESULT_PRIORITY[a.k] ?? 2) - (CHEST_RESULT_PRIORITY[b.k] ?? 2);
-    return diff || (a.k === 'equip' ? b.r - a.r : 0);
-  });
   var slots = [], end = 0;
   function add(rw, item) {
     var frameColor = chestRewardFrameColor(rw);
@@ -232,10 +226,14 @@ function chestResultSlots(rewards) {
       if (rw.n > 1) badge = '<b aria-hidden="true">×' + fmt(rw.n) + '</b>';
     }
     end += item ? item.n : 1;
-    slots.push({ end: end, html: '<li class="' + cls + '"' + color + ' aria-label="' + chestUiEsc(label) + '">' +
-      glow + '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>' });
+    var html = '<li class="' + cls + '"' + color + ' aria-label="' + chestUiEsc(label) + '">' +
+      glow + '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>';
+    // 只共用相鄰相同格子的模板，虛擬清單仍按end逐格展開，不加總顯示數量。
+    var last = slots[slots.length - 1];
+    if (last && last.html === html) last.end = end;
+    else slots.push({ end: end, html: html });
   }
-  sorted.forEach(function (rw) {
+  rewards.forEach(function (rw) {
     if (rw.k === 'equip') rw.items.forEach(function (item) { add(rw, item); });
     else add(rw);
   });

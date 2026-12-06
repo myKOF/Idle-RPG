@@ -1269,7 +1269,7 @@
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
-  <script src="js/data.js?v=20261204-field-boss-multipliers-v1"></script>
+  <script src="js/data.js?v=20261206-revive-invuln-v1"></script>
   <script src="js/status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow"></script>
   <script src="js/runeword_data.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
@@ -1277,8 +1277,8 @@
   <script src="js/relic_data.js?v=20261114-oni-relic-sync-v1"></script>
   <script src="js/relic.js?v=20261112-chest-v1"></script>
   <script src="js/chest_data.js?v=20261202-exit-save-balance-v2"></script>
-  <script src="js/chest.js?v=20261204-tower-chest-gem-level-v1"></script>
-  <script src="js/formula.js?v=20261204-angel-afterglow-offline-wave-4s-v1"></script>
+  <script src="js/chest.js?v=20261206-chest-unmerged-results-v1"></script>
+  <script src="js/formula.js?v=20261206-revive-invuln-v1"></script>
   <script src="js/battle-terrain.js?v=1.0.6"></script>
   <script src="js/battlefield.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
   <script src="js/game-clock.js?v=1.0.1"></script>
@@ -1316,31 +1316,31 @@
   <script src="js/stats.js?v=20261205-soul-origin-icon-v1"></script>
   <script src="js/item.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance.js?v=20261126-unlock-tip-format-v1"></script>
-  <script src="js/runeword.js?v=20261201-offhand-dagger-v1"></script>
+  <script src="js/runeword.js?v=20261206-revive-invuln-v1"></script>
   <script src="js/skills.js?v=20261127-skill-zero-level-v1"></script>
   <!-- 新版主動技能系統（2026-08-13 技能改造第一批）：定義表＋引擎＋純函式說明 -->
-  <script src="js/skills2.js?v=20261206-soulhunter-two-knives-v1"></script>
+  <script src="js/skills2.js?v=20261206-revive-invuln-v1"></script>
   <script src="js/elite_data.js?v=1.0.7"></script>
   <script src="js/talents.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
   <script src="js/save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
   <script src="js/player.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow"></script>
   <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
-  <script src="js/combat.js?v=20261204-field-boss-clear-v1"></script>
-  <script src="js/tower.js?v=20261204-tower-chest-gem-level-v1"></script>
+  <script src="js/combat.js?v=20261206-revive-invuln-v1"></script>
+  <script src="js/tower.js?v=20261206-revive-invuln-v1"></script>
   <!-- 桌面版存檔資料夾的把手（只有 Electron 的 ApexHost 存在時才生效，網頁版為 null）；save.js 的 idbGetDir 會用到 -->
   <script src="js/desktop-save-dir.js?v=1.0.1"></script>
   <script src="js/save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow"></script>
   <script src="js/ui-inventory-skin.js?v=1.0.2"></script>
   <script src="js/ui-sound.js?v=20261129-audio-channels-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261205-soul-origin-icon-v1"></script>
+  <script src="js/ui.js?v=20261206-skill-drag-hide-tip-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
   <script src="js/ui-runeword.js?v=20261201-rune-compose-hold-v1"></script>
   <script src="js/ui-relic.js?v=20261130-upgrade-nav-v1"></script>
-  <script src="js/ui-chest.js?v=20261205-soul-origin-icon-v1"></script>
+  <script src="js/ui-chest.js?v=20261206-chest-unmerged-results-v1"></script>
   <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>
   <script src="js/ui-gem-resonance.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-gem-workshop.js?v=20261127-gem-compose-max-v1"></script>
@@ -1352,7 +1352,7 @@
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
-  <script src="js/worker/protocol.js?v=20261201-levelup-queue-v1"></script>
+  <script src="js/worker/protocol.js?v=20261206-chest-unmerged-results-v1"></script>
   <script src="js/storage.js?v=20261202-exit-autosave-v1"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
@@ -1362,7 +1362,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261206-soulhunter-two-knives-v1"></script>
+  <script src="js/bridge.js?v=20261206-revive-invuln-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

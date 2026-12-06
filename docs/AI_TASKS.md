@@ -1,3 +1,44 @@
+## PLAYER-REVIVE-INVULN-20261206 — 各種復活自帶一秒無敵
+
+- Owner：Codex；Done，單人處理。使用者要求角色無論以何種形式復活，自帶1秒無敵，與技能／Buff無敵同時計算，不串接延長。
+- 前置：野外起身、塔戰死亡返回、天地共生與符文真言輪迴的復活入口，以及共用invuln效果／傷害免疫／狀態投影。開工乾淨，來源與程式逐檔衝突預檢乾淨。
+- 允許：game_parameters.xlsx／CSV新增時間參數、data與apply_params錨點、combat共用保護及野外、formula直接傷害免疫接線、skills2／runeword／tower復活入口、必要快取、復活專項與既有earthguard回歸、LV與本段。禁止改其他技能數值／解鎖、復活等待／回血、敵人復活、存檔／協議／素材，不合併推送。
+- 驗收：來源原生Excel編修與重開／型別／樣式保留、Excel→CSV→程式一致與參數錨點；各復活方式、精確1秒邊界、既有長短無敵重疊不延長／縮短、普通／直接／持續傷害與負面狀態免疫、GT暫停／投影、原減傷／冷卻保持。回歸與Build、差異自我Review後獨立Commit，交使用者整合。
+- 完成／16檔：來源／CSV、data／apply_params、combat／formula／skills2／runeword／tower、主頁／Bridge／Worker快取、revive-invulnerability專項與既有earthguard回歸、LV與本段。PLAYER_REVIVE_INVULN_SEC沿表讀1秒；一般死亡起身完成才開始、天地共生與輪迴復活完成時開始、塔戰死亡回野外開始。只把復活保護的剩餘時間帶入連挑／退出，不因切場重設；活著首次入塔／退塔與新局不觸發。
+- 共用無敵以max(原到期,GT+持續秒數)同時計時，不把秒數相加或用較短效果截斷。沿既有invuln效果、負面狀態／持續傷害免疫及Worker／狀態列投影；補上applyEnemyHpDamage的無敵檢查，使直接扣血也受保護。天地共生原5秒減傷照常從復活時倒數，不因基礎無敵延後；不屈鬥魂仍是免死，未改其技能／判死規則。沒有新玩家文案／素材或協議／存檔格式變更，無素材庫變更。
+- Excel：來源可獨占後由原生Excel API新增計算表A276:R276（編號274，名稱復活無敵時間，G276數字1），鏡像頁同列18個直接引用；沿鄰列格式，僅新列AutoFit。兩次正常模式重開及來源／鏡像儲存值1通過，13750個原有格的值／型別／樣式完全保持，兩頁原列高／欄寬／隱藏／分組／合併／凍結／篩選及驗證數量保持；還原原開頁／選取與捲動位置。首輪COM單格型別轉換失敗時未儲存，改用typed矩陣重做；Artifact僅做前後預覽與檢查，未重匯出來源或改XML。預覽目視新參數與說明完整；保留來源autoNoTable／未啟用迭代計算的既有設定，公式檢查依來源iteration off通過，鏡像18格直接引用通過。
+- 接線：xlsx_to_csv只新增一列；apply_params試跑613項一致／變更0／錨點問題0（原612新增1），--check-anchors擾動563個數值後613個錨點均各命中一次。主頁data／formula／combat／skills2／runeword／tower／Bridge與Worker匯入／WORKER_ASSET_VERSION同步20261206-revive-invuln-v1；編輯器未共載此次變更的檔案，無須更新。
+- 專項修前7/7失敗，修後加上暫停共8/8通過。最終`node --test tests/revive-invulnerability.test.cjs tests/death-revive-restore.test.cjs tests/field-death-retreat.test.cjs tests/skill-cooldown-death.test.cjs tests/runeword-all-words.test.cjs tests/game-menu-pause.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs`117/117通過。涵蓋普通／直接／持續傷害與負面狀態、精確1秒邊界、先有長短無敵與後施加技能取max、各種復活與塔戰切換、既有狀態圖示／快照及菜單停120秒不消耗保護。
+- 擴大回歸原175項163過12敗（不屈鬥魂9、符文舊掉落／任務3），記憶體載入HEAD原產品重跑相關59項47過12敗，名稱完全一致。earthguard既有5項4過1敗，原HEAD產品與原測試重現同一魔法盾28.08對舊期待26.1；只改本需求的無敵期待並在半傷驗證前走完一秒，未放寬原數值。全庫另見player-control-immunity3項失敗，HEAD原產品同樣14項11過3敗。未修復或降低這些既有斷言。
+- 全庫依規範執行`node --test --test-concurrency=4 --test-timeout=60000 "tests/*.test.cjs"`，仍有多項其他既有期待／資料失敗，並在sync-auto-conflicts／sync-shortcut-recovery等同步工具套件長時間未退出；已核對本次runner身份後停止其程序樹，未取得完整總結，不宣稱全庫通過。最終核心117項於獨立程序全部通過；全庫部分輸出與基線TAP保留TEMP供審閱。終止時已退出的子PID無殘留，未動使用者或其他AI程序。
+- 其他：`npm.cmd run build`812檔通過，String寫死稽核0條，Git whitespace與完整差異自我Review通過。唯讀檢查既有無敵狀態／傷害／技能／符文、Worker投影／協議、死亡冷卻與免死、Excel鏡像／樣式及Build／參數工具；無真人存檔、遊戲實機或安裝包驗證。Excel已正常關閉，未開遊戲／瀏覽器或建立擷取session，kill-test-browsers無殘留；保留失敗驗收TAP作風險證據。
+- 清理例外：自動核准審查以「blocked by policy」拒絕清理外部visualizations/revive-20261206內來源副本／兩張PNG／preview.mjs及node_modules依賴junction的整段命令，連同該段只讀Git檢查皆未執行。檔案原位保留、不提交，不換工具重試刪除；後續僅另行執行Git檢查與本案提交。
+- 交接：本段所在`[Codex] feat: 新增角色復活後一秒無敵保護`（SHA見交付），功能無未完成項，可供審閱合併；已知限制為上述既有測試失敗／全庫未完成與未實機驗證。未合併／推送develop或main，整合至啟動工作區重新載入即可。
+
+## CHEST-UNMERGED-RESULTS-20261206 — 開箱物品按單箱順序列出
+
+- Owner：Codex；Done，單人處理。使用者要求金幣、材料、寶石、符文等所有開箱物品不合併，依單個寶箱的開出順序列出。
+- 前置：既有抽獎袋／批次發放、chest.open結果及虛擬格。開工乾淨，fetch及逐檔衝突預檢無外部來源。
+- 允許：chest.js紀錄獎勵來源與結果、ui-chest.js順序、protocol及協議文件／版本、必要index／Bridge／Worker快取、既有寶箱／寶石／協議回歸、CHEST_SYSTEM／LV與本段。禁止改配置、機率／輪數／倍數、庫存或存檔格式、其他功能／素材；不合併推送。
+- 方式：保留原抽獎與聚合入帳順序，另記箱序及掉落序；顯示結果逐次保留原數量，寶石／符文／遺物／裝備逐件列出，不跨箱或跨掉落合併，不以種類／品質重排。熔爐紀錄保留一行摘要，結果視窗完整逐項顯示。
+- 驗收：多箱／多輪／同種／混合獎勵順序、空箱、雙開戒與太古裝備、批次開始等級門檻、實際庫存／隨機序列保持、虛擬格深捲與揭示／關閉、協議／快取一致。相關回歸、Build與差異自我Review後獨立Commit，交使用者整合。
+- 完成／14檔：chestRollInto保留各次掉落的箱序／輪內序與原數量，chestGrantBag維持原聚合袋與發放順序，另展開逐次顯示結果；資源各筆保留原數量，寶石／符文／遺物／裝備逐件。rewards帶零起算opening並按原順序回傳，UI取消種類／品質排序；相鄰相同HTML只共用虛擬格模板，實際仍展開獨立格，未加總顯示數量。日誌沿一行摘要。協議v88、主端／Worker與Bridge快取20261206-chest-unmerged-results-v1、兩份規格／LV及相關四份回歸同步。無玩家新文字、配置／素材或存檔格式變更，無素材庫變更。
+- 測試：既有53項基線全過；新需求測試修前55項49過6敗，修後通過。最終`node --test tests/chest.test.cjs tests/chest-opening.test.cjs tests/gem-reward-level.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/task-chest-relic.test.cjs tests/forge-chest-badge.test.cjs tests/soul-origin-icon.test.cjs`98/98通過。涵蓋真Worker三箱／兩輪／雙倍／重複掉落、所有種類與太古裝備、空箱仍扣與後續箱序、原庫存總數、寶石201級門檻、9999箱獨立資源格及深捲、揭示／拖曳／關閉／光暈。
+- 獨立保護驗證：四個相同種子×正常入爐／雙滿直接拆解共8情境，記憶體載入HEAD原chest.js與新版分別開20箱（隨機輪數、多種獎勵、升級與遺物雙開），完整saveJson、雙開次數與裝備去向逐字完全一致，確認未改抽獎亂數順序／發放／等級採樣。額外task-chest-upgrade套件9項3過6敗，以HEAD原chest／protocol在記憶體驗證同樣6個失敗且名稱完全一致，皆既有任務排序／期望；未修改該套或任務來源。
+- `npm.cmd run build`811檔通過，String稽核寫死0條，Git whitespace／完整差異與自我Review通過。唯讀檢查Chest來源、發放／裝備去向、虛擬格與時鐘、Worker指令及存檔／寶石門檻、Build工具；未跑全庫／真人遊戲或安裝包，不宣稱實機目視。未開瀏覽器或建立擷取session，kill-test-browsers確認無殘留；只在TEMP保留本案TAP供驗後清理，無新素材。
+- 交接：本段所在`[Codex] fix: 寶箱獎勵依單箱順序逐項列出`（SHA見交付），功能無未完成項或已知新增風險，可供審閱合併；未合併／推送develop或main。整合至啟動工作區重載生效，既有任務測試失敗可另案處理。
+
+## SKILL-DRAG-HIDE-TIP-20261206 — 技能快捷列拖曳時關閉提示
+
+- Owner：Codex；Done，單人處理。使用者提供快捷列拖曳技能icon仍留有tips的畫面，要求拖曳時讓提示消失。
+- 前置：既有技能拖曳排序與委派mouseover；開工乾淨，fetch及五檔衝突預檢乾淨。
+- 允許：js/ui.js技能拖曳與hover、index對應UI快取、tests/battle-skill-hover.test.cjs、LV及本段。禁止修改技能數值／配置、排序指令／存檔／Worker協議、素材及其他功能，不合併推送。
+- 方式／驗收：有效技能dragstart立即hideTooltip清除錨點，沿既有draggedSlotIndex在拖曳期間抑制提示重開；完成drop或取消dragend後恢復正常hover。回歸涵蓋戰鬥／裝配欄、移至其他槽／提示區、交換／同槽／取消、無效及鎖定拖曳，相關技能／提示／快取測試與Build、String稽核及差異自我Review後獨立Commit，交使用者整合。
+- 完成／5檔：js/ui.js只增加dragstart的hideTooltip及mouseover的拖曳狀態早退；沿原drop／dragend解除，不新增狀態。index只更新UI快取20261206-skill-drag-hide-tip-v1，既有battle-skill-hover回歸加入真委派事件執行，LV與本段同步。無技能參數、玩家文字、素材／素材庫或Worker／存檔／協議變更。
+- 回歸：新增兩項後、產品修改前共6項5過1敗，修後6/6；驗收快捷列與裝配欄dragstart關閉且清除錨點／點開狀態、移至其他技能與data-tip不重開、排序指令參數保持、正常放下／同槽／取消後hover恢復、無效及BOSS鎖定拖曳不留下抑制。`node --test --test-reporter=spec tests/battle-skill-hover.test.cjs tests/battle-skill-summary.test.cjs tests/tooltip-modal-close.test.cjs tests/boss-skill-lock.test.cjs tests/skill2-ui.test.cjs tests/vfx-editor-cache-versions.test.cjs`58/58通過。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、技能tips內容與hideTooltip／定位、排序交換樂觀更新／Worker指令、技能／BOSS鎖定與快取既有回歸、Build與瀏覽器清理工具。未開遊戲、未接觸玩家存檔或建立螢幕擷取session；kill-test-browsers確認無殘留。無本案暫存檔或新素材，先前任務被拒絕清理的外部暫存保持原狀。
+- 交接：`npm.cmd run build`811檔通過、`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0條，Git差異／whitespace及自我Review通過。本段所在`[Codex] fix: 技能拖曳時關閉提示框`（SHA見交付）可供審閱合併，未合併／推送develop或main。無本案未完成項或已知新增風險；未跑全庫、遊戲實機或安裝包驗證。建議整合至實際啟動工作區後重新載入。
+
 ## SOULHUNTER-TWO-KNIVES-20261206 — 無限追魂刃同時射出兩把金色飛刀
 
 - Owner：Codex；Done，單人處理。使用者要求無限追魂刃改成丟出兩把金色飛刀，並補充同步技能說明、把數量參數加入Skills2。

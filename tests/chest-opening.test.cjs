@@ -599,13 +599,13 @@ test('每種資源與遺物都有獨立旋轉光框，寶石和符文沿用自�
   }
 });
 
-test('神話以上六種裝備品質加光框且保留原造型，低階裝備不新增光暈，排序與物品數量保持', () => {
+test('神話以上六種裝備品質加光框且保留原造型，物品數量與輸入順序保持', () => {
   const {c}=harness();
   const rewards=c.RARITIES.map((r,i)=>({k:'equip',r:i,n:2,items:[{n:2,level:12,ancientCount:1,icon:'equipment/icon_chest.png'}]}));
   const before=JSON.stringify(rewards), result=c.chestResultSlots(rewards);
   assert.equal(result.total,24);
   result.slots.forEach((slot,i)=>{
-    const rarity=11-i, html=slot.html;
+    const rarity=i, html=slot.html;
     assert.equal(html.includes('nfc-res-quality-fx'),rarity>=6);
     assert.ok(html.includes('--nfc-rarity:'+c.itemFrameColor(rarity)));
     assert.ok(html.includes(c.itemRarityEffectClass(rarity)));
@@ -613,6 +613,36 @@ test('神話以上六種裝備品質加光框且保留原造型，低階裝備�
     assert.equal(slot.end,(i+1)*2);
   });
   assert.equal(JSON.stringify(rewards),before);
+});
+
+test('結果格依單箱的混合掉落順序，重複金幣／材料／寶石／符文不合併或按種類重排', () => {
+  const {c}=harness();
+  const one = [{k:'gold',n:100},{k:'gem',type:'ruby',lv:3,n:1},{k:'scrap',n:5},{k:'rune',id:c.RUNES[0].id,n:1},{k:'relic',id:1,n:1}];
+  const rewards=[...one,...one].map((rw,i)=>({...rw,opening:Math.floor(i/one.length)}));
+  const before=JSON.stringify(rewards), result=c.chestResultSlots(rewards);
+  assert.equal(result.total,10);
+  result.slots.forEach((slot,i)=>{
+    assert.equal(slot.end,i+1);
+    assert.ok(slot.html.includes(c.chestRewardName(rewards[i])));
+    if(rewards[i].k==='gold')assert.match(slot.html,/×100/);
+  });
+  assert.equal(JSON.stringify(rewards),before);
+});
+
+test('全開的相鄰相同圖示共用模板，虛擬格仍逐箱顯示原數量且可深捲', () => {
+  const h=harness(), {viewport,grid}=h.gridNodes();
+  const result=h.c.chestResultSlots(Array.from({length:9999},(_,opening)=>({k:'gold',n:100,opening})));
+  assert.equal(result.total,9999);
+  assert.equal(result.slots.length,1);
+  assert.match(result.slots[0].html,/×100/);
+  assert.doesNotMatch(result.slots[0].html,/999,900/);
+  const ctrl=h.c.chestBindResultGrid(viewport,result);
+  viewport.scrollTop=28000;viewport.emit('scroll');h.paint();
+  assert.ok(grid.children.length<=40);
+  assert.ok(Number(grid.children[0].getAttribute('data-nfc-index'))>4000);
+  assert.equal((grid.innerHTML.match(/<b aria-hidden="true">×100<\/b>/g)||[]).length,grid.children.length);
+  assert.doesNotMatch(grid.innerHTML,/999,900/);
+  ctrl.disconnect();
 });
 
 for (const ms of [1499,1500,1575]) {

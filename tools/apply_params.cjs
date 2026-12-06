@@ -611,6 +611,7 @@ scalar('data', 'PART_UPGRADE_COST_C', '表-固定參數', '零件升級金錢消
 scalarOrList('data', 'FIELD_WAVE_SPAWN_INTERVAL', '表-固定參數', '出怪間隔', 0);
 scalar('data', 'FIELD_STAGE_SWITCH_DELAY', '表-固定參數', '出怪間隔', 1);
 scalar('data', 'REVIVE_DELAY', '表-固定參數', '死亡復活時間', 0);
+scalar('data', 'PLAYER_REVIVE_INVULN_SEC', '表-固定參數', '復活無敵時間', 0);
 /* 換目標間隔：這一列是後加的，Excel 主檔補上之前用 scalarOpt 跳過（0 是有效值，要 allowZero）。 */
 scalarOpt('data', 'TARGET_SWITCH_DELAY', '表-固定參數', '換目標間隔', 0, true);
 scalar('data', 'CONVEYOR_CAP', '7-容量', '輸送帶容量', 0);
