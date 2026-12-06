@@ -121,7 +121,8 @@
 // v85：gem.composeAll可選toMax，一個命令將同種類自1階一路合成至最高階。
 // v86：rune.composeAll可選maxCount，限制單批合成次數（1至2500）；省略仍為全部合成。
 // v87：levelup新增count，傳遞本次連升級數；顯示端最多保留10次待播、每200ms一次。
-var WORKER_PROTOCOL_VERSION = 87;
+// v88：chest.open的rewards逐次保留，opening為零起算箱序；依箱／輪／掉落序排列，不合併。
+var WORKER_PROTOCOL_VERSION = 88;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {

@@ -121,7 +121,18 @@ function chestRewardName(rw) {
   return chestDropName({ k: rw.k });
 }
 function chestRewardLabel(rw) { return STR(2495, chestRewardName(rw), fmt(rw.n)); }
-function chestRewardsText(rewards) { return rewards.map(chestRewardLabel).join('、'); }
+// 日誌維持一行摘要；結果視窗使用完整逐次清單。
+function chestRewardsText(rewards) {
+  var totals = {}, list = [];
+  rewards.forEach(function (rw) {
+    var key = rw.k + ':' + (rw.type || '') + ':' + (rw.lv || '') + ':' + (rw.id || '') + ':' + (rw.r === undefined ? '' : rw.r);
+    if (totals[key]) totals[key].n += rw.n;
+    else { totals[key] = Object.assign({}, rw); list.push(totals[key]); }
+  });
+  var rank = function (rw) { return CHEST_REWARD_ORDER.indexOf(rw.k); };
+  list.sort(function (a, b) { return rank(a) - rank(b) || (a.lv || a.r || 0) - (b.lv || b.r || 0); });
+  return list.map(chestRewardLabel).join('、');
+}
 
 /* ---- Worker：狀態 ---- */
 function chestStore() {
@@ -196,8 +207,16 @@ function chestGainsText(gains) {
 
 /* ---- Worker：開啟 ---- */
 function chestRollRange(r) { return r ? ri(r[0], r[1]) : 0; }
-/* 一次抽取放進袋子（同項目合併）。mul＝雙開戒加倍。 */
-function chestRollInto(bag, d, mul) {
+/* 入帳袋仍聚合，另保留每次掉落的箱序／輪內順序及原數量。 */
+function chestRecordRoll(bag, key, entry, n, opening, order) {
+  var target = bag[key] || (bag[key] = entry);
+  target.n += n;
+  var parts = target.parts || (target.parts = []), last = parts[parts.length - 1];
+  if (last && last.opening === opening && last.order === order) last.n += n;
+  else parts.push({ opening: opening, order: order, n: n });
+}
+/* 一次抽取放進袋子。mul＝雙開戒加倍。 */
+function chestRollInto(bag, d, mul, opening, order) {
   var n = chestRollRange(d.q) * mul;
   if (n <= 0) return;
   var key = d.k, entry = { k: d.k, n: 0 };
@@ -206,13 +225,11 @@ function chestRollInto(bag, d, mul) {
   if (d.k === 'equip' && d.p2) {   // 太古條數逐件擲骰
     for (var i = 0; i < n; i++) {
       var ac = chestRollRange(d.p2), k2 = key + ':' + ac;
-      if (!bag[k2]) bag[k2] = { k: 'equip', p: entry.p, ancient: ac, n: 0 };
-      bag[k2].n++;
+      chestRecordRoll(bag, k2, { k: 'equip', p: entry.p, ancient: ac, n: 0 }, 1, opening, order);
     }
     return;
   }
-  if (!bag[key]) bag[key] = entry;
-  bag[key].n += n;
+  chestRecordRoll(bag, key, entry, n, opening, order);
 }
 /* 寶箱裝備和野外掉落一樣進熔爐佇列（依各熔爐品質勾選拆解或保留入包）；
    佇列已滿改放背包，背包也滿就直接靜默拆解（產出照給），不會遺失也不刷滿日誌。 */
@@ -225,68 +242,68 @@ function chestDeliverEquipment(it, tally) {
 }
 var CHEST_REWARD_ORDER = ['gold', 'scrap', 'essence', 'ancientEssence', 'dust', 'soulOrigin', 'skillXp', 'xp', 'gem', 'rune', 'equip', 'relic', 'invitation'];
 var CHEST_SIMPLE_RES = { scrap: 1, essence: 1, ancientEssence: 1, dust: 1, soulOrigin: 1 };
-/* 發放袋子內容，回傳顯示用清單（寶石依實際種類、遺物依實際編號展開）。 */
+/* 發放順序與聚合入帳保持，顯示清單依各箱的原掉落順序展開。 */
 function chestGrantBag(bag, tally) {
   var p = G.player, out = [], keys = Object.keys(bag), i, j;
   var playerLevel = zeroRebirthLevel(p.level, p.reincarnations);
-  var equipmentGroups = Object.create(null);
   var stage = Math.max(1, Math.floor(Number(G.stage && G.stage.current) || 1));
+  var parts, partIndex, partEnd;
+  function partAt(index) {
+    while (index >= partEnd) partEnd += parts[++partIndex].n;
+    return parts[partIndex];
+  }
+  function add(rw, part) {
+    rw.opening = part.opening;
+    rw._order = part.order;
+    out.push(rw);
+  }
+  function addAmounts(k) {
+    parts.forEach(function (part) { add({ k: k, n: part.n }, part); });
+  }
   for (i = 0; i < keys.length; i++) {
     var e = bag[keys[i]], n = e.n;
-    if (e.k === 'gold') { p.gold += n; if (typeof achAddGold === 'function') achAddGold(n); out.push({ k: 'gold', n: n }); }
-    else if (CHEST_SIMPLE_RES[e.k]) { p[e.k] = (Number(p[e.k]) || 0) + n; out.push({ k: e.k, n: n }); }
-    else if (e.k === 'invitation') { if (typeof addMerchantInvitations === 'function') addMerchantInvitations(n); out.push({ k: e.k, n: n }); }
-    else if (e.k === 'skillXp') { if (typeof gainSkillMasteryXp === 'function') gainSkillMasteryXp(n); UI.dirty.skills = true; out.push({ k: e.k, n: n }); }
-    else if (e.k === 'xp') { if (typeof gainXp === 'function') gainXp(n); out.push({ k: e.k, n: n }); }
+    parts = e.parts || [{ opening: 0, order: 0, n: n }];
+    partIndex = 0; partEnd = parts[0].n;
+    if (e.k === 'gold') { p.gold += n; if (typeof achAddGold === 'function') achAddGold(n); addAmounts(e.k); }
+    else if (CHEST_SIMPLE_RES[e.k]) { p[e.k] = (Number(p[e.k]) || 0) + n; addAmounts(e.k); }
+    else if (e.k === 'invitation') { if (typeof addMerchantInvitations === 'function') addMerchantInvitations(n); addAmounts(e.k); }
+    else if (e.k === 'skillXp') { if (typeof gainSkillMasteryXp === 'function') gainSkillMasteryXp(n); UI.dirty.skills = true; addAmounts(e.k); }
+    else if (e.k === 'xp') { if (typeof gainXp === 'function') gainXp(n); addAmounts(e.k); }
     else if (e.k === 'gem') {
       var byType = {};
       for (j = 0; j < n; j++) {
         var t = randomGemTypeForLevel(playerLevel);
         if (!t) break;
         byType[t] = (byType[t] || 0) + 1;
+        add({ k: 'gem', type: t, lv: e.p, n: 1 }, partAt(j));
       }
-      Object.keys(byType).forEach(function (t) { addGem(t, e.p, byType[t]); out.push({ k: 'gem', type: t, lv: e.p, n: byType[t] }); });
+      Object.keys(byType).forEach(function (t) { addGem(t, e.p, byType[t]); });
     } else if (e.k === 'rune') {
       var rune = typeof RUNES !== 'undefined' ? RUNES[e.p - 1] : null;
-      if (rune && typeof addRune === 'function') { addRune(rune.id, n); out.push({ k: 'rune', id: rune.id, n: n }); }
+      if (rune && typeof addRune === 'function') {
+        addRune(rune.id, n);
+        for (j = 0; j < n; j++) add({ k: 'rune', id: rune.id, n: 1 }, partAt(j));
+      }
     } else if (e.k === 'equip') {
       var opts = { rarity: e.p };
       if (e.ancient !== undefined) opts.ancientCount = e.ancient;
-      var groups = equipmentGroups[e.p] || (equipmentGroups[e.p] = new Map());
       for (j = 0; j < n; j++) {
         var item = makeEquipment(stage, opts);
         var icon = equipIconFile(item);
         var ancientCount = getItemAncientCount(item);
-        var key = icon + ':' + item.level + ':' + ancientCount;
-        var group = groups.get(key);
-        if (group) group.n++;
-        else groups.set(key, { icon: icon, level: item.level, ancientCount: ancientCount, n: 1 });
+        add({ k: 'equip', r: e.p, n: 1, items: [{ icon: icon, level: item.level, ancientCount: ancientCount, n: 1 }] }, partAt(j));
         chestDeliverEquipment(item, tally);
       }
-      out.push({ k: 'equip', r: e.p, n: n });
     } else if (e.k === 'relic') {
-      var byId = {};
       for (j = 0; j < n; j++) {
         var id = e.p || (typeof relicRandomId === 'function' ? relicRandomId() : 0);
-        if (id && typeof relicGrant === 'function' && relicGrant(id, 1)) byId[id] = (byId[id] || 0) + 1;
+        if (id && typeof relicGrant === 'function' && relicGrant(id, 1)) add({ k: 'relic', id: id, n: 1 }, partAt(j));
       }
-      Object.keys(byId).forEach(function (id) { out.push({ k: 'relic', id: Number(id), n: byId[id] }); });
     }
   }
-  // 合併同種寶石／裝備（不同擲骰鍵可能得到同一結果），再依固定種類順序排列（同種依階級／品質由低到高）
-  var merged = {}, list = [];
-  out.forEach(function (rw) {
-    var key = rw.k + ':' + (rw.type || '') + ':' + (rw.lv || '') + ':' + (rw.id || '') + ':' + (rw.r === undefined ? '' : rw.r);
-    if (merged[key]) merged[key].n += rw.n;
-    else {
-      if (rw.k === 'equip') rw.items = Array.from(equipmentGroups[rw.r].values());
-      merged[key] = rw;
-      list.push(rw);
-    }
-  });
-  var rank = function (rw) { var i = CHEST_REWARD_ORDER.indexOf(rw.k); return (i < 0 ? 99 : i) * 1000 + (rw.lv || 0) + (rw.r || 0) + (rw.k === 'rune' && typeof RUNES !== 'undefined' ? RUNES.findIndex(function (x) { return x.id === rw.id; }) : 0); };
-  list.sort(function (a, b) { return rank(a) - rank(b); });
-  return list;
+  out.sort(function (a, b) { return a.opening - b.opening || a._order - b._order; });
+  out.forEach(function (rw) { delete rw._order; });
+  return out;
 }
 /* 指令 chest.open：開 count 個（上限＝持有數）。成功回 { chestId, opened, doubled, rewards, equip }，失敗回錯誤字串。 */
 function chestOpen(chestId, count) {
@@ -307,7 +324,7 @@ function chestOpen(chestId, count) {
     var rr = chestRollsRange(row), rounds = rr[0] === rr[1] ? rr[0] : ri(rr[0], rr[1]);
     for (var r = 0; r < rounds; r++) {
       for (var k = 0; k < pairs.length; k++) {
-        if (chance(pairs[k][1])) chestRollInto(bag, pairs[k][0], mul);
+        if (chance(pairs[k][1])) chestRollInto(bag, pairs[k][0], mul, i, r * pairs.length + k);
       }
     }
   }

@@ -240,7 +240,7 @@ test('開啟：扣數量、依抽取次數發放；沒有寶箱或未解鎖回�
   assert.equal(res.opened, 4, '超過持有數時開到持有數');
   assert.equal(c.chestState(def.id).n, 0);
   assert.equal(c.G.player.gold - gold, 4 * 3 * 5);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(res.rewards)), [{ k: 'gold', n: 60 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(res.rewards)), Array.from({ length: 12 }, (_, i) => ({ k: 'gold', n: 5, opening: Math.floor(i / 3) })));
   assert.equal(c.chestOpen(c.CHESTS[1].id, 1), c.STR(2486, c.CHESTS[1].name));
   assert.equal(c.chestOpen(12345, 1), c.STR(2485));
 });
@@ -298,7 +298,7 @@ test('開啟：裝備進熔爐佇列；佇列滿改放背包，背包也滿直�
   assert.deepStrictEqual(Array.from(res.rewards[0].items, item => ({ ...item })), [chestItemGroup(c, salvaged)]);
 });
 
-test('開啟：同品質同圖示的裝備依實際等級及太古星數分組', () => {
+test('開啟：同品質同圖示的裝備仍逐件保留實際等級及太古星數', () => {
   const c = loadGameContext();
   const original = c.makeEquipment;
   const levels = [200, 200, 250, 200];
@@ -314,14 +314,54 @@ test('開啟：同品質同圖示的裝備依實際等級及太古星數分組',
   }, { forge: 0, inv: 0, salvaged: 0 });
   const icon = c.equipIconFile(made[0]);
   assert.ok(icon && fs.existsSync(path.join(root, 'images', icon)));
-  assert.equal(list.length, 1);
-  assert.equal(list[0].r, 6);
-  assert.equal(list[0].n, 4);
-  assert.deepStrictEqual(Array.from(list[0].items, item => ({ ...item })), [
-    { icon, level: 200, ancientCount: 0, n: 2 },
+  assert.equal(list.length, 4);
+  assert.ok(list.every(rw => rw.r === 6 && rw.n === 1 && rw.opening === 0));
+  assert.deepStrictEqual(Array.from(list, rw => ({ ...rw.items[0] })), [
+    { icon, level: 200, ancientCount: 0, n: 1 },
+    { icon, level: 200, ancientCount: 0, n: 1 },
     { icon, level: 250, ancientCount: 0, n: 1 },
     { icon, level: 200, ancientCount: 1, n: 1 }
   ]);
+});
+
+test('Worker開箱依箱／輪／掉落序列出，重複資源不加總且寶石符文遺物裝備逐件呈現', () => {
+  const e = require('../scripts/sim/engine').createEngine({ seed: 1206 }).boot(null), c = e.ctx;
+  const def = c.CHESTS[0], relic = c.RELICS[0], rune = c.RUNES[0];
+  def.levels[0] = { ...def.levels[0], rolls: 2, drops: [
+    { k: 'gold', q: [100, 100], w: 100 }, { k: 'scrap', q: [3, 3], w: 100 },
+    { k: 'gem', p: [3, 3], q: [2, 2], w: 100 }, { k: 'rune', p: [1, 1], q: [2, 2], w: 100 },
+    { k: 'equip', p: [6, 6], p2: [1, 2], q: [2, 2], w: 100 },
+    { k: 'relic', p: [relic.id, relic.id], q: [2, 2], w: 100 },
+    { k: 'gold', q: [7, 7], w: 100 }
+  ] };
+  c.chestState(def.id).n = 3;
+  c.relicChestDoubleChance = () => 100;
+  c.randomGemTypeForLevel = () => 'ruby';
+  const before = { gold: c.G.player.gold, scrap: c.G.player.scrap, gems: c.gemCount('ruby', 3), runes: c.G.player.runes[rune.id] || 0 };
+  const res = e.cmd('chest.open', { chestId: def.id, count: 3 }).result;
+  const perRound = ['gold','scrap',...Array(4).fill('gem'),...Array(4).fill('rune'),...Array(4).fill('equip'),...Array(4).fill('relic'),'gold'];
+  assert.deepEqual(Array.from(res.rewards, rw => rw.k), Array.from({ length: 6 }, () => perRound).flat());
+  assert.deepEqual(Array.from(res.rewards, rw => rw.opening), Array.from({ length: 3 }, (_, i) => Array(perRound.length * 2).fill(i)).flat());
+  assert.deepEqual(Array.from(res.rewards.filter(rw => rw.k === 'gold'), rw => rw.n), Array(6).fill([200, 14]).flat());
+  assert.ok(res.rewards.filter(rw => ['gem','rune','equip','relic'].includes(rw.k)).every(rw => rw.n === 1));
+  assert.equal(c.G.player.gold - before.gold, 1284);
+  assert.equal(c.G.player.scrap - before.scrap, 36);
+  assert.equal(c.gemCount('ruby', 3) - before.gems, 24);
+  assert.equal(c.G.player.runes[rune.id] - before.runes, 24);
+  assert.equal(res.equip.forge + res.equip.inv + res.equip.salvaged, 24);
+  assert.equal(c.chestState(def.id).n, 0);
+  assert.ok(res.rewards.filter(rw => rw.k === 'equip').every(rw => rw.items.length === 1 && rw.items[0].n === 1 && [1, 2].includes(rw.items[0].ancientCount)));
+  assert.ok(c.chestRewardsText(res.rewards).length < 500, '日誌保留摘要，不複製整份逐件清單');
+});
+
+test('空箱仍扣數量，後續有獎勵的箱序不被前面的空箱改寫', () => {
+  const c=loadGameContext();let roll=0;
+  const def=addTestChest(c,{levels:[{need:10,xp:xp12(0),rolls:1,drops:[{k:'gold',q:[5,5],w:50}]}]});
+  c.chestState(def.id).n=3;c.relicChestDoubleChance=()=>0;c.chance=()=>++roll===2;
+  const res=c.chestOpen(def.id,3);
+  assert.equal(res.opened,3);
+  assert.equal(c.chestState(def.id).n,0);
+  assert.deepEqual(JSON.parse(JSON.stringify(res.rewards)),[{k:'gold',n:5,opening:1}]);
 });
 
 test('遺物：雙開戒讓獎勵加倍、幸運符放大遺物格權重', () => {

@@ -1,3 +1,16 @@
+## CHEST-UNMERGED-RESULTS-20261206 — 開箱物品按單箱順序列出
+
+- Owner：Codex；Done，單人處理。使用者要求金幣、材料、寶石、符文等所有開箱物品不合併，依單個寶箱的開出順序列出。
+- 前置：既有抽獎袋／批次發放、chest.open結果及虛擬格。開工乾淨，fetch及逐檔衝突預檢無外部來源。
+- 允許：chest.js紀錄獎勵來源與結果、ui-chest.js順序、protocol及協議文件／版本、必要index／Bridge／Worker快取、既有寶箱／寶石／協議回歸、CHEST_SYSTEM／LV與本段。禁止改配置、機率／輪數／倍數、庫存或存檔格式、其他功能／素材；不合併推送。
+- 方式：保留原抽獎與聚合入帳順序，另記箱序及掉落序；顯示結果逐次保留原數量，寶石／符文／遺物／裝備逐件列出，不跨箱或跨掉落合併，不以種類／品質重排。熔爐紀錄保留一行摘要，結果視窗完整逐項顯示。
+- 驗收：多箱／多輪／同種／混合獎勵順序、空箱、雙開戒與太古裝備、批次開始等級門檻、實際庫存／隨機序列保持、虛擬格深捲與揭示／關閉、協議／快取一致。相關回歸、Build與差異自我Review後獨立Commit，交使用者整合。
+- 完成／14檔：chestRollInto保留各次掉落的箱序／輪內序與原數量，chestGrantBag維持原聚合袋與發放順序，另展開逐次顯示結果；資源各筆保留原數量，寶石／符文／遺物／裝備逐件。rewards帶零起算opening並按原順序回傳，UI取消種類／品質排序；相鄰相同HTML只共用虛擬格模板，實際仍展開獨立格，未加總顯示數量。日誌沿一行摘要。協議v88、主端／Worker與Bridge快取20261206-chest-unmerged-results-v1、兩份規格／LV及相關四份回歸同步。無玩家新文字、配置／素材或存檔格式變更，無素材庫變更。
+- 測試：既有53項基線全過；新需求測試修前55項49過6敗，修後通過。最終`node --test tests/chest.test.cjs tests/chest-opening.test.cjs tests/gem-reward-level.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/task-chest-relic.test.cjs tests/forge-chest-badge.test.cjs tests/soul-origin-icon.test.cjs`98/98通過。涵蓋真Worker三箱／兩輪／雙倍／重複掉落、所有種類與太古裝備、空箱仍扣與後續箱序、原庫存總數、寶石201級門檻、9999箱獨立資源格及深捲、揭示／拖曳／關閉／光暈。
+- 獨立保護驗證：四個相同種子×正常入爐／雙滿直接拆解共8情境，記憶體載入HEAD原chest.js與新版分別開20箱（隨機輪數、多種獎勵、升級與遺物雙開），完整saveJson、雙開次數與裝備去向逐字完全一致，確認未改抽獎亂數順序／發放／等級採樣。額外task-chest-upgrade套件9項3過6敗，以HEAD原chest／protocol在記憶體驗證同樣6個失敗且名稱完全一致，皆既有任務排序／期望；未修改該套或任務來源。
+- `npm.cmd run build`811檔通過，String稽核寫死0條，Git whitespace／完整差異與自我Review通過。唯讀檢查Chest來源、發放／裝備去向、虛擬格與時鐘、Worker指令及存檔／寶石門檻、Build工具；未跑全庫／真人遊戲或安裝包，不宣稱實機目視。未開瀏覽器或建立擷取session，kill-test-browsers確認無殘留；只在TEMP保留本案TAP供驗後清理，無新素材。
+- 交接：本段所在`[Codex] fix: 寶箱獎勵依單箱順序逐項列出`（SHA見交付），功能無未完成項或已知新增風險，可供審閱合併；未合併／推送develop或main。整合至啟動工作區重載生效，既有任務測試失敗可另案處理。
+
 ## SKILL-DRAG-HIDE-TIP-20261206 — 技能快捷列拖曳時關閉提示
 
 - Owner：Codex；Done，單人處理。使用者提供快捷列拖曳技能icon仍留有tips的畫面，要求拖曳時讓提示消失。

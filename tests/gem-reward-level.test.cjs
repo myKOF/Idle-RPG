@@ -73,9 +73,9 @@ test('Worker 批次開箱依開箱結算開始時的角色等級選種類，保�
     assert.equal(result.doubled, 2);
     assert.equal(c.chestState(chest.id).n, 0);
     if (level === 200) assert.equal(c.G.player.level, 201);
-    assert.ok(result.rewards.some(reward => reward.k === 'gold' && reward.n === 40));
+    assert.equal(result.rewards.filter(reward => reward.k === 'gold').reduce((sum, reward) => sum + reward.n, 0), 40);
     const gems = JSON.parse(JSON.stringify(result.rewards.filter(reward => reward.k === 'gem')));
-    assert.deepEqual(gems, expected ? [{ k: 'gem', type: expected, lv: 4, n: 24 }] : []);
+    assert.deepEqual(gems, expected ? Array.from({ length: 24 }, (_, i) => ({ k: 'gem', type: expected, lv: 4, n: 1, opening: Math.floor(i / 12) })) : []);
     assert.deepEqual(Object.keys(c.G.player.gems), expected ? [expected] : []);
     if (expected) assert.equal(c.gemCount(expected, 4), 24);
   }
