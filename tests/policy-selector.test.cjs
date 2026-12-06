@@ -1079,6 +1079,62 @@ test('敏捷：1 轉前照常洗掉，1 轉後（view.reinc ≥ 1）所有部位
   assert.deepEqual(run(1), []);
 });
 
+/* 使用者 2026-12-06：「詞條分配我的存檔裡都有較優的詞條配比了，照著抄就是了」。
+   存檔（Lv539、4 轉、魔系）身上 12 件的詞條原樣搬進來：extreme.roi 的保留清單一條都不該洗。 */
+function roiRerollPolicy() {
+  const pol = JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../scripts/sim/policy.extreme.roi.json'), 'utf8'));
+  const rule = pol.rules.find((r) => r.rerollOffTarget);
+  return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: ['inv'], lists: pol.lists, targets: pol.targets,
+    affixMaxCount: pol.affixMaxCount, rules: [rule] });
+}
+const ROI_CTX = { skillMode: 'magic', stageMax: 300, survivalTier: 0, desperate: false, elem_fire: true };
+const gear = (rows) => {
+  const eq = {};
+  for (const [slot, rar, keys] of rows) eq[slot] = { id: slot, rarity: rar, affixes: keys.map((k) => ({ key: k.replace('*', ''), ancient: k.endsWith('*'), roll: 500 })) };
+  return eq;
+};
+const MANUAL_GEAR = [
+  ['weapon', 6, ['int', 'aspd', 'eliteDmg*', 'bossDmg*', 'critDmg*', 'matkPct', 'aoeDmg*']],
+  ['helmet', 6, ['hit', 'hpFlat', 'agi', 'int', 'globalDmgRed', 'vit']],
+  ['shoulder', 5, ['globalDmgRed', 'hpPct', 'vit', 'shieldEff', 'hpFlat']],
+  ['chest', 8, ['int', 'shieldEff', 'agi', 'globalDmgRed', 'mRes', 'hpPct', 'hpFlat']],
+  ['belt', 6, ['int', 'agi', 'vit', 'mRes', 'pRes', 'critDmg']],
+  ['gloves', 8, ['elemDmgFire', 'pRes', 'hpFlat', 'mRes', 'matkPct', 'mPen', 'hpPct']],
+  ['wrist', 5, ['resAll', 'vit', 'globalDmgRed', 'hpPct', 'hit']],
+  ['legs', 7, ['globalDmgRed', 'mRes', 'int', 'pRes', 'hpFlat', 'hpPct', 'agi']],
+  ['boots', 5, ['int', 'pRes', 'shieldEff', 'mRes', 'agi']],
+  ['ring', 7, ['luck', 'enhanceSuccess', 'cdr', 'int', 'matkPct', 'xpBonus', 'agi']],
+  ['ring2', 8, ['gemEff', 'luck', 'xpBonus', 'affixCap', 'cdr', 'goldBonus', 'loot']],
+  ['amulet', 5, ['gemEff', 'globalDmgRed', 'luck', 'loot', 'critDmg']]
+];
+
+test('使用者存檔的詞條配比：extreme.roi 一條都不洗（照著抄）', () => {
+  const cmds = roiRerollPolicy().decide({ gameTimeSec: 100, view: { reinc: 4, essence: 1e6, stage: 300 }, ctx: ROI_CTX,
+    panels: { inv: { equipment: gear(MANUAL_GEAR) } } });
+  assert.deepEqual(cmds.map((c) => c.args.itemId + ':' + c.args.affixKey), []);
+});
+
+test('存檔裡沒有的詞條（暴擊率、吸血、防禦%、韌性、BOSS 抗性、普通敵人加成、固定魔攻）在魔系一律洗掉', () => {
+  const cmds = roiRerollPolicy().decide({ gameTimeSec: 100, view: { reinc: 4, essence: 1e6, stage: 300 }, ctx: ROI_CTX,
+    panels: { inv: { equipment: gear([
+      ['weapon', 5, ['critRate', 'int', 'matkFlat']],
+      ['chest', 5, ['lifesteal', 'defPct', 'eliteDmgRed']],
+      ['legs', 5, ['tenacity', 'bossDmgRed', 'normalDmgRed']],
+      ['amulet', 5, ['critRate', 'normalDmg', 'globalDmgRed']]
+    ]) } } });
+  assert.deepEqual(cmds.map((c) => c.args.itemId + ':' + c.args.affixKey).sort(),
+    ['amulet:critRate', 'amulet:normalDmg', 'chest:defPct', 'chest:lifesteal', 'legs:bossDmgRed', 'legs:normalDmgRed', 'legs:tenacity', 'weapon:critRate', 'weapon:matkFlat'],
+    '菁英傷害抗性與首飾的全局減傷要留（掛菁英關卡）');
+});
+
+test('對 BOSS 傷害全身最多 1 條：先留太古、再留數值高的，多的洗掉（使用者 2026-12-06）', () => {
+  const eq = gear([['weapon', 5, ['bossDmg', 'int']], ['helmet', 5, ['bossDmg', 'eliteDmg']], ['ring', 5, ['bossDmg*', 'eliteDmg']]]);
+  eq.weapon.affixes[0].roll = 900; eq.helmet.affixes[0].roll = 300;
+  const cmds = roiRerollPolicy().decide({ gameTimeSec: 100, view: { reinc: 4, essence: 1e6, stage: 300 }, ctx: ROI_CTX, panels: { inv: { equipment: eq } } });
+  assert.deepEqual(cmds.map((c) => c.args.itemId + ':' + c.args.affixKey).sort(), ['helmet:bossDmg', 'weapon:bossDmg'],
+    '戒指那條是太古先留；對菁英傷害不設上限');
+});
+
 test('洗詞條：只洗不在目標清單的詞條，太古詞條不動', () => {
   const rule = {
     id: 'rr', cmd: 'item.rerollAffix',

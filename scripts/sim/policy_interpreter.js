@@ -1839,6 +1839,30 @@ function skillSavePlan(state, cfg, memo, cost, gold) {
 /* 掛不掛得住（使用者 2026-12-06「防禦最核心是能不能掛得住目標場景不會死」）：
    最近 windowMin 分鐘內野外死亡 ≥ maxDeaths 次，或卡點已判定生存不足（ctx.desperate／ctx.survivalTier ≥ 1）就算掛不住。
    原本的兩個訊號只看推關卡點；掛機時一直死不會觸發，所以另外看死亡速率。 */
+/* 全身同一種詞條的條數上限（policy.affixMaxCount，例：{ bossDmg: 1 }）。
+   使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了，剩下的就靠等級跟裝備碾壓」。
+   回傳 { counts: {key: 身上條數}, extra: {itemId: {affixIndex: true}} }：超過上限的那幾條
+   （太古優先保留、再保留數值高的）。只看有 id 的裝備。 */
+function affixCapInfo(policy, equip) {
+  var cap = (policy && policy.affixMaxCount) || null;
+  var counts = {}, extra = {}, inst = {};
+  for (var sk in (equip || {})) {
+    var it = equip[sk];
+    if (!it || !it.id || !it.affixes) continue;
+    for (var i = 0; i < it.affixes.length; i++) {
+      var a = it.affixes[i];
+      if (!a || !a.key) continue;
+      counts[a.key] = (counts[a.key] || 0) + 1;
+      if (cap && typeof cap[a.key] === 'number') (inst[a.key] = inst[a.key] || []).push({ id: it.id, idx: i, anc: !!a.ancient, roll: Number(a.roll) || 0 });
+    }
+  }
+  for (var k in inst) {
+    var arr = inst[k].sort(function (x, y) { return (x.anc !== y.anc) ? (x.anc ? -1 : 1) : (y.roll - x.roll); });
+    for (var j = cap[k]; j < arr.length; j++) { (extra[arr[j].id] = extra[arr[j].id] || {})[arr[j].idx] = true; }
+  }
+  return { cap: cap, counts: counts, extra: extra };
+}
+
 function skillDanger(state, sf, memo, ctx) {
   if (ctx && (ctx.desperate || (ctx.survivalTier || 0) >= 1)) return true;
   var d = Number(peekPath(state, sf.deaths || 'panels.battle.lootStats.sources.field.deaths'));
@@ -4187,14 +4211,16 @@ function decide(state, policy, memo) {
         return set;
       }
 
+      var capInfo = affixCapInfo(policy, rEquip);
       for (var rsk in rEquip) {
         var rItem = rEquip[rsk];
         if (!rItem || !rItem.id || !rItem.affixes) continue;
         if ((rItem.rarity || 0) < minRarity) continue;      // 低品質不值得花精華
         var wanted = wantedFor(rsk);
+        var overCap = capInfo.extra[rItem.id] || {};
         for (var ai = 0; ai < rItem.affixes.length; ai++) {
           var af = rItem.affixes[ai];
-          if (!af || !af.key || wanted[af.key]) continue;
+          if (!af || !af.key || (wanted[af.key] && !overCap[ai])) continue;   // 在清單裡、也沒超過全身上限就留
           if (af.ancient && rCfg.keepAncient !== false) continue;   // 太古詞條預設不動
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
@@ -4635,6 +4661,7 @@ function decide(state, policy, memo) {
       var roi = state.ctx && state.ctx.roi;
       var eqAff = pathVal(state, rrCfg.equippedAffixes);
       var rrEquip = pathVal(state, rrCfg.equipment) || {};
+      var rrCap = affixCapInfo(policy, rrEquip);
 
       if (roi && roi.best && eqAff) {
         /* 止損：資源見底時把門檻乘上去（＝更少動手），而不是直接停手。
@@ -4658,6 +4685,7 @@ function decide(state, policy, memo) {
         for (var rri = 0; rri < roi.ranked.length; rri++) {
           var cand2 = roi.ranked[rri];
           if (cand2.score < gate) break;              // 已排序，後面只會更低
+          if (rrCap.cap && typeof rrCap.cap[cand2.key] === 'number' && (rrCap.counts[cand2.key] || 0) >= rrCap.cap[cand2.key]) continue;   // 全身已達上限（policy.affixMaxCount）
           if (eqAff[cand2.slotKey]) { pick = cand2; break; }
         }
         if (!pick) pick = null;
