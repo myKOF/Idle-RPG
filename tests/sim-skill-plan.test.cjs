@@ -912,6 +912,22 @@ test('封魔塔刷裝：掉落裝等要不低於身上「最高」裝等——�
   assert.deepEqual(mixed(25), [20], '通關到 20 層：刷第 20 層（100 級傳說）');
 });
 
+test('封魔塔刷裝：刷到 targetCount 件（品質高一階、裝等夠）就停，回練功地圖（使用者 2026-12-06）', () => {
+  const p = (n) => createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    gearFarm: { zones: 'panels.gearTier', equipment: 'panels.inv.equipment', minRarity: 4, minFilled: 3, tower: { plan: 'panels.towerFarm', targetCount: 3 } },
+    rules: [{ id: 'tf', cmd: 'tower.start', args: { floor: { $path: 'ctx.towerFarmFloor' } }, if: [['ctx.towerFarmFloor', 'truthy']] }]
+  });
+  const run = (legendary) => {
+    const s = gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 100, 4, false, TF(25));
+    for (const k of ['ring', 'ring2', 'amulet']) s.panels.inv.equipment[k] = gitem(100, 4, false);
+    ['weapon', 'helmet', 'chest'].slice(0, legendary).forEach((k) => { s.panels.inv.equipment[k] = gitem(100, 5, false); });
+    return p().decide(s).filter((c) => c.name === 'tower.start').map((c) => c.args.floor);
+  };
+  assert.deepEqual(run(2), [20], '2 件 100 級傳說：繼續刷第 20 層');
+  assert.deepEqual(run(3), [], '3 件：停');
+});
+
 test('退回刷裝的時限（maxFarmMin）：刷滿標準達不到時，時間到就回去推', () => {
   const p = createPolicy({
     name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
@@ -953,7 +969,10 @@ test('場景與塔面板與遊戲一致：分段裝等、是否通關、樓層�
   assert.equal(P.zones.find((z) => z.key === 'desert').cleared, false, '新角色沒有通關荒漠');
   vm.runInContext('G.tower.highest = 25', c);
   const T = e.panel('towerFarm');
-  assert.equal(T.itemTier[19], 100, '第 20 層掉 100 級裝'); assert.equal(T.itemTier[18], 50, '第 19 層掉 50 級裝');
+  /* 樓層對應的掉落裝等由遊戲決定（Zone_Stage_Drops 調過後是第 22 層才掉 100 級），面板要跟遊戲一致，不釘死樓層。 */
+  for (let f = 1; f <= 26; f++) {
+    assert.equal(T.itemTier[f - 1], vm.runInContext('equipmentTierLevel(towerRewardFor(' + f + ', false).itemLevel)', c), '第 ' + f + ' 層的掉落裝等');
+  }
   /* 機率表會被企劃調整，不釘死數字：面板的每層機率要等於遊戲 towerBossDropFor 的結果。 */
   for (const f of [1, 6, 11, 20, 26]) assert.deepEqual(JSON.parse(JSON.stringify(T.rates[f - 1])), JSON.parse(JSON.stringify(vm.runInContext('towerBossDropFor(' + f + ').equipmentRates', c))), '第 ' + f + ' 層');
 });

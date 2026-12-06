@@ -760,6 +760,20 @@ function updateGearContext(state, policy, memo) {
       var fr = tp.rates[f - 1] || [];
       if (tp.itemTier[f - 1] >= maxLv && (Number(fr[minRar + 1]) || 0) >= minRate) { c.towerFarmFloor = f; break; }
     }
+    /* 刷到 targetCount 件就停（使用者 2026-12-06）：「鎖定 1 隻會掉傳說 100 或 150 級裝備的高塔 BOSS，
+       先刷個 2~3 件出來，這樣強度就會明顯增強，然後再去練功地圖把剩下的裝備湊滿」。
+       身上已有 targetCount 件「品質高一階、裝等不低於那一層掉落裝等」的裝備，就不再刷這一段；
+       身上裝等升到下一段後，找得到的樓層變了，計數也跟著重算。 */
+    var tCount = (typeof cfg.tower.targetCount === 'number') ? cfg.tower.targetCount : 0;
+    if (c.towerFarmFloor && tCount > 0) {
+      var tierLv = tp.itemTier[c.towerFarmFloor - 1], got = 0;
+      for (var gk in eq) {
+        var gi = eq[gk];
+        if (gi && gi.id && (Number(gi.rarity) || 0) > minRar && (Number(gi.level) || 0) >= tierLv) got++;
+      }
+      c.towerFarmGot = got;
+      if (got >= tCount) c.towerFarmFloor = false;
+    }
   }
   tg.farming = !!c.towerFarmFloor;
   var hitT = cfg.tower && cfg.tower.hitTarget;
