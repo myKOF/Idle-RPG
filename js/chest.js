@@ -9,7 +9,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
        → 各寶箱依「目前等級列」的 R0～R11 拆解經驗累加；第一次拿到經驗即解鎖；每滿所需經驗得 1 個。
      離線期間熔爐佇列已滿而折算碎片的裝備，在 save.js 同樣呼叫 chestGainSalvageXp（視同已拆解）。
      開啟（chest.open）：每個寶箱擲「開啟掉落數」輪（可寫 a~b 隨機輪數）；每一輪裡每個掉落格各自獨立擲骰，
-       格上的數字＝該格這一輪的掉落機率（%，上限 100），沒有互相排擠；遺物三件寶箱效果在此套用：
+       格上的數字＝該格這一輪的掉落機率（%，可累積保底次數及餘數機率），沒有互相排擠；遺物三件寶箱效果在此套用：
        五把鑰匙 relicChestXpMult(品質)（該品質寶箱的鍛造經驗倍率）、幸運符 relicChestRelicChanceMult（遺物格機率倍率）、
        雙開戒 relicChestDoubleChance（每開一個寶箱有機率獎勵加倍）。
      升級（chest.upgrade）：金幣 chestUpgradeCost ＝ a ＋ b^目前等級。
@@ -54,17 +54,22 @@ function chestUnlockRarity(def) {
   return -1;
 }
 function chestRelicMult() { return typeof relicChestRelicChanceMult === 'function' ? relicChestRelicChanceMult() : 1; }
-/* 掉落候選與各自的獨立掉落機率（%，上限 100；遺物格套「幸運符」倍率）。 */
+/* 掉落候選與各自的獨立掉落機率（可超過100%；遺物格先套「幸運符」倍率）。 */
 function chestDropPairs(row) {
   var mult = chestRelicMult(), out = [];
   if (!row || !Array.isArray(row.drops)) return out;
   for (var i = 0; i < row.drops.length; i++) {
     var d = row.drops[i], w = Number(d.w) || 0;
     if (d.k === 'relic') w *= mult;
-    if (w > 100) w = 100;
-    if (w > 0) out.push([d, w]);
+    if (w > 0 && isFinite(w)) out.push([d, w]);
   }
   return out;
+}
+/* 超過一整份機率時先保底整數次，再擲餘數；原單次機率維持既有亂數消耗。 */
+function chestRollDropCount(pct) {
+  if (pct <= 100) return chance(pct) ? 1 : 0;
+  var count = Math.floor(pct / 100), remainder = pct % 100;
+  return count + (remainder > 0 && chance(remainder) ? 1 : 0);
 }
 /* 每一輪各格的獨立掉落機率（%），介面提示用。 */
 function chestDropOdds(row) {
@@ -321,10 +326,11 @@ function chestOpen(chestId, count) {
     var mul = dbl > 0 && chance(dbl) ? 2 : 1;
     if (mul > 1) doubled++;
     // 每開 1 個先決定輪數（固定或 a~b 隨機）；每一輪裡每個掉落格各自獨立擲骰
-    var rr = chestRollsRange(row), rounds = rr[0] === rr[1] ? rr[0] : ri(rr[0], rr[1]);
+    var rr = chestRollsRange(row), rounds = rr[0] === rr[1] ? rr[0] : ri(rr[0], rr[1]), order = 0;
     for (var r = 0; r < rounds; r++) {
       for (var k = 0; k < pairs.length; k++) {
-        if (chance(pairs[k][1])) chestRollInto(bag, pairs[k][0], mul, i, r * pairs.length + k);
+        var hits = chestRollDropCount(pairs[k][1]);
+        for (var hit = 0; hit < hits; hit++) chestRollInto(bag, pairs[k][0], mul, i, order++);
       }
     }
   }
