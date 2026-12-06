@@ -5049,10 +5049,17 @@ function onKeywordFilterInput() {
 }
 
 /* ---- 裝備分頁 ---- */
-function ancientStarBadgeHTML(it) {
+/* compact＝背包格專用：整排菱形由單一元素加偽元素畫出（css/style.css 的 .ancient-star-lite），
+   不逐顆建立 span。背包格同時掛上百格，節點數直接決定每次樣式／版面重算的成本。
+   格內的星星只有「菱形外框」一種外觀，所以不必保留每顆的神鑄順序 class。 */
+function ancientStarBadgeHTML(it, compact) {
   var count = getItemAncientCount(it);
   if (!count) return '';
   var shown = Math.min(7, count);
+  if (compact) {
+    return '<span class="ancient-star-badge ancient-star-lite ancient-star-lite-' + shown +
+      '" aria-label="' + STR(1184, count) + '"></span>';
+  }
   var stars = '';
   var orders = divineForgeAncientOrders(it);
   for (var i = 0; i < shown - orders.length; i++) stars += '<span class="ancient-star">✡</span>';
@@ -5074,9 +5081,11 @@ function itemCellHTML(it, source, extraClass, pendingKey) {
     ? equipSlotsForItem(it, uiAsuraDualWield()).join(',') : it.slot;
   return '<div class="item-cell' + effClass + (extraClass || '') + '" data-id="' + it.id + '" data-src="' + source + '" data-slot="' + it.slot + '" data-eqslots="' + eqSlots + '"' +
     (pendingKey ? pendingUiButtonAttributes(pendingKey) : '') + ' ' +
-    'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33">' +
-    itemForgedFrameHTML(it.rarity) + iconHtml +
-    ancientStarBadgeHTML(it) +
+    'style="--item-frame-color:' + frameColor + ';border-color:var(--item-frame-color);box-shadow:inset 0 0 12px ' + frameColor + '33' +
+    // 精簡流光沒有自己的內側光暈（遮罩會吃掉），改由格子的 box-shadow 帶：55% ≈ #8c
+    (divineForgeBaseRarity(it.rarity) !== it.rarity ? ',inset 0 0 5px ' + frameColor + '8c' : '') + '">' +
+    itemForgedFrameHTML(it.rarity, true) + iconHtml +
+    ancientStarBadgeHTML(it, true) +
     (it.upgrade ? '<span class="ic-up">+' + it.upgrade + '</span>' : '') +
     (itemEnchants(it).length ? '<span class="ic-enc">' + (ENCHANTS[itemEnchants(it)[0].key] || {}).emoji +
       (itemEnchants(it).length > 1 ? '×' + itemEnchants(it).length : '') + '</span>' : '') +
@@ -5183,8 +5192,13 @@ function itemFrameColor(rarity) {
   return RARITIES[divineForgeBaseRarity(rarity)].color;
 }
 // 沿用寶箱的雙光頭遮罩外框；獨立於品質底圖，點陣化背包仍可保留流光。
-function itemForgedFrameHTML(rarity) {
+function itemForgedFrameHTML(rarity, compact) {
   if (divineForgeBaseRarity(rarity) === rarity) return '';
+  // compact＝背包格專用：少一層節點（遮罩直接掛在自己身上），光暈改由格子 box-shadow 帶
+  if (compact) {
+    return '<span class="item-forged-lite" style="--item-forged-color:' + itemFrameColor(rarity) +
+      '" aria-hidden="true"></span>';
+  }
   return '<span class="item-forged-fx" style="--item-forged-color:' + itemFrameColor(rarity) +
     '" aria-hidden="true"><i></i></span>';
 }
