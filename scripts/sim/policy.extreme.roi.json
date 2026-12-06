@@ -137,18 +137,12 @@
       "vit",
       "hpPct",
       "hpFlat",
-      "defPct",
-      "mdefPct",
       "globalDmgRed",
       "resAll",
       "pRes",
       "mRes",
       "shieldEff",
-      "tenacity",
-      "eliteDmgRed",
-      "bossDmgRed",
-      "lifesteal",
-      "manaSteal"
+      "eliteDmgRed"
     ],
     "affixElem_fire": [
       "elemDmgFire"
@@ -175,7 +169,6 @@
     "wBaseMagic": [
       "int",
       "matkPct",
-      "matkFlat",
       "aspd",
       "cdr"
     ],
@@ -220,7 +213,14 @@
       "bossDmgRed",
       "lifesteal",
       "manaSteal"
-    ]
+    ],
+    "affixAoe": [
+      "aoeDmg"
+    ],
+    "affixJewelGdr": [
+      "globalDmgRed"
+    ],
+    "affix魔系配比_依據": "使用者 2026-12-06：「詞條分配我的存檔裡都有較優的詞條配比了，照著抄就是了」（存檔：Lv539、4 轉、魔系）。存檔 12 件裝備共 77 條詞條：智力 7、敏捷 6、全局減傷 6、生命 5、生命% 5、魔抗 5、體質 4、物抗 4、爆傷 3、魔攻% 3、護盾效率 3、幸運 3、命中 2、冷卻 2、經驗 2、寶石效率 2、掉寶 2，其餘各 1（攻速、對菁英、對 BOSS、範圍傷害、火傷、魔穿、全抗、強化成功、詞條上限、金幣）。沒有任何一條暴擊率、吸血、防禦%、魔防%、韌性、BOSS 抗性、普通敵人加成、固定魔攻。據此：wBaseMagic 拿掉 matkFlat；affixArmorMagic 拿掉 defPct／mdefPct／tenacity／bossDmgRed／lifesteal／manaSteal（manaSteal 仍由 manaStealGear 目標在法力不足時保留）；武器加 aoeDmg（affixAoe）；首飾無條件保留 globalDmgRed（affixJewelGdr，存檔項鏈有）；魔系不保留暴擊率（暴擊率由紫水晶寶石提供，詞條欄位給爆傷與敏捷）。另依使用者同日：「要升得快一定要掛菁英關卡，所以各種抗性或敵種加成也可以針對他，而 BOSS 大概就是有一條對 BOSS 傷害加成就差不多了」——拿掉對普通敵人的加成與抗性（affixVsNormal／affixVsNormalRed），防具保留菁英傷害抗性 eliteDmgRed，對 BOSS 傷害全身最多 1 條（affixMaxCount）"
   },
   "rules": [
     {
@@ -2090,20 +2090,17 @@
                 "list": "affixVsEnemy"
               },
               {
-                "list": "affixVsNormal",
-                "when": [
-                  "ctx.desperate",
-                  "falsy"
-                ],
-                "依據": "生存率不足時把對普通敵人的加成從保留清單移除，讓它們被洗成對菁英/BOSS的"
-              },
-              {
                 "list": "affixCrit",
                 "when": [
                   [
                     "ctx.stageMax",
                     ">=",
                     50
+                  ],
+                  [
+                    "ctx.skillMode",
+                    "==",
+                    "phys"
                   ]
                 ],
                 "依據": "§1.1-1：50 級關卡後開始加入爆率、爆傷"
@@ -2218,6 +2215,15 @@
                     "truthy"
                   ]
                 ]
+              },
+              {
+                "list": "affixAoe",
+                "when": [
+                  "ctx.skillMode",
+                  "==",
+                  "magic"
+                ],
+                "依據": "見 lists.affix魔系配比_依據"
               }
             ],
             "依據": "§1.1-1：武器兩個部位全部洗攻擊相關詞條，依關卡分段加入爆擊、屬性增幅與穿透"
@@ -2294,20 +2300,17 @@
                 "list": "affixVsEnemy"
               },
               {
-                "list": "affixVsNormal",
-                "when": [
-                  "ctx.desperate",
-                  "falsy"
-                ],
-                "依據": "生存率不足時把對普通敵人的加成從保留清單移除，讓它們被洗成對菁英/BOSS的"
-              },
-              {
                 "list": "affixCrit",
                 "when": [
                   [
                     "ctx.stageMax",
                     ">=",
                     50
+                  ],
+                  [
+                    "ctx.skillMode",
+                    "==",
+                    "phys"
                   ]
                 ],
                 "依據": "§1.1-1：50 級關卡後開始加入爆率、爆傷"
@@ -2433,6 +2436,24 @@
                   ]
                 ],
                 "依據": "§1.1-4：幸運值、詞條上限率 200 級關卡起洗到就留（300 級關卡以上必出 1 條）"
+              },
+              {
+                "list": "affixJewelGdr",
+                "when": [
+                  "ctx.skillMode",
+                  "==",
+                  "magic"
+                ],
+                "依據": "見 lists.affix魔系配比_依據"
+              },
+              {
+                "list": "affixAoe",
+                "when": [
+                  "ctx.skillMode",
+                  "==",
+                  "magic"
+                ],
+                "依據": "見 lists.affix魔系配比_依據（同一條詞條在每個合法部位都要受保護）"
               }
             ],
             "依據": "§1.1-2：項鏈與戒指，剩餘詞條與武器相同的攻擊策略"
@@ -2444,16 +2465,6 @@
                 "when": [
                   [
                     "view.reinc",
-                    ">=",
-                    1
-                  ]
-                ]
-              },
-              {
-                "list": "affixVsNormalRed",
-                "when": [
-                  [
-                    "ctx.survivalTier",
                     ">=",
                     1
                   ]
@@ -2477,14 +2488,6 @@
                 ]
               },
               {
-                "list": "affixVsNormalRed",
-                "when": [
-                  "ctx.desperate",
-                  "falsy"
-                ],
-                "依據": "生存率不足時把對普通敵人的抗性從保留清單移除，讓它們被洗成對菁英/BOSS的"
-              },
-              {
                 "list": "wBasePhys",
                 "when": [
                   "ctx.skillMode",
@@ -2505,14 +2508,6 @@
                 "list": "affixVsEnemy"
               },
               {
-                "list": "affixVsNormal",
-                "when": [
-                  "ctx.desperate",
-                  "falsy"
-                ],
-                "依據": "生存率不足時把對普通敵人的加成從保留清單移除，讓它們被洗成對菁英/BOSS的"
-              },
-              {
                 "list": "affixCrit",
                 "when": [
                   [
@@ -2524,6 +2519,11 @@
                     "ctx.survivalTier",
                     "<",
                     2
+                  ],
+                  [
+                    "ctx.skillMode",
+                    "==",
+                    "phys"
                   ]
                 ],
                 "依據": "§1.1-1：50 級關卡後開始加入爆率、爆傷"
@@ -2653,6 +2653,15 @@
                     200
                   ]
                 ]
+              },
+              {
+                "list": "affixAoe",
+                "when": [
+                  "ctx.skillMode",
+                  "==",
+                  "magic"
+                ],
+                "依據": "見 lists.affix魔系配比_依據（同一條詞條在每個合法部位都要受保護）"
               }
             ],
             "依據": "§1.1-3：防具所有部位（收尾組）"
@@ -2992,7 +3001,7 @@
           "truthy"
         ]
       ],
-      "why": "§9-5 封魔塔刷裝：全身裝備刷滿某個分段後，停在能掉出下一階裝備、且掉落裝等不低於身上最低裝等的最低樓層連續刷（例如全身 100 級史詩時要刷傳說，必須第 20 層以上；第 11~19 層的傳說只有 50 級，反而比 100 級史詩弱）。命中率一定要夠，沒達標就不打"
+      "why": "§9-6 封魔塔刷裝：全身裝備刷滿某個分段後，停在能掉出下一階裝備、且掉落裝等不低於身上最低裝等的最低樓層連續刷（例如全身 100 級史詩時要刷傳說，必須第 22 層以上；第 11~21 層的傳說只有 50 級段，反而比 100 級史詩弱）。命中率一定要夠，沒達標就不打"
     },
     {
       "id": "tower-farm-hold",
@@ -3252,19 +3261,6 @@
       ]
     },
     {
-      "id": "armorLifesteal",
-      "kind": "affixCount",
-      "affixKey": "lifesteal",
-      "equipment": "panels.inv.equipment",
-      "slots": [
-        "chest",
-        "wrist",
-        "legs"
-      ],
-      "atLeast": 1,
-      "說明": "§1.1-3：防具吸血至少 1 條（可出吸血的部位：胸甲、護腕、護腿）"
-    },
-    {
       "id": "specialLuck",
       "kind": "affixCount",
       "affixKey": "luck",
@@ -3424,7 +3420,20 @@
     ],
     "priorityUntilReinc": 4,
     "priorityShare": 0.1,
-    "priority_依據": "使用者 2026-12-06：「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護，這是能打高層的關鍵，因為傷害是夠的但是防禦不足，而這兩個技能剛好可以讓我們佔得住 200 或 300 級菁英」。清單一律排在裝配最前面；升級依序直升：第一個還沒升完的群組付得起就先升它，其他群組只升不超過它下一級 1 成（priorityShare）的便宜級數，存錢也只看它。4 轉（priorityUntilReinc）起回到裝配群組一起升",
+    "upgradeFirst": [
+      "firehunt"
+    ],
+    "survivalFocus": {
+      "groups": [
+        "rockarmor",
+        "earthguard"
+      ],
+      "deaths": "panels.battle.lootStats.sources.field.deaths",
+      "windowMin": 60,
+      "maxDeaths": 3
+    },
+    "upgradeFirst_依據": "使用者 2026-12-06：「火狩只需要先優先點到終極進化，然後防禦最核心是能不能滿足掛得住目標場景不會死，如果掛不住就補岩甲跟大地守護，掛得住就是先傷害技能，沒有一定的誰先誰後」。火狩（upgradeFirst）前 7 階與終極進化沒完成前：付得起就先升它，其他群組只收不超過它下一筆 1 成（priorityShare）的便宜級數、存錢也只看它。火狩完成後看 survivalFocus：60 分鐘（遊戲時間）內野外死 3 次以上、或卡點判定生存不足（ctx.survivalTier ≥ 1）、或同一關卡失敗到 desperate，就先升岩甲術與大地守護；掛得住就先升其他裝配中的技能（傷害技能），彼此不分先後、照便宜與新階先升。priority 仍決定裝配順序",
+    "priority_依據": "使用者 2026-12-06：「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護，這是能打高層的關鍵，因為傷害是夠的但是防禦不足，而這兩個技能剛好可以讓我們佔得住 200 或 300 級菁英」。清單一律排在裝配最前面；升級順序改由 upgradeFirst／survivalFocus 決定（見 upgradeFirst_依據）。4 轉（priorityUntilReinc）起回到裝配群組一起升",
     "elemCount": 2,
     "survival": [
       "rockarmor",
@@ -3633,6 +3642,8 @@
       "hitTarget": "hit",
       "maxFails": 3,
       "pauseMin": 60,
+      "targetCount": 3,
+      "targetCount_依據": "使用者 2026-12-06：鎖定 1 隻會掉傳說 100 或 150 級裝備的高塔 BOSS，先刷 2~3 件出來，強度就會明顯增強，再去練功地圖把剩下的裝備湊滿。身上有 3 件品質高一階、裝等不低於該層掉落裝等的裝備就不再刷這一段",
       "stats": "panels.battle.lootStats.sources.tower",
       "煞車_依據": "打不贏的樓層不要一直送：連續失敗 3 次就暫停 60 分鐘（再失敗加倍、上限 8 倍），贏一場歸零。實測 3 小時 23 次挑戰只贏 2 場"
     },
@@ -3640,5 +3651,9 @@
     "依據": "stallMin（30 分鐘沒有新的最高關卡）與 ancientWaitMin（裝等與品質達標後最多再等 60 分鐘看太古）是初版數字，文檔沒有給",
     "maxFarmMin": 120,
     "maxFarmMin_依據": "使用者 2026-11-29：退回已通關場景刷裝最多 120 分鐘就回去推新地圖。刷滿標準（全身該分段裝等＋史詩）在換裝依實際強度決定時可能永遠達不到（50 級傳說比 100 級史詩強的部位會一直留著），實測 96 小時 × 5 seed 有 4 個 seed 在荒漠刷了 85 小時。推不動會再被判定卡住、再回來刷一輪"
-  }
+  },
+  "affixMaxCount": {
+    "bossDmg": 1
+  },
+  "affixMaxCount_依據": "使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了，剩下的就靠等級跟裝備碾壓」。全身對 BOSS 傷害超過 1 條時，多的（先留太古、再留數值高的）由 reroll-off-target 洗掉；reroll-by-roi 也不再追已達上限的詞條。存檔也只有武器上 1 條"
 }

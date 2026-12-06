@@ -912,6 +912,22 @@ test('封魔塔刷裝：掉落裝等要不低於身上「最高」裝等——�
   assert.deepEqual(mixed(25), [20], '通關到 20 層：刷第 20 層（100 級傳說）');
 });
 
+test('封魔塔刷裝：刷到 targetCount 件（品質高一階、裝等夠）就停，回練功地圖（使用者 2026-12-06）', () => {
+  const p = (n) => createPolicy({
+    name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    gearFarm: { zones: 'panels.gearTier', equipment: 'panels.inv.equipment', minRarity: 4, minFilled: 3, tower: { plan: 'panels.towerFarm', targetCount: 3 } },
+    rules: [{ id: 'tf', cmd: 'tower.start', args: { floor: { $path: 'ctx.towerFarmFloor' } }, if: [['ctx.towerFarmFloor', 'truthy']] }]
+  });
+  const run = (legendary) => {
+    const s = gearState(0, Z(75, 75, 'Icefield'), 'Icefield', 100, 4, false, TF(25));
+    for (const k of ['ring', 'ring2', 'amulet']) s.panels.inv.equipment[k] = gitem(100, 4, false);
+    ['weapon', 'helmet', 'chest'].slice(0, legendary).forEach((k) => { s.panels.inv.equipment[k] = gitem(100, 5, false); });
+    return p().decide(s).filter((c) => c.name === 'tower.start').map((c) => c.args.floor);
+  };
+  assert.deepEqual(run(2), [20], '2 件 100 級傳說：繼續刷第 20 層');
+  assert.deepEqual(run(3), [], '3 件：停');
+});
+
 test('退回刷裝的時限（maxFarmMin）：刷滿標準達不到時，時間到就回去推', () => {
   const p = createPolicy({
     name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
@@ -953,7 +969,10 @@ test('場景與塔面板與遊戲一致：分段裝等、是否通關、樓層�
   assert.equal(P.zones.find((z) => z.key === 'desert').cleared, false, '新角色沒有通關荒漠');
   vm.runInContext('G.tower.highest = 25', c);
   const T = e.panel('towerFarm');
-  assert.equal(T.itemTier[19], 100, '第 20 層掉 100 級裝'); assert.equal(T.itemTier[18], 50, '第 19 層掉 50 級裝');
+  /* 樓層對應的掉落裝等由遊戲決定（Zone_Stage_Drops 調過後是第 22 層才掉 100 級），面板要跟遊戲一致，不釘死樓層。 */
+  for (let f = 1; f <= 26; f++) {
+    assert.equal(T.itemTier[f - 1], vm.runInContext('equipmentTierLevel(towerRewardFor(' + f + ', false).itemLevel)', c), '第 ' + f + ' 層的掉落裝等');
+  }
   /* 機率表會被企劃調整，不釘死數字：面板的每層機率要等於遊戲 towerBossDropFor 的結果。 */
   for (const f of [1, 6, 11, 20, 26]) assert.deepEqual(JSON.parse(JSON.stringify(T.rates[f - 1])), JSON.parse(JSON.stringify(vm.runInContext('towerBossDropFor(' + f + ').equipmentRates', c))), '第 ' + f + ' 層');
 });
@@ -1036,7 +1055,8 @@ test('主力技能卡在等級門檻（下一階未開放）：其他群組照�
 /* ---- 優先清單與轉生後換掉必選（使用者 2026-12-06）----
    「4 轉之前火狩直升到終極進化，然後是岩甲術與大地守護」「1 轉後飛刀可以逐漸替換下來」 */
 const MAGIC = { mode: 'magic', elemPool: ['fire'], elemCount: 1, required: ['knife'], requiredUntilReinc: 1,
-  priority: ['firehunt', 'rockarmor', 'earthguard'], priorityUntilReinc: 4, priorityShare: 0.1 };
+  priority: ['firehunt', 'rockarmor', 'earthguard'], priorityUntilReinc: 4, priorityShare: 0.1,
+  upgradeFirst: ['firehunt'], survivalFocus: { groups: ['rockarmor', 'earthguard'], deaths: 'panels.battle.lootStats.sources.field.deaths', windowMin: 60, maxDeaths: 3 } };
 function magicGroups(fh) {
   return {
     knife: group('phys', null, SEVEN(1)),
@@ -1063,25 +1083,71 @@ test('1 轉後飛刀從組合拿掉，欄位讓給魔法技能', () => {
 
 test('直升：優先群組付得起就先升它，其他群組只升不超過它下一級 1 成的便宜級數', () => {
   const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
-  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; });
-  groups.rockarmor.tiers.forEach((t) => { t.cost = 1.5e5; });
-  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; });
-  groups.knife.tiers.forEach((t) => { t.cost = 5e4; });
+  /* 各階都已學到 Lv.1（新階另有測試） */
+  groups.fireball.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 1.5e5; t.lv = t.lv || 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
   const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
   const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 6 })).decide(state(groups, { size: 4, loadout: on, gold: 3.12e6 }));
-  assert.deepEqual(learned(cmds), ['firehunt:0', 'firehunt:1', 'firehunt:2', 'knife:1', 'knife:2'],
+  assert.deepEqual(learned(cmds), ['firehunt:0', 'firehunt:1', 'firehunt:2', 'knife:0', 'knife:1'],
     '火狩 3 級花掉 300 萬；剩 12 萬只升便宜的（≤ 10 萬：飛刀 5 萬），岩甲術 15 萬、大地守護 20 萬不收');
 });
 
-test('優先群組前 7 階升滿後換清單下一個（岩甲術）', () => {
+test('新階（Lv.0→1）最先學，不受直升限制：技能 Lv.1 就有全滿效果的 50%，先求有效果再提升強度', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
+  groups.rockarmor.tiers.forEach((t, i) => { t.cost = 1.5e5; if (i < 3) t.lv = 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 3 })).decide(state(groups, { size: 4, loadout: on, gold: 5e6 }));
+  assert.deepEqual(learned(cmds), ['rockarmor:3', 'rockarmor:4', 'rockarmor:5'],
+    '岩甲術第 4～6 階還沒學（15 萬，超過火狩下一級 100 萬的 1 成）照樣排在火狩前面先學');
+});
+
+/* 火狩前 7 階全滿、沒有終極進化可選時：看掛不掛得住決定先升誰（使用者 2026-12-06） */
+function afterFirehunt() {
   const full = SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null }));
   const groups = magicGroups(full);
   groups.rockarmor.tiers.forEach((t) => { t.cost = 1e6; });
-  groups.knife.tiers.forEach((t) => { t.cost = 2e5; });
-  groups.earthguard.tiers.forEach((t) => { t.cost = 3e5; });
-  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
-  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 6 })).decide(state(groups, { size: 4, loadout: on, gold: 2.05e6 }));
-  assert.deepEqual(learned(cmds), ['rockarmor:0', 'rockarmor:1'], '飛刀 20 萬、大地守護 30 萬都超過岩甲術 100 萬的 1 成，不收');
+  groups.earthguard.tiers.forEach((t) => { t.cost = 1e6; });
+  groups.knife.tiers.forEach((t) => { t.cost = 1e6; });
+  return groups;
+}
+const ON4 = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+const withDeaths = (s, d) => { s.panels.battle = { lootStats: { sources: { field: { deaths: d } } } }; return s; };
+
+test('火狩滿了、掛得住：先升傷害技能，岩甲術與大地守護只收便宜的', () => {
+  const p = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 2 }));
+  const cmds = p.decide(withDeaths(state(afterFirehunt(), { size: 4, loadout: ON4, gold: 2.05e6 }), 0));
+  assert.deepEqual(learned(cmds).map((x) => x.split(':')[0]), ['knife', 'knife']);
+});
+
+test('火狩滿了、掛不住（60 分鐘內死 3 次）：先補岩甲術與大地守護', () => {
+  const p = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 2 }));
+  p.decide(withDeaths(state(afterFirehunt(), { size: 4, loadout: ON4, gold: 0, t: 100 }), 10));
+  const cmds = p.decide(withDeaths(state(afterFirehunt(), { size: 4, loadout: ON4, gold: 2.05e6, t: 1900 }), 13));
+  assert.ok(learned(cmds).every((x) => /^(rockarmor|earthguard):/.test(x)), learned(cmds).join(','));
+  /* 死亡停了、窗口過了：回到傷害技能 */
+  const later = p.decide(withDeaths(state(afterFirehunt(), { size: 4, loadout: ON4, gold: 2.05e6, t: 1900 + 3700 }), 13));
+  assert.deepEqual(learned(later).map((x) => x.split(':')[0]), ['knife', 'knife']);
+});
+
+test('卡點判定生存不足（ctx.survivalTier ≥ 1）也算掛不住', () => {
+  const p = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 2 }));
+  const s = withDeaths(state(afterFirehunt(), { size: 4, loadout: ON4, gold: 2.05e6 }), 0);
+  s.ctx = { survivalTier: 1 };
+  assert.ok(learned(p.decide(s)).every((x) => /^(rockarmor|earthguard):/.test(x)));
+});
+
+test('火狩 7 階滿、終極進化已解鎖但還沒選：存錢給終極進化，其他只收便宜的', () => {
+  const groups = afterFirehunt();
+  groups.firehunt.ult = { unlocked: true, pick: -1, optUnlocked: [true, true, true], optCosts: [3e7, 3e7, 3e7], nextCost: null, lv: 0 };
+  groups.knife.tiers.forEach((t) => { t.cost = 4e6; });
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 2e5; });
+  const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 3 })).decide(withDeaths(state(groups, { size: 4, loadout: ON4, gold: 5e6 }), 0));
+  assert.deepEqual(learned(cmds).map((x) => x.split(':')[0]), ['rockarmor', 'rockarmor', 'rockarmor'],
+    '終極進化 3,000 萬的 1 成＝300 萬：岩甲術 20 萬收，飛刀 400 萬付得起也不收');
 });
 
 test('4 轉後優先清單失效，回到裝配群組一起升', () => {
