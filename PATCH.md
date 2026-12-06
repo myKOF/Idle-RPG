@@ -1,5 +1,16 @@
 # PATCH.md
 
+## 玩法介紹片前 40 秒樣片升級為滿幀不卡頓＋48 菁英超神狂潮＋四欄裝備進化（v5，Antigravity 2026-12-07）
+
+- **徹底根治背景離屏錄影卡頓（[`promo_video/record_preview_40s_electron.js`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/record_preview_40s_electron.js)）**：
+  - 強制背景離屏 Electron 啟用本機 NVIDIA RTX 3060 獨顯（`force_high_performance_gpu`），並透過錄影專用本機伺服器以記憶體注入 `BroadcastChannel` 同步 `0.25x` 時間縮放（不修改任何遊戲原始碼），搭配純記憶體零背壓擷取，經 FFmpeg `mpdecimate` 逐幀驗收達 93.3%～100% 真實獨立變化影格，徹底消除卡頓。
+  - 每次換圖等足 4.2 秒確保圓形視野完全揭幕與新版 NPC 精靈圖集載入完成（零舊版 Emoji），並隱藏所有內測版畫面資訊（FPS、`3D` 切換鈕、鏡頭百分比、新手氣泡、成就彈窗與內測按鈕）。
+- **新增四欄裝備進化分鏡與滿屏 48 菁英超神戰鬥演出**：
+  - 新增 [`promo_video/equip_evolution_card.html`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/equip_evolution_card.html)，結合實機擷取之 4 套 `#equip-grid` 人偶欄，演出「精良 → 史詩 → 傳說 → 神話金光爆發」四欄並列進化過場。
+  - 中後段六大戰場與四階轉生秀啟用 `HP_lock`、`MP_lock`、`damage 1` 與 `elite 8 ... 6 1000000 adv`，召喚 48 隻滿屏高級菁英不死狂潮＋滿地地板技，並輪番切換 10 套不同終極進化（超神）流派轟炸；寶石／神鑄／符文／神祕商人／天堂威能星盤皆加入密集互動操作。
+  - 更新 [`promo_video/assemble_preview_40s.mjs`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/assemble_preview_40s.mjs) 與成片 [`promo_video/神力之巔_玩法介紹_前40秒樣片.mp4`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/神力之巔_玩法介紹_前40秒樣片.mp4)（`1920×1080 @ 30fps`、`40.00 秒`、`51.46 MB`），採雙段連播 BGM 架構（`00:00–00:09` 連播開頭動畫 BGM → `00:09–00:40` 封魔塔 BOSS 戰 BGM 一路到底）。
+
+
 ## 新增 2 分鐘玩法介紹影片前 40 秒樣片自動化拍攝與剪輯管線（WIP，Antigravity 2026-12-04）
 
 - **新增背景離屏實機拍攝與剪輯腳本（`promo_video/`）**：
