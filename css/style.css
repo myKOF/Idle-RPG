@@ -3186,6 +3186,14 @@ textarea#save-io {
   inset: -50%;
   background: conic-gradient(transparent 0deg, var(--item-forged-color) 55deg, #fff 72deg,
     transparent 90deg 180deg, var(--item-forged-color) 235deg, #fff 252deg, transparent 270deg);
+  /* 預設靜態：旋轉會讓每個流光格各佔一個獨立合成層，背包同時有上百格時，每幀的合成成本
+     隨層數線性上升。實測（Chrome 158、Intel UHD 內顯、真實遊戲、300 件神鑄、可視約 90 格）：
+     全部格子都轉 ≈32 FPS，靜態 ≈121 FPS，只有 hover／選取的格子轉 ≈130 FPS。
+     成本與寫法無關（mask、clip-path、四條邊裁切、無遮罩的純旋轉層都一樣受層數影響），
+     所以只能限制「同時在轉的格數」：游標所在與被選取的格子才流動。 */
+}
+.item-cell:hover > .item-forged-lite::before,
+.item-cell.selected > .item-forged-lite::before {
   animation: item-forged-light-spin 3.2s linear infinite;
 }
 #inventory-grid .item-cell[data-slot].dimmed > .item-forged-lite,
@@ -3193,7 +3201,9 @@ textarea#save-io {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .item-forged-lite::before { animation: none; }
+  .item-forged-lite::before,
+  .item-cell:hover > .item-forged-lite::before,
+  .item-cell.selected > .item-forged-lite::before { animation: none; }
 }
 
 .ic-up {
