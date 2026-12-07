@@ -19212,3 +19212,13 @@ Worker 存活且頁面正常完成載入。
 - 完整遊戲在隔離靜音 Edge 以合成進度與正式 Worker 驗證 500 件普通裝備、1,250 件混合裝備、深處捲動定位、寶石種類切換、合成完成與庫存 +1、戰鬥實體持續存在、兩種寶石頁的背景背包請求和流光繪製均為 0、神鑄與裝備頁回來讀到新增裝備，頁面例外 0。軟體渲染環境連續逐幀捲動超過 QA 時限，改以單次跨排驗正式遊戲，完整戰鬥 FPS 未量化。
 - 驗證：`node --test` 執行背包、神鑄共用背包、寶石工坊／轉換／合成、面板投影／Worker、裝備選取與鑲嵌、戰鬥配置鎖、VFX 快取與用途等回歸，208 項全過。額外發現背包明細、載入畫面及熔爐提示測試共 19 項失敗，以修正前 HEAD 的 UI 重跑仍同樣失敗。`npm.cmd run build` 通過 815 檔，String 稽核為 0 條，Git 差異檢查通過。測試伺服器已關閉，`node tools/kill-test-browsers.cjs` 確認無測試瀏覽器殘留。
 - 唯讀檢查 `js/forge.js`、`js/item.js`、`js/formula.js`、`js/ui-gem-workshop.js`、`css/style.css`、遊戲啟動及 headless 工具。無配置、素材或玩家存檔變更。提交可供 `develop` 審閱合併。
+
+## CHEST-EQUIPMENT-ROUTING-20261207 — 開箱裝備按熔爐品質設定分流
+
+- Owner：Codex，Done。前置為既有寶箱批次發放、熔爐品質派發與背包滿載規則。fetch 及逐檔衝突預檢通過。
+- 範圍為 `js/chest.js`、`js/newforge.js` 派發選擇、`js/player.js` 背包靜默選項、主頁／Bridge／Worker 快取、寶箱回歸及規格文件。沿用現行掉落表、裝備保護、佇列容量、存檔格式及協議；交使用者整合。
+- 驗收用正式 Worker 指令跑混合品質批次、停用爐、滿佇列及滿背包，核對獎勵、去向、正常消耗與存讀，再執行相關回歸及 Build 後獨立提交。
+- 原因：箱裝一律先入共用佇列，消耗容量後才依勾選派發；滿載的後續獎勵直接入背包。修正為發放時查詢已啟用的熔爐與品質，保留自動穿裝優先，只有符合的裝備入佇列。不符合者沿原背包容量及保留規則入包；總佇列滿時，符合的額外裝備由相符熔爐靜默拆解，零件加成、鍛造經驗及拆解計數照常。結果中逐件獎勵與掉落順序沿舊流程，快取同步。
+- 兩項回歸在改前重現錯誤去向，改後驗證指定品質／停用爐／神鑄保護、總／專屬佇列滿、拆解產出與統計、真指令派發、存讀、背包保護與靜默。正式 Worker 模擬壓測開 1,000 箱、2,000 件，採實際熔爐總佇列上限 20,000 件，勾選品質 400 件排隊、600 件依相符熔爐拆解；未勾選品質 100 件入背包、900 件依滿載規則拆解。所有獎勵逐件保留，勾選品質進背包 0 件。
+- 驗證：`node --test` 執行 chest、chest-opening、new-forge、auto-salvage-protection、demo-inventory-capacity、sim-forge-parts、worker-protocol、worker-shim、vfx-editor-cache-versions、forge-chest-badge、task-chest-relic、gem-reward-level，172 項中 168 項通過。熔爐零件數值 2 項、舊任務索引 1 項、固定指令數量 1 項，以 HEAD 原碼重跑均重現。`npm.cmd run build`、String 硬編碼稽核、Git 差異檢查通過。
+- 唯讀檢查 `js/ui-chest.js`、`js/factory.js`、`js/item.js`、`js/forge.js`、`js/data.js`、Worker 協議與存檔正規化。使用隔離模擬資料，無素材、配置或存檔格式變動。`node tools/kill-test-browsers.cjs` 無殘留。可交使用者審閱合併。

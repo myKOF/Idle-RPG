@@ -511,8 +511,9 @@ function takeAutoSalvageCandidate(items) {
    滿載時 —— 未受保護（傳說以下）的新物品直接分解；
    受保護（神話+）的新物品先分解包內未受保護的最弱者騰位；
    若包內全為神話+，則與「未鎖定中評分最低者」捨弱留強交換，
-   新物品較弱（或包內全上鎖）時分解新物品。上鎖裝備永不被動分解。 */
-function addToInventory(it) {
+   新物品較弱（或包內全上鎖）時分解新物品。上鎖裝備永不被動分解。
+   silent 用於批次發放，省略逐件滿載日誌。 */
+function addToInventory(it, silent) {
   if (typeof forgeNoteRarity === 'function') forgeNoteRarity(it);
   var cap = typeof inventoryCapacityWithTalents === 'function' ? inventoryCapacityWithTalents() : INVENTORY_CAP + (G.player.invUpgrades || 0);
   if (G.inventory.length < cap) {
@@ -526,7 +527,7 @@ function addToInventory(it) {
       var cres = doSalvage(cand, true);
       G.inventory.push(it);
       UI.dirty.inv = true;
-      flog(STR(381, rarityTag(it), rarityTag(cand), cres.scrap), 'warn');
+      if (!silent) flog(STR(381, rarityTag(it), rarityTag(cand), cres.scrap), 'warn');
       return true;
     }
     // 包內全為受保護品質：捨弱留強（新品強於未鎖定最弱者才收納）
@@ -542,14 +543,14 @@ function addToInventory(it) {
       var ores = doSalvage(old, true);
       G.inventory.push(it);
       UI.dirty.inv = true;
-      flog(STR(382, rarityTag(old), ores.scrap, rarityTag(it)), 'warn');
+      if (!silent) flog(STR(382, rarityTag(old), ores.scrap, rarityTag(it)), 'warn');
       return true;
     }
     var nres = doSalvage(it, true);
-    flog(STR(383, rarityTag(it), nres.scrap), 'warn');
+    if (!silent) flog(STR(383, rarityTag(it), nres.scrap), 'warn');
     return false;
   }
   var res = doSalvage(it, true);
-  flog(STR(384, rarityTag(it), res.scrap), 'warn');
+  if (!silent) flog(STR(384, rarityTag(it), res.scrap), 'warn');
   return false;
 }

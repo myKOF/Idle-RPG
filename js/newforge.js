@@ -58,13 +58,14 @@ function newForgeTick(dt) {
    負載最少者（平均分流）；未勾/上鎖/神鑄創世→保留入包；符合者專屬佇列皆滿→
    留總佇列等待（保持順序）。派發後總佇列數字隨之減少；帶尾 +N＝該爐專屬佇列
    真實件數（各爐獨立、非共用計數）。 ---- */
-function newForgeDispatchTarget(rarity) {
+// 寶箱用 includeFull 找出已勾選的爐。總佇列滿載時仍可用該爐的加成結算溢出裝備。
+function newForgeDispatchTarget(rarity, includeFull) {
   var nf = newForgeState();
   var best = null, bestLoad = 0, full = false;
   for (var i = 0; i < nf.furnaces.length; i++) {
     var fu = nf.furnaces[i];
     if (!fu.enabled || !fu.qualities[rarity]) continue;
-    if (fu.queue.length >= NEW_FORGE_FURNACE_QUEUE_CAP) { full = true; continue; }
+    if (!includeFull && fu.queue.length >= NEW_FORGE_FURNACE_QUEUE_CAP) { full = true; continue; }
     var load = fu.queue.length + fu.belt.length;
     if (!best || load < bestLoad) { best = fu; bestLoad = load; }
   }
