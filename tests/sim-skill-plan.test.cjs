@@ -242,6 +242,32 @@ test('任務順手：只處理需要額外動作的任務類型', () => {
   assert.deepEqual(cmds, [], '強化次數之類是練功自然會做的事，不為它另外花錢');
 });
 
+test('任務順手：「熔爐精良設為自動分解」照任務字面勾一座爐的精良，不然整條任務鏈卡死', () => {
+  const p = createPolicy({ name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    rules: [{ id: 'assist', cmd: 'newforge.upgradePart', taskAssist: { panel: 'panels.taskGoal', furnaces: 'panels.newforge.newForge.furnaces' } }] });
+  const st = (goal) => ({ gameTimeSec: 100, view: { gold: 0 }, panels: { taskGoal: goal,
+    newforge: { newForge: { furnaces: [{ id: 3, qualities: [false, false] }, { id: 4, qualities: [false, false] }] } } } });
+  const cmds = p.decide(st({ done: false, ready: false, type: 'forgeFineAuto', count: 1, prog: 0 }));
+  assert.deepEqual(cmds.map((c) => [c.name, c.args]), [['newforge.setQuality', { furnaceId: 3, rarity: 1, on: true }]]);
+  assert.deepEqual(p.decide(st({ done: false, ready: true, type: 'forgeFineAuto', count: 1, prog: 1 })), [], '已達成就不再點');
+});
+
+
+test('任務順手：「鑲嵌 2 顆藍晶石」有貨就換掉最低階那顆、沒貨就兩顆換一顆', () => {
+  const p = createPolicy({ name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
+    rules: [{ id: 'assist', cmd: 'newforge.upgradePart', taskAssist: { panel: 'panels.taskGoal', equipment: 'panels.inv.equipment', gems: 'panels.gems.gems' } }] });
+  const goal = { done: false, ready: false, type: 'socketCount', param: 'kyanite', count: 2, prog: 1 };
+  const eq = { weapon: { id: 'w', sockets: [{ type: 'garnet', level: 5 }, { type: 'kyanite', level: 1 }] },
+    helmet: { id: 'h', sockets: [{ type: 'onyx', level: 2 }, { type: 'sapphire', level: 9, fused: true }] } };
+  const run = (gems) => p.decide({ gameTimeSec: 100, view: {}, panels: { taskGoal: goal, inv: { equipment: eq }, gems: { gems } } }).map((c) => [c.name, c.args]);
+  assert.deepEqual(run({ kyanite: { 1: 1, 3: 1 }, garnet: { 1: 5 } }), [
+    ['gem.unsocket', { itemId: 'h', index: 0 }], ['gem.socket', { itemId: 'h', type: 'kyanite', index: 0, level: 3 }]],
+    '換掉身上最低階的黑曜石 2（融合寶石不動），鑲上手上最高階的藍晶石');
+  assert.deepEqual(run({ garnet: { 1: 5, 2: 9 }, onyx: { 1: 2 } }), [['gem.convert', { slots: [{ type: 'garnet', lv: 1, n: 2 }], targetType: 'kyanite' }]],
+    '沒有藍晶石：拿最低階、數量最多的兩顆換');
+});
+
+
 /* ---- 三套裝備（player_strategy.md §7）---- */
 
 const SET_BUILD = { id: 'b', cmd: 'item.equip', equipSetBuild: { panel: 'panels.equipSets', maxPerDecision: 4, gear: { minRarity: 4, coverage: 0.85, minFilled: 2 } } };
@@ -1103,6 +1129,19 @@ test('新階（Lv.0→1）最先學，不受直升限制：技能 Lv.1 就有全
   const cmds = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 3 })).decide(state(groups, { size: 4, loadout: on, gold: 5e6 }));
   assert.deepEqual(learned(cmds), ['rockarmor:3', 'rockarmor:4', 'rockarmor:5'],
     '岩甲術第 4～6 階還沒學（15 萬，超過火狩下一級 100 萬的 1 成）照樣排在火狩前面先學');
+});
+
+test('火狩還沒直升完、但掛不住：先補岩甲術與大地守護（使用者 2026-12-08：岩甲術可以使用之後生存能力大幅提升）', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e6 })));
+  groups.knife.tiers.forEach((t) => { t.cost = 5e4; t.lv = t.lv || 1; });
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 1e6; t.lv = t.lv || 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 1e6; t.lv = t.lv || 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const p = policy(Object.assign({}, MAGIC, { maxLearnsPerDecision: 2 }));
+  const withD = (s, d) => { s.panels.battle = { lootStats: { sources: { field: { deaths: d } } } }; return s; };
+  p.decide(withD(state(groups, { size: 4, loadout: on, gold: 0, t: 100 }), 0));
+  const cmds = p.decide(withD(state(groups, { size: 4, loadout: on, gold: 2.05e6, t: 1900 }), 5));
+  assert.ok(learned(cmds).length === 2 && learned(cmds).every((x) => /^(rockarmor|earthguard):/.test(x)), learned(cmds).join(','));
 });
 
 /* 火狩前 7 階全滿、沒有終極進化可選時：看掛不掛得住決定先升誰（使用者 2026-12-06） */

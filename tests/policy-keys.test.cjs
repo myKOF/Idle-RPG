@@ -435,6 +435,7 @@ test('每份策略的推關規則（stage-seek）都要求 dpsAlive（持續 0 �
      現在不變量只記錄，往下退完全靠這個目標。 */
   for (const f of POLICY_FILES) {
     const p = loadPolicy(f);
+    if (p.stageByGame) continue;                     // 推關交給遊戲的自動推進（見 policy.manual.json stageByGame_依據）
     const rule = p.rules.find((r) => r.id === 'stage-seek');
     assert.ok(rule && rule.stageSeek, `${f} 沒有 stage-seek`);
     assert.ok((rule.stageSeek.requireTargets || []).indexOf('dpsAlive') >= 0, `${f} 的 stage-seek 沒有要求 dpsAlive`);
@@ -585,6 +586,7 @@ test('每份策略都有場景刷裝與封魔塔刷裝規則，且通關換圖�
   /* 少了「讓位」：退回荒漠刷裝時，通關換圖規則看到荒漠已通關又立刻往下一張圖切，兩條規則每分鐘互相拉扯。 */
   for (const f of POLICY_FILES) {
     const p = loadPolicy(f);
+    if (p.stageByGame) continue;                     // 同上：不自訂推關與刷裝
     assert.ok(p.gearFarm, f + ' 沒有 gearFarm 設定');
     for (const pn of ['gearTier', 'towerFarm']) assert.ok(p.needPanels.includes(pn), f + ' 的 needPanels 缺 ' + pn);
     const byId = Object.fromEntries(p.rules.map((r) => [r.id, r]));

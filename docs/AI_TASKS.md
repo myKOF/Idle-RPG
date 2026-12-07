@@ -6,6 +6,13 @@
 - 檢查但未改：AI規範／AGENTS／Workflow／Codex、同步工具、來源提交／工作區、Task與String產出、寶箱金幣公式／面板與素材庫；除合併來源外僅追加本段，沒有新增玩法或素材。12個可同步AI來源均在兩個來源HEAD歷史內；明確隔離`codex/background-catchup`（`08013b4db0e3f03f336810a128cd801547f89f6d`）保持，不發布main。本段所在整合提交為`[Codex] merge: 整合Claude寶箱與技能策略更新`，實際SHA與同步狀態見交付。
 - 尚待Claude工作區同步：發現來源未追蹤`scratch/_cmp.cjs`（819 bytes，SHA256 `B559B401FFFEC8058144B2D673A31344D579F1EFBB5B026D668CD8834AA0C126`），屬模擬報表比較腳本，原位保留、不提交、不刪除。依Workflow「如果工作區不是乾淨狀態，禁止同步」，已詢問使用者是否允許完整備份移出、同步後原路還原，等待回答；不以忽略或重設繞過。develop、Codex、Antigravity可先推送／同步已驗證的整合結果，Claude僅已提交內容併入主線，該工作區回同步依回答接續。
 
+## SYNC-20261208-ALL-AI — develop 整合與工作區同步
+
+- Owner：Codex；In Progress。使用者簡寫1授權保留各AI成果整合develop。起點ca1be30b，遠端主線b0e1f718；來源含ai/claude 0b7f7ac9、ai/codex 0a4af7eb、ai/antigravity 5634f113與獨立商人分支0cca226b。禁止發布main或覆寫進行中修改。
+- 範圍：必要合併衝突、配置Excel及衍生資料、主端／Worker快取、現有回歸與本段。策略合併保留舊floorLevel／extraLevel／maxGoldFrac與新goldRatio／maxLevel兩套明確配置語意；寶箱面板提供max／a／b及cost，測試保留雙方案例；技能梯隊與危險時生存優先同時保留。驗收包括策略／開箱／商人／背包／記錄／Worker相關回歸、來源對照、Build及差異檢查，完成後同步可用工作區。
+- 使用者已確認Antigravity的LV_upgrade_system.md仍在編輯，保留該檔與該工作區，不提交、不移動、不覆寫；先整合其已提交影片成果。使用者裁決Zone_Stage_Drops永恒神殿650～700關E80採Codex最新平衡值，Task.xlsx以Codex最新任務表為準；其他不衝突配置同時保留。
+- 策略階段驗證：11套相關回歸309項，308通過；唯一Worker指令分類斷言89≠88，在原商人分支基線重現（8/9），非本次合併新增。策略／兩種開箱升級配置／商人裝備分流等案例全部通過。`npm.cmd run build`817檔通過；日誌為logs/sync-20261208-strategy.tap、sync-20261208-worker-baseline.tap、sync-20261208-build.log。未降低測試斷言或擅改配置。
+
 ## CHEST-OVER100-DROPS-20261206 — 寶箱全物品機率累積掉落
 
 - Owner：Codex；Done，單人處理。使用者要求寶箱所有機率掉落物品支援超過100%，每滿100%保底掉落一次，剩餘百分比再獨立判定一次；150%為保底一次加50%再一次。
