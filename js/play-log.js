@@ -43,8 +43,15 @@ var PlayLog = (function () {
     'log-enemy-damage': 'hitTaken',
     'log-player-attack': 'attack',
     'log-kill': 'kill',
-    'log-enemy-skill': 'enemySkill'
+    'log-enemy-skill': 'enemySkill',
+    /* 技能命中傷害（「X 受到風切割裂，9.62B 傷害」）。一天可以有 790 萬筆、佔整個記錄檔的 92%
+       （單日 1.4 GB），所以只計數；另外按技能名分開計進 hits。 */
+    'log-player-skill': 'skillHit'
   };
+  var HIT_RE = /受到(.+?)，/;
+  /* 同一個視窗（兩筆 snap 之間）裡，同一種訊息（數字視為相同）最多逐筆記 REPEAT_KEEP 筆，其餘計進 repeats。
+     例：「熔爐佇列已達 20.0K 件上限，新裝備已丟棄」一天 65 萬筆。 */
+  var REPEAT_KEEP = 5;
   var CAST_RE = /你施放【([^】]+?)(?:\s*Lv\d+)?】/;
   var SALVAGE_RE = /^⚒️ 分解 /;
 
@@ -58,6 +65,9 @@ var PlayLog = (function () {
   var _saving = false;
   var _counts = {};
   var _casts = {};
+  var _hits = {};
+  var _repeats = {};
+  var _seen = {};
   var _stats = { lines: 0, saves: 0, saveErrors: 0, dir: null };
 
   function active() { return _state !== 'off'; }
@@ -109,13 +119,20 @@ var PlayLog = (function () {
     var kind = e.kind;
     if (kind === 'log' || kind === 'flog') {
       var counted = COUNT_BY_CLS[e.cls];
-      if (counted) { bump(_counts, counted); return; }
+      if (counted) {
+        bump(_counts, counted);
+        if (counted === 'skillHit') { var hit = HIT_RE.exec(stripHtml(e.msg)); if (hit) bump(_hits, hit[1]); }
+        return;
+      }
       if (e.cat === 'loot') { bump(_counts, 'loot'); return; }
       var msg = stripHtml(e.msg);
       var cast = CAST_RE.exec(msg);
       if (cast) { bump(_casts, cast[1]); return; }
       if (kind === 'flog' && SALVAGE_RE.test(msg)) { bump(_counts, 'salvage'); return; }
       if (e.cat === 'combat' && /^DEBUG:/.test(msg)) return;
+      var rkey = msg.replace(/[0-9][0-9.,]*[KMBTkmbt]?/g, '#');
+      _seen[rkey] = (_seen[rkey] || 0) + 1;
+      if (_seen[rkey] > REPEAT_KEEP) { bump(_repeats, rkey.slice(0, 80)); return; }
       push({ k: 'log', kind: kind, cat: e.cat || null, cls: e.cls || null, msg: msg });
     } else if (kind === 'notice') {
       push({ k: 'log', kind: kind, key: e.key || null, msg: stripHtml(e.text) });
@@ -124,8 +141,13 @@ var PlayLog = (function () {
 
   function snap() {
     var line = { k: 'snap', v: _view, counts: _counts, casts: _casts };
+    if (Object.keys(_hits).length) line.hits = _hits;
+    if (Object.keys(_repeats).length) line.repeats = _repeats;
     _counts = {};
     _casts = {};
+    _hits = {};
+    _repeats = {};
+    _seen = {};
     push(line);
   }
 

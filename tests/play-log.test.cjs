@@ -172,3 +172,55 @@ test('bridge.send 會呼叫記錄器鉤子；index.html 把它排在 bridge 之�
   assert.ok(at(/js\/bridge\.js\?/) < at(/js\/play-log\.js\?/));
   assert.ok(at(/js\/play-log\.js\?/) < at(/js\/main\.js\?/));
 });
+
+test('技能命中訊息只計數（單日 790 萬筆、佔記錄檔 92%），並按技能名分開計進 hits', async () => {
+  const dir = tempDir();
+  const g = loadGame({ host: hostFor(dir, true) });
+  g.fire('booted', { protocolVersion: 99 });
+  await settle();
+  const ev = [];
+  for (let i = 0; i < 300; i++) ev.push({ kind: 'log', cat: 'combat', cls: 'log-player-skill', msg: '☠️ 受詛亡者 受到風切割裂，9.62B 傷害。' });
+  for (let i = 0; i < 40; i++) ev.push({ kind: 'log', cat: 'combat', cls: 'log-player-skill', msg: '☠️ 受詛亡者 受到烈焰衝擊，1.2K 傷害。' });
+  g.fire('tick', { view: { gt: 10, level: 5 }, events: ev });
+  g.PlayLog.flush();
+  const lines = readLines(dir);
+  assert.equal(lines.filter((l) => l.k === 'log').length, 0, '一筆逐筆日誌都不該有');
+  const snap = lines.find((l) => l.k === 'snap');
+  assert.equal(snap.counts.skillHit, 340);
+  assert.deepEqual(snap.hits, { '風切割裂': 300, '烈焰衝擊': 40 });
+});
+
+test('重複訊息：同一視窗內同一種（數字視為相同）最多逐筆記 5 筆，其餘計進 repeats', async () => {
+  const dir = tempDir();
+  const g = loadGame({ host: hostFor(dir, true) });
+  g.fire('booted', { protocolVersion: 99 });
+  await settle();
+  const ev = [];
+  for (let i = 0; i < 100; i++) ev.push({ kind: 'flog', cls: 'warn', msg: '⚠️ 熔爐佇列已達 ' + (20 + i % 3) + '.0K 件上限，新裝備已丟棄' });
+  ev.push({ kind: 'log', cat: '', cls: 'bad', msg: '☠️ 你被擊倒了' });
+  g.fire('tick', { view: { gt: 10, level: 5 }, events: ev });
+  g.fire('tick', { view: { gt: 80, level: 5 }, events: [{ kind: 'flog', cls: 'warn', msg: '⚠️ 熔爐佇列已達 20.0K 件上限，新裝備已丟棄' }] });
+  g.PlayLog.flush();
+  const lines = readLines(dir);
+  const warns = lines.filter((l) => l.k === 'log' && /熔爐佇列/.test(l.msg));
+  assert.equal(warns.length, 5 + 1, '第一個視窗 5 筆，下一個視窗重新計 1 筆');
+  const snap = lines.find((l) => l.k === 'snap');
+  assert.equal(Object.values(snap.repeats)[0], 95);
+  assert.ok(lines.some((l) => l.k === 'log' && /擊倒/.test(l.msg)), '不同訊息不受影響');
+});
+
+test('單日上限：超過後只再收操作、狀態取樣、存檔等重要行，日誌行丟棄（重開遊戲接著算）', () => {
+  const dir = tempDir();
+  const h = PlayLogHost.create(dir, { now: () => FIXED, maxDayBytes: 400 });
+  const logLine = (i) => JSON.stringify({ k: 'log', kind: 'log', msg: 'x'.repeat(100), i });
+  h.append([logLine(1), logLine(2), logLine(3), logLine(4)]);                  // 已經超過 400 位元組
+  h.append([logLine(5), JSON.stringify({ k: 'cmd', name: 'stage.go' }), JSON.stringify({ k: 'snap', v: {} })]);
+  const lines = readLines(dir);
+  assert.equal(lines.filter((l) => l.k === 'log').length, 4, '上限之後的日誌行不再寫入');
+  assert.deepEqual(lines.slice(-2).map((l) => l.k), ['cmd', 'snap'], '重要行照常寫入');
+  assert.equal(h.status().capped, 1);
+  /* 重開遊戲（新的 host 實例）：從磁碟上的大小接著算，不會歸零重來。 */
+  const h2 = PlayLogHost.create(dir, { now: () => FIXED, maxDayBytes: 400 });
+  h2.append([logLine(6)]);
+  assert.equal(readLines(dir).filter((l) => l.k === 'log').length, 4);
+});
