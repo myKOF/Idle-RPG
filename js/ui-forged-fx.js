@@ -8,10 +8,10 @@
    不會有這問題的原因：它們把整個背包畫在同一張畫布上，上百個發光框只是同一次繪製。
 
    做法：
-   - 每種顏色與尺寸共用一張旋轉圖集，逐幀只做 drawImage。
+   - 每種顏色與尺寸共用一張旋轉圖集，首次分幀建立，完成後只做 drawImage。
    - canvas 固定為背包視窗大小，隨捲動更新位置，只畫與視窗相交的格子。
    - 每格依 data-id 帶一個固定相位，不會整排同時閃。
-   - 減少動態效果：只畫靜態一幀，不跑迴圈。分頁隱藏／背包不可見／沒有流光格時迴圈自動停止。 */
+   - 減少動態效果：只補需要的靜態相位，補完即停止。分頁隱藏／背包不可見／沒有流光格時也停止更新。 */
 'use strict';
 
 var ForgedFx = (function () {
@@ -20,6 +20,7 @@ var ForgedFx = (function () {
   var RING = 2;                 // 外框粗細（CSS px），與舊版 padding: 2px 一致
   var SHEET_COLUMNS = Math.ceil(Math.sqrt(FRAMES));
   var SHEET_CACHE_LIMIT = 9;
+  var SHEET_FRAMES_PER_TICK = 8;
   var sheets = new Map();
   var states = new WeakMap();   // box → state
   var motion = null;
@@ -31,52 +32,54 @@ var ForgedFx = (function () {
 
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
-  /* 每格是 fw×fh（裝置像素）的外框，以多排排列避免高 DPI 時圖集過寬。
-     角度與舊版 CSS conic-gradient 完全對應（0° 在正上方、順時針）。 */
-  function buildSheet(color, fw, fh, ringPx) {
+  function createSheet(color, fw, fh, ring) {
     var canvas = document.createElement('canvas');
     canvas.width = fw * SHEET_COLUMNS;
     canvas.height = fh * Math.ceil(FRAMES / SHEET_COLUMNS);
     var ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    var c = hexToRgb(color), white = [255, 255, 255];
-    for (var i = 0; i < FRAMES; i++) {
-      var ox = (i % SHEET_COLUMNS) * fw;
-      var oy = Math.floor(i / SHEET_COLUMNS) * fh;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(ox, oy, fw, fh);
-      ctx.rect(ox + ringPx, oy + ringPx, fw - ringPx * 2, fh - ringPx * 2);
-      ctx.clip('evenodd');
-      // 底色：品質色 25%（舊版 .item-forged-lite 的 background）
-      ctx.fillStyle = rgba(c, 0.25);
-      ctx.fillRect(ox, oy, fw, fh);
-      var g = ctx.createConicGradient(-Math.PI / 2 + (i / FRAMES) * Math.PI * 2, ox + fw / 2, oy + fh / 2);
-      g.addColorStop(0, rgba(c, 0));
-      g.addColorStop(55 / 360, rgba(c, 1));
-      g.addColorStop(72 / 360, rgba(white, 1));
-      g.addColorStop(90 / 360, rgba(white, 0));
-      g.addColorStop(180 / 360, rgba(c, 0));
-      g.addColorStop(235 / 360, rgba(c, 1));
-      g.addColorStop(252 / 360, rgba(white, 1));
-      g.addColorStop(270 / 360, rgba(white, 0));
-      g.addColorStop(1, rgba(white, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(ox, oy, fw, fh);
-      ctx.restore();
-    }
-    return canvas;
+    return { canvas: canvas, ctx: ctx, color: hexToRgb(color), fw: fw, fh: fh, ring: ring,
+      ready: new Uint8Array(FRAMES), next: 0 };
+  }
+
+  /* 一格是 fw×fh（裝置像素）的外框。角度沿用 CSS 版（0° 在正上方、順時針）。 */
+  function buildSheetFrame(sheet, frame) {
+    var ctx = sheet.ctx, c = sheet.color, white = [255, 255, 255];
+    var fw = sheet.fw, fh = sheet.fh, ring = sheet.ring;
+    var ox = (frame % SHEET_COLUMNS) * fw;
+    var oy = Math.floor(frame / SHEET_COLUMNS) * fh;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ox, oy, fw, fh);
+    ctx.rect(ox + ring, oy + ring, fw - ring * 2, fh - ring * 2);
+    ctx.clip('evenodd');
+    ctx.fillStyle = rgba(c, 0.25);
+    ctx.fillRect(ox, oy, fw, fh);
+    var g = ctx.createConicGradient(-Math.PI / 2 + (frame / FRAMES) * Math.PI * 2, ox + fw / 2, oy + fh / 2);
+    g.addColorStop(0, rgba(c, 0));
+    g.addColorStop(55 / 360, rgba(c, 1));
+    g.addColorStop(72 / 360, rgba(white, 1));
+    g.addColorStop(90 / 360, rgba(white, 0));
+    g.addColorStop(180 / 360, rgba(c, 0));
+    g.addColorStop(235 / 360, rgba(c, 1));
+    g.addColorStop(252 / 360, rgba(white, 1));
+    g.addColorStop(270 / 360, rgba(white, 0));
+    g.addColorStop(1, rgba(white, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, fw, fh);
+    ctx.restore();
+    sheet.ready[frame] = 1;
   }
 
   function sheetFor(color, fw, fh, scale) {
     var ring = Math.max(1, Math.round(RING * scale));
     var key = color + '|' + fw + 'x' + fh + '|' + ring;
-    var canvas = sheets.get(key);
-    if (canvas) sheets.delete(key);
-    else canvas = buildSheet(color, fw, fh, ring);
-    if (canvas) sheets.set(key, canvas);
+    var sheet = sheets.get(key);
+    if (sheet) sheets.delete(key);
+    else sheet = createSheet(color, fw, fh, ring);
+    if (sheet) sheets.set(key, sheet);
     if (sheets.size > SHEET_CACHE_LIMIT) sheets.delete(sheets.keys().next().value);
-    return canvas;
+    return sheet;
   }
 
   function hash(text) {
@@ -134,18 +137,48 @@ var ForgedFx = (function () {
     if (cv.height !== pixelHeight) cv.height = pixelHeight;
   }
 
-  function paint(s, idxBase) {
+  function paint(s, idxBase, reduced) {
     var ctx = s.ctx, sc = s.scale;
-    ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
-    for (var i = 0; i < s.inView.length; i++) {
+    var budget = SHEET_FRAMES_PER_TICK;
+    // 先填圖集再讀圖集，避免在同一影格交錯修改與複製畫布。
+    for (var i = 0; i < s.inView.length && budget > 0; i++) {
       var o = s.inView[i];
-      var fw = o.fw, fh = o.fh;
-      var sheet = o.sheet || (o.sheet = sheetFor(o.color, fw, fh, sc));
+      if (o.sheet === undefined) o.sheet = sheetFor(o.color, o.fw, o.fh, sc);
+      var sheet = o.sheet;
       if (!sheet) continue;
       var frame = (idxBase + o.phase) % FRAMES;
-      ctx.drawImage(sheet, (frame % SHEET_COLUMNS) * fw, Math.floor(frame / SHEET_COLUMNS) * fh, fw, fh,
-        Math.round(o.x * sc), Math.round((o.y - s.top) * sc), fw, fh);
+      if (!sheet.ready[frame]) {
+        buildSheetFrame(sheet, frame);
+        budget--;
+      }
     }
+    // 動畫優先產生當前需要的位置，剩餘額度依序填滿可見品質的圖集。
+    for (var j = 0; !reduced && j < s.inView.length && budget > 0; j++) {
+      var activeSheet = s.inView[j].sheet;
+      if (!activeSheet) continue;
+      while (activeSheet.next < FRAMES && budget > 0) {
+        var next = activeSheet.next++;
+        if (activeSheet.ready[next]) continue;
+        buildSheetFrame(activeSheet, next);
+        budget--;
+      }
+    }
+    var needsStaticFrame = false;
+    ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
+    for (var k = 0; k < s.inView.length; k++) {
+      var cell = s.inView[k], atlas = cell.sheet;
+      var frameId = (idxBase + cell.phase) % FRAMES;
+      if (!atlas || !atlas.ready[frameId]) {
+        if (atlas !== null) needsStaticFrame = true;
+        if (reduced || cell.lastFrame === undefined) continue;
+        frameId = cell.lastFrame;
+      }
+      cell.lastFrame = frameId;
+      var fw = cell.fw, fh = cell.fh;
+      ctx.drawImage(atlas.canvas, (frameId % SHEET_COLUMNS) * fw, Math.floor(frameId / SHEET_COLUMNS) * fh, fw, fh,
+        Math.round(cell.x * sc), Math.round((cell.y - s.top) * sc), fw, fh);
+    }
+    return reduced && needsStaticFrame;
   }
 
   function tick(box, s, now) {
@@ -161,10 +194,10 @@ var ForgedFx = (function () {
     var reduced = motion && motion.matches;
     var idxBase = reduced ? 0 : Math.floor((now % PERIOD) / PERIOD * FRAMES);
     if (idxBase !== s.lastIdx) {
-      paint(s, idxBase);
-      s.lastIdx = idxBase;
+      // 靜態模式只補畫需要的相位，完成後就停止排程。
+      s.lastIdx = paint(s, idxBase, reduced) ? -1 : idxBase;
     }
-    if (!reduced) schedule(box, s);
+    if (!reduced || s.lastIdx < 0) schedule(box, s);
   }
 
   function schedule(box, s) {

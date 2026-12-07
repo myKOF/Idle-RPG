@@ -135,6 +135,7 @@ test('Worker 髒訊號只對可見背包請求新資料，回覆前不重畫舊�
       UI_WORKER_STATE: { panelSubscriptions: { inv: true, gems: true } },
       msg: { dirty: ['inv', 'gems'] },
       suspended: false,
+      uiPanelRefreshScheduled: false,
       validUiPanelKey: () => true,
       inventoryPassiveRequestAllowed: () => allowed,
       noteInventoryPanelRequested() { c._invReqPending = false; },

@@ -222,12 +222,16 @@ test('回前景與連續切頁合併成一次首畫後的可見面板請求', ()
   c.hidden = false;
   c.handleVisibilityChange();
   c.handleVisibilityChange();
+  frames.shift()(); // 寶石頁原本排定的第一幀
   c.UI.tab = 'equip';
   c.UI_WORKER_STATE.panelSubscriptions = { battle: true, equip: true, inv: true };
   c.scheduleVisibleUiPanelRefresh(false);
   assert.deepEqual(effects, [false, true]);
   assert.equal(frames.length, 1);
   assert.deepEqual(requested, []);
+  frames.shift()();
+  assert.deepEqual(requested, []);
+  assert.equal(tasks.length, 0);
   frames.shift()();
   assert.deepEqual(requested, []);
   tasks.shift()();
@@ -242,8 +246,9 @@ test('背景停止被動面板請求，迷你戰況保留戰鬥與頂欄', () =>
   const c = vm.createContext({
     WorkerBridge: { on(_kind, fn) { tick = fn; } }, MSG_OUT: { TICK: 'tick' },
     UI: { tab: 'gems', dirty: {} }, MINI: { desktop: false },
+    uiPanelRefreshScheduled: false, hidden: true,
     UI_WORKER_STATE: { panelSubscriptions: { battle: true, gems: true, header: true } },
-    uiSyncGameTime() {}, handleWorkerUiEvents() {}, uiRenderingSuspended: () => true,
+    uiSyncGameTime() {}, handleWorkerUiEvents() {}, uiRenderingSuspended: () => c.hidden,
     validUiPanelKey: () => true, requestPanelData: key => requests.push(key)
   });
   vm.runInContext(body, c);
@@ -251,6 +256,11 @@ test('背景停止被動面板請求，迷你戰況保留戰鬥與頂欄', () =>
   tick({ dirty });
   assert.deepEqual(requests, []);
   c.MINI.desktop = true;
+  tick({ dirty });
+  assert.deepEqual(requests, ['battle', 'header']);
+  requests.length = 0;
+  c.hidden = false;
+  c.uiPanelRefreshScheduled = true;
   tick({ dirty });
   assert.deepEqual(requests, ['battle', 'header']);
 });

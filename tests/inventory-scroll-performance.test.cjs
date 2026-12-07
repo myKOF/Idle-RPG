@@ -27,7 +27,8 @@ function mount(count = 1200) {
   const items = Array.from({ length: count }, (_, i) => ({ id: 'i' + i, rarity: i % 2 + 5, slot: 'weapon' }));
   const c = {
     UI: { tab: 'equip', inventoryVisibleRows: 3, inventorySortIndex: 0, inventoryScrolling: true },
-    UI_WORKER_STATE: { panelVersions: { inv: 1 } },
+    UI_WORKER_STATE: { panelVersions: { inv: 1 }, panelRequests: {} },
+    uiPanelRefreshScheduled: false,
     snapshot: { items, count, cap: 2000 }, header: { player: {} },
     $id: node, STR: n => String(n), fmt: String,
     inventoryExpandMax: () => 2000, inventoryExpandCost: () => 1,
@@ -107,6 +108,82 @@ test('小背包不走虛擬捲動快取', () => {
   assert.equal(m.calls.html, 20); assert.equal(m.calls.grid, 1);
 });
 
+test('進入大背包時分幀補格，從目前可見排開始且每一步保持捲動高度', () => {
+  const { c, box, calls } = mount();
+  const frames = [];
+  c.requestAnimationFrame = fn => frames.push(fn);
+  c.uiRenderingSuspended = () => false;
+  c.UI.inventoryEntryTab = 'equip';
+  c.UI.inventoryVisibleRows = 9;
+  box.scrollTop = 64 * 50;
+  c.renderInventory();
+  assert.equal(box.keys[1], 'i500');
+  assert.equal(calls.html, 30);
+  assert.equal(box._invVirtualRender, null);
+  function gridRows() {
+    const spacers = box.htmls.filter(html => html.startsWith('<div'));
+    const spacerRows = spacers.reduce((sum, html) => sum + Number(html.match(/grid-row: span (\d+)/)[1]), 0);
+    return spacerRows + (box.keys.length - spacers.length) / 10;
+  }
+  assert.equal(gridRows(), 120);
+  while (frames.length) {
+    const htmlBefore = calls.html;
+    frames.shift()();
+    assert.ok(calls.html - htmlBefore <= 30);
+    assert.equal(gridRows(), 120);
+    assert.equal(box.scrollTop, 64 * 50);
+  }
+  assert.equal(box.keys[1], 'i460');
+  assert.equal(box.keys.at(-2), 'i629');
+  assert.equal(calls.html, 170);
+  assert.equal(box._invVirtualRender.first, 460);
+});
+
+test('離開背包或有新捲動時，上一個分批畫面不能蓋回去', () => {
+  const { c, box, calls } = mount();
+  const frames = [];
+  c.requestAnimationFrame = fn => frames.push(fn);
+  c.uiRenderingSuspended = () => false;
+  c.UI.inventoryEntryTab = 'equip';
+  c.renderInventory();
+  c.UI.tab = 'gems';
+  frames.shift()();
+  assert.equal(calls.grid, 1);
+  c.UI.tab = c.UI.inventoryEntryTab = 'equip';
+  c.renderInventory();
+  box.scrollTop = 64 * 90;
+  c.renderInventory(true);
+  assert.equal(calls.grid, 3);
+  assert.equal(box.keys[1], 'i860');
+  frames.shift()();
+  assert.equal(calls.grid, 3);
+});
+
+test('切到另一個共用背包頁時，尚未換掉的格子不觸發上一頁的操作', () => {
+  const start = source.indexOf("var cell = e.target.closest('.item-cell, .eq-slot');");
+  const end = source.indexOf('    // 洗煉模式：', start);
+  const calls = [];
+  const c = vm.createContext({
+    UI: { tab: 'equip' },
+    hideTooltip() {}, isUiCommandPending: () => false, nodePendingKey: String, itemPendingKey: String,
+    selectFilledCell() { calls.push('select'); }, renderDetail() {},
+    sendUiCommand(name) { calls.push(name); return Promise.resolve(); }
+  });
+  vm.runInContext('function click(e) {' + source.slice(start, end) + '}', c);
+  function click(itemSource) {
+    const cell = { getAttribute: name => name === 'data-src' ? itemSource : 'item-1',
+      classList: { contains: () => false } };
+    c.click({ target: { closest: () => cell } });
+  }
+  click('forgeinv');
+  assert.deepEqual(calls, []);
+  click('inv');
+  c.UI.tab = 'forge';
+  click('inv');
+  click('forgeinv');
+  assert.deepEqual(calls, ['select', 'forge.placeItem']);
+});
+
 test('捲軸或容器改變實際寬度時，沒有resize事件也會重新量欄數', () => {
   const m = mount(); m.c.renderInventory(); assert.equal(m.box._invGridColumns, 10);
   m.box.clientWidth = 630; m.c.renderInventory(true);
@@ -129,13 +206,16 @@ test('正式scroll繫結合併同幀事件並走捲動路徑，停止後仍補�
   const box = { hasAttribute: () => true, addEventListener(name, fn, options) {
     assert.equal(name, 'scroll'); assert.equal(options.passive, true); handler = fn;
   } };
-  const c = { UI: {}, $id: () => box, inventoryBoxVisible: () => true,
+  const c = { UI: { tab: 'equip' }, $id: () => box, inventoryBoxVisible: () => true,
     setTimeout(fn) { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id),
     requestAnimationFrame(fn) { frames.push(fn); return frames.length; },
     hideTooltip() {}, renderInventory: arg => calls.push(arg), renderDetail: () => calls.push('detail') };
   vm.createContext(c); vm.runInContext(source.slice(source.indexOf("  var inventoryGrid = $id('inventory-grid');"),
     source.indexOf('  /* 主捲動區捲動期間')), c);
+  box._invPaintNext = () => {};
   handler(); handler(); assert.equal(frames.length, 1); assert.equal(c.UI.inventoryScrolling, true);
+  assert.equal(box._invPaintNext, null);
+  assert.equal(c.UI.inventoryEntryTab, 'equip');
   frames.shift()(); assert.deepEqual(calls, [true]);
   c.UI.inventoryDetailRefreshPending = true;
   assert.equal(timers.size, 1); [...timers.values()][0]();

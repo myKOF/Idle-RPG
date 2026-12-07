@@ -131,7 +131,7 @@ test('裝備與背包頁由 Worker panel 投影渲染並以 Command 修改狀態
     }));
   assert.ok(scrollReadAt >= 0, 'renderInventory 應在進入時就讀好捲動位置');
   assert.ok(scrollReadAt < firstWriteAt, 'renderInventory 必須在任何 DOM 寫入之前讀取捲動位置');
-  assert.match(ui, /cellKeys\.unshift\('__inv-spacer-top'\);[\s\S]*?cellKeys\.push\('__inv-spacer-bottom'\);/);
+  assert.match(renderInventory, /cellKeys\.push\('__inv-spacer-top'\);[\s\S]*?cellKeys\.push\(displayedItems\[i\]\.id\);[\s\S]*?cellKeys\.push\('__inv-spacer-bottom'\);/);
   // 原始碼不得含控制字元（這條斷言是被真的踩到才加的：墊片鍵值曾誤植 NUL 位元組）
   var controlCharIndex = Array.prototype.findIndex.call(ui, function (ch) {
     var code = ch.charCodeAt(0);
