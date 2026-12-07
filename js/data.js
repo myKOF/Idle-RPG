@@ -224,9 +224,9 @@ function towerOpenMaxFloor() {
   return Math.max(0, Math.min(TOWER_MAX_FLOOR, Math.floor(Number(DEMO_TOWER_MAX_FLOOR) || 0)));
 }
 var REINCARNATION_RANKS =['冒險者', '勇者', '大劍師', '破世者', '不朽者', '王者', '大主宰', '神聖尊者', '大聖王', '至高主宰', '位面創世神', '神位1階', '神位2階', '神位3階', '神位4階', '神位5階', '神位6階', '神位7階', '神位8階', '神位9階', '神位終階'];
-var REINCARNATION_HP_MULTIPLIERS = [1, 1.5, 2.5, 3.5, 5, 7, 9, 11, 15, 19, 25, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
-var REINCARNATION_MP_MULTIPLIERS = [1, 1.5, 2.5, 3.5, 5, 7, 9, 11, 15, 19, 25, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
-var REINCARNATION_STAT_MULTIPLIERS = [1, 1.5, 2.5, 3.5, 5, 7, 9, 11, 15, 19, 25, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
+var REINCARNATION_HP_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
+var REINCARNATION_MP_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
+var REINCARNATION_STAT_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
 // 升級經驗基礎增加值：升級所需經驗在括號外再加此值（依轉生次數；轉生 0 次為 0，1~20 次見轉生對照表 參數 e）。
 var REINCARNATION_EXP_BASE_ADD = [0, 800000, 1500000, 3000000, 6000000, 25000000, 48000000, 80000000, 156000000, 252000000, 584000000, 768000000, 1536000000, 3072000000, 6144000000, 12288000000, 24576000000, 49152000000, 98304000000, 196608000000, 393216000000];
 var REINCARNATION_EXP_MULTIPLIERS = [1, 50.11872336272722, 3162.2776601683795, 63095.7344480193, 1000000, 31622776.60168379, 1995262314.9688828, 316227766016.83795, 1e14, 1e17, 1e21, 1e15, 1e17, 1e19, 1e21, 1e23, 1e25, 1e27, 1e29, 1e32, 1e36];
@@ -837,10 +837,10 @@ var AFFIX_POOL = {
   hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  str: { name: '力量', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  agi: { name: '敏捷', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  int: { name: '智力', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  vit: { name: '體質', base: 3, lv: 1, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
@@ -880,7 +880,7 @@ var AFFIX_POOL = {
   elemDmgWind: { name: '風屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
   aoeDmg: { name: '範圍傷害%', base: 2, lv: 0.01, pct: true, weight: 4, minR: 4, slots: ['weapon', 'belt', 'ring', 'amulet'] },
   blockRate: { name: '格擋率%', base: 1, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['weapon', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
-  blockDmgRed: { name: '格擋減傷%', base: 4, lv: 0.06, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
+  blockDmgRed: { name: '格擋減傷%', base: 2, lv: 0.02, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
   evasion: { name: '閃避率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['helmet', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   tenacity: { name: '韌性%', base: 4, lv: 0.08, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
   shieldEff: { name: '護盾效率%', base: 4, lv: 0.01, pct: true, weight: 2, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
