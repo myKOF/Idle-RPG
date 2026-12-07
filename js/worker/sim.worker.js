@@ -11,7 +11,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    模擬層檔案一律原封不動載入，不得在此改寫其行為——那 17 支同時是 116 支
    既有測試的受測對象。 */
 
-  importScripts('protocol.js?v=20261206-chest-unmerged-results-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261201-levelup-queue-v1');
+  importScripts('protocol.js?v=20261207-inventory-ui-stall-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261207-resume-tab-stall-v1');
 // 離線結算等分批工作亦共用暫停時鐘；訊息與loop仍能回應存檔及PING。
 if (typeof GameClock !== 'undefined') {
   globalThis.setTimeout = GameClock.setTimeout;

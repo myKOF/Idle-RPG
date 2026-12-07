@@ -175,14 +175,82 @@ test('Worker 背景事件只保留最新 float，切回時再送出', () => {
   vm.runInContext(shimSrc, context, { filename: 'js/worker/shim.js' });
 
   context.shimPushEvent('log', { msg: '保留日誌' });
+  context.shimPushEvent('vfx', { fxKind: 'projectile' });
   context.shimSetBackground(true);
+  assert.equal(context.shimDrainUrgentVisualEvents().length, 0);
   context.shimPushEvent('float', { text: '第一筆' });
   context.shimPushEvent('float', { text: '最新一筆' });
+  for (let i = 0; i < context.SHIM_EVENT_CAP * 2; i++) {
+    context.shimPushEvent('vfx', { fxKind: 'hit' });
+    context.shimPushEvent('act', { animation: 'attack' });
+    context.shimPushEvent('levelup', { level: i });
+  }
+  context.shimPushEvent('notice', { key: 'achievementUnlocked' });
   const hiddenEvents = context.shimDrainEvents();
-  assert.equal(hiddenEvents.filter((event) => event.kind === 'float').length, 0);
+  assert.deepEqual(Array.from(hiddenEvents, event => event.kind), ['log', 'notice']);
 
   context.shimPushEvent('float', { text: '切回前最後一筆' });
   context.shimSetBackground(false);
   const visibleEvents = context.shimDrainEvents();
   assert.equal(visibleEvents.filter((event) => event.kind === 'float').map((event) => event.text).join('|'), '切回前最後一筆');
+  context.shimPushEvent('act', { animation: 'attack' });
+  assert.equal(context.shimDrainUrgentVisualEvents()[0].kind, 'act');
+});
+
+test('回前景與連續切頁合併成一次首畫後的可見面板請求', () => {
+  const frames = [], tasks = [], requested = [], effects = [];
+  const c = vm.createContext({
+    UI: { tab: 'gems' }, hidden: true,
+    uiLastRenderingSuspended: null, uiPanelRefreshScheduled: false, uiPanelRefreshOnResume: false,
+    UI_WORKER_STATE: { panelSubscriptions: { battle: true, gems: true }, panelRequests: {} },
+    uiRenderingSuspended: () => c.hidden,
+    validUiPanelKey: () => true,
+    inventoryBoxVisible: () => c.UI.tab === 'equip',
+    noteInventoryPanelRequested() {},
+    requestPanelData: key => requested.push(key),
+    requestAnimationFrame: fn => frames.push(fn),
+    setTimeout: fn => tasks.push(fn),
+    vfxSetEnabled: on => effects.push(on),
+    hideTooltip() {}, clearBackgroundEnemyFloats() {}, showBackgroundLatestEnemyFloat() {},
+    uiInvalidateFloatLayout() {}, markVisibleUiDirty() {}
+  });
+  for (const name of ['scheduleVisibleUiPanelRefresh', 'handleVisibilityChange']) {
+    vm.runInContext(uiSrc.match(new RegExp('^function ' + name + '\\([^]*?^}', 'm'))[0], c);
+  }
+  c.handleVisibilityChange();
+  c.handleVisibilityChange();
+  c.hidden = false;
+  c.handleVisibilityChange();
+  c.handleVisibilityChange();
+  c.UI.tab = 'equip';
+  c.UI_WORKER_STATE.panelSubscriptions = { battle: true, equip: true, inv: true };
+  c.scheduleVisibleUiPanelRefresh(false);
+  assert.deepEqual(effects, [false, true]);
+  assert.equal(frames.length, 1);
+  assert.deepEqual(requested, []);
+  frames.shift()();
+  assert.deepEqual(requested, []);
+  tasks.shift()();
+  assert.deepEqual(requested, ['battle', 'equip', 'inv']);
+});
+
+test('背景停止被動面板請求，迷你戰況保留戰鬥與頂欄', () => {
+  const start = uiSrc.indexOf('WorkerBridge.on(MSG_OUT.TICK,');
+  const body = uiSrc.slice(start, uiSrc.indexOf('WorkerBridge.on(MSG_OUT.VISUAL,', start));
+  const requests = [];
+  let tick;
+  const c = vm.createContext({
+    WorkerBridge: { on(_kind, fn) { tick = fn; } }, MSG_OUT: { TICK: 'tick' },
+    UI: { tab: 'gems', dirty: {} }, MINI: { desktop: false },
+    UI_WORKER_STATE: { panelSubscriptions: { battle: true, gems: true, header: true } },
+    uiSyncGameTime() {}, handleWorkerUiEvents() {}, uiRenderingSuspended: () => true,
+    validUiPanelKey: () => true, requestPanelData: key => requests.push(key)
+  });
+  vm.runInContext(body, c);
+  const dirty = ['battle', 'gems', 'header'];
+  tick({ dirty });
+  assert.deepEqual(requests, []);
+  c.MINI.desktop = true;
+  tick({ dirty });
+  assert.deepEqual(requests, ['battle', 'header']);
 });

@@ -41,6 +41,7 @@ test('selected inventory item survives an ordinary panel refresh with detail dat
     inventoryCapacityNow: () => 100,
     viewedEquipment: () => ({}),
     UI: { sel: { id: item.id, source: 'inv' } },
+    rememberEquipmentSelection: () => { context.selectionSaved = context.UI.sel; },
     UI_WORKER_STATE: {
       panels: { inv: null, equip: { equipment: {} } },
       panelRequests: {},
@@ -72,8 +73,10 @@ test('selected inventory item survives an ordinary panel refresh with detail dat
     extractFunction(uiSource, 'mergeUiPanelParams'),
     extractFunction(uiSource, 'activeUiPanelParams'),
     extractFunction(uiSource, 'requestPanelData'),
+    extractFunction(uiSource, 'inventoryForgeMode'),
     extractFunction(uiSource, 'findItemById'),
-    extractFunction(uiSource, 'findSelItem')
+    extractFunction(uiSource, 'findSelItem'),
+    extractFunction(uiSource, 'resolvePendingInventorySelection')
   ].join('\n'), context);
 
   // This is the intentionally compact ordinary response: no details are sent.
@@ -85,10 +88,22 @@ test('selected inventory item survives an ordinary panel refresh with detail dat
   context.requestPanelData('inv', true);
   assert.equal(context.sentPanel.key, 'inv');
   assert.deepEqual(Array.from(context.sentPanel.params.detailIds), [item.id]);
+  context.resolvePendingInventorySelection(context.UI_WORKER_STATE.panels.inv);
+  assert.equal(context.UI_WORKER_STATE.panelQueued.inv, undefined, '確認已有明細請求時不重送');
 
   // Execute the real worker projection with the request params, then resolve the selection.
   context.UI_WORKER_STATE.panels.inv = context.buildInventoryPanel(context.sentPanel.params);
   assert.equal(context.UI_WORKER_STATE.panels.inv.details[item.id], item);
   assert.equal(context.findSelItem(), item);
   assert.equal(context.findSelItem().affixes[0].val, 12);
+
+  // 選取還在，切頁期間裝備已被分解。明細缺失且摘要確認不存在時才清除選取。
+  context.resolvePendingInventorySelection(null);
+  assert.equal(context.UI.sel.id, item.id);
+  context.G.inventory = [];
+  context.UI_WORKER_STATE.panels.inv = context.buildInventoryPanel(context.sentPanel.params);
+  context.resolvePendingInventorySelection(context.UI_WORKER_STATE.panels.inv);
+  assert.equal(context.UI.sel, null);
+  assert.equal(context.selectionSaved, null);
+  assert.equal(context.UI_WORKER_STATE.panelQueued.inv, undefined);
 });

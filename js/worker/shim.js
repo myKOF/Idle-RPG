@@ -53,6 +53,10 @@ var _shimEventsDropped = 0;
 var _shimBackground = false;
 var _shimLatestBackgroundFloat = null;
 
+function shimIsTransientVisualKind(kind) {
+  return kind === 'vfx' || kind === 'act' || kind === 'levelup';
+}
+
 /* 背景分頁仍要持續模擬，但主執行緒可能被瀏覽器大幅降頻。
    傷害數字是純視覺事件，背景期間只保留最新一筆，避免 Worker 事件佇列
    與瀏覽器的跨執行緒訊息佇列跟著戰鬥速度無限成長。 */
@@ -65,9 +69,13 @@ function shimSetBackground(hidden) {
     for (var i = 0; i < _shimEvents.length; i++) {
       var event = _shimEvents[i];
       if (event && event.kind === 'float') latest = event;
-      else kept.push(event);
+      else if (!event || !shimIsTransientVisualKind(event.kind)) kept.push(event);
     }
     _shimEvents = kept;
+    _shimUrgentVisualEvents.length = 0;
+    _shimEvictFrom = 0;
+    _shimBirthSet.clear();
+    _shimSustainSeenAt = {};
     _shimLatestBackgroundFloat = latest;
     _shimBackground = true;
     return;
@@ -149,7 +157,9 @@ function shimSilentDropped() { return _shimSilentDropped; }
 function shimPushEvent(kind, data) {
   data = data || {};
   data.kind = kind;
-  if (_shimCatchupSilent && (kind === 'vfx' || kind === 'act' || kind === 'float' || kind === 'levelup')) { _shimSilentDropped++; return; }
+  var visual = shimIsTransientVisualKind(kind);
+  if (_shimCatchupSilent && (visual || kind === 'float')) { _shimSilentDropped++; return; }
+  if (_shimBackground && visual) return;
   if (shimIsUrgentVisualEvent(kind, data)) {
     var sustain = shimIsSustainVisualEvent(data);
     var birth = sustain && shimIsSustainBirth(data);

@@ -101,7 +101,8 @@ var UI_WORKER_STATE = {
   panelRequestSeq: Object.create(null),
   panelResponseSeq: Object.create(null),
   panelQueued: Object.create(null),
-  panelVersions: Object.create(null)
+  panelVersions: Object.create(null),
+  invRequestParams: null
 };
 
 /*
@@ -320,6 +321,7 @@ function handleWorkerRestarting(event) {
 function resetUiWorkerPanelState() {
   UI_WORKER_STATE.panelRequests = Object.create(null);
   UI_WORKER_STATE.panelQueued = Object.create(null);
+  UI_WORKER_STATE.invRequestParams = null;
   UI_WORKER_STATE.panelRequestSeq = Object.create(null);
   UI_WORKER_STATE.panelResponseSeq = Object.create(null);
   UI_WORKER_STATE.panels = Object.create(null);
@@ -401,6 +403,37 @@ function refreshUiPanelSubscriptions() {
   Object.keys(desired).forEach(function (key) {
     UI_WORKER_STATE.panelSubscriptions[key] = true;
   });
+}
+
+var uiPanelRefreshScheduled = false;
+var uiPanelRefreshOnResume = false;
+
+function scheduleVisibleUiPanelRefresh(resuming) {
+  if (resuming) uiPanelRefreshOnResume = true;
+  if (uiPanelRefreshScheduled) return;
+  uiPanelRefreshScheduled = true;
+  function refresh() {
+    uiPanelRefreshScheduled = false;
+    if (uiRenderingSuspended()) return;
+    var resume = uiPanelRefreshOnResume;
+    uiPanelRefreshOnResume = false;
+    // 以實際畫出的分頁為準。快速切頁或恢復前景只更新最後停留的頁面。
+    var keys = resume ? Object.keys(UI_WORKER_STATE.panelSubscriptions) : [UI.tab];
+    if (!resume && inventoryBoxVisible()) keys.push('inv');
+    if (!resume && UI.tab === 'runes') keys.push('gems', 'equip');
+    if (!resume && UI.tab === 'relics') keys.push('header');
+    keys.forEach(function (key) {
+      if (!validUiPanelKey(key) || (!resume && UI_WORKER_STATE.panelRequests[key])) return;
+      if (key === 'inv') {
+        if (!inventoryBoxVisible()) return;
+        noteInventoryPanelRequested();
+      }
+      requestPanelData(key, true);
+    });
+  }
+  // 讓分頁切換先呈現，再請 Worker 建立投影。
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { setTimeout(refresh, 0); });
+  else setTimeout(refresh, 0);
 }
 
 function viewState() {
@@ -612,6 +645,7 @@ function requestPanelData(key, force, params) {
     delete UI_WORKER_STATE.panelRequests[key];
     return false;
   }
+  if (key === 'inv') UI_WORKER_STATE.invRequestParams = requestParams;
   return requestSeq;
 }
 
@@ -966,6 +1000,7 @@ function handleWorkerUiEvents(events) {
     }
     // 技能／增益特效（協議 v10）：實際畫法在 js/vfx.js，這裡只轉交
     if (event.kind === 'vfx') {
+      if (typeof uiRenderingSuspended === 'function' && uiRenderingSuspended()) return;
       queueWorkerVisualEvent(event);
       return;
     }
@@ -1321,18 +1356,23 @@ function bindWorkerUiState() {
     if (msg.view) applyUiBossFightView(msg.view);
     uiSyncGameTime(msg.view); // 對時：讓畫面上的倒數與狀態到期判定有正確基準
     handleWorkerUiEvents(msg.events);
+    var suspended = typeof uiRenderingSuspended === 'function' && uiRenderingSuspended();
+    // 主畫面隱藏時，只為正在顯示的迷你戰況保留它需要的兩個面板。
+    if (suspended && !(typeof MINI !== 'undefined' && (MINI.desktop || MINI.win ||
+      (MINI.video && document.pictureInPictureElement === MINI.video)))) return;
     if (UI_WORKER_STATE.viewSubscribed) {
       UI.dirty.header = true;
       UI.dirty.battle = true;
     }
 
-    if (UI.tab === 'tower' && msg.view && msg.view.towerActive) {
+    if (!suspended && UI.tab === 'tower' && msg.view && msg.view.towerActive) {
       requestPanelData('tower', true);
     }
 
     var dirty = msg.dirty || [];
     for (var i = 0; i < dirty.length; i++) {
       var key = dirty[i];
+      if (suspended && key !== 'battle' && key !== 'header') continue;
       if (!validUiPanelKey(key) ||
         !UI_WORKER_STATE.panelSubscriptions[key]) {
         continue;
@@ -1357,6 +1397,7 @@ function bindWorkerUiState() {
   WorkerBridge.on(MSG_OUT.PANEL, function (msg) {
     if (!validUiPanelKey(msg.name)) return;
     var previousPanel = UI_WORKER_STATE.panels[msg.name];
+    var inventoryRenderPending = msg.name === 'inv' && UI.tab === 'equip' && UI.dirty.inv;
     var inventoryGridUnchanged = msg.name === 'inv' &&
       inventoryGridSnapshotEqual(previousPanel, msg.data);
     var responseSeq = UI_WORKER_STATE.panelRequests[msg.name] ||
@@ -1371,12 +1412,13 @@ function bindWorkerUiState() {
       (UI_WORKER_STATE.panelVersions[msg.name] || 0) + 1;
     UI_WORKER_STATE.panelResponseSeq[msg.name] = responseSeq;
     delete UI_WORKER_STATE.panelRequests[msg.name];
+    if (msg.name === 'inv') UI_WORKER_STATE.invRequestParams = null;
     UI.dirty[msg.name] = true;
     // detailIds responses contain the same inventory cell summaries but add
     // one full item in `details`.  Rebuilding the whole grid here replaces
     // the cell under the mouse, which emits mouseout/mouseover again and can
     // start an endless tooltip request/repaint loop.
-    if (inventoryGridUnchanged && (UI.tab === 'equip' || UI.tab === 'forge')) {
+    if (inventoryGridUnchanged && !inventoryRenderPending && (UI.tab === 'equip' || UI.tab === 'forge')) {
       UI.dirty.inv = false;
       // A hover-only detail response must not refresh selection classes.  The
       // selected pane needs a refresh only when its own full item arrived.
@@ -1388,7 +1430,7 @@ function bindWorkerUiState() {
     }
     /* 指令造成格線內容、數量或容量變更時，不能等下一輪 dirty tick 才
        重建背包；否則舊 item-cell 會暫留，且 pending 控制可能被重繪覆蓋。 */
-    if (msg.name === 'inv' && UI.tab === 'equip' && !inventoryGridUnchanged) {
+    if (msg.name === 'inv' && UI.tab === 'equip' && (inventoryRenderPending || !inventoryGridUnchanged)) {
       renderInventory();
       UI.dirty.inv = false;
     } else if (msg.name === 'equip' && UI.tab === 'equip') {
@@ -2839,9 +2881,7 @@ function markTabDirty(name) {
 }
 
 function switchTab(name) {
-  var previousTab = UI.tab;
   if (typeof QuestGuide !== 'undefined') QuestGuide.clearHighlight();
-  if (UI.tab === 'tower' && name !== 'tower' && UI.tooltipAnchor && UI.tooltipAnchor.id === 'btn-tower-floor-boss-tip') hideTooltip();
   if (name !== 'forge') closeForgeStonePicker();
   if (name === 'settings' && typeof GameMenu !== 'undefined') { GameMenu.openSettings(); return; }
   if (name === 'talents') {
@@ -2849,18 +2889,16 @@ function switchTab(name) {
     if (!talentSnapshot || talentViewReincarnations(talentSnapshot) < TALENT_UNLOCK_REINCARNATION) name = 'equip';
   }
   if (name === 'gems' && UI.tab !== 'gems' && UI.gemBrowse && UI.gemBrowse.tool === 'resonance' && typeof gresResetSelection === 'function') gresResetSelection();
+  if (name !== UI.tab) {
+    hideTooltip();
+    UI.pendingItemTooltip = UI.hoveredItemTooltip = null;
+  }
   UI.tab = name;
   mountInventoryBox(name === 'forge');
   uiInvalidateFloatLayout();   // 切分頁會改變版面，浮字幾何快取要作廢
   syncVfxQualityForTab();
   refreshUiPanelSubscriptions();
   markTabDirty(name);
-  // 分頁重新取得最新快照：背景分頁的 dirty 訊號可能已被 Worker 消費，
-  // 若只標記 UI dirty，切回技能頁時會繼續顯示舊技能點／裝載欄數量。
-  if (validUiPanelKey(name)) requestPanelData(name, true);
-  if (previousTab !== name && inventoryBoxVisible()) requestPanelData('inv', true);
-  if (name === 'runes') { requestPanelData('gems', true); requestPanelData('equip', true); }
-  if (name === 'relics') { requestPanelData('header', true); if (typeof renderRelics === 'function') renderRelics(true); }
   var activeTabButton = document.querySelector('.tab-btn.active');
   var nextTabButton = document.querySelector('.tab-btn[data-tab="' + name + '"]');
   if (activeTabButton && activeTabButton !== nextTabButton) activeTabButton.classList.remove('active');
@@ -2869,6 +2907,8 @@ function switchTab(name) {
   var nextTabSection = document.getElementById('tab-' + name);
   if (activeTabSection && activeTabSection !== nextTabSection) activeTabSection.classList.remove('active');
   if (nextTabSection) nextTabSection.classList.add('active');
+  scheduleVisibleUiPanelRefresh(false);
+  if (name === 'relics' && typeof renderRelics === 'function') renderRelics(true);
   if (name !== 'settings') UI.saveNoticeId = null;
   // 熔爐改版公告：玩家切到熔爐分頁後停止頁籤閃爍
   if (name === 'newforge') {
@@ -6086,6 +6126,22 @@ function equipRuneGridHTML(it, gemsSnapshot, draft) {
   return icons.length ? '<div class="equip-socket-gem-grid">' + icons.join('') + '</div>' : '<div class="equip-material-empty">' + STR(1800) + '</div>';
 }
 
+function resolvePendingInventorySelection(snapshot) {
+  if (!snapshot || !UI.sel || UI.sel.source !== 'inv' || !UI.sel.id) return;
+  var id = UI.sel.id;
+  if (!inventoryViewItem(snapshot, id, false)) {
+    // 掛機期間可能已分解或替換這件裝備。最新快照確認不存在後，清除選取。
+    UI.sel = null;
+    rememberEquipmentSelection();
+    return;
+  }
+  var requests = [UI_WORKER_STATE.invRequestParams, UI_WORKER_STATE.panelQueued.inv];
+  if (requests.some(function (params) {
+    return params && (params.full || (params.detailIds && params.detailIds.indexOf(id) >= 0));
+  })) return;
+  requestPanelData('inv', true, { detailIds: [id] });
+}
+
 function renderDetail() {
   var pane = $id('detail-pane');
   var it = findSelItem();
@@ -6122,14 +6178,11 @@ function renderDetail() {
   var invSnapshot = uiInventoryPanelSnapshot();
   var gemsSnapshot = uiGemsPanelSnapshot();
   var player = headerSnapshot && headerSnapshot.player;
-  if (UI.sel && UI.sel.source === 'inv' && UI.sel.id && (!invSnapshot || !invSnapshot.details || !invSnapshot.details[UI.sel.id])) {
-    requestPanelData('inv', true, { detailIds: [UI.sel.id] });
-  }
+  if (!it && UI.sel && UI.sel.source === 'inv') resolvePendingInventorySelection(invSnapshot);
   updateSelectionUI();
   if (!it) {
     if (!UI.sel) UI.equipActionCooldown = null;
     if (UI.sel && UI.sel.source === 'inv' && UI.sel.id) {
-      requestPanelData('inv', true, { detailIds: [UI.sel.id] });
       pane.innerHTML = '<div class="hint">' + STR(1197) + '</div>';
     } else {
       pane.innerHTML = '<div class="hint">' + STR(1198) + '</div>';
@@ -7877,16 +7930,25 @@ function syncVfxQualityForTab() {
 }
 
 function markVisibleUiDirty() {
-  Object.keys(UI.dirty).forEach(function (key) { UI.dirty[key] = true; });
+  UI.dirty.header = true;
+  UI.dirty.battle = true;
+  markTabDirty(UI.tab);
   UI.battleLayoutDirty = true;
 }
 
+var uiLastRenderingSuspended = null;
+
 function handleVisibilityChange() {
-  if (uiRenderingSuspended()) {
+  var suspended = uiRenderingSuspended();
+  if (suspended === uiLastRenderingSuspended) return;
+  uiLastRenderingSuspended = suspended;
+  if (suspended) {
     // 背景分頁會暫停 CSS animation 與 timer；保留這些節點會讓過期的
     // 領域／光束／粒子在回到前景時一起恢復，形成特效堆積。
     if (typeof vfxSetEnabled === 'function') vfxSetEnabled(false);
     if (typeof VFXTower !== 'undefined') VFXTower.stop();
+    hideTooltip();
+    UI.pendingItemTooltip = UI.hoveredItemTooltip = null;
     clearBackgroundEnemyFloats();
     return;
   }
@@ -7896,7 +7958,7 @@ function handleVisibilityChange() {
   markVisibleUiDirty();
   // 回到前景時版面可能已經不同（視窗被縮放過、裝置旋轉），浮字幾何快取一律作廢
   uiInvalidateFloatLayout();
-  uiTick();
+  scheduleVisibleUiPanelRefresh(true);
 }
 
 /* ---- 背包面板請求節流 ----
@@ -7920,9 +7982,7 @@ function handleVisibilityChange() {
    被擋下的請求記在 _invReqPending，由 uiTick 補送。節流是延後，不是丟棄。 */
 var INV_REQ_IDLE_MS = 1000;      // 純掛機時的最短請求間隔
 var INV_REQ_HOVER_MS = 4000;     // 指標停在背包格線上時的最短間隔
-var INV_REQ_INTERACT_MS = 800;   // 玩家操作後多久內完全不節流
 var _invReqAt = 0;
-var _invReqInteractAt = 0;
 var _invReqPointerInGrid = false;
 var _invReqPending = false;
 var _invReqBound = false;
@@ -7932,21 +7992,13 @@ function bindInventoryRequestThrottle() {
   var box = $id('inventory-grid');
   if (!box) return;
   _invReqBound = true;
-  // 頁面剛載入視同互動中：開機那幾百毫秒面板才陸續抵達，這段節流會讓玩家看到空背包
-  _invReqInteractAt = Date.now();
   box.addEventListener('mouseenter', function () { _invReqPointerInGrid = true; });
   box.addEventListener('mouseleave', function () { _invReqPointerInGrid = false; });
-  /* 捕獲階段收所有點擊與按鍵：不必逐一列舉哪些控制項會影響背包，
-     漏列一個就會變成「某個按鈕按了要等一秒才有反應」這種很難查的問題。 */
-  document.addEventListener('pointerdown', function () { _invReqInteractAt = Date.now(); }, true);
-  document.addEventListener('keydown', function () { _invReqInteractAt = Date.now(); }, true);
 }
 
 function inventoryPassiveRequestAllowed() {
   bindInventoryRequestThrottle();
-  var now = Date.now();
-  if (now - _invReqInteractAt < INV_REQ_INTERACT_MS) return true;
-  return now - _invReqAt >= (_invReqPointerInGrid ? INV_REQ_HOVER_MS : INV_REQ_IDLE_MS);
+  return !_invReqAt || Date.now() - _invReqAt >= (_invReqPointerInGrid ? INV_REQ_HOVER_MS : INV_REQ_IDLE_MS);
 }
 
 function noteInventoryPanelRequested() {
@@ -8003,8 +8055,11 @@ function uiTick() {
   uiTickStep('buffTooltip', function () { refreshBuffTooltip(); });
   var towerSnapshot = UI.tab === 'tower' ? uiTowerPanelSnapshot() : null;
   if (UI.tab === 'tower' && towerViewActive(towerSnapshot)) renderTowerFight();
-  if (d.equip && UI.tab === 'equip') { renderEquip(); d.equip = false; }
-  if (d.inv && UI.tab === 'equip') { renderInventory(); d.inv = false; }
+  if (UI.tab === 'equip' && !uiPanelRefreshScheduled) {
+    // 已排定更新時沿用舊 DOM，避免新快照抵達前先用舊資料重畫一次。
+    if (d.equip && !UI_WORKER_STATE.panelRequests.equip) { renderEquip(); d.equip = false; }
+    if (d.inv && !UI_WORKER_STATE.panelRequests.inv) { renderInventory(); d.inv = false; }
+  }
   // 舊生產線頁已移除；零件庫/附魔書/強化統計變動（dirty.factory）一併驅動熔爐頁重繪
   if ((d.newforge || d.inv || d.factory) && UI.tab === 'newforge') { renderNewForge(); d.newforge = false; d.factory = false; d.inv = false; }
   if ((d.forge || d.inv || d.gems) && UI.tab === 'forge') {
@@ -11889,7 +11944,6 @@ function initUI() {
   document.querySelectorAll('.tab-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       switchTab(b.getAttribute('data-tab'));
-      UI.dirty.equip = true; UI.dirty.inv = true; UI.dirty.factory = true; UI.dirty.newforge = true; UI.dirty.forge = true; UI.dirty.tower = true; UI.dirty.gems = true; UI.dirty.skills = true; UI.dirty.talents = true;
     });
   });
 
