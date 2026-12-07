@@ -41,10 +41,10 @@ Store 後方各有 20 列逐級設定，與寶石階級／數量表使用同一�
 
 逐級預設分布沿用原通用設定。遺物提供的高階寶石、裝備及符文加成會套在可抽中的候選權重上。
 
-商品生成時確定完整裝備實體與價格，購買不重擲。單件購買僅所點按鈕顯示等待，其餘商品不跟著暫時變灰；商店仍共用交易鎖，回覆到達前忽略額外購買並停用全買／刷新／饋贈以維持序列。逐卡更新實際改變的內容，滿包等失敗保留原商品DOM，售出只替換該卡；金幣影響可買狀態時仍同步更新。裝備先檢查背包空間；滿包拒絕且不扣款，於該購買鈕上方顯示向上淡出的「背包已滿」，先收起裝備tips避免遮住提示；若回覆晚到且原按鈕已隱藏／移除則不在其他頁浮字。成功直接入背包，不經自動穿戴／熔解。全買會略過無法購買的項目並繼續其他商品。商品sold旗標保留至下一次刷新／召喚。
+商品生成時確定完整裝備實體與價格，購買不重擲。單件購買僅所點按鈕顯示等待，其餘商品不跟著暫時變灰；商店仍共用交易鎖，回覆到達前忽略額外購買並停用全買／刷新／饋贈以維持序列。逐卡更新實際改變的內容，發放失敗保留原商品DOM，售出只替換該卡；金幣影響可買狀態時仍同步更新。購買裝備比照一般裝備掉落，將原商品實體交給pushConveyor進熔爐總佇列，再依既有自動穿裝及品質勾選決定穿戴、拆解或保留入包，不重擲裝備。背包滿不阻擋購買入爐；總佇列滿載（含各爐專屬佇列）或後備輸送帶無法收下時，商品保留且不扣款、不標售出，清出空間後可重試。全買會略過無法購買的項目並繼續其他商品。商品sold旗標保留至下一次刷新／召喚。
 
 ## 擴充接口與存檔
 
-`MYSTERY_MERCHANT_PROVIDERS` 位於 item.js，以類別提供 `available(shopLevel)`、`roll(shopLevel)`、`canBuy(item)`、`grant(item)`。roll回傳 `{kind,price,sold,...payload}`，canBuy回傳錯誤文字或null，grant完成正式庫存發放。遺物已接入：商品為 `{kind:'relic',relicId,price,sold}`，`merchantRelicPairs`讀取逐級編號權重或通用範圍，購買呼叫既有 `relicGrant(relicId,1)`。內部 `MERCHANT_RELIC_TIER_TABLE`／`relicMinTier`／`relicMaxTier`名稱保留以相容既有參數錨點，語意為遺物編號。卡片共用正式遺物圖示、名稱與效果提示；非法編號、缺金、售出、未召喚及過期交易拒絕，不扣款或發放。
+`MYSTERY_MERCHANT_PROVIDERS` 位於 item.js，以類別提供 `available(shopLevel)`、`roll(shopLevel)`、`canBuy(item)`、`grant(item)`。roll回傳 `{kind,price,sold,...payload}`，canBuy回傳錯誤文字或null，grant完成正式發放，成功可回null或undefined；失敗回錯誤文字，交易端僅在成功後扣款並標示售出。遺物已接入：商品為 `{kind:'relic',relicId,price,sold}`，`merchantRelicPairs`讀取逐級編號權重或通用範圍，購買呼叫既有 `relicGrant(relicId,1)`。內部 `MERCHANT_RELIC_TIER_TABLE`／`relicMinTier`／`relicMaxTier`名稱保留以相容既有參數錨點，語意為遺物編號。卡片共用正式遺物圖示、名稱與效果提示；非法編號、缺金、售出、未召喚及過期交易拒絕，不扣款或發放。
 
 沿用 `player.gemShop` 保存等級與庫存，券為 `player.consumables.mystery_invitation`。`MYSTERY_MERCHANT_OPEN` 及截止時間為 Worker 暫態，載入後須再次召喚，不新增存檔欄位。Worker 協議 v83 以 `tower.merchant={active,expiresAt,tickets,shop}` 提供會話與庫存；expiresAt 是實際時鐘的Unix毫秒，關閉時0。`gem.shopBuy`、`gem.shopBuyAll`、`gem.shopRefresh`、`gem.shopUpgrade` 均要求未到期會話。

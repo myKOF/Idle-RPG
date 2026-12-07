@@ -19251,3 +19251,17 @@ Worker 存活且頁面正常完成載入。
 - 預設 Pixi 的第二次八小時合成壓測在只掛第一批 45 格時成功選取新裝備，再捲到 2,957 px。新位置也從 45 格開始補齊，總高度保持 5,376 px，失效舊裝備消失，頁面及 Worker 例外 0。第一批約 687 ms，包含選取和捲動後的補格於約 3.58 秒完成。只讀核對 `css/style.css`、`js/ui-inventory-skin.js`、`js/ui-relic.js`、Worker 面板協議和模擬及瀏覽器啟動工具。未使用玩家存檔。
 - `node --test` 的 239 項相關回歸全數通過，包含背景、桌面、背包分派與分批、裝備鑲嵌、神鑄、寶石、Worker 面板與特效快取。另比對 `tests/init-ui-smoke.test.cjs`、`tests/ui-performance.test.cjs`，其中五項在修改前的 `2c6881d6` 與本版皆失敗。`node tools/string-table/build_string_csv.cjs --check` 的寫死顯示文字為 0 條。`node tools/kill-test-browsers.cjs` 確認無測試瀏覽器殘留。
 - `npm.cmd run build` 通過 816 個檔案的語法與編譯檢查，`git diff --check` 通過。修改與驗證可供 `develop` 審閱合併。
+
+
+## MERCHANT-EQUIPMENT-FORGE-20261208 — 商人裝備比照掉落入熔爐
+
+- Owner：Codex；Done，單人處理。使用者要求查明神祕商人購入裝備的去向，未入熔爐時比照一般裝備掉落處理。已確認舊版直接入背包且滿包拒絕。
+- 工作區：原ai/codex有未提交Zone_Stage_Drops來源／CSV／data且落後遠端23提交；依prompts/codex.md既有隔離分支授權，從origin/ai/codex b0e1f718建立codex/merchant-equipment-20261208與專用副本，原工作區保持。fetch與逐檔衝突預檢後，LV與Antigravity的未提交內容分屬不同段，商人交易句未被對方修改，git merge-file --object-id三方試合退出0，無語意相依。
+- 允許：js/item.js商人裝備發放及交易失敗回傳、必要主頁／Bridge／Worker快取、mystery-merchant及merchant-equipment-delivery回歸、docs/MYSTERY_MERCHANT.md、LV商人段與本段。禁止改價格／配置／素材、掉落／熔爐本身的規則與其他商品、UI版面／協議／存檔格式，以及原工作區／其他AI未完成內容；不合併或推送。
+- 方式：購入原商品實體走pushConveyor，再沿原自動穿裝／品質勾選／保留流程；背包滿不擋入爐。入爐失敗保留商品且不扣款，全買可略過滿爐裝備繼續其他類型。驗收真Worker單買／全買、實體不重擲、扣款／重購／失敗／滿包／總佇列含專屬佇列滿載、路由／拆解／保留／自動穿裝、存讀及後備輸送帶；相關回歸／Build／String及差異自我Review後獨立Commit，交使用者整合。
+- 完成／9檔：item的裝備canBuy改驗熔爐總佇列（含各爐專屬）或舊輸送帶容量；grant沿pushConveyor接原商品實體。發放失敗回原通用商品不可購買字串，buyShopGem收到錯誤時不扣款／標售出；預檢先拒絕滿載，避免掉落入口誤記商品已丟棄。主頁item／Bridge、Worker匯入item及WORKER_ASSET_VERSION同步20261208-merchant-equipment-forge-v1，商人文件／LV交易段／本段同步，沒有新數值、玩家字串、素材／素材庫、協議或存檔格式變更。
+- 專項：tests/merchant-equipment-delivery.test.cjs新增8項，修前1過7敗，修後8/8。真Worker驗證原實體不重擲／只扣一次／重購不重發／存讀佇列與sold、滿背包購買、勾選品質進爐實際拆解、未勾保留入包、自動穿空部位、總佇列＋專屬佇列滿載拒絕且不誤記丟棄、清容量重試、全買繼續寶石符文與後備輸送帶。既有mystery-merchant兩項滿包需求及舊商品等級期待改驗入爐，原金幣／價格／重購／生成規則斷言保留。
+- 核心命令：node --test --test-reporter=spec tests/merchant-equipment-delivery.test.cjs tests/mystery-merchant.test.cjs tests/gem-shop.test.cjs，39/39通過。擴大加tests/new-forge.test.cjs tests/worker-protocol.test.cjs tests/worker-shim.test.cjs tests/vfx-editor-cache-versions.test.cjs，共97項94過3敗；以唯讀記憶體換回HEAD原item.js跑new-forge／worker-protocol，40項37過3敗，完全相同失敗：拆解金幣206對193、熔爐核心23對22、協議版本89對舊期待88，未修改其斷言或來源資料。
+- 開工基線另跑mystery-merchant／merchant-cards-ui／gem-shop，共45項43過2敗，商人UI既有失敗為遺物排序舊索引假設與fixture缺uiBuffBadgeRemain；本案不改UI或消除這兩項失敗。npm.cmd run build共817檔語法／編譯全過；node tools/string-table/build_string_csv.cjs --check寫死0條；Git差異／whitespace與自我Review通過。未跑全庫、真人存檔／遊戲實機或桌面安裝包，這些為驗證限制，無本案新增已知功能風險。
+- 唯讀未改：AI規範／AGENTS／Workflow／prompts、factory.pushConveyor、newForge入爐／派發／拆解及其來源設定、UI商品可買狀態／失敗提示、Worker指令／shim／save與Store來源；其他類型商品仍走原grant。原Codex副本持續有其他作業的Task／Runes／Zone_Stage_Drops及data變更，均未接觸或納入；Antigravity的LV未提交內容保持。最後LV三方試合仍退出0，僅改其未碰觸的商人交易句。未開瀏覽器或建立擷取session，kill-test-browsers確認無殘留；沒有本案暫存產物或素材。
+- 交接：本段所在[Codex] fix: 商人購入裝備比照掉落入熔爐（SHA見交付）可供審閱合併；位於codex/merchant-equipment-20261208獨立分支／副本，未合併或推送develop／main／ai/codex。功能無未完成項；整合後重新載入即可，商品及原裝備存檔不需遷移。

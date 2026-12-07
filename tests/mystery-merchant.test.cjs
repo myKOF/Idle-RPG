@@ -57,7 +57,7 @@ test('無券與未召喚拒絕，末張券只扣一次；關閉後必須重新�
   assert.equal(panel.merchant.tickets,0);
 });
 
-test('各類商品實體、價格、金幣、滿包及重複購買由正式指令驗證',()=>{
+test('各類商品實體、價格、金幣、滿包入爐及重複購買由正式指令驗證',()=>{
   const e=game(),c=e.ctx,g=e.state();
   c.addMerchantInvitations(1);success(e,'merchant.open');
   const items=c.gemShop().items;
@@ -72,11 +72,11 @@ test('各類商品實體、價格、金幣、滿包及重複購買由正式指�
   const original=g.inventory;
   g.inventory=Array(cap).fill({locked:true});
   const before=g.player.gold;
-  assert.match(e.cmd('gem.shopBuy',{index:eqIndex}).result,/背包已滿/);
-  assert.equal(eq.sold,false);assert.equal(g.player.gold,before);
-  g.inventory=original;
   success(e,'gem.shopBuy',{index:eqIndex});
-  assert.equal(g.inventory.at(-1).id,eq.equipment.id);
+  assert.equal(eq.sold,true);assert.equal(g.player.gold,before-c.merchantItemPrice(eq));
+  assert.equal(g.newForge.queue.at(-1).id,eq.equipment.id);
+  g.inventory=original;
+  assert.equal(g.inventory.length,0);
   const after=g.player.gold;
   assert.match(e.cmd('gem.shopBuy',{index:eqIndex}).result,/售|購買/);
   assert.equal(g.player.gold,after);
@@ -86,7 +86,7 @@ test('各類商品實體、價格、金幣、滿包及重複購買由正式指�
   assert.equal(c.runeCount(rune.runeId),runeBefore+1);
 });
 
-test('全買略過滿包裝備仍能購買寶石符文；不足金幣不扣款',()=>{
+test('全買在滿包時仍可購買裝備入爐及寶石符文；不足金幣不扣款',()=>{
   const e=game(),c=e.ctx,g=e.state();
   c.addMerchantInvitations(1);success(e,'merchant.open');
   g.player.gold=0;
@@ -96,7 +96,8 @@ test('全買略過滿包裝備仍能購買寶石符文；不足金幣不扣款',
   g.player.gold=1e20;g.inventory=Array(c.inventoryCapacityWithTalents()).fill({locked:true});
   const r=e.cmd('gem.shopBuyAll');
   assert.equal(r.ok,true);assert.ok(r.result.bought>=2);
-  assert.ok(c.gemShop().items.filter(it=>it.kind==='equipment').every(it=>!it.sold));
+  assert.ok(c.gemShop().items.filter(it=>it.kind==='equipment').every(it=>it.sold));
+  assert.equal(g.newForge.queue.length,c.gemShop().items.filter(it=>it.kind==='equipment').length);
   assert.ok(c.gemShop().items.filter(it=>it.kind!=='equipment').every(it=>it.sold));
 });
 
@@ -162,7 +163,7 @@ test('新局與舊進度缺欄退回有效到達關卡，刷新才重算商品�
   assert.equal(c.merchantEquipmentProgressLevel(),100,'缺其他場景欄位時仍讀目前場景即時進度');
   const item=c.gemShop().items[0], price=c.merchantItemPrice(item);
   g.player.gold=price;success(e,'gem.shopBuy',{index:0});
-  assert.equal(g.inventory.at(-1).level,1,'購買已生成的舊商品不重新計算');
+  assert.equal(g.newForge.queue.at(-1).level,1,'購買已生成的舊商品不重新計算');
   assert.equal(g.player.gold,0);
   success(e,'gem.shopRefresh');
   assert.ok(c.gemShop().items.every(it=>it.equipment.level===100));
