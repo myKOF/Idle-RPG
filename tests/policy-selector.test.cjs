@@ -1431,3 +1431,46 @@ test('強化目標：全身都達標了，回到平均往上推（不閒置）',
   const ids = targetUpgrade({ helmet: it4('a', 12, 1), chest: it4('b', 12, 1) }, { helmet: 4, chest: 4 });
   assert.deepEqual(ids, ['a', 'b'], '目標都達成、資源還有：照舊的階梯再往上');
 });
+
+/* ---- 寶箱升級（使用者 2026-12-07）---- */
+function chestUpPolicy() {
+  return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [], rules: [{
+    id: 'cu', cmd: 'chest.upgrade',
+    chestUpgrade: { chests: 'panels.newforge.chests', gold: 'view.gold', maxGoldFrac: 0.5, floorLevel: 25, extraLevel: { '1': 50 }, maxPerDecision: 100 } }] });
+}
+const chestPanel = (lv1, lv2) => ({ newforge: { chests: {
+  1: { lv: lv1, n: 0, on: true, max: 60, a: 1000, b: 1.5 },
+  2: { lv: lv2, n: 0, on: true, max: 60, a: 10000, b: 1.6 },
+  3: { lv: 1, n: 0, on: false, max: 60, a: 100000, b: 1.7 } } } });
+
+test('寶箱升級：錢夠就先補到底線，青銅再往延伸目標走，未解鎖的不升', () => {
+  const cmds = chestUpPolicy().decide({ gameTimeSec: 100, view: { gold: 1e30 }, panels: chestPanel(24, 24) });
+  const n = (id) => cmds.filter((c) => c.args.chestId === id).length;
+  assert.equal(n(1), 26, '青銅 24 → 50');
+  assert.equal(n(2), 1, '精良 24 → 25（沒有延伸目標）');
+  assert.equal(n(3), 0, '未解鎖不升');
+});
+
+test('寶箱升級：單次金幣不得超過身上金幣的一半，且同一輪花掉的要扣預算', () => {
+  /* 青銅 lv24 升級金幣 ＝ 1000 + 1.5^24 ≈ 16834；身上 30000 → 一半 15000，付不起 */
+  assert.deepEqual(chestUpPolicy().decide({ gameTimeSec: 100, view: { gold: 30000 }, panels: chestPanel(24, 25) }), []);
+  /* 身上 40000 → 一半 20000，升一級後剩 23166，一半 11583 < 下一級 ≈ 1000+1.5^25 → 只升一次 */
+  const cmds = chestUpPolicy().decide({ gameTimeSec: 100, view: { gold: 40000 }, panels: chestPanel(24, 25) });
+  assert.deepEqual(cmds.map((c) => c.args.chestId), [1]);
+});
+
+test('寶箱開啟時機：每 6 小時一次，材料不足時提前；升級排在開箱前同一輪', () => {
+  const pol = createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    chestOpen: { intervalSec: 21600, minGapSec: 1800, needPath: 'panels.eval.n', needBelow: 3 },
+    rules: [
+      { id: 'cu', cmd: 'chest.upgrade', everySec: 1, if: [['ctx.chestOpenDue', 'truthy']],
+        chestUpgrade: { chests: 'panels.newforge.chests', gold: 'view.gold', floorLevel: 25, maxPerDecision: 5 } },
+      { id: 'co', cmd: 'chest.open', everySec: 1, if: [['ctx.chestOpenDue', 'truthy']], chestOpenAll: { chests: 'panels.newforge.chests' } }] });
+  const panels = (n, c) => ({ eval: { n }, newforge: { chests: { 1: { lv: 24, n: c, on: true, max: 60, a: 1000, b: 1.5 } } } });
+  const run = (t, n) => pol.decide({ gameTimeSec: t, view: { gold: 1e12 }, panels: panels(n, 5) }).map((c) => c.name);
+  assert.deepEqual(run(10, 99), ['chest.upgrade', 'chest.open'], '第一次：先升級再開');
+  assert.deepEqual(run(100, 99), [], '還沒到 6 小時、材料也夠');
+  assert.deepEqual(run(1000, 0), [], '材料不足但距上次不到 30 分鐘');
+  assert.deepEqual(run(2500, 0), ['chest.upgrade', 'chest.open'], '材料不足且過了最小間隔：提前開（面板是靜態的，所以升級又出現）');
+  assert.deepEqual(run(2500 + 21600, 99), ['chest.upgrade', 'chest.open'], '6 小時到');
+});
