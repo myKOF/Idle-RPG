@@ -22,7 +22,9 @@ test('現有每一份策略都推得出三套用途，且每套至少一個用�
   const files = fs.readdirSync(dir).filter((f) => /^policy\..+\.json$/.test(f));
   assert.ok(files.length >= 7);
   for (const f of files) {
-    const roles = equipSetRoles(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+    const pol = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    if (pol.fromSave) continue;                      // 照存檔擬的策略只用第 1 套（見 policy.manual.json fromSave_依據）
+    const roles = equipSetRoles(pol);
     assert.ok(roles, f + ' 沒有切套規則');
     assert.ok(roles[0] && roles[0].includes('field'), f + ' 第 1 套應該是練功');
     for (const k of Object.keys(roles)) assert.ok(roles[k].length > 0, f);

@@ -1079,6 +1079,18 @@ test('敏捷：1 轉前照常洗掉，1 轉後（view.reinc ≥ 1）所有部位
   assert.deepEqual(run(1), []);
 });
 
+/* 使用者 2026-12-07：「一天手動約 2 小時，其餘都在掛機」——遊戲照跑、只是不操作 */
+test('每日手動時段（manualHoursPerDay）：時段內照常決策，其餘時間不送指令；ctx.manualLeftSec 是時段剩餘秒數', () => {
+  const p = createPolicy({ name: 'test', decideEveryGameSec: 1, manualHoursPerDay: 2, needPanels: [],
+    rules: [{ id: 'r', cmd: 'x.y', if: [['ctx.manualLeftSec', '>=', 1800]] }] });
+  const at = (t) => p.decide({ gameTimeSec: t, panels: {} }).length;
+  assert.equal(at(100), 1, '第 1 天手動時段內');
+  assert.equal(at(2 * 3600 - 1000), 0, '時段剩不到 30 分鐘：條件不成立');
+  assert.equal(at(2 * 3600 + 5), 0, '掛機時段');
+  assert.equal(at(23 * 3600), 0, '掛機時段');
+  assert.equal(at(86400 + 60), 1, '第 2 天手動時段');
+});
+
 /* 使用者 2026-12-06：「詞條分配我的存檔裡都有較優的詞條配比了，照著抄就是了」。
    存檔（Lv539、4 轉、魔系）身上 12 件的詞條原樣搬進來：extreme.roi 的保留清單一條都不該洗。 */
 function roiRerollPolicy() {

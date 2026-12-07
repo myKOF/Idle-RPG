@@ -2399,13 +2399,29 @@ function decideLazy(state, policy, memo, lazy) {
   }
 }
 
+/* ---- 每日手動時段（policy.manualHoursPerDay）----
+   使用者 2026-12-07：「這套也是屬於隨便玩的，一天手動約 2 小時，其餘都在掛機」。
+   掛機＝遊戲照跑（自動推關、死亡退關、工坊自動穿裝都照常），只是玩家不操作；
+   這和 dailyActiveHours（其餘時間離線、只領離線收益）是兩回事。
+   每個 24 小時遊戲日的前 N 小時照常決策，其餘時間不送任何指令。
+   回傳時段內還剩幾秒（給規則用 ctx.manualLeftSec，例如收尾前不開塔）；沒宣告時回 null。 */
+function manualWindowLeft(state, policy) {
+  var h = policy.manualHoursPerDay;
+  if (typeof h !== 'number' || !(h < 24)) return null;
+  var dayT = (Number(state.gameTimeSec) || 0) % 86400;
+  return Math.max(0, h * 3600 - dayT);
+}
+
 function decide(state, policy, memo) {
+  var manualLeft = manualWindowLeft(state, policy);
+  if (manualLeft === 0) return [];
   updateContext(state, policy, memo);
   updateStageMax(state);
   updateGearContext(state, policy, memo);
   updateSetsGate(state, policy, memo);
   updateSkillContext(state, policy, memo);
   updateSetContext(state, policy, memo);
+  if (manualLeft !== null) state.ctx.manualLeftSec = manualLeft;
   var out = [];
   var now = state.gameTimeSec;
   for (var i = 0; i < policy.rules.length; i++) {

@@ -223,6 +223,7 @@ test('七份策略都宣告了生存瓶頸：最多 2 階、分段由高階到�
   const dir = path.join(__dirname, '..', 'scripts/sim');
   for (const f of fs.readdirSync(dir).filter((x) => /^policy\..+\.json$/.test(x))) {
     const raw = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    if (raw.fromSave) continue;                      // 照存檔擬的策略不做生存卡關分級（見 policy.manual.json fromSave_依據）
     assert.ok(raw.survivalStall && raw.survivalStall.deathsAtStage === 10, f + ' 應宣告 survivalStall');
     assert.equal(raw.survivalStall.maxTier, 2, f + '：開到 4 階實測 0/15 過 50 關');
     const bands = raw.rules.find((r) => r.id === 'socket-gems').socketEmpty.preferByLevel;
