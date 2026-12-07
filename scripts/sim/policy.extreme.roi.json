@@ -3611,6 +3611,10 @@
     "priorityUntilReinc": 4,
     "priorityShare": 0.1,
     "upgradeFirst": [
+      [
+        "rockarmor",
+        "earthguard"
+      ],
       "firehunt"
     ],
     "survivalFocus": {
@@ -3622,7 +3626,7 @@
       "windowMin": 60,
       "maxDeaths": 3
     },
-    "upgradeFirst_依據": "使用者 2026-12-06：「火狩只需要先優先點到終極進化，然後防禦最核心是能不能滿足掛得住目標場景不會死，如果掛不住就補岩甲跟大地守護，掛得住就是先傷害技能，沒有一定的誰先誰後」。火狩（upgradeFirst）前 7 階與終極進化沒完成前：付得起就先升它，其他群組只收不超過它下一筆 1 成（priorityShare）的便宜級數、存錢也只看它。火狩完成後看 survivalFocus：60 分鐘（遊戲時間）內野外死 3 次以上、或卡點判定生存不足（ctx.survivalTier ≥ 1）、或同一關卡失敗到 desperate，就先升岩甲術與大地守護；掛得住就先升其他裝配中的技能（傷害技能），彼此不分先後、照便宜與新階先升。priority 仍決定裝配順序",
+    "upgradeFirst_依據": "使用者 2026-12-07（取代 2026-12-06 的火狩直升）：以打高層站得住為原則，先點岩甲術的護盾與大地守護的減傷（同一梯隊、不分先後，含終極進化），然後才是火狩的強度。其他群組只收不超過第一梯隊下一筆 1 成（priorityShare）的便宜級數、存錢也只看第一梯隊。之後看 survivalFocus。priority 仍決定裝配順序",
     "priority_依據": "使用者 2026-12-06：「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護，這是能打高層的關鍵，因為傷害是夠的但是防禦不足，而這兩個技能剛好可以讓我們佔得住 200 或 300 級菁英」。清單一律排在裝配最前面；升級順序改由 upgradeFirst／survivalFocus 決定（見 upgradeFirst_依據）。4 轉（priorityUntilReinc）起回到裝配群組一起升",
     "elemCount": 2,
     "survival": [
@@ -3782,7 +3786,11 @@
         "truthy"
       ]
     ],
-    "ultRequires_依據": "使用者 2026-11-29：第 8 階（超神進化）耗魔極高，法力回復／吸魔跟得上（manaIncome 目標達標）才點、才繼續升"
+    "ultRequires_依據": "使用者 2026-11-29：第 8 階（超神進化）耗魔極高，法力回復／吸魔跟得上（manaIncome 目標達標）才點、才繼續升",
+    "holdLevels": [
+      "fireball"
+    ],
+    "holdLevels_依據": "使用者 2026-12-07：火球術只為了第 8 階隕石終極進化，終極進化還不能選之前不升級（只學第 1 階取得效果）"
   },
   "equipSets": {
     "panel": "panels.equipSets",

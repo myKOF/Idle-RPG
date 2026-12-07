@@ -2091,19 +2091,27 @@ function planSkills(state, policy, memo, ruleId) {
       }
       return m;
     }
-    var upFirst = (cfg.upgradeFirst || prio).filter(function (g) { return prioOk.indexOf(g) >= 0 || (P.groups[g] && usable(g) && keepComp(g)); });
+    /* upgradeFirst 的每一項可以是單一群組，或一組群組（陣列＝同一梯隊，一起升、不分先後）。
+       使用者 2026-12-07：「以打高層站得住為原則，先點岩甲術的護盾與大地守護的減傷，然後才是火狩的強度」
+       → [["rockarmor","earthguard"],"firehunt"]：第一梯隊兩個都升完（含終極進化）才輪到火狩。 */
+    var upFirst = (cfg.upgradeFirst || prio).map(function (e) { return Array.isArray(e) ? e : [e]; })
+      .map(function (tier) { return tier.filter(function (g) { return prioOk.indexOf(g) >= 0 || (P.groups[g] && usable(g) && keepComp(g)); }); });
     if (prio.length === 0) upFirst = [];                       // 過了 priorityUntilReinc 一起失效
     var favor = null, favorCost = null;
     for (var tpi = 0; tpi < upFirst.length && favor === null; tpi++) {
-      var tg = P.groups[upFirst[tpi]];
-      if (!tg || desired.indexOf(upFirst[tpi]) < 0) continue;
-      if (skillRemaining(tg) > 0) {
-        var tc = nextCostOf(upFirst[tpi]);
-        if (tc !== null) { favor = [upFirst[tpi]]; favorCost = tc; }
-      } else if (tg.ult && tg.ult.unlocked && tg.ult.pick < 0) {
-        var uw = skillUltChoice(state, cfg, upFirst[tpi], ctx, tg.ult.optUnlocked);
-        if (uw >= 0) { favor = [upFirst[tpi]]; favorCost = tg.ult.optCosts[uw]; }
+      var tierSet = [], tierCost = null;
+      for (var tmi = 0; tmi < upFirst[tpi].length; tmi++) {
+        var tgid = upFirst[tpi][tmi], tg = P.groups[tgid];
+        if (!tg || desired.indexOf(tgid) < 0) continue;
+        var cc = null;
+        if (skillRemaining(tg) > 0) cc = nextCostOf(tgid);
+        else if (tg.ult && tg.ult.unlocked && tg.ult.pick < 0) {
+          var uw = skillUltChoice(state, cfg, tgid, ctx, tg.ult.optUnlocked);
+          if (uw >= 0) cc = tg.ult.optCosts[uw];
+        }
+        if (cc !== null) { tierSet.push(tgid); if (tierCost === null || cc < tierCost) tierCost = cc; }
       }
+      if (tierSet.length) { favor = tierSet; favorCost = tierCost; }
     }
     var sfCfg = cfg.survivalFocus || null;
     var danger = sfCfg ? skillDanger(state, sfCfg, memo, ctx) : false;
@@ -2119,6 +2127,7 @@ function planSkills(state, policy, memo, ruleId) {
     memo.skillFavor = { favor: favor, danger: danger };
     var topGid = favor ? favor[0] : null, topCost = favorCost;
     var share = (typeof cfg.priorityShare === 'number') ? cfg.priorityShare : 0.1;
+    var holdLv = cfg.holdLevels || [];
     var nextStep = function (affordableOnly) {
       var best = null;
       for (var si = 0; si < desired.length; si++) {
@@ -2128,6 +2137,8 @@ function planSkills(state, policy, memo, ruleId) {
           var st = sg.tiers[sti];
           if (st.maxed || !st.unlocked || !st.prevOk || st.cost === null || stepDone[sgid + ':' + sti]) continue;
           if (affordableOnly && st.cost > gold) continue;
+          /* 只留 1 級不升（cfg.holdLevels）：例如火球術要等第 8 階隕石終極進化可選才值得投資（使用者 2026-12-07） */
+          if (holdLv.indexOf(sgid) >= 0 && st.lv > 0 && !(sg.ult && sg.ult.unlocked)) continue;
           var inFavor = !favor || favor.indexOf(sgid) >= 0;
           var fresh = !(st.lv > 0);
           /* favor 以外只收便宜的級數；新階（Lv.0→1）不受限 */

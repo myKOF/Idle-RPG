@@ -1245,3 +1245,42 @@ test('主力技能：同一輪可以升好幾個不同的階（每階一級）�
   const cmds = policy({ mode: 'phys', required: ['knife'], maxLearnsPerDecision: 4 }).decide(state(groups, { gold: 1e7, loadout: ['sg:knife'] }));
   assert.deepEqual(cmds.filter((c) => c.name === 'skill2.learn').map((c) => c.args.tier), [0, 1, 2, 3], '由便宜到貴，各一級，上限 4');
 });
+
+/* ---- 使用者 2026-12-07：以打高層站得住為原則，先岩甲術的護盾與大地守護的減傷，然後才是火狩的強度 ---- */
+const SURVIVE_FIRST = Object.assign({}, MAGIC, { upgradeFirst: [['rockarmor', 'earthguard'], 'firehunt'], holdLevels: ['fireball'], maxLearnsPerDecision: 6 });
+
+test('第一梯隊（岩甲術＋大地守護）先升，火狩的升級不收（超過第一梯隊下一筆的 1 成）', () => {
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e5 })));
+  groups.rockarmor.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = 2e5; t.lv = t.lv || 1; });
+  groups.fireball.tiers.forEach((t) => { t.cost = 1e4; t.lv = t.lv || 1; });
+  groups.knife.tiers.forEach((t) => { t.cost = 1e4; t.lv = t.lv || 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(SURVIVE_FIRST).decide(state(groups, { size: 4, loadout: on, gold: 3e6 }));
+  const got = learned(cmds).map((x) => x.split(':')[0]);
+  assert.ok(got.length > 0 && !got.includes('firehunt'), got.join(','));
+  assert.ok(got.every((g) => g === 'rockarmor' || g === 'earthguard'), '只升第一梯隊：' + got.join(','));
+});
+
+test('第一梯隊升完才輪到火狩', () => {
+  const done = SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null }));
+  const groups = magicGroups(SEVEN(5).map((t) => Object.assign(t, { lv: 5, cost: 1e5 })));
+  groups.rockarmor.tiers = done.map((t) => Object.assign({}, t));
+  groups.earthguard.tiers = done.map((t) => Object.assign({}, t));
+  groups.knife.tiers.forEach((t) => { t.cost = 1e6; t.lv = t.lv || 1; });
+  groups.fireball.tiers.forEach((t) => { t.cost = 1e6; t.lv = t.lv || 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:knife'];
+  const cmds = policy(SURVIVE_FIRST).decide(state(groups, { size: 4, loadout: on, gold: 1e6 }));
+  assert.ok(learned(cmds).every((x) => x.startsWith('firehunt:')), learned(cmds).join(','));
+});
+
+test('holdLevels：火球術只學第 1 階，終極進化還不能選之前不升級', () => {
+  const groups = magicGroups(SEVEN(10).map((t) => Object.assign(t, { lv: 10, maxed: true, cost: null })));
+  groups.rockarmor.tiers.forEach((t) => { t.cost = null; t.maxed = true; t.lv = 10; });
+  groups.earthguard.tiers.forEach((t) => { t.cost = null; t.maxed = true; t.lv = 10; });
+  groups.fireball.tiers.forEach((t) => { t.cost = 1e3; t.lv = 1; });
+  groups.knife.tiers.forEach((t) => { t.cost = 1e3; t.lv = 1; });
+  const on = ['sg:firehunt', 'sg:rockarmor', 'sg:earthguard', 'sg:fireball'];
+  const cmds = policy(SURVIVE_FIRST).decide(state(groups, { size: 4, loadout: on, gold: 1e9 }));
+  assert.ok(!learned(cmds).some((x) => x.startsWith('fireball:')), learned(cmds).join(','));
+});
