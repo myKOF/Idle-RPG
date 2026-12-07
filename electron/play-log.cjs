@@ -27,6 +27,8 @@ var MAX_BATCH_LINES = 5000;
 var MAX_LINE_BYTES = 64 * 1024;          // 單行上限：超過就換成一筆截斷說明，不靜默丟掉
 var MAX_SAVE_BYTES = 64 * 1024 * 1024;   // 與 save-files.cjs 同一個防呆上限
 var KEEP_SAVES = 200;                    // 存檔副本最多留幾份（超過刪最舊的）
+var MAX_DAY_BYTES = 200 * 1024 * 1024;   // 單日記錄檔上限：超過後只再收操作／狀態取樣／存檔等重要行，日誌行丟棄（實測沒有上限時單日可達 1.4 GB）
+var KEEP_KINDS = /^\{"k":"(cmd|snap|save|persist|session|boot|saveError|truncated)"/;
 
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function localDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -39,8 +41,10 @@ function create(dir, opts) {
   opts = opts || {};
   var now = opts.now || function () { return new Date(); };
   var keepSaves = opts.keepSaves || KEEP_SAVES;
+  var maxDayBytes = opts.maxDayBytes || MAX_DAY_BYTES;
+  var dayState = { date: null, bytes: 0 };
   var savesDir = path.join(dir, 'saves');
-  var stats = { lines: 0, dropped: 0, saves: 0, lastError: null };
+  var stats = { lines: 0, dropped: 0, capped: 0, saves: 0, lastError: null };
 
   function fail(where, e) {
     stats.lastError = where + ': ' + (e && e.message || String(e));
@@ -65,7 +69,20 @@ function create(dir, opts) {
     if (!out.length) return 0;
     try {
       fs.mkdirSync(dir, { recursive: true });
-      fs.appendFileSync(path.join(dir, 'play_' + localDate(now()) + '.jsonl'), out.join('\n') + '\n');
+      var date = localDate(now()), file = path.join(dir, 'play_' + date + '.jsonl');
+      if (dayState.date !== date) {                     // 換日或第一次：從磁碟上現有大小接著算（重開遊戲不會歸零）
+        var sz = 0; try { sz = fs.statSync(file).size; } catch (e) { /* 還沒有檔 */ }
+        dayState = { date: date, bytes: sz };
+      }
+      if (dayState.bytes >= maxDayBytes) {
+        var kept = out.filter(function (s) { return KEEP_KINDS.test(s); });
+        stats.capped += out.length - kept.length;
+        out = kept;
+        if (!out.length) return 0;
+      }
+      var chunk = out.join('\n') + '\n';
+      fs.appendFileSync(file, chunk);
+      dayState.bytes += Buffer.byteLength(chunk, 'utf8');
       stats.lines += out.length;
     } catch (e) { fail('append', e); throw e; }
     return out.length;
@@ -100,9 +117,9 @@ function create(dir, opts) {
     append: append,
     writeSave: writeSave,
     status: function () {
-      return { enabled: true, dir: dir, lines: stats.lines, dropped: stats.dropped, saves: stats.saves, lastError: stats.lastError };
+      return { enabled: true, dir: dir, lines: stats.lines, dropped: stats.dropped, capped: stats.capped, saves: stats.saves, lastError: stats.lastError };
     }
   };
 }
 
-module.exports = { create: create, MAX_BATCH_LINES: MAX_BATCH_LINES, MAX_LINE_BYTES: MAX_LINE_BYTES, KEEP_SAVES: KEEP_SAVES };
+module.exports = { create: create, MAX_BATCH_LINES: MAX_BATCH_LINES, MAX_LINE_BYTES: MAX_LINE_BYTES, KEEP_SAVES: KEEP_SAVES, MAX_DAY_BYTES: MAX_DAY_BYTES };

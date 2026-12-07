@@ -549,7 +549,7 @@ test('保留清單的詞條，在它每一個合法部位上都要受保護', ()
       const nonArmor = new Set();
       for (const g of cfg.targetGroups) {
         for (const l of g.lists || []) {
-          for (const k of (p.lists[l.list] || [])) (/Armor|Red$/.test(l.list) ? armorOnly : nonArmor).add(k);
+          for (const k of (p.lists[l.list] || [])) (/Armor|Red$|^armor/.test(l.list) ? armorOnly : nonArmor).add(k);
         }
       }
       for (const k of nonArmor) armorOnly.delete(k);

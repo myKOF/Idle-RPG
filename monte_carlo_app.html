@@ -30,6 +30,8 @@
     <script src="js/relic_data.js"></script>
     <script src="js/relic.js"></script>
     <script src="js/chest_data.js"></script>
+    <script src="js/runeword_data.js"></script>
+    <script src="js/runeword.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         /* 🛡️ 官方裝備卡片元件專屬樣式 (防污染主儀表板全域排版) */
@@ -819,6 +821,19 @@
         }
         .snap-tabs .snap-tab:hover { color: #e2e8f0; }
         .snap-tabs .snap-tab.active { color: #fff; font-weight: 700; border-bottom-color: #818cf8; }
+        .rune-summary .rs-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 5px 0; border-bottom: 1px dashed #1f2937; font-size: 13px; }
+        .rune-summary .rs-line:last-child { border-bottom: none; }
+        .rune-summary .rs-slot { width: 64px; color: #94a3b8; }
+        .rune-summary .rs-rune { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 2px 8px; color: #e2e8f0; }
+        .rune-summary .rs-rune.in-word { border-color: #f59e0b; background: #3b2508; }
+        .rune-summary .rs-word { color: #fbbf24; font-weight: 700; }
+        .rune-summary .rs-empty { color: #64748b; }
+        #itemDetailPanel .it-runeword { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--rw-c, #f59e0b); border-radius: 6px; }
+        #itemDetailPanel .it-runeword-name { font-weight: 700; color: var(--rw-c, #f59e0b); }
+        #itemDetailPanel .it-runeword-line { font-size: 12px; color: #cbd5e1; }
+        #itemDetailPanel .it-runes .socket { display: inline-flex; align-items: center; gap: 6px; margin: 2px 4px 2px 0; padding: 2px 8px; border: 1px solid #334155; border-radius: 6px; font-size: 12px; }
+        #itemDetailPanel .it-runes .socket.runeword-socket { border-color: #f59e0b; }
+        #itemDetailPanel .it-runes .socket.empty { opacity: .5; }
         .relic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
         .relic-card { background: #111827; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
         .relic-card.locked { opacity: .45; }
@@ -1330,6 +1345,8 @@
                     </div>
                 </div>
             </div>
+            <!-- 符文與符文真言：逐部位列出已鑲的符文，成形的符文真言標出名字 -->
+            <div class="skills-panel rune-summary" id="runeSummaryPanel" style="margin-top:14px;"></div>
         </div>
 
         <!-- 技能 -->
@@ -3073,6 +3090,7 @@
             ['equipSetTabs', '裝備組頁籤', renderEquipSetTabs],
             ['playerStatsPanel', '玩家屬性面板', renderPlayerStatsPanel],
             ['paperdollGrid', '紙娃娃', renderPaperdollGrid],
+            ['runeSummaryPanel', '符文與符文真言', renderRuneSummary],
             ['itemDetailPanel', '裝備詳情', () => selectPaperdollSlot('chest')],
             ['skillsSnapshotPanel', '技能快照', renderSkillSnapshotPanel],
             ['talentSnapshotPanel', '威能快照', renderTalentSnapshotPanel],
@@ -3152,7 +3170,35 @@
         run.equipments = run.equipmentSets[idx];
         renderEquipSetTabs();
         renderPaperdollGrid();
+        renderRuneSummary();
         selectPaperdollSlot(selectedEquipSlotKey || 'chest');
+    }
+
+    /* 符文與符文真言（逐部位）：已鑲的符文照孔位順序列出；成形的符文真言標出名字，並把構成它的符文標成金框。 */
+    function renderRuneSummary() {
+        const box = document.getElementById('runeSummaryPanel');
+        if (!box) return;
+        const eqMap = (currentSimResult && currentSimResult.topRun) ? currentSimResult.topRun.equipments : null;
+        if (!eqMap || typeof rwSlots !== 'function') { box.innerHTML = ''; return; }
+        let html = `<div class="skills-panel-head"><div class="skills-panel-title">🔣 符文與符文真言</div></div>`;
+        let any = false;
+        for (const slot of OFFICIAL_SLOTS) {
+            const it = eqMap[slot];
+            if (!it) continue;
+            const slots = rwSlots(it);
+            if (!slots.length) continue;
+            const word = (typeof rwActiveWord === 'function') ? rwActiveWord(it) : null;
+            const runes = slots.map((id, i) => {
+                if (!id) return `<span class="rs-rune rs-empty">（空）</span>`;
+                const inWord = !!word && i >= word.start && i < word.start + word.word.runes.length;
+                const nm = (typeof runeLabel === 'function') ? runeLabel(id) : id;
+                return `<span class="rs-rune${inWord ? ' in-word' : ''}">${nm}</span>`;
+            }).join('');
+            if (slots.some(Boolean)) any = true;
+            html += `<div class="rs-line"><span class="rs-slot">${slotDisplayName(slot)}</span>${runes}`
+                + (word ? `<span class="rs-word">【${word.word.name}】</span>` : '') + `</div>`;
+        }
+        box.innerHTML = any ? html : html + '<div class="rs-empty">這一套沒有鑲任何符文</div>';
     }
 
     function renderPlayerStatsPanel() {

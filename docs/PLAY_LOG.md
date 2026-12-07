@@ -64,6 +64,7 @@ node scripts/run_sim.js --save=<存檔副本> --hours=1 --policy=scripts/sim/pol
 | `enemySkill` | 敵人施放技能（`cls: log-enemy-skill`） |
 | `loot` | 戰利品（`cat: loot`） |
 | `salvage` | 逐件分解（`⚒️ 分解 …`） |
+| `skillHit` | 技能命中傷害（`cls: log-player-skill`，「X 受到風切割裂，9.62B 傷害」）。一天可達 790 萬筆、佔整個記錄檔 92%，另外按技能名分開計進 snap 的 `hits` |
 
 技能施放（`你施放【X Lv.N】`）按技能名稱計入 `casts`。
 
@@ -91,3 +92,24 @@ electron/play-log.cjs：追加 jsonl、寫 gzip 存檔副本、限制大小與�
 
 2. **報告**：`scripts/play_log_report.js` 整理時間軸，包括推關、卡關、怎麼過的，以及各類操作的頻率，並和模擬在同等級時的狀態並排比較。
 3. **決策對照**：把存檔副本載進模擬器，讓策略從同一狀態跑一段，再和你接下來實際做的操作逐項比對。
+
+## 檔案大小控制（2026-12-07）
+
+沒控制時單日可達 **1.4 GB**（2026-12-06 實測 860 萬行：技能命中訊息 92%、「熔爐佇列已達上限」警告 7%）。現在有三道防線：
+
+1. 技能命中訊息只計數（`counts.skillHit`），並按技能名計進 `hits`。
+2. **重複訊息**：同一個視窗（兩筆 snap 之間）內，同一種訊息（數字視為相同）最多逐筆記 5 筆，其餘計進 snap 的 `repeats`。
+3. **單日上限 200 MB**（`electron/play-log.cjs` 的 `MAX_DAY_BYTES`）：超過後只再收 `cmd`／`snap`／`save`／`persist`／`session`／`boot` 等重要行，日誌行丟棄（`status().capped` 計數）。重開遊戲會從磁碟上的檔案大小接著算。
+
+預期一天降到約 15 MB 以內。
+
+### 舊版記錄檔瘦身（`tools/playlog_shrink.cjs`）
+
+2026-12-07 之前寫出的大檔用這支縮：保留操作、狀態取樣、存檔紀錄，以及每個 60 遊戲秒視窗內每種日誌最多前 5 筆；被丟掉的技能命中與重複訊息合成每視窗一行 `{"k":"digest","gt":…,"skillHits":{技能:次數},"repeats":{訊息:次數}}`，然後用瘦身後的檔案取代原檔（先寫暫存檔再改名）。
+
+```
+node tools/playlog_shrink.cjs            # 預設資料夾；最近 15 分鐘有寫入的與小於 5 MB 的跳過
+node tools/playlog_shrink.cjs --dry-run  # 只量不寫
+```
+
+2026-12-07 實測：3,643 MB → 61.5 MB（單日 834 MB→24.9 MB、1,430 MB→17.2 MB、1,312 MB→3.6 MB）。
