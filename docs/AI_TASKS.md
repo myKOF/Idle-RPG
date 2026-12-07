@@ -8,10 +8,14 @@
 
 ## SYNC-20261208-ALL-AI — develop 整合與工作區同步
 
-- Owner：Codex；In Progress。使用者簡寫1授權保留各AI成果整合develop。起點ca1be30b，遠端主線b0e1f718；來源含ai/claude 0b7f7ac9、ai/codex 0a4af7eb、ai/antigravity 5634f113與獨立商人分支0cca226b。禁止發布main或覆寫進行中修改。
+- Owner：Codex；整合驗收完成，Antigravity工作區依使用者指示保留。使用者簡寫1授權保留各AI成果整合develop。起點ca1be30b，遠端主線b0e1f718；來源含ai/claude 0b7f7ac9、ai/codex 0a4af7eb、ai/antigravity 5634f113與獨立商人分支0cca226b。禁止發布main或覆寫進行中修改。
 - 範圍：必要合併衝突、配置Excel及衍生資料、主端／Worker快取、現有回歸與本段。策略合併保留舊floorLevel／extraLevel／maxGoldFrac與新goldRatio／maxLevel兩套明確配置語意；寶箱面板提供max／a／b及cost，測試保留雙方案例；技能梯隊與危險時生存優先同時保留。驗收包括策略／開箱／商人／背包／記錄／Worker相關回歸、來源對照、Build及差異檢查，完成後同步可用工作區。
 - 使用者已確認Antigravity的LV_upgrade_system.md仍在編輯，保留該檔與該工作區，不提交、不移動、不覆寫；先整合其已提交影片成果。使用者裁決Zone_Stage_Drops永恒神殿650～700關E80採Codex最新平衡值，Task.xlsx以Codex最新任務表為準；其他不衝突配置同時保留。
 - 策略階段驗證：11套相關回歸309項，308通過；唯一Worker指令分類斷言89≠88，在原商人分支基線重現（8/9），非本次合併新增。策略／兩種開箱升級配置／商人裝備分流等案例全部通過。`npm.cmd run build`817檔通過；日誌為logs/sync-20261208-strategy.tap、sync-20261208-worker-baseline.tap、sync-20261208-build.log。未降低測試斷言或擅改配置。
+- 配置完成：Task.xlsx逐位元沿0a4af7eb；Zone_Stage_Drops以主線來源為底，由Excel原生API合入9格（含使用者裁決E80）；game_parameters以0a4af7eb來源為底，保留主線計算表34個獨立數值。所有頁面逐格核對計畫無差異，字型／填色／框線／對齊／數字格式／保護、合併／凍結／篩選／驗證保持；三份實際來源皆由Excel16.0正常重開、RepairMode=False，兩份編修副本各重開兩輪，繪圖0個保持。掉落表原生儲存使一列高度量化0.05pt、部分欄寬量化最多0.0508字元，另一列自動高度已用原生API回填15pt，其餘列高保持；參數表尺寸完全保持。Artifact僅匯入／預覽／檢查，不匯出覆蓋來源；初輪重複渲染預覽出現空畫面，改為每輪重新匯入，最終直接匯入實際來源預覽確認。沒有手改XML。
+- 衍生與快取：既有xlsx_to_csv逐表匯出Task62×11、Zone_Stage_Drops230×14、game_parameters276×18；config_tables重建TASKS、apply_params重建ZONE_STAGE_DROP_PROFILES。613參數全一致、語意待變更0、錨點問題0，擾動563數值後613錨點各命中一次；主端data／Bridge與Worker資源／data匯入快取同步20261208-sync-balance-v1，合併開箱chest沿20261208-sync-chest-strategy-v1。String2579條／76f457bb同步、寫死顯示文字0條。
+- 最終相關回歸25套429項，412過、17敗，涵蓋策略、技能計畫／生存、開箱／商人、背景切頁／背包捲動與流光、遊玩記錄、配置套用／掉落、任務與Worker。失敗名稱全部在來源0a4af7eb或原商人分支0cca226b同組測試重現（各75項，59過16敗／58過17敗），包括舊任務總數／獎勵／索引期待、掉落表列數／邊界／浮點字串比較、舊參數總數612與Worker分類數量。沒有為消除失敗修改產品或降低斷言。完整命令及TAP見logs/sync-20261208-final.tap，兩端基線見同前綴codex-baseline.tap／main-baseline.tap；Build再次817檔通過（final-build.log）。未跑全庫、真人存檔長時／桌面安裝包或影片實播，無本輪瀏覽器／螢幕擷取session。
+- 交接：商人與影片以獨立合併保留，策略合併提交3f2e02bc；本段所在配置合併提交完成後正常推送develop並快轉所有乾淨工作區。Antigravity分支5634f113及其未提交LV_upgrade_system.md依使用者要求不移動，已提交內容已被主線包含；該副本須等使用者完成編輯後再同步，不宣稱全部工作區已對齊。素材庫07a52600乾淨且與遠端一致，本案無新素材／素材庫提交；main保持e23b6747。原復原／驗證紀錄保留、不執行曾被拒絕的歷史清理。
 
 ## CHEST-OVER100-DROPS-20261206 — 寶箱全物品機率累積掉落
 
