@@ -143,7 +143,7 @@ test('強化：低品質依上限表停手，身上最高品質不設上限', ()
         scores: {},
         rarities: { helmet: 3, chest: 2, boots: 2, belt: 1 },
         equipment: {
-          helmet: { id: 'h', upgrade: 99 },   // 最高品質：無上限，仍要繼續
+          helmet: { id: 'h', upgrade: 13 },   // 最高品質：無上限，仍要繼續（第 15 級起遊戲要求強化成功率詞條，所以用 13）
           chest: { id: 'c', upgrade: 5 },     // R2 未達 6：要強化
           boots: { id: 'b', upgrade: 6 },     // R2 已達 6：停手
           belt: { id: 'be', upgrade: 0 }      // R1 上限 0：不強化
@@ -217,9 +217,16 @@ test('平均強化：整體到齊才進下一級（全 +1 之後才輪到 +2）'
   assert.deepEqual(evenUpgrade(eq({ weapon: 2, amulet: 1, gloves: 2, belt: 2, helmet: 2, chest: 2 })), ['amulet'], '只剩一件落後，只動它');
 });
 
-test('平均強化：+20 以上沒有強化成功率詞條，仍以 1 為單位', () => {
+test('平均強化：+15 起遊戲要求身上有強化成功率詞條，沒有就一件都不送（送了必被拒）', () => {
   const ids = evenUpgrade(eq({ weapon: 20, amulet: 20, gloves: 21, belt: 22, helmet: 22, chest: 22 }));
-  assert.deepEqual(ids.sort(), ['amulet', 'weapon'], '目標是 +21，只有 +20 的兩件該動');
+  assert.deepEqual(ids, [], '沒有任何強化成功率詞條：+15 以上的部位都被遊戲門檻擋住');
+});
+
+test('平均強化：有強化成功率詞條時，+20 以內照 1 為單位平均', () => {
+  const e = eq({ weapon: 16, amulet: 16, gloves: 17, belt: 18, helmet: 18, chest: 18 });
+  e.amulet.affixes = [{ key: 'enhanceSuccess' }];
+  const ids = evenUpgrade(e);
+  assert.deepEqual(ids.sort(), ['amulet', 'weapon'], '目標是 +17，只有 +16 的兩件該動');
 });
 
 test('平均強化：+20 以上有強化成功率詞條，放寬到 5 為單位', () => {
@@ -1087,7 +1094,7 @@ function roiRerollPolicy() {
   return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: ['inv'], lists: pol.lists, targets: pol.targets,
     affixMaxCount: pol.affixMaxCount, rules: [rule] });
 }
-const ROI_CTX = { skillMode: 'magic', stageMax: 300, survivalTier: 0, desperate: false, elem_fire: true };
+const ROI_CTX = { skillMode: 'magic', stageMax: 300, survivalTier: 0, desperate: false, elem_fire: true, gearLegendFrac: 1 };
 const gear = (rows) => {
   const eq = {};
   for (const [slot, rar, keys] of rows) eq[slot] = { id: slot, rarity: rar, affixes: keys.map((k) => ({ key: k.replace('*', ''), ancient: k.endsWith('*'), roll: 500 })) };
@@ -1123,8 +1130,8 @@ test('存檔裡沒有的詞條（暴擊率、吸血、防禦%、韌性、BOSS �
       ['amulet', 5, ['critRate', 'normalDmg', 'globalDmgRed']]
     ]) } } });
   assert.deepEqual(cmds.map((c) => c.args.itemId + ':' + c.args.affixKey).sort(),
-    ['amulet:critRate', 'amulet:normalDmg', 'chest:defPct', 'chest:lifesteal', 'legs:bossDmgRed', 'legs:normalDmgRed', 'legs:tenacity', 'weapon:critRate', 'weapon:matkFlat'],
-    '菁英傷害抗性與首飾的全局減傷要留（掛菁英關卡）');
+    ['amulet:critRate', 'amulet:normalDmg', 'chest:defPct', 'chest:eliteDmgRed', 'chest:lifesteal', 'legs:bossDmgRed', 'legs:normalDmgRed', 'legs:tenacity', 'weapon:critRate', 'weapon:matkFlat'],
+    '首飾的全局減傷要留；菁英／BOSS 抗性中期以後不留（使用者 2026-12-07 §11.6）');
 });
 
 test('對 BOSS 傷害全身最多 1 條：先留太古、再留數值高的，多的洗掉（使用者 2026-12-06）', () => {
@@ -1383,4 +1390,44 @@ test('詞條洗煉分段（extreme 策略實檔）：武器 50 級關卡前不�
   assert.deepEqual(rerolled(10), ['critRate', 'hpPct', 'pPen'], '10 關：只留攻擊主屬性／物攻系；爆率、穿透還不要，防禦詞條不要');
   assert.deepEqual(rerolled(60), ['hpPct', 'pPen'], '到過 60 關：爆率留下；穿透要 200 關');
   assert.deepEqual(rerolled(250), ['hpPct'], '到過 250 關：穿透也留；武器上的防禦詞條一律洗掉');
+});
+
+/* ---- 強化目標等級：跟品質＋太古數正相關（player_strategy.md §11.1）---- */
+
+const ENH_TARGETS = { 4: [12, 12, 18, 22], 5: [20, 20, 22, 24] };
+function targetUpgrade(equipment, rarities) {
+  const p = makePolicy([{ id: 'up', cmd: 'item.upgrade', upgradePriority: {
+    equippedRarities: 'panels.inv.equipmentRarities', equipment: 'panels.inv.equipment', capByRarity: [0, 0, 6, 11], targets: ENH_TARGETS
+  } }]);
+  for (const k of Object.keys(equipment)) equipment[k].rarity = rarities[k];     // 真實的裝備物件自帶 rarity
+  const cmds = p.decide({ gameTimeSec: 100, panels: { inv: invPanel({ items: [], scores: {}, rarities, equipment }) } });
+  return cmds.filter((c) => c.name === 'item.upgrade').map((c) => c.args.itemId).sort();
+}
+const anc = (n) => Array.from({ length: n }, () => ({ key: 'atkPct', ancient: true }));
+const it4 = (id, up, a) => ({ id, upgrade: up, affixes: anc(a) });
+
+test('強化目標：史詩 1 太古 +12、2 太古 +18、3 太古以上 +22；傳說 +20 起', () => {
+  const equipment = {
+    helmet: it4('h1', 12, 1),     // 1 太古目標 12：已達標
+    chest: it4('c2', 12, 2),      // 2 太古目標 18：還要
+    boots: it4('b3', 12, 3),      // 3 太古目標 22：還要
+    weapon: it4('w', 12, 0)       // 0 太古目標 12：已達標
+  };
+  /* 同時有人沒達標：已達標的這一輪不動，留給還沒達標的。 */
+  assert.deepEqual(targetUpgrade(equipment, { helmet: 4, chest: 4, boots: 4, weapon: 4 }), ['b3', 'c2']);
+});
+
+test('強化目標：傳說的目標是 20（第 15 級起要強化成功率詞條，測試用的門檻內數字）', () => {
+  const withSucc = (id, up) => Object.assign(it4(id, up, 0), { affixes: [{ key: 'enhanceSuccess' }] });
+  assert.deepEqual(targetUpgrade({ helmet: withSucc('a', 19), chest: withSucc('b', 20) }, { helmet: 5, chest: 5 }), ['a'], '+19 要強化、+20 已達標');
+});
+
+test('強化目標：不得有 +0——等級最低的先', () => {
+  const ids = targetUpgrade({ helmet: it4('zero', 0, 1), chest: it4('mid', 11, 1), boots: it4('done', 12, 1) }, { helmet: 4, chest: 4, boots: 4 });
+  assert.deepEqual(ids, ['mid', 'zero'], '+0 與 +11 都沒達標；已達標的 +12 不動');
+});
+
+test('強化目標：全身都達標了，回到平均往上推（不閒置）', () => {
+  const ids = targetUpgrade({ helmet: it4('a', 12, 1), chest: it4('b', 12, 1) }, { helmet: 4, chest: 4 });
+  assert.deepEqual(ids, ['a', 'b'], '目標都達成、資源還有：照舊的階梯再往上');
 });

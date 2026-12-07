@@ -642,6 +642,30 @@ function updateStageMax(state) {
 
    分段門檻、關卡掉落裝等、樓層掉落裝等與稀有度上限全部由遊戲函式算好放在 panels.gearTier／panels.towerFarm
    （evaluator.js），這裡只做比較。狀態（卡了多久、是否正在刷裝）放在 memo.gf。 */
+function updateUpgradeContext(state, policy) {
+  var c = state.ctx || (state.ctx = {});
+  var eq = peekPath(state, 'panels.inv.equipment') || {};
+  /* ---- 強化是否全部達標（§11.8：全身都強化到目標等級時，強化成功率詞條就不那麼必要）與傳說比例（§11.6：前期／中期）----
+     目標表取自策略裡第一條帶 targets 的強化規則；沒有就當作「還沒達標」。 */
+  var upTargets = null;
+  for (var ri = 0; ri < (policy.rules || []).length && !upTargets; ri++) {
+    var rr = policy.rules[ri];
+    if (rr.upgradePriority && rr.upgradePriority.targets && !rr.upgradePriority.hardCap) upTargets = rr.upgradePriority.targets;
+    else if (rr.upgradeByRoi && rr.upgradeByRoi.targets) upTargets = rr.upgradeByRoi.targets;
+  }
+  var allMet = !!upTargets, legend = 0, nItems = 0;
+  for (var uk in eq) {
+    var ui = eq[uk];
+    if (!ui || !ui.id) continue;
+    nItems++;
+    if ((Number(ui.rarity) || 0) >= 5) legend++;
+    var ut = upTargets ? enhanceTargetFor(ui, upTargets) : null;
+    if (ut !== null && (ui.upgrade || 0) < ut) allMet = false;
+  }
+  c.upgradeTargetsMet = allMet && nItems > 0;
+  c.gearLegendFrac = nItems ? legend / nItems : 0;
+}
+
 function updateGearContext(state, policy, memo) {
   var cfg = policy.gearFarm;
   if (!cfg) return;
@@ -670,6 +694,7 @@ function updateGearContext(state, policy, memo) {
   c.gearMinLevel = minLv;
   c.gearMinRarity = minRar;
   c.gearAncientFull = ancientAll;
+
 
   /* ---- 場景 ---- */
   c.farmZone = false; c.farmZoneAway = false; c.farmZoneNeedMax = false; c.gearReady = false;
@@ -840,6 +865,7 @@ function updateContext(state, policy, memo) {
        塞了 ctx 進來，整包換掉會把它們默默清空。 */
     if (!state.ctx) state.ctx = {};
     updateStageMax(state);                     // 目標的 when 條件可能用到 ctx.stageMax
+    updateUpgradeContext(state, policy);       // 目標的 when 可能用到 ctx.upgradeTargetsMet
     updateSurvivalContext(state, policy, memo);
     state.ctx.deficit = evalTargets(state, policy, memo);
     /* ⚠️ 邊際效益與止損跟 track 無關，兩條路徑都要算。
@@ -919,6 +945,7 @@ function updateContext(state, policy, memo) {
   /* 目標缺口。要在 state.ctx 建好之後才算——度量路徑可以指向 ctx.*
      （例如有效命中率要用 ctx.enemyDodge）。 */
   updateStageMax(state);                       // ctx 剛整包重建，目標的 when 條件可能用到 ctx.stageMax
+  updateUpgradeContext(state, policy);         // 目標的 when 可能用到 ctx.upgradeTargetsMet
   updateSurvivalContext(state, policy, memo);
   /* 生存瓶頸蓋過評估器的敗因：同一關死了 deathsAtStage 次以上，不管單場交戰看起來是
      「打不完」還是「撐不住」，結論都是撐不住（player_strategy.md：以生存相關屬性為優先）。
@@ -1791,6 +1818,24 @@ function enhanceGateInfo(state, equipment) {
   var total = Number(pathVal(state, 'panels.header.stats.' + ENHANCE_SUCCESS_KEY)) || 0;
   return { affixes: n, total: total };
 }
+/* ============ 強化目標：跟「品質＋太古條數」正相關（player_strategy.md §11.1）============
+
+   使用者校正：1 太古的史詩只強化到 +12、2 太古 +18、3 太古以上 +20 以上（這筆投資值得）；傳說至少 +20；
+   全身每一件都要強化，不得有 +0。targets 是策略資料：{ 品質: [太古 0, 1, 2, 3…條對應的目標等級] }，
+   太古數超過清單長度時取最後一格；品質比清單裡最高的還高就用最高那一列；比最低那一列還低回傳 null（交給舊的品質上限表）。 */
+function enhanceTargetFor(item, targets) {
+  if (!targets || !item) return null;
+  var rar = Number(item.rarity) || 0;
+  var keys = Object.keys(targets).map(Number).sort(function (a, c) { return a - c; });
+  if (!keys.length || rar < keys[0]) return null;
+  var row = null;
+  for (var i = 0; i < keys.length; i++) if (rar >= keys[i]) row = targets[String(keys[i])];
+  if (!row || !row.length) return null;
+  var anc = 0;
+  for (var j = 0; item.affixes && j < item.affixes.length; j++) if (item.affixes[j] && item.affixes[j].ancient) anc++;
+  return row[Math.min(anc, row.length - 1)];
+}
+
 function enhanceGateOk(info, currentUpgrade) {
   var target = (Number(currentUpgrade) || 0) + 1;
   if (target >= ENHANCE_GATE_TOTAL_FROM && !(info.total > ENHANCE_GATE_TOTAL_PCT)) return false;
@@ -4225,6 +4270,46 @@ function decide(state, policy, memo) {
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
       }
+    } else if (r.rerollForAncient) {
+      /* ============ 太古詞條不夠就持續洗（player_strategy.md §11.2）============
+
+         使用者：身上每件至少 1 太古，有些部位 2～3 條才合理；強化目標又跟太古數正相關。
+         rerollOffTarget 只洗「清單外」的詞條，清單內的非太古詞條永遠不會被重擲，
+         於是太古數只能靠清單外那幾格碰運氣——72 小時模擬身上 12 件只有 11 條太古（真人 29 條）。
+
+         這條規則：太古數不足的裝備，從「重要性最低」的非太古詞條開始重擲（每次一條），
+         擲出太古就留下。犧牲順序（sacrifice）是策略資料：每組由低到高，必須保住的（寶石鑲嵌率、
+         冷卻縮減、強化成功率、幸運值……）不列進去就永遠不會被拿去賭。
+         一件裝備一拍只洗一次（同一件被多條規則同時洗，後面的指令會被遊戲回「找不到指定的屬性」）。 */
+      var raCfg = r.rerollForAncient;
+      var raEquip = pathVal(state, raCfg.equipment || 'panels.inv.equipment') || {};
+      var raMinRar = (typeof raCfg.minRarity === 'number') ? raCfg.minRarity : 4;
+      var raQuota = (typeof raCfg.maxPerDecision === 'number') ? raCfg.maxPerDecision : 2;
+      var raWant = raCfg.minAncient || {};
+      var raSac = raCfg.sacrifice || {};
+      var raKeys = [];
+      for (var rak in raEquip) raKeys.push(rak);
+      raKeys.sort();
+      for (var rai = 0; rai < raKeys.length && raQuota > 0; rai++) {
+        var raSlot = raKeys[rai];
+        var raIt = raEquip[raSlot];
+        if (!raIt || !raIt.id || !raIt.affixes || (raIt.rarity || 0) < raMinRar) continue;
+        var raHave = 0;
+        for (var raj = 0; raj < raIt.affixes.length; raj++) if (raIt.affixes[raj] && raIt.affixes[raj].ancient) raHave++;
+        var raNeed = (typeof raWant[raSlot] === 'number') ? raWant[raSlot] : ((typeof raWant['default'] === 'number') ? raWant['default'] : 1);
+        if (raHave >= raNeed) continue;
+        var raList = raSac[raSlot] || raSac[raIt.slot] || raSac['default'] || [];
+        var raPick = null;
+        for (var rl = 0; rl < raList.length && !raPick; rl++) {
+          for (var rk = 0; rk < raIt.affixes.length; rk++) {
+            var rf = raIt.affixes[rk];
+            if (rf && !rf.ancient && rf.key === raList[rl]) { raPick = rf.key; break; }
+          }
+        }
+        if (!raPick) continue;
+        raQuota--;
+        out.push({ name: r.cmd, args: { itemId: raIt.id, affixKey: raPick }, ruleId: r.id });
+      }
     } else if (r.rerollForDeficit) {
       /* ============ 缺口驅動的洗煉 ============
 
@@ -4417,13 +4502,23 @@ function decide(state, policy, memo) {
       var hardCap = (typeof uCfg.hardCap === 'number') ? uCfg.hardCap : null;
       var minRar = (typeof uCfg.minRarity === 'number') ? uCfg.minRarity : 0;
       /* 先挑出「這一輪有資格被強化」的部位：有裝備，而且（是身上最高品質，或還沒到該品質的上限）。 */
-      var uEligible = [];
+      var uEligible = [], uSurplus = [];
+      var uGate = enhanceGateInfo(state, uEquip);
       for (var sk in uRarities) {
         var eqItem = uEquip[sk];
         if (!eqItem || !eqItem.id) continue;
         var slotRarity = Number(uRarities[sk]);
         if (hardCap !== null) {
           if (slotRarity < minRar || (eqItem.upgrade || 0) >= hardCap) continue;
+          uEligible.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 });
+          continue;
+        }
+        /* 目標等級（§11.1）：每件有自己的目標，沒達標就是合格；所有件都達標了才進「餘裕」階段（見迴圈後）。 */
+        var tgtCap = enhanceTargetFor(eqItem, uCfg.targets);
+        if (tgtCap !== null) {
+          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）當成「這一輪不用管」，不然會一直送必定被拒的指令。 */
+          if (!enhanceGateOk(uGate, eqItem.upgrade || 0)) continue;
+          if ((eqItem.upgrade || 0) >= tgtCap) { uSurplus.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 }); continue; }
           uEligible.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 });
           continue;
         }
@@ -4453,6 +4548,8 @@ function decide(state, policy, memo) {
          階梯的單位（step）：一般是 1（最平均）；超過 highFrom（預設 20）之後強化會失敗、失敗損失半數材料，
          身上沒有「強化成功率」詞條時仍以 1 為單位（逐件逐級確認，不一次拉高目標把材料押在失敗上），
          有的話可以放寬到 stepHighWithSuccess。 */
+      /* 全身都達標了：資源還有就繼續往上平均推（舊行為），不要閒置。 */
+      if (uCfg.targets && !uEligible.length && uSurplus.length) uEligible = uSurplus;
       var ev = uCfg.even;
       if (ev && uEligible.length) {
         var evFloor = Infinity;
@@ -4816,6 +4913,23 @@ function decide(state, policy, memo) {
         var urSlots = [];
         for (var urk2 in urRarities) urSlots.push(urk2);
         urSlots.sort();
+        /* 目標等級（§11.1）：只要還有任何一件沒達自己的目標，這一輪就只強化「沒達標」的，而且等級最低的先——
+           不得有 +0。全部達標之後回到下面舊的規則（品質上限、全域詞條放寬）。 */
+        var urTgt = urCfg.targets || null, urBelow = false;
+        if (urTgt) {
+          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）不算「沒達標」，否則那一件永遠達不了標、整條規則就永遠只剩它。 */
+          var ubGate = enhanceGateInfo(state, urEquip);
+          for (var ub = 0; ub < urSlots.length; ub++) {
+            var ubi = urEquip[urSlots[ub]];
+            if (!ubi || !ubi.id) continue;
+            var ubt = enhanceTargetFor(ubi, urTgt);
+            if (ubt !== null && (ubi.upgrade || 0) < ubt && enhanceGateOk(ubGate, ubi.upgrade || 0)) { urBelow = true; break; }
+          }
+          if (urBelow) urSlots.sort(function (a, c) {
+            var la = (urEquip[a] && urEquip[a].upgrade) || 0, lc = (urEquip[c] && urEquip[c].upgrade) || 0;
+            return (la - lc) || (a < c ? -1 : 1);
+          });
+        }
 
         var urQuota = (typeof urCfg.maxPerDecision === 'number') ? urCfg.maxPerDecision : 4;
         var urGate = enhanceGateInfo(state, urEquip);
@@ -4834,7 +4948,12 @@ function decide(state, policy, memo) {
           if (urPlanned && urPlanned.worth) continue;
 
           var urRar = Number(urRarities[urSlot]);
-          if (urRar !== urMaxRarity) {
+          var urItemTgt = urBelow ? enhanceTargetFor(urItem, urTgt) : null;
+          if (urBelow && urItemTgt !== null) {
+            if ((urItem.upgrade || 0) >= urItemTgt) continue;          // 這件已達自己的目標：這一輪留給還沒達標的
+          } else if (urBelow) {
+            continue;                                                   // 目標表管不到的低品質：先讓位
+          } else if (urRar !== urMaxRarity) {
             var urLimit = (typeof urCap[urRar] === 'number') ? urCap[urRar] : 0;
             if ((urItem.upgrade || 0) >= urLimit) continue;
           }
