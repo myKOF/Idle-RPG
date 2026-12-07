@@ -289,12 +289,15 @@ var MYSTERY_MERCHANT_PROVIDERS = {
       return { kind: 'equipment', equipment: equipment, price: Math.round(cfg.equipmentPriceBase * equipment.level * (equipment.rarity + 1)), sold: false };
     },
     canBuy: function () {
-      var cap = typeof inventoryCapacityWithTalents === 'function' ? inventoryCapacityWithTalents() : INVENTORY_CAP + (G.player.invUpgrades || 0);
-      return G.inventory.length >= cap ? STR(2442) : null;
+      // 先拒絕滿載交易，避免掉落入口留下「已丟棄」的日誌。
+      var full = typeof newForgeTryIntake === 'function' && G.newForge
+        ? newForgeTotalQueued() >= NEW_FORGE_QUEUE_CAP
+        : G.factory.conveyor.length >= conveyorCap();
+      return full ? STR(2443) : null;
     },
     grant: function (it) {
-      // 先驗證空間後直接入背包，商店購入不走自動熔解／穿戴規則。
-      G.inventory.push(it.equipment); UI.dirty.inv = true;
+      // 沿用掉落入爐流程；滿載時保留商品，交易端不扣款或標示售出。
+      return pushConveyor(it.equipment) ? null : STR(2443);
     }
   },
   rune: {
@@ -461,7 +464,8 @@ function buyShopGem(idx) {
   var price = merchantItemPrice(item);
   if (!Number.isFinite(price)) return STR(2443);
   if (G.player.gold < price) return STR(1539, fmt(price));
-  provider.grant(item);
+  error = provider.grant(item);
+  if (error) return error;
   G.player.gold -= price; item.sold = true;
   UI.dirty.gems = true; UI.dirty.header = true; UI.dirty.tower = true;
   return null;
