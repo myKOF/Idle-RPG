@@ -2926,11 +2926,11 @@ var TASKS = [
   { order: 48, name: '挑戰熔岩山第250關BOSS成功', type: 'stageClear', param: 'lava_mountain', count: 250, rewardType: 'equip', rewardParam: '5|250|4', rewardQty: 1, rewardLabel: '任意4太古傳說250級裝備×1' },
   { order: 49, name: '挑戰月影沼澤第300關BOSS成功', type: 'stageClear', param: 'swamp', count: 300, rewardType: 'equip', rewardParam: '6|300|3', rewardQty: 1, rewardLabel: '任意3太古神話300級裝備×1' },
   { order: 50, name: '挑戰落雷峰第350關BOSS成功', type: 'stageClear', param: 'thunder_peak', count: 350, rewardType: 'equip', rewardParam: '6|350|4', rewardQty: 1, rewardLabel: '任意4太古神話350級裝備×1' },
-  { order: 51, name: '將全身的裝備替換成350級神話品質', type: 'equipSlots', param: '6|350', count: 13, rewardType: 'equip', rewardParam: '6|350|5', rewardQty: 1, rewardLabel: '任意5太古神話400級裝備×1' },
+  { order: 51, name: '將全身的裝備替換成350級神話品質', type: 'equipSlots', param: '6|350', count: 13, rewardType: 'equip', rewardParam: '6|400|5', rewardQty: 1, rewardLabel: '任意5太古神話400級裝備×1' },
   { order: 52, name: '挑戰亡靈山脈第400關BOSS成功', type: 'stageClear', param: 'undead_mountains', count: 400, rewardType: 'equip', rewardParam: '7|400|4', rewardQty: 1, rewardLabel: '任意4太古創世400級裝備×1' },
   { order: 53, name: '將全身的裝備替換成400級創世品質', type: 'equipSlots', param: '7|400', count: 13, rewardType: 'equip', rewardParam: '7|450|5', rewardQty: 1, rewardLabel: '任意5太古創世450級裝備×1' },
   { order: 54, name: '挑戰太古戰場第500關BOSS成功', type: 'stageClear', param: 'god_battlefield', count: 500, rewardType: 'equip', rewardParam: '10|500|5', rewardQty: 1, rewardLabel: '任意5太古混沌500級裝備×1' },
-  { order: 55, name: '挑戰混沌界第600關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 600, rewardType: 'equip', rewardParam: '10|650|5', rewardQty: 1, rewardLabel: '任意6太古混沌650級裝備×1' },
+  { order: 55, name: '挑戰混沌界第600關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 600, rewardType: 'equip', rewardParam: '10|650|6', rewardQty: 1, rewardLabel: '任意6太古混沌650級裝備×1' },
   { order: 56, name: '將全身的裝備替換成600級混沌品質', type: 'equipSlots', param: '10|600', count: 13, rewardType: 'equip', rewardParam: '10|650|8', rewardQty: 1, rewardLabel: '任意8太古混沌650級裝備×1' },
   { order: 57, name: '挑戰永恒神殿第700關BOSS成功', type: 'stageClear', param: 'god_sanctuary', count: 700, rewardType: 'gem', rewardParam: '10', rewardQty: 5, rewardLabel: '任意10級寶石5個' },
   { order: 56, name: '將全身的裝備替換成700級神鑄混沌品質', type: 'equipSlots', param: '11|700', count: 13, rewardType: 'gem', rewardParam: '10', rewardQty: 10, rewardLabel: '任意10級寶石10個' }
