@@ -62,9 +62,9 @@ test('ForgedFx 可在無 DOM 環境載入而不報錯，invalidate 對空節點�
   assert.strictEqual(fx.canvasFor({}), null);
 });
 
-test('流光只畫捲動視窗內的格子，捲動不重量，離開畫面即停止更新', () => {
+test('流光分幀建立圖集，只畫捲動視窗內的格子，離開畫面即停止更新', () => {
   const frames = [], draws = [], events = {}, media = { matches: false };
-  let measures = 0, sizeWrites = 0, observe;
+  let measures = 0, sizeWrites = 0, gradients = 0, observe;
   const cells = Array.from({ length: 17 }, (_, i) => ({
     offsetTop: i * 64, offsetLeft: 0, offsetWidth: 58, offsetHeight: 58,
     classList: { contains: name => i === 3 && name === 'dimmed' },
@@ -72,7 +72,7 @@ test('流光只畫捲動視窗內的格子，捲動不重量，離開畫面即�
   }));
   const ctx = {
     save() {}, beginPath() {}, rect() {}, clip() {}, fillRect() {}, restore() {},
-    createConicGradient: () => ({ addColorStop() {} }),
+    createConicGradient() { gradients++; return { addColorStop() {} }; },
     clearRect() { draws.length = 0; }, drawImage(...args) { draws.push(args); }
   };
   const c = vm.createContext({
@@ -97,6 +97,7 @@ test('流光只畫捲動視窗內的格子，捲動不重量，離開畫面即�
   vm.runInContext(read('js/ui-forged-fx.js'), c);
   c.ForgedFx.invalidate(box);
   frames.shift()(0);
+  assert.equal(gradients, 8);
   const overlay = c.ForgedFx.canvasFor(box);
   assert.strictEqual(overlay.height, 256);
   assert.deepStrictEqual(draws.map(args => args[6]), [0, 128]);
@@ -107,14 +108,26 @@ test('流光只畫捲動視窗內的格子，捲動不重量，離開畫面即�
   assert.deepStrictEqual(draws.map(args => args[6]), [-4, 252]);
   assert.strictEqual(measures, 1);
   assert.strictEqual(sizeWrites, 1);
+  const gradientCount = gradients;
   observe([{ isIntersecting: false }]);
   frames.shift()(50);
   c.ForgedFx.invalidate(box);
   assert.strictEqual(frames.length, 0);
   assert.strictEqual(measures, 1);
+  assert.equal(gradients, gradientCount);
   media.matches = true;
   observe([{ isIntersecting: true }]);
   frames.shift()(60);
   assert.strictEqual(measures, 2);
   assert.strictEqual(frames.length, 0);
+  assert.deepStrictEqual(draws.map(args => args[6]), [-4, 252]);
+  assert.ok(gradients < c.ForgedFx.FRAMES);
+  media.matches = false;
+  c.ForgedFx.invalidate(box);
+  for (let t = 100; t < 900; t += 40) {
+    const before = gradients;
+    frames.shift()(t);
+    assert.ok(gradients - before <= 8);
+  }
+  assert.equal(gradients, c.ForgedFx.FRAMES);
 });

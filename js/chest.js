@@ -236,14 +236,29 @@ function chestRollInto(bag, d, mul, opening, order) {
   }
   chestRecordRoll(bag, key, entry, n, opening, order);
 }
-/* 寶箱裝備和野外掉落一樣進熔爐佇列（依各熔爐品質勾選拆解或保留入包）；
-   佇列已滿改放背包，背包也滿就直接靜默拆解（產出照給），不會遺失也不刷滿日誌。 */
+/* 批次開箱先依品質分流，避免保留裝備把拆解佇列塞滿。 */
 function chestDeliverEquipment(it, tally) {
-  if (typeof newForgeTryIntake === 'function' && G.newForge && newForgeTryIntake(it)) { tally.forge++; return; }
-  var cap = typeof inventoryCapacityWithTalents === 'function' ? inventoryCapacityWithTalents() : INVENTORY_CAP + (G.player.invUpgrades || 0);
-  if (G.inventory.length < cap) { G.inventory.push(it); UI.dirty.inv = true; tally.inv++; return; }
-  doSalvage(it, true);
-  tally.salvaged++;
+  var nf = G.newForge;
+  if (nf && typeof newForgeDispatchTarget === 'function') {
+    if (G.factory && G.factory.autoEquip && tryAutoEquip(it)) {
+      tally.forge++; // 沿用熔爐入口的自動穿裝優先順序與計數。
+      return;
+    }
+    var target = !it.locked && !isGodforgedRarity(it.rarity) && newForgeDispatchTarget(it.rarity, true);
+    if (target) {
+      if (newForgeTryIntake(it)) tally.forge++;
+      else {
+        // 滿載時使用同一座符合品質設定的熔爐結算，保留零件產出。
+        newForgeSalvage(it, target.furnace, true);
+        tally.salvaged++;
+      }
+      return;
+    }
+  }
+  if (addToInventory(it, true)) {
+    if (nf) nf.stats.kept++;
+    tally.inv++;
+  } else tally.salvaged++;
 }
 var CHEST_REWARD_ORDER = ['gold', 'scrap', 'essence', 'ancientEssence', 'dust', 'soulOrigin', 'skillXp', 'xp', 'gem', 'rune', 'equip', 'relic', 'invitation'];
 var CHEST_SIMPLE_RES = { scrap: 1, essence: 1, ancientEssence: 1, dust: 1, soulOrigin: 1 };

@@ -37,7 +37,6 @@ function constValue(name) {
 
 const IDLE = constValue('INV_REQ_IDLE_MS');
 const HOVER = constValue('INV_REQ_HOVER_MS');
-const INTERACT = constValue('INV_REQ_INTERACT_MS');
 
 function loadGate() {
   const clock = { now: 2000000 };
@@ -48,8 +47,8 @@ function loadGate() {
     Date: { now: () => clock.now },
     document: { addEventListener(ev, fn, capture) { doc[ev] = { fn, capture }; } },
     $id: (id) => (id === 'inventory-grid' ? box : null),
-    INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER, INV_REQ_INTERACT_MS: INTERACT,
-    _invReqAt: 0, _invReqInteractAt: 0, _invReqPointerInGrid: false,
+    INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER,
+    _invReqAt: 0, _invReqPointerInGrid: false,
     _invReqPending: false, _invReqBound: false
   };
   vm.createContext(context);
@@ -59,17 +58,14 @@ function loadGate() {
      functionBody('noteInventoryPanelRequested')].join('\n'),
     context
   );
-  // 首次呼叫會綁監聽器並把「頁面剛載入」視同互動；先跨過那段寬限期再驗節流
   const settle = () => {
-    context.inventoryPassiveRequestAllowed();
-    clock.now += INTERACT + 1;
+    assert.equal(context.inventoryPassiveRequestAllowed(), true);
     context.noteInventoryPanelRequested();
   };
   return { context, clock, doc, grid, settle };
 }
 
-test('參數關係合理：互動視窗短於閒置間隔，hover 間隔最長', () => {
-  assert.ok(INTERACT < IDLE, '互動視窗若不短於閒置間隔，視窗後半段永遠不會發揮作用');
+test('滑鼠留在背包格上時使用較長的刷新間隔', () => {
   assert.ok(HOVER > IDLE, '指標停在格線上時重建代價最高，間隔必須更長');
 });
 
@@ -82,17 +78,14 @@ test('純掛機時每秒最多請求一次，時間到就放行', () => {
   assert.equal(env.context.inventoryPassiveRequestAllowed(), true, '間隔一到就必須放行');
 });
 
-test('玩家一操作就立刻放行，不受節流影響', () => {
+test('點擊或按鍵不會讓背包的被動背景請求突然解除節流', () => {
   const env = loadGate();
   env.settle();
   env.clock.now += 50;
   assert.equal(env.context.inventoryPassiveRequestAllowed(), false, '前提：此時應被節流');
 
-  env.doc.pointerdown.fn();
-  assert.equal(env.context.inventoryPassiveRequestAllowed(), true,
-    '按下去要馬上看到結果，節流不得延後玩家自己的操作');
-  assert.equal(env.doc.pointerdown.capture, true, '要用捕獲階段收全部輸入');
-  assert.equal(env.doc.keydown.capture, true);
+  assert.equal(env.doc.pointerdown, undefined);
+  assert.equal(env.doc.keydown, undefined);
 });
 
 test('指標停在背包格線上時拉長間隔，離開後恢復', () => {
@@ -141,6 +134,8 @@ test('Worker 髒訊號只對可見背包請求新資料，回覆前不重畫舊�
       UI: { tab, forgeInvTab, dirty: {} },
       UI_WORKER_STATE: { panelSubscriptions: { inv: true, gems: true } },
       msg: { dirty: ['inv', 'gems'] },
+      suspended: false,
+      uiPanelRefreshScheduled: false,
       validUiPanelKey: () => true,
       inventoryPassiveRequestAllowed: () => allowed,
       noteInventoryPanelRequested() { c._invReqPending = false; },
@@ -160,12 +155,13 @@ function runUiTick(state) {
   const src = functionBody('uiTick');
   const requested = [];
   const context = {
-    UI: { tab: state.tab || 'equip', forgeInvTab: state.forgeInvTab, dirty: {}, sel: null },
+    UI: { tab: state.tab || 'equip', forgeInvTab: state.forgeInvTab, dirty: state.dirty || {}, sel: null },
+    UI_WORKER_STATE: { panelRequests: state.panelRequests || {} },
+    uiPanelRefreshScheduled: !!state.refreshScheduled,
     Date: { now: () => state.now },
     _titleTimer: 0,
-    INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER, INV_REQ_INTERACT_MS: INTERACT,
+    INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER,
     _invReqAt: state.reqAt || 0,
-    _invReqInteractAt: state.interactAt || 0,
     _invReqPointerInGrid: false,
     _invReqPending: !!state.pending,
     _invReqBound: true,                                  // 已綁定：測試不需要 DOM
@@ -175,7 +171,10 @@ function runUiTick(state) {
   // uiTick 呼叫到的名字一律自動補成 no-op，日後新增呼叫時測試不會因缺 stub 而假失敗
   const names = new Set([...src.matchAll(/([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g)].map((m) => m[1]));
   names.forEach((n) => { if (!(n in context)) context[n] = function () {}; });
+  const rendered = [];
   context.requestPanelData = (key, force) => { requested.push([key, force]); };
+  context.renderEquip = () => rendered.push('equip');
+  context.renderInventory = () => rendered.push('inv');
   vm.createContext(context);
   vm.runInContext(
     [functionBody('inventoryPassiveRequestAllowed'),
@@ -183,7 +182,7 @@ function runUiTick(state) {
     context
   );
   context.uiTick();
-  return { context, requested };
+  return { context, requested, rendered };
 }
 
 test('被擋下的請求由 uiTick 補送，掉落停止後背包不會永遠停格', () => {
@@ -211,6 +210,18 @@ test('切到寶石頁或神鑄寶石模式後丟棄被動待辦', () => {
 test('沒有待辦時 uiTick 不會主動請求背包面板', () => {
   const r = runUiTick({ now: 3000000, pending: false, reqAt: 0, interactAt: 0 });
   assert.deepEqual(r.requested, []);
+});
+
+test('切頁等待裝備和背包資料時保留現有畫面，已有資料的面板可先更新', () => {
+  const dirty = { equip: true, inv: true };
+  let r = runUiTick({ now: 3000000, dirty, refreshScheduled: true });
+  assert.deepEqual(r.rendered, []);
+  r = runUiTick({ now: 3000000, dirty, panelRequests: { inv: 5 } });
+  assert.deepEqual(r.rendered, ['equip']);
+  assert.equal(r.context.UI.dirty.inv, true);
+  r = runUiTick({ now: 3000000, dirty });
+  assert.deepEqual(r.rendered, ['inv']);
+  assert.equal(r.context.UI.dirty.inv, false);
 });
 
 test('神鑄寶石指令等候寶石與法陣快照，裝備指令仍等候背包', async () => {

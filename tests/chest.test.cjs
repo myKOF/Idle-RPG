@@ -252,6 +252,7 @@ test('開啟：扣數量、依抽取次數發放；沒有寶箱或未解鎖回�
 
 test('開啟：每一種掉落都能發放到正確的庫存', () => {
   const c = loadGameContext();
+  c.G.factory.autoEquip = false;
   const p = c.G.player;
   const rune = c.RUNES[4];
   const relic = c.RELICS[2];
@@ -278,29 +279,115 @@ test('開啟：每一種掉落都能發放到正確的庫存', () => {
   });
 });
 
-test('開啟：裝備進熔爐佇列；佇列滿改放背包，背包也滿直接拆解，不會遺失', () => {
+test('開啟：勾選的裝備進熔爐，總佇列滿則由該爐靜默拆解', () => {
   const c = loadGameContext();
+  c.G.factory.autoEquip = false;
+  const nf = c.G.newForge, furnace = nf.furnaces[0];
+  furnace.qualities[6] = true;
   const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [{ k: 'equip', p: [6, 6], p2: [2, 2], q: [1, 1], w: 100 }] }] });
-  c.chestState(def.id).n = 3;
+  c.chestState(def.id).n = 2;
   let res = c.chestOpen(def.id, 1);
   assert.equal(res.equip.forge, 1);
-  const queued = c.G.newForge.queue[c.G.newForge.queue.length - 1];
+  const queued = nf.queue.at(-1);
   assert.equal(queued.rarity, 6);
   assert.equal(queued.affixes.filter((a) => a.ancient).length, 2, '指定太古條數');
   assert.deepStrictEqual(Array.from(res.rewards[0].items, item => ({ ...item })), [chestItemGroup(c, queued)]);
-  c.newForgeTryIntake = () => false;   // 佇列已滿
-  res = c.chestOpen(def.id, 1);
-  assert.equal(res.equip.inv, 1);
-  assert.deepStrictEqual(Array.from(res.rewards[0].items, item => ({ ...item })), [chestItemGroup(c, c.G.inventory.at(-1))]);
-  c.inventoryCapacityWithTalents = () => c.G.inventory.length;   // 背包也滿
-  const makeEquipment = c.makeEquipment;
-  let salvaged;
-  c.makeEquipment = (...args) => (salvaged = makeEquipment(...args));
+
+  const inventoryCount = c.G.inventory.length;
+  c.NEW_FORGE_FURNACE_QUEUE_CAP = 1;
+  c.NEW_FORGE_QUEUE_CAP = 1;
+  c.newForgeRouteQueue();
+  assert.equal(furnace.queue[0], queued);
+  const salvage = c.newForgeSalvage;
+  let salvaged, usedFurnace;
+  c.newForgeSalvage = (item, fu, silent) => {
+    salvaged = item;
+    usedFurnace = fu;
+    assert.equal(silent, true);
+    return salvage(item, fu, silent);
+  };
   const scrap = c.G.player.scrap;
   res = c.chestOpen(def.id, 1);
   assert.equal(res.equip.salvaged, 1);
-  assert.ok(c.G.player.scrap > scrap, '直接拆解照給產出');
+  assert.equal(res.equip.inv, 0);
+  assert.equal(c.G.inventory.length, inventoryCount);
+  assert.equal(c.newForgeTotalQueued(), 1);
+  assert.equal(usedFurnace, furnace);
+  assert.equal(nf.stats.salvaged, 1);
+  assert.ok(c.G.player.scrap > scrap, '拆解損益即時入帳');
   assert.deepStrictEqual(Array.from(res.rewards[0].items, item => ({ ...item })), [chestItemGroup(c, salvaged)]);
+});
+
+test('全開：未勾選、停用爐與神鑄裝備不佔佇列，勾選品質仍可派發及存讀', () => {
+  const { createEngine } = require('../scripts/sim/engine.js');
+  const engine = createEngine({ seed: 42 }).boot(null), c = engine.ctx;
+  c.setCombatPaused(true);
+  c.G.factory.autoEquip = false;
+  c.NEW_FORGE_QUEUE_CAP = 3;
+  assert.equal(engine.cmd('newforge.addFurnace', {}).result, null);
+  const nf = c.G.newForge, [enabled, disabled] = nf.furnaces;
+  enabled.qualities.fill(false);
+  disabled.qualities.fill(false);
+  assert.equal(engine.cmd('newforge.setQuality', { furnaceId: enabled.id, rarity: 6, on: true }).ok, true);
+  assert.equal(engine.cmd('newforge.setQuality', { furnaceId: disabled.id, rarity: 1, on: true }).ok, true);
+  assert.equal(engine.cmd('newforge.setEnabled', { furnaceId: disabled.id, on: false }).ok, true);
+  const drops = [0, 1, 8, 6].map(rarity => ({ k: 'equip', p: [rarity, rarity], q: [1, 1], w: 100 }));
+  const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops }] });
+  c.chestState(def.id).n = 3;
+
+  const res = engine.cmd('chest.open', { chestId: def.id, count: 3 });
+  assert.equal(res.ok, true);
+  assert.deepEqual({ ...res.result.equip }, { forge: 3, inv: 9, salvaged: 0 });
+  assert.deepEqual(Array.from(res.result.rewards, rw => rw.r), [0, 1, 8, 6, 0, 1, 8, 6, 0, 1, 8, 6]);
+  assert.equal(c.chestState(def.id).n, 0);
+  assert.equal(c.newForgeTotalQueued(), 3);
+  assert.equal(nf.stats.kept, 9);
+  assert.deepEqual(Array.from(c.G.inventory, it => it.rarity), [0, 0, 0, 1, 1, 1, 8, 8, 8]);
+  engine.stepSeconds(c.NEW_FORGE_INTERVAL + 0.1);
+  assert.equal(nf.queue.length, 0);
+  assert.equal(disabled.queue.length + disabled.belt.length, 0);
+  assert.ok(enabled.belt.length > 0 && enabled.belt.every(it => it.rarity === 6));
+  const restored = createEngine({ seed: 42 }).boot(JSON.parse(engine.saveJson())).ctx;
+  assert.deepEqual(Array.from(restored.G.inventory, it => it.id), Array.from(c.G.inventory, it => it.id));
+  assert.deepEqual(Array.from(restored.G.newForge.furnaces[0].belt, it => it.id), Array.from(enabled.belt, it => it.id));
+});
+
+test('開啟：自動穿裝仍優先補空欄，留包裝備滿載時沿用保護及靜默拆解', () => {
+  const c = loadGameContext();
+  const furnace = c.G.newForge.furnaces[0];
+  furnace.qualities.fill(false);
+  const makeEquipment = c.makeEquipment;
+  c.makeEquipment = (stage, opts) => makeEquipment(stage, { ...opts, slot: 'helmet' });
+  c.inventoryCapacityWithTalents = () => 1;
+  let logged = 0;
+  c.flog = () => logged++;
+  const drop = { k: 'equip', p: [0, 0], q: [1, 1], w: 100 };
+  const def = addTestChest(c, { levels: [{ need: 10, xp: xp12(0), rolls: 1, drops: [drop] }] });
+  c.chestState(def.id).n = 4;
+
+  c.G.factory.autoEquip = true;
+  furnace.qualities[0] = true;
+  c.chestOpen(def.id, 1);
+  const equipped = c.G.equipment.helmet;
+  assert.equal(equipped.rarity, 0);
+  assert.equal(c.newForgeTotalQueued(), 0);
+
+  furnace.qualities[0] = false;
+  const res = c.chestOpen(def.id, 1);
+  assert.equal(res.equip.inv, 1);
+  const ordinary = c.G.inventory[0];
+  drop.p = [6, 6];
+  assert.equal(c.chestOpen(def.id, 1).equip.inv, 1);
+  assert.notEqual(c.G.inventory[0], ordinary);
+  const kept = c.G.inventory[0];
+  assert.equal(kept.rarity, 6);
+
+  drop.p = [0, 0];
+  assert.equal(c.chestOpen(def.id, 1).equip.salvaged, 1);
+  assert.equal(c.G.inventory[0], kept);
+  assert.equal(c.G.equipment.helmet, equipped);
+  assert.equal(logged, 0);
+  assert.equal(c.G.factory.stats.salvaged, 2);
 });
 
 test('開啟：同品質同圖示的裝備仍逐件保留實際等級及太古星數', () => {
