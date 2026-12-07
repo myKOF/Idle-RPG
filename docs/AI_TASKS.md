@@ -1,3 +1,11 @@
+## SYNC-ALL-AI-20261207 — 整合開箱／背包與 Claude 策略更新
+
+- Owner：Codex，整合。使用者輸入 `1`；初始 develop 為 `8a58dee0d30519e335123e2e99347a1e1d44ae3d`。先合併 Codex `bf63e8544bad1178d756d3f37040ee8755d1a25f` 的4筆提交（開箱依熔爐分流、背景切頁／背包效能、任務調整），建立 `aa438e53`；再合併 Claude `960a805a82a23c7758d20ed3f2c1bf175d7cc735` 的2筆提交（寶箱升級／開啟時機、技能升級梯隊）。兩次均無文字衝突，整合樹與三方試跑 `8f5168970e46d5243d6395f8479e858e3c58c4e5` 一致，追加本段前完整保留雙方成果。共同修改 chest.js 為不同區段，分流與面板欄位均保留。
+- Codex驗證：11份背景／寶箱／背包／Worker／快取測試134項133通過；唯一 Worker 指令分類數量預期88而實際89，於未修改的Codex來源獨立重現，未放寬斷言或修改協議。建置816檔通過後才合併下一分支。Claude來源 policy-selector／sim-skill-plan 166/166。
+- 最終驗證：`node --test tests/policy-selector.test.cjs tests/sim-skill-plan.test.cjs tests/policy-keys.test.cjs tests/sim-command-coverage.test.cjs tests/sim-policy-smoke.test.cjs tests/chest.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs`237/237，包含各策略0.5小時煙霧驗證；第二次`npm.cmd run build`816檔通過。Task生成器乾跑0語意差異，任務51獎勵`6|400|5`／55獎勵`10|650|6`與runtime一致；String生成檔同步2579條／76f457bb、寫死稽核0條、Git差異檢查通過。紀錄在`logs/merge-20261207/`，未跑全庫或操作使用者存檔／實機遊戲。
+- 檢查但未改：AI規範／AGENTS／Workflow／Codex、同步工具、來源提交／工作區、Task與String產出、寶箱金幣公式／面板與素材庫；除合併來源外僅追加本段，沒有新增玩法或素材。12個可同步AI來源均在兩個來源HEAD歷史內；明確隔離`codex/background-catchup`（`08013b4db0e3f03f336810a128cd801547f89f6d`）保持，不發布main。本段所在整合提交為`[Codex] merge: 整合Claude寶箱與技能策略更新`，實際SHA與同步狀態見交付。
+- 尚待Claude工作區同步：發現來源未追蹤`scratch/_cmp.cjs`（819 bytes，SHA256 `B559B401FFFEC8058144B2D673A31344D579F1EFBB5B026D668CD8834AA0C126`），屬模擬報表比較腳本，原位保留、不提交、不刪除。依Workflow「如果工作區不是乾淨狀態，禁止同步」，已詢問使用者是否允許完整備份移出、同步後原路還原，等待回答；不以忽略或重設繞過。develop、Codex、Antigravity可先推送／同步已驗證的整合結果，Claude僅已提交內容併入主線，該工作區回同步依回答接續。
+
 ## CHEST-OVER100-DROPS-20261206 — 寶箱全物品機率累積掉落
 
 - Owner：Codex；Done，單人處理。使用者要求寶箱所有機率掉落物品支援超過100%，每滿100%保底掉落一次，剩餘百分比再獨立判定一次；150%為保底一次加50%再一次。

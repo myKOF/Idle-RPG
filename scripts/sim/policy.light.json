@@ -2779,13 +2779,42 @@
       "why": "塔戰結算中就確認：贏了且自動推進開啟時直接開下一層，輸了回野外"
     },
     {
+      "id": "chest-upgrade",
+      "everySec": 60,
+      "cmd": "chest.upgrade",
+      "chestUpgrade": {
+        "chests": "panels.newforge.chests",
+        "gold": "view.gold",
+        "maxGoldFrac": 0.5,
+        "floorLevel": 25,
+        "extraLevel": {
+          "1": 50,
+          "2": 45
+        },
+        "maxPerDecision": 12
+      },
+      "why": "使用者 2026-12-07：寶箱要記得升級，每種至少 20~30 級，青銅／精良可達 40~50 級以上；單次升級金幣不超過身上金幣的一半，同一輪內花掉的要從預算扣掉",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
+    },
+    {
       "id": "chest-open-all",
-      "everySec": 1800,
+      "everySec": 60,
       "cmd": "chest.open",
       "chestOpenAll": {
         "chests": "panels.newforge.chests"
       },
-      "why": "player_strategy.md §8【寶箱】：拆解裝備累積鍛造經驗得寶箱，大約每 10~30 分鐘對所有寶箱全開一次。持有數由面板給，只送持有 > 0 的。獎勵（金幣、碎片、寶石、符文、裝備、遺物）由遊戲處理，策略不算機率；寶箱升級規則文檔沒有寫，不接"
+      "why": "使用者 2026-12-07：寶箱改成長時間才開一次（每 6 小時），或需求材料不足（金幣／裝備碎片，還能強化的次數低於門檻）時提前開；開之前先由 chest-upgrade 看金幣多升幾級。持有數由面板給，只送持有 > 0 的",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
     },
     {
       "id": "relic-upgrade",
@@ -3121,5 +3150,10 @@
     "依據": "stallMin（30 分鐘沒有新的最高關卡）與 ancientWaitMin（裝等與品質達標後最多再等 60 分鐘看太古）是初版數字，文檔沒有給",
     "maxFarmMin": 120,
     "maxFarmMin_依據": "使用者 2026-11-29：退回已通關場景刷裝最多 120 分鐘就回去推新地圖。刷滿標準（全身該分段裝等＋史詩）在換裝依實際強度決定時可能永遠達不到（50 級傳說比 100 級史詩強的部位會一直留著），實測 96 小時 × 5 seed 有 4 個 seed 在荒漠刷了 85 小時。推不動會再被判定卡住、再回來刷一輪"
+  },
+  "chestOpen": {
+    "intervalSec": 21600,
+    "minGapSec": 1800,
+    "needBelow": 3
   }
 }

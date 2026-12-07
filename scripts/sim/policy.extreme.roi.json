@@ -3080,13 +3080,42 @@
       "why": "威能：依清單順序專注把第一個還能升的升滿（player_strategy：優先將單個天賦升滿）。威能已改金幣制、各節點依轉數逐轉解鎖，只送遊戲說「已開放、沒滿級」且付得起的那一個；先前整份清單每輪全送，96% 被回絕"
     },
     {
+      "id": "chest-upgrade",
+      "everySec": 60,
+      "cmd": "chest.upgrade",
+      "chestUpgrade": {
+        "chests": "panels.newforge.chests",
+        "gold": "view.gold",
+        "maxGoldFrac": 0.5,
+        "floorLevel": 25,
+        "extraLevel": {
+          "1": 50,
+          "2": 45
+        },
+        "maxPerDecision": 12
+      },
+      "why": "使用者 2026-12-07：寶箱要記得升級，每種至少 20~30 級，青銅／精良可達 40~50 級以上；單次升級金幣不超過身上金幣的一半，同一輪內花掉的要從預算扣掉",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
+    },
+    {
       "id": "chest-open-all",
-      "everySec": 600,
+      "everySec": 60,
       "cmd": "chest.open",
       "chestOpenAll": {
         "chests": "panels.newforge.chests"
       },
-      "why": "player_strategy.md §8【寶箱】：拆解裝備累積鍛造經驗得寶箱，大約每 10~30 分鐘對所有寶箱全開一次。持有數由面板給，只送持有 > 0 的。獎勵（金幣、碎片、寶石、符文、裝備、遺物）由遊戲處理，策略不算機率；寶箱升級規則文檔沒有寫，不接"
+      "why": "使用者 2026-12-07：寶箱改成長時間才開一次（每 6 小時），或需求材料不足（金幣／裝備碎片，還能強化的次數低於門檻）時提前開；開之前先由 chest-upgrade 看金幣多升幾級。持有數由面板給，只送持有 > 0 的",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
     },
     {
       "id": "relic-upgrade",
@@ -3582,6 +3611,10 @@
     "priorityUntilReinc": 4,
     "priorityShare": 0.1,
     "upgradeFirst": [
+      [
+        "rockarmor",
+        "earthguard"
+      ],
       "firehunt"
     ],
     "survivalFocus": {
@@ -3593,7 +3626,7 @@
       "windowMin": 60,
       "maxDeaths": 3
     },
-    "upgradeFirst_依據": "使用者 2026-12-06：「火狩只需要先優先點到終極進化，然後防禦最核心是能不能滿足掛得住目標場景不會死，如果掛不住就補岩甲跟大地守護，掛得住就是先傷害技能，沒有一定的誰先誰後」。火狩（upgradeFirst）前 7 階與終極進化沒完成前：付得起就先升它，其他群組只收不超過它下一筆 1 成（priorityShare）的便宜級數、存錢也只看它。火狩完成後看 survivalFocus：60 分鐘（遊戲時間）內野外死 3 次以上、或卡點判定生存不足（ctx.survivalTier ≥ 1）、或同一關卡失敗到 desperate，就先升岩甲術與大地守護；掛得住就先升其他裝配中的技能（傷害技能），彼此不分先後、照便宜與新階先升。priority 仍決定裝配順序",
+    "upgradeFirst_依據": "使用者 2026-12-07（取代 2026-12-06 的火狩直升）：以打高層站得住為原則，先點岩甲術的護盾與大地守護的減傷（同一梯隊、不分先後，含終極進化），然後才是火狩的強度。其他群組只收不超過第一梯隊下一筆 1 成（priorityShare）的便宜級數、存錢也只看第一梯隊。之後看 survivalFocus。priority 仍決定裝配順序",
     "priority_依據": "使用者 2026-12-06：「在 4 轉之前火狩都是很好用的，可以直升到終極進化，然後是岩甲術與大地守護，這是能打高層的關鍵，因為傷害是夠的但是防禦不足，而這兩個技能剛好可以讓我們佔得住 200 或 300 級菁英」。清單一律排在裝配最前面；升級順序改由 upgradeFirst／survivalFocus 決定（見 upgradeFirst_依據）。4 轉（priorityUntilReinc）起回到裝配群組一起升",
     "elemCount": 2,
     "survival": [
@@ -3753,7 +3786,11 @@
         "truthy"
       ]
     ],
-    "ultRequires_依據": "使用者 2026-11-29：第 8 階（超神進化）耗魔極高，法力回復／吸魔跟得上（manaIncome 目標達標）才點、才繼續升"
+    "ultRequires_依據": "使用者 2026-11-29：第 8 階（超神進化）耗魔極高，法力回復／吸魔跟得上（manaIncome 目標達標）才點、才繼續升",
+    "holdLevels": [
+      "fireball"
+    ],
+    "holdLevels_依據": "使用者 2026-12-07：火球術只為了第 8 階隕石終極進化，終極進化還不能選之前不升級（只學第 1 階取得效果）"
   },
   "equipSets": {
     "panel": "panels.equipSets",
@@ -3816,5 +3853,11 @@
   "affixMaxCount": {
     "bossDmg": 1
   },
-  "affixMaxCount_依據": "使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了，剩下的就靠等級跟裝備碾壓」。全身對 BOSS 傷害超過 1 條時，多的（先留太古、再留數值高的）由 reroll-off-target 洗掉；reroll-by-roi 也不再追已達上限的詞條。存檔也只有武器上 1 條"
+  "affixMaxCount_依據": "使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了，剩下的就靠等級跟裝備碾壓」。全身對 BOSS 傷害超過 1 條時，多的（先留太古、再留數值高的）由 reroll-off-target 洗掉；reroll-by-roi 也不再追已達上限的詞條。存檔也只有武器上 1 條",
+  "chestOpen": {
+    "intervalSec": 21600,
+    "minGapSec": 1800,
+    "needBelow": 3,
+    "needPath": "panels.eval.resources.upgradesAffordable"
+  }
 }

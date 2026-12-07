@@ -2880,13 +2880,42 @@
       "why": "威能：依清單順序專注把第一個還能升的升滿（player_strategy：優先將單個天賦升滿）。威能已改金幣制、各節點依轉數逐轉解鎖，只送遊戲說「已開放、沒滿級」且付得起的那一個；先前整份清單每輪全送，96% 被回絕"
     },
     {
+      "id": "chest-upgrade",
+      "everySec": 60,
+      "cmd": "chest.upgrade",
+      "chestUpgrade": {
+        "chests": "panels.newforge.chests",
+        "gold": "view.gold",
+        "maxGoldFrac": 0.5,
+        "floorLevel": 25,
+        "extraLevel": {
+          "1": 50,
+          "2": 45
+        },
+        "maxPerDecision": 12
+      },
+      "why": "使用者 2026-12-07：寶箱要記得升級，每種至少 20~30 級，青銅／精良可達 40~50 級以上；單次升級金幣不超過身上金幣的一半，同一輪內花掉的要從預算扣掉",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
+    },
+    {
       "id": "chest-open-all",
-      "everySec": 600,
+      "everySec": 60,
       "cmd": "chest.open",
       "chestOpenAll": {
         "chests": "panels.newforge.chests"
       },
-      "why": "player_strategy.md §8【寶箱】：拆解裝備累積鍛造經驗得寶箱，大約每 10~30 分鐘對所有寶箱全開一次。持有數由面板給，只送持有 > 0 的。獎勵（金幣、碎片、寶石、符文、裝備、遺物）由遊戲處理，策略不算機率；寶箱升級規則文檔沒有寫，不接"
+      "why": "使用者 2026-12-07：寶箱改成長時間才開一次（每 6 小時），或需求材料不足（金幣／裝備碎片，還能強化的次數低於門檻）時提前開；開之前先由 chest-upgrade 看金幣多升幾級。持有數由面板給，只送持有 > 0 的",
+      "if": [
+        [
+          "ctx.chestOpenDue",
+          "truthy"
+        ]
+      ]
     },
     {
       "id": "relic-upgrade",
@@ -3573,5 +3602,11 @@
     "ancientProbeTop_依據": "設 0＝不補算太古估值（面板不給該欄位，rankRoi 退回一般分數，保守）。太古洗煉暫時關閉（見 reroll-by-roi 的 keepAncient_依據），開著只是白花每個決策點 7ms。重啟時設 4：前 4 名補算，面板 79→87ms；17 條全補是 98ms 而策略只用得到第一名",
     "deadStock_關閉理由": "死庫存清理（panels.eval.deadStock）機制在 scripts/sim/evaluator.js 裡是完整可用的，但這份策略**不啟用**——8 seed × 20 小時的 A/B 實測結果見 docs/SIM_HARNESS.md：等級中位 177 → 110、關卡中位 150 → 100，換到的只有縮時 168x → 183x。兩臂在前 10 小時互有領先、之後往兩個方向分岔，所以那個差距沒有被證實是因果；但也沒有證據支持它有好處，而它換到的速度已經被 itemScore 跨規劃快取（不改行為、雜湊相同）拿走了。要啟用只需在這裡加回 { \"keepPerSlot\": 5, \"maxPerRefresh\": 50 } 並加一條 expand 到 panels.eval.deadStock.items 的 item.salvage 規則",
     "affixKeys_cdr": "冷卻縮減先前不在清單裡，ROI 從來沒有評估過它。它的價值不會反映在 atk/hp 面板上（縮短的是技能冷卻），但決定治療與護盾的施放頻率"
+  },
+  "chestOpen": {
+    "intervalSec": 21600,
+    "minGapSec": 1800,
+    "needBelow": 3,
+    "needPath": "panels.eval.upgradesAffordable"
   }
 }

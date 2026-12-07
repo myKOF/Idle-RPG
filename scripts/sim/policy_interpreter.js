@@ -666,6 +666,24 @@ function updateUpgradeContext(state, policy) {
   c.gearLegendFrac = nItems ? legend / nItems : 0;
 }
 
+/* 寶箱開啟時機（使用者 2026-12-07）：長時間才開一次（intervalSec，預設 6 小時），或需求材料不足時提前開
+   （金幣或裝備碎片不夠：needPath 的「還能強化幾次」低於 needBelow，且距上次開箱至少 minGapSec）。
+   到期時先跑 chest-upgrade 規則（錢夠就多升幾級），再由 chest-open-all 全開並記下開箱時間。
+   needPath 沒有值（策略沒掛評估面板）就只看時間。 */
+function updateChestContext(state, policy, memo) {
+  var cfg = policy.chestOpen;
+  var c = state.ctx || (state.ctx = {});
+  if (!cfg) { c.chestOpenDue = false; return; }
+  var now = Number(state.gameTimeSec) || 0;
+  var last = memo.chestOpenAt;
+  var due = (last === undefined) || (now - last >= (cfg.intervalSec || 21600));
+  if (!due && cfg.needPath && now - last >= (cfg.minGapSec || 1800)) {
+    var nv = peekPath(state, cfg.needPath);
+    if (typeof nv === 'number' && nv < (cfg.needBelow === undefined ? 3 : cfg.needBelow)) due = true;
+  }
+  c.chestOpenDue = due;
+}
+
 function updateGearContext(state, policy, memo) {
   var cfg = policy.gearFarm;
   if (!cfg) return;
@@ -2073,19 +2091,27 @@ function planSkills(state, policy, memo, ruleId) {
       }
       return m;
     }
-    var upFirst = (cfg.upgradeFirst || prio).filter(function (g) { return prioOk.indexOf(g) >= 0 || (P.groups[g] && usable(g) && keepComp(g)); });
+    /* upgradeFirst 的每一項可以是單一群組，或一組群組（陣列＝同一梯隊，一起升、不分先後）。
+       使用者 2026-12-07：「以打高層站得住為原則，先點岩甲術的護盾與大地守護的減傷，然後才是火狩的強度」
+       → [["rockarmor","earthguard"],"firehunt"]：第一梯隊兩個都升完（含終極進化）才輪到火狩。 */
+    var upFirst = (cfg.upgradeFirst || prio).map(function (e) { return Array.isArray(e) ? e : [e]; })
+      .map(function (tier) { return tier.filter(function (g) { return prioOk.indexOf(g) >= 0 || (P.groups[g] && usable(g) && keepComp(g)); }); });
     if (prio.length === 0) upFirst = [];                       // 過了 priorityUntilReinc 一起失效
     var favor = null, favorCost = null;
     for (var tpi = 0; tpi < upFirst.length && favor === null; tpi++) {
-      var tg = P.groups[upFirst[tpi]];
-      if (!tg || desired.indexOf(upFirst[tpi]) < 0) continue;
-      if (skillRemaining(tg) > 0) {
-        var tc = nextCostOf(upFirst[tpi]);
-        if (tc !== null) { favor = [upFirst[tpi]]; favorCost = tc; }
-      } else if (tg.ult && tg.ult.unlocked && tg.ult.pick < 0) {
-        var uw = skillUltChoice(state, cfg, upFirst[tpi], ctx, tg.ult.optUnlocked);
-        if (uw >= 0) { favor = [upFirst[tpi]]; favorCost = tg.ult.optCosts[uw]; }
+      var tierSet = [], tierCost = null;
+      for (var tmi = 0; tmi < upFirst[tpi].length; tmi++) {
+        var tgid = upFirst[tpi][tmi], tg = P.groups[tgid];
+        if (!tg || desired.indexOf(tgid) < 0) continue;
+        var cc = null;
+        if (skillRemaining(tg) > 0) cc = nextCostOf(tgid);
+        else if (tg.ult && tg.ult.unlocked && tg.ult.pick < 0) {
+          var uw = skillUltChoice(state, cfg, tgid, ctx, tg.ult.optUnlocked);
+          if (uw >= 0) cc = tg.ult.optCosts[uw];
+        }
+        if (cc !== null) { tierSet.push(tgid); if (tierCost === null || cc < tierCost) tierCost = cc; }
       }
+      if (tierSet.length) { favor = tierSet; favorCost = tierCost; }
     }
     var sfCfg = cfg.survivalFocus || null;
     var danger = sfCfg ? skillDanger(state, sfCfg, memo, ctx) : false;
@@ -2101,6 +2127,7 @@ function planSkills(state, policy, memo, ruleId) {
     memo.skillFavor = { favor: favor, danger: danger };
     var topGid = favor ? favor[0] : null, topCost = favorCost;
     var share = (typeof cfg.priorityShare === 'number') ? cfg.priorityShare : 0.1;
+    var holdLv = cfg.holdLevels || [];
     var nextStep = function (affordableOnly) {
       var best = null;
       for (var si = 0; si < desired.length; si++) {
@@ -2110,6 +2137,8 @@ function planSkills(state, policy, memo, ruleId) {
           var st = sg.tiers[sti];
           if (st.maxed || !st.unlocked || !st.prevOk || st.cost === null || stepDone[sgid + ':' + sti]) continue;
           if (affordableOnly && st.cost > gold) continue;
+          /* 只留 1 級不升（cfg.holdLevels）：例如火球術要等第 8 階隕石終極進化可選才值得投資（使用者 2026-12-07） */
+          if (holdLv.indexOf(sgid) >= 0 && st.lv > 0 && !(sg.ult && sg.ult.unlocked)) continue;
           var inFavor = !favor || favor.indexOf(sgid) >= 0;
           var fresh = !(st.lv > 0);
           /* favor 以外只收便宜的級數；新階（Lv.0→1）不受限 */
@@ -2447,6 +2476,7 @@ function decideLazy(state, policy, memo, lazy) {
 function decide(state, policy, memo) {
   updateContext(state, policy, memo);
   updateStageMax(state);
+  updateChestContext(state, policy, memo);
   updateGearContext(state, policy, memo);
   updateSetsGate(state, policy, memo);
   updateSkillContext(state, policy, memo);
@@ -2600,10 +2630,41 @@ function decide(state, policy, memo) {
          開箱的獎勵（金幣、碎片、寶石、符文、裝備、遺物）由遊戲處理，策略不看也不算機率。 */
       var coChests = pathVal(state, r.chestOpenAll.chests || 'panels.newforge.chests') || {};
       var coIds = Object.keys(coChests).sort(function (a, c) { return Number(a) - Number(c); });
+      var coBefore = out.length;
       for (var coi = 0; coi < coIds.length; coi++) {
         var coc = coChests[coIds[coi]];
         if (!coc || !(coc.n > 0)) continue;
         out.push({ name: r.cmd, args: { chestId: Number(coIds[coi]), count: Math.min(9999, Math.floor(coc.n)) }, ruleId: r.id });
+      }
+      if (out.length > coBefore) memo.chestOpenAt = now;     // 記下開箱時間，下一次依 policy.chestOpen 的間隔判斷
+    } else if (r.chestUpgrade) {
+      /* 寶箱升級（使用者 2026-12-07）：每種寶箱至少升到 floorLevel（20~30），青銅／精良另外可達 extraLevel（40~50 以上）；
+         每一次升級的金幣不得超過「當下身上金幣」的 maxGoldFrac（預設一半）。金幣＝ a ＋ b^目前等級，a／b／max 由面板給。
+         先全部補到底線、再往延伸目標走；同一輪內花掉的金幣會從預算扣掉。 */
+      var cuCfg = r.chestUpgrade;
+      var cuChests = pathVal(state, cuCfg.chests || 'panels.newforge.chests') || {};
+      var cuGold = Number(pathVal(state, cuCfg.gold || 'view.gold')) || 0;
+      var cuFrac = (typeof cuCfg.maxGoldFrac === 'number') ? cuCfg.maxGoldFrac : 0.5;
+      var cuFloor = (typeof cuCfg.floorLevel === 'number') ? cuCfg.floorLevel : 25;
+      var cuExtra = cuCfg.extraLevel || {};
+      var cuLeft = (typeof cuCfg.maxPerDecision === 'number') ? cuCfg.maxPerDecision : 12;
+      var cuIds = Object.keys(cuChests).sort(function (a, c) { return Number(a) - Number(c); });
+      var cuLv = {};
+      for (var cpass = 0; cpass < 2; cpass++) {
+        for (var cui = 0; cui < cuIds.length; cui++) {
+          var cid = cuIds[cui], cch = cuChests[cid];
+          if (!cch || !cch.on) continue;
+          var cTarget = cpass === 0 ? cuFloor : Math.max(cuFloor, Number(cuExtra[cid]) || 0);
+          var cMax = Number(cch.max) || 0;
+          if (cMax) cTarget = Math.min(cTarget, cMax);
+          if (cuLv[cid] === undefined) cuLv[cid] = Number(cch.lv) || 1;
+          while (cuLeft > 0 && cuLv[cid] < cTarget) {
+            var cCost = Math.ceil(Number(cch.a) + Math.pow(Number(cch.b), cuLv[cid]));
+            if (!(cCost > 0) || cCost > cuGold * cuFrac) break;
+            cuGold -= cCost; cuLv[cid]++; cuLeft--;
+            out.push({ name: r.cmd, args: { chestId: Number(cid) }, ruleId: r.id });
+          }
+        }
       }
     } else if (r.relicUpgrade) {
       /* 遺物升級：消耗的是重複件，沒有別的成本，件數夠就升（player_strategy.md §8 說取得純運氣沒有策略；

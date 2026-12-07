@@ -379,7 +379,7 @@ function chestPanelView() {
   var store = G.player.chests || {};
   CHESTS.forEach(function (def) {
     var st = chestEntry(def, store[def.id]);
-    out[def.id] = { lv: st.lv, xp: st.xp, n: st.n, on: st.on };
+    out[def.id] = { lv: st.lv, xp: st.xp, n: st.n, on: st.on, max: chestMaxLevel(def), a: Number(def.a), b: Number(def.b) };   // max／a／b 給策略算升級金幣（a＋b^等級）用
   });
   return out;
 }
