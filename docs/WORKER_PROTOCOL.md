@@ -1,4 +1,6 @@
-# Worker 協議 v88
+# Worker 協議 v89
+
+v89（2026-12-07 背包效能）：`inv` 請求可帶 `itemEvaluation:false`，略過每件背包裝備的 `score` 與 `slots`。遊戲介面使用此投影。省略時仍提供兩欄，供模擬策略換裝。件數、容量、明細、目前裝備投影與評分維持原契約。
 
 v88（2026-12-06 寶箱逐箱結果）：`chest.open`成功回傳的`rewards`每筆增加`opening`（零起算箱序），依箱序、該箱輪次及掉落格順序排列；重複金幣／材料按每次掉落原數量保留，寶石／符文／遺物／裝備逐件一筆（`n:1`，裝備的`items`也為單件）。不跨箱合併或依種類／品質重排；空箱無獎勵列，後續箱序不回填。實際抽獎與聚合入帳順序、批次開始時等級門檻、指令數及存檔格式不變。主端直接依陣列順序顯示，日誌仍為一行摘要。
 
@@ -87,7 +89,7 @@ v53（2026-10-17 寶石共鳴）：新增指令`gem.resonanceSocket {region,hole
 v52（2026-10-14 Esc全遊戲暫停）：新增主端訊息`MENU_PAUSE: menuPause {paused:bool}`，BOOT可攜帶`menuPaused`以維持Worker重啟時的菜單狀態。暫停整體loop與決定論loop，不改原combat paused；暫停時間不進catchup，既有欠帳保留，神鑄startedAt在恢復及暫停存檔時排除菜單時間。背景遊戲指令排隊，恢復後依序執行；save／settings／stats、面板與PING仍回應。Worker的分批timeout透過GameClock暫停，離線結算chunk也不繼續；主端同時暫停Pixi／DOM特效／遊戲計時器，WebGL以暫存單幀保持原畫面，恢復時釋放；設定返回菜單保持暫停，重啟先保存暫停快照再刷新。指令仍94條，存檔格式不變。
 
 v51（2026-10-14 Esc菜單）：新增`save.auto`（無參數，指令93→94），Worker從權威G產生auto_current快照，PERSIST.kind新增`autoNow`，ACK.result回傳persist token。主執行緒WorkerBridge.saveAutoNow()僅在該token的IndexedDB交易成功後resolve，寫入失敗／逾時reject，支援PERSIST完成早於ACK。不建立手動存檔、不要求資料夾，沿原自動存檔格式；此明確玩家操作不受測試模式的未要求自動寫入抑制。Esc離開必須先await成功，失敗不離開；定期資料夾同步沿原流程。
-> 協議版本：`WORKER_PROTOCOL_VERSION = 88`　最後更新：2026-12-06
+> 協議版本：`WORKER_PROTOCOL_VERSION = 89`　最後更新：2026-12-07
 
 v50（2026-10-08 BOSS 戰配置鎖）：新增共用判定 `bossFightBlocksCommand(name)`。`G.tower.active` 期間（含登場、暫停、結算未退出）既有換裝／換套、裝備強化／洗煉／附魔、寶石鑲卸與融合寶石、符文刻印／抹除、技能裝載與排序、技能降級／重置／超神進化切換、威能與潛力變更指令，均以既有錯誤封包 `{ok:false,error:'BOSS 戰中不可變更戰鬥配置'}` 拒絕，在解析物件與扣資源前守門。UI 共用同一判定並置灰入口；自動穿裝在戰中暫停。退出後恢復；純瀏覽、庫存素材合成、一般技能升級保留。指令仍 93 條，參數、快照、存檔格式不變。
 
@@ -200,16 +202,18 @@ v35 新增可選 `battle.field.player._sgRevival = {startAt, endAt}`（GT 秒）
 
 ### `inv` 面板（v5 起為投影）
 
-背包預設**只回傳格子需要的欄位**，不含 `affixes` / `sockets` / `passive`：
+背包清單預設回傳格子與換裝評估欄位。完整的 `affixes`、`sockets` 與 `passive` 由明細提供：
 
 ```
-panel { name:'inv', params:{ detailIds?: [id, ...], full?: true } }
+panel { name:'inv', params:{ detailIds?: [id, ...], full?: true, items?: false, itemEvaluation?: false } }
   → { items: [{ id, rarity, slot, level, upgrade, synthesized, locked,
                 name, weaponType, enchant, enchants, kind, ancientCount,
-                ancientForgeCount, ancientForgeOrders }],
+                ancientForgeCount, ancientForgeOrders, score?, slots? }],
       details: { <id>: <完整裝備> } | null,
       count, cap, settings, equipment, viewEquipment }
 ```
+
+`params.items = false` 略過整份清單。`params.itemEvaluation = false` 保留格子，略過每件的評分與可穿部位；兩個選項各自維持其餘面板欄位與明細。
 
 `params.full = true` 一次回全部裝備的完整資料，給**關鍵字搜尋**用——它要比對詞條、
 傳奇特效、太古詞條，正是投影裁掉的那些。關鍵字篩選只在內網／本機出現
