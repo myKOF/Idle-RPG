@@ -1853,12 +1853,13 @@ function buildGearTierPanel() {
       key: k, index: i, maxStage: max, best: best, current: current,
       unlocked: !!isZoneUnlocked(k),
       cleared: zoneClearedStage(k) >= max,
+      clearedStage: zoneClearedStage(k),         // 打贏過的最高關（BOSS 關打贏才算），看 BOSS 擋關用
       tierAtBest: equipmentTierLevel(best),
       tierAtCurrent: equipmentTierLevel(current),
       tierAtMax: equipmentTierLevel(max)
     });
   }
-  return { zone: cur, zones: zones };
+  return { zone: cur, zones: zones, bossInterval: (typeof FIELD_BOSS_STAGE_INTERVAL === 'number') ? FIELD_BOSS_STAGE_INTERVAL : 0 };
 }
 
 /* ============ 高塔刷裝面板（harness 專用） ============

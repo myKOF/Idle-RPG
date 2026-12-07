@@ -364,7 +364,7 @@ function chestPanelView() {
   var store = G.player.chests || {};
   CHESTS.forEach(function (def) {
     var st = chestEntry(def, store[def.id]);
-    out[def.id] = { lv: st.lv, xp: st.xp, n: st.n, on: st.on };
+    out[def.id] = { lv: st.lv, xp: st.xp, n: st.n, on: st.on, cost: chestUpgradeCost(def, st.lv) };   // cost：下一級升級金幣（滿級 null），給模擬策略判斷付不付得起
   });
   return out;
 }

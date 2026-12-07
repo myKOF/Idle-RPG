@@ -1396,3 +1396,84 @@ test('詞條洗煉分段（extreme 策略實檔）：武器 50 級關卡前不�
   assert.deepEqual(rerolled(60), ['hpPct', 'pPen'], '到過 60 關：爆率留下；穿透要 200 關');
   assert.deepEqual(rerolled(250), ['hpPct'], '到過 250 關：穿透也留；武器上的防禦詞條一律洗掉');
 });
+
+/* ---- 冰原怎麼過（使用者 2026-12-08）：fieldWatch 的三個情境旗標 ---- */
+function fieldWatchPolicy(extra) {
+  return createPolicy(Object.assign({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    fieldWatch: { zones: 'panels.gearTier', deaths: 'panels.battle.deaths', windowMin: 60, maxDeaths: 3,
+      gearReady: { equipment: 'panels.inv.equipment', minRarity: 4, ancientPerItem: 1, skipSlots: ['weapon2'], maxWaitMin: 360 } },
+    rules: [{ id: 'wall', cmd: 'a.wall', if: [['ctx.bossWall', 'truthy']] }, { id: 'ready', cmd: 'a.ready', if: [['ctx.zoneGearReady', 'truthy']] }] }, extra || {}));
+}
+const iceGear = (lv, anc) => ({ weapon: { id: 'w', rarity: 4, level: lv, affixes: [{ key: 'int', ancient: anc }] },
+  helmet: { id: 'h', rarity: 4, level: lv, affixes: [{ key: 'hpPct', ancient: anc }] } });
+const iceState = (t, zone, eq) => ({ gameTimeSec: t, panels: { battle: { deaths: 0 }, inv: { equipment: eq || iceGear(100, false) },
+  gearTier: { zone: 'Icefield', bossInterval: 50, zones: [Object.assign({ key: 'Icefield', maxStage: 150, tierAtMax: 150 }, zone)] } } });
+
+test('BOSS 牆：最高關已到下一個 BOSS 關、還沒打過才成立；打過就解除', () => {
+  const p = fieldWatchPolicy();
+  const names = (z) => p.decide(iceState(100, z)).map((c) => c.name);
+  assert.ok(names({ best: 150, clearedStage: 149 }).includes('a.wall'), '卡在 150 關 BOSS');
+  assert.ok(!names({ best: 149, clearedStage: 148 }).includes('a.wall'), '還沒走到 BOSS 關');
+  assert.ok(!names({ best: 150, clearedStage: 150, cleared: true }).includes('a.wall'), '150 關已打過（地圖最後一個 BOSS）');
+});
+
+test('地圖打完：裝備刷齊（史詩以上、該地圖最高裝等、每件至少 1 太古）才換圖，最多等 6 小時', () => {
+  const p = fieldWatchPolicy();
+  const z = { best: 150, clearedStage: 150, cleared: true };
+  const ready = (t, eq) => p.decide(iceState(t, z, eq)).some((c) => c.name === 'a.ready');
+  assert.equal(ready(100, iceGear(100, true)), false, '剛打完、裝等還是 100');
+  assert.equal(ready(200, iceGear(150, false)), false, '裝等夠了但沒有太古');
+  assert.equal(ready(300, iceGear(150, true)), true, '全身史詩 150 級、各 1 太古');
+  assert.equal(fieldWatchPolicy().decide(iceState(100, { best: 120, clearedStage: 119 })).some((c) => c.name === 'a.ready'), true, '地圖沒打完時不擋（推關交給遊戲）');
+  const q = fieldWatchPolicy();
+  q.decide(iceState(1000, z));
+  assert.equal(q.decide(iceState(1000 + 360 * 60, z)).some((c) => c.name === 'a.ready'), true, '等滿 6 小時就放行');
+});
+
+test('卡 BOSS 關時對 BOSS 傷害上限放寬到 2 條（affixMaxCountWhen）', () => {
+  const rule = { id: 'rr', cmd: 'item.rerollAffix', rerollOffTarget: { equipment: 'panels.inv.equipment', targetList: 'keep', minRarity: 3, keepAncient: true } };
+  const p = fieldWatchPolicy({ needPanels: ['inv'], lists: { keep: ['bossDmg', 'int'] }, affixMaxCount: { bossDmg: 1 },
+    affixMaxCountWhen: [{ when: [['ctx.bossWall', 'truthy']], counts: { bossDmg: 2 } }], rules: [rule] });
+  const eq = gear([['weapon', 5, ['bossDmg', 'int']], ['helmet', 5, ['bossDmg', 'int']]]);
+  eq.weapon.level = eq.helmet.level = 150;
+  const st = (z) => { const s = iceState(100, z, eq); return s; };
+  assert.deepEqual(p.decide(st({ best: 150, clearedStage: 149 })).map((c) => c.args.itemId + ':' + c.args.affixKey), [], '卡牆：2 條都留');
+  assert.deepEqual(fieldWatchPolicy({ needPanels: ['inv'], lists: { keep: ['bossDmg', 'int'] }, affixMaxCount: { bossDmg: 1 },
+    affixMaxCountWhen: [{ when: [['ctx.bossWall', 'truthy']], counts: { bossDmg: 2 } }], rules: [rule] })
+    .decide(st({ best: 140, clearedStage: 139 })).map((c) => c.args.itemId + ':' + c.args.affixKey).length, 1, '平常：回到 1 條');
+});
+
+test('掛不住＝有在死、而且這段時間最高關沒有前進（自動推關推到死是常態，不算危險）', () => {
+  const mk = () => createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    fieldWatch: { deaths: 'panels.battle.deaths', windowMin: 60, maxDeaths: 3, best: 'panels.battle.stage.best', zone: 'panels.battle.stage.zone' },
+    rules: [{ id: 'd', cmd: 'a.danger', if: [['ctx.fieldDanger', 'truthy']] }] });
+  const st = (t, deaths, best) => ({ gameTimeSec: t, panels: { battle: { deaths, stage: { best, zone: 'desert' } } } });
+  const danger = (p, t, deaths, best) => p.decide(st(t, deaths, best)).length > 0;
+  const push = mk();
+  for (let m = 0; m <= 60; m += 5) danger(push, m * 60, m, 10 + m);
+  assert.equal(danger(push, 3700, 62, 80), false, '一小時死 60 次但最高關一路往上：推得動');
+  const wall = mk();
+  for (let m = 0; m <= 60; m += 5) danger(wall, m * 60, m, 50);
+  assert.equal(danger(wall, 3700, 62, 50), true, '一小時死 60 次、最高關停在 50：掛不住');
+  const calm = mk();
+  for (let m = 0; m <= 60; m += 5) danger(calm, m * 60, 0, 50);
+  assert.equal(danger(calm, 3700, 2, 50), false, '沒推進但也幾乎沒死：掛得住');
+});
+
+test('寶箱升級：便宜的先升、預算是金幣的 goldRatio、沒解鎖或滿級的不升', () => {
+  const p = createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    rules: [{ id: 'cu', cmd: 'chest.upgrade', chestUpgrade: { chests: 'panels.newforge.chests', gold: 'view.gold', goldRatio: 0.25 } }] });
+  const chests = { 1: { lv: 3, on: true, cost: 1004 }, 2: { lv: 1, on: true, cost: 10002 }, 3: { lv: 1, on: false, cost: 100002 }, 4: { lv: 60, on: true, cost: null } };
+  const ids = (gold) => p.decide({ gameTimeSec: 100, view: { gold }, panels: { newforge: { chests } } }).map((c) => c.args.chestId);
+  assert.deepEqual(ids(4100), [1], "4100×0.25＝1025：只夠最便宜的");
+  assert.deepEqual(ids(44100), [1, 2], '1004＋10002 ≤ 44100×0.25');
+  assert.deepEqual(ids(1000), [], '最便宜的也超過預算');
+});
+
+test('寶箱升級：maxLevel 照存檔等級停手', () => {
+  const p = createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    rules: [{ id: 'cu', cmd: 'chest.upgrade', chestUpgrade: { chests: 'panels.newforge.chests', goldRatio: 1, maxLevel: { 1: 54 } } }] });
+  const ids = (lv) => p.decide({ gameTimeSec: 100, view: { gold: 1e12 }, panels: { newforge: { chests: { 1: { lv, on: true, cost: 5 }, 2: { lv: 90, on: true, cost: 9 } } } } }).map((c) => c.args.chestId);
+  assert.deepEqual(ids(53), [1, 2]);
+  assert.deepEqual(ids(54), [2], '青銅到 54 就停；沒列上限的照升');
+});

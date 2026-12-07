@@ -470,6 +470,50 @@ function observeStageDeaths(state, policy, memo) {
 }
 
 /* 決策點：升階、退回掛機的計時，並把狀態寫進 ctx。要在 state.ctx 建好之後呼叫。 */
+/* ============ 野外情勢（policy.fieldWatch）============
+   使用者 2026-12-08 講冰原怎麼過：
+     1. 生存能力遠大於傷害（BOSS 不限時）；2. 生存有保障時把 1～2 條詞條洗成對 BOSS 傷害；
+     4. 過了 BOSS 之後換成菁英相關數值，穩掛最後一關把史詩 150 級裝備打滿、每件至少 1 太古，再往下走。
+   算出三個 ctx 給寶石分段、詞條目標、換圖規則用：
+     ctx.fieldDanger    最近 windowMin 分鐘（遊戲時間）野外死亡 ≥ maxDeaths
+     ctx.bossWall       目前地圖下一隻 BOSS（每 bossInterval 關一隻）已經打到、還沒打贏
+     ctx.zoneGearReady  目前地圖還沒打完，或身上每件（skipSlots 除外）都 ≥ minRarity、裝等 ≥ 這張圖最高關的裝等、
+                        太古 ≥ ancientPerItem；打完後等超過 maxWaitMin 分鐘也放行（掉落運氣差時不卡死）
+   要在 evalTargets 之前算：目標的 when 會引用它們。 */
+function updateFieldWatch(state, policy, memo) {
+  var cfg = policy.fieldWatch;
+  if (!cfg) return;
+  var c = state.ctx || (state.ctx = {});
+  var fw = memo.fieldWatch || (memo.fieldWatch = {});
+  c.fieldDanger = skillDanger(state, { deaths: cfg.deaths, windowMin: cfg.windowMin, maxDeaths: cfg.maxDeaths, best: cfg.best, zone: cfg.zone }, fw, null);
+  var gt = peekPath(state, cfg.zones || 'panels.gearTier');
+  var z = null;
+  if (gt && gt.zones) for (var i = 0; i < gt.zones.length; i++) if (gt.zones[i].key === gt.zone) z = gt.zones[i];
+  c.bossWall = false;
+  if (z) {
+    var iv = Number(gt.bossInterval) || 0, clr = Number(z.clearedStage) || 0;
+    var nextBoss = iv > 0 ? (Math.floor(clr / iv) + 1) * iv : 0;
+    c.bossWall = nextBoss > 0 && nextBoss <= z.maxStage && Number(z.best) >= nextBoss;
+  }
+  var gr = cfg.gearReady;
+  c.zoneGearReady = true;
+  if (gr && z && z.cleared) {
+    var now = Number(state.gameTimeSec) || 0;
+    if (fw.readyZone !== z.key) { fw.readyZone = z.key; fw.clearedAt = now; }
+    var eq = peekPath(state, gr.equipment || 'panels.inv.equipment') || {};
+    var skip = gr.skipSlots || [], ok = true, minAnc = gr.ancientPerItem || 0;
+    for (var sk in eq) {
+      if (skip.indexOf(sk) >= 0) continue;
+      var it = eq[sk], anc = 0;
+      if (!it || !it.id) { ok = false; break; }
+      for (var a = 0; it.affixes && a < it.affixes.length; a++) if (it.affixes[a] && it.affixes[a].ancient) anc++;
+      if ((Number(it.rarity) || 0) < (gr.minRarity || 0) || (Number(it.level) || 0) < (Number(z.tierAtMax) || 0) || anc < minAnc) { ok = false; break; }
+    }
+    var waited = (now - fw.clearedAt) >= (typeof gr.maxWaitMin === 'number' ? gr.maxWaitMin : 360) * 60;
+    c.zoneGearReady = ok || waited;
+  }
+}
+
 function updateSurvivalContext(state, policy, memo) {
   var cfg = policy.survivalStall;
   if (!cfg) return;
@@ -841,6 +885,7 @@ function updateContext(state, policy, memo) {
     if (!state.ctx) state.ctx = {};
     updateStageMax(state);                     // 目標的 when 條件可能用到 ctx.stageMax
     updateSurvivalContext(state, policy, memo);
+    updateFieldWatch(state, policy, memo);
     state.ctx.deficit = evalTargets(state, policy, memo);
     /* ⚠️ 邊際效益與止損跟 track 無關，兩條路徑都要算。
        漏了這一行的話，沒宣告 track 的策略會拿到 ctx.roi === undefined，
@@ -920,6 +965,7 @@ function updateContext(state, policy, memo) {
      （例如有效命中率要用 ctx.enemyDodge）。 */
   updateStageMax(state);                       // ctx 剛整包重建，目標的 when 條件可能用到 ctx.stageMax
   updateSurvivalContext(state, policy, memo);
+  updateFieldWatch(state, policy, memo);
   /* 生存瓶頸蓋過評估器的敗因：同一關死了 deathsAtStage 次以上，不管單場交戰看起來是
      「打不完」還是「撐不住」，結論都是撐不住（player_strategy.md：以生存相關屬性為優先）。
      ROI 規則據此把權重轉向 EHP。 */
@@ -1843,8 +1889,19 @@ function skillSavePlan(state, cfg, memo, cost, gold) {
    使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了，剩下的就靠等級跟裝備碾壓」。
    回傳 { counts: {key: 身上條數}, extra: {itemId: {affixIndex: true}} }：超過上限的那幾條
    （太古優先保留、再保留數值高的）。只看有 id 的裝備。 */
-function affixCapInfo(policy, equip) {
+function affixCapInfo(policy, equip, state) {
   var cap = (policy && policy.affixMaxCount) || null;
+  /* 條件式覆寫（policy.affixMaxCountWhen：[{ when, counts }]）：使用者 2026-12-08，
+     BOSS 擋關時「把 1 至 2 個詞條洗成對 BOSS 傷害」，打過之後再換回菁英數值。 */
+  var ow = (policy && policy.affixMaxCountWhen) || [];
+  for (var oi = 0; state && oi < ow.length; oi++) {
+    if (ow[oi] && ow[oi].counts && (!ow[oi].when || testCond(state, ow[oi].when))) {
+      var merged = {};
+      for (var ck in (cap || {})) merged[ck] = cap[ck];
+      for (var ck2 in ow[oi].counts) merged[ck2] = ow[oi].counts[ck2];
+      cap = merged;
+    }
+  }
   var counts = {}, extra = {}, inst = {};
   for (var sk in (equip || {})) {
     var it = equip[sk];
@@ -1873,7 +1930,22 @@ function skillDanger(state, sf, memo, ctx) {
   while (log.length > 1 && now - log[1][0] >= win) log.shift();
   var base = log[0][1];
   if (d < base) { memo.deathLog = [[now, d]]; return false; }   // 統計重建
-  return (d - base) >= ((typeof sf.maxDeaths === 'number') ? sf.maxDeaths : 3);
+  if ((d - base) < ((typeof sf.maxDeaths === 'number') ? sf.maxDeaths : 3)) return false;
+  /* 有設 best（目前地圖最高關）時，還要「這段時間最高關沒有前進」才算掛不住。
+     遊戲的自動推關是推到死、退 10 關、再爬回去：推得越快死得越勤（實測兩種版本前 30 小時都是每小時約 30 次），
+     只看死亡次數的話整場都是「危險」——寶石換吸血、詞條洗減傷、技能先點防禦，
+     傷害掉下來反而卡在荒漠第 50 關 12 小時（舊版第 3 小時就過了）。
+     死是推關的常態；死了又推不上去，才是使用者說的「掛不住」。 */
+  if (!sf.best) return true;
+  var b = Number(peekPath(state, sf.best));
+  if (!isFinite(b)) return true;
+  var zone = sf.zone ? peekPath(state, sf.zone) : null;
+  var bl = memo.bestLog;
+  if (!bl || memo.bestZone !== zone) { bl = memo.bestLog = []; memo.bestZone = zone; }   // 換地圖：關卡從 1 重數
+  if (!bl.length || bl[bl.length - 1][1] !== b || now - bl[bl.length - 1][0] >= 60) bl.push([now, b]);
+  while (bl.length > 1 && now - bl[1][0] >= win) bl.shift();
+  if (now - bl[0][0] < win * 0.5) return false;          // 剛換地圖、觀察不滿半個窗口：先當推得動
+  return b <= bl[0][1];
 }
 
 function planSkills(state, policy, memo, ruleId) {
@@ -2031,6 +2103,25 @@ function planSkills(state, policy, memo, ruleId) {
     var upFirst = (cfg.upgradeFirst || prio).filter(function (g) { return prioOk.indexOf(g) >= 0 || (P.groups[g] && usable(g) && keepComp(g)); });
     if (prio.length === 0) upFirst = [];                       // 過了 priorityUntilReinc 一起失效
     var favor = null, favorCost = null;
+    /* 掛不住先補生存（使用者 2026-12-08：「你可以再看一下我對於岩甲術的投資，岩甲術可以使用之後的生存能力大幅提升」）。
+       原本要等火狩直升到終極進化才看掛不掛得住——實測 100 小時（policy.manual，3 seed）每小時死約 40 次，
+       技能點約 90 點裡火狩拿走約 50 點，岩甲術、大地守護 7 階全停在 Lv.1。所以危險時生存群組排在直升清單之前；
+       生存群組都升滿或還沒開放時才回到直升清單。 */
+    var sfCfg = cfg.survivalFocus || null;
+    var danger = sfCfg ? skillDanger(state, sfCfg, memo, ctx) : false;
+    var survSet = (sfCfg && sfCfg.groups) ? sfCfg.groups.filter(function (g) { return desired.indexOf(g) >= 0; }) : [];
+    function favorOf(list) {
+      var c = null;
+      for (var fvi = 0; fvi < list.length; fvi++) {
+        var fc = nextCostOf(list[fvi]);
+        if (fc !== null && (c === null || fc < c)) c = fc;
+      }
+      return c;
+    }
+    if (danger && survSet.length) {
+      favorCost = favorOf(survSet);
+      if (favorCost !== null) favor = survSet;
+    }
     for (var tpi = 0; tpi < upFirst.length && favor === null; tpi++) {
       var tg = P.groups[upFirst[tpi]];
       if (!tg || desired.indexOf(upFirst[tpi]) < 0) continue;
@@ -2042,15 +2133,9 @@ function planSkills(state, policy, memo, ruleId) {
         if (uw >= 0) { favor = [upFirst[tpi]]; favorCost = tg.ult.optCosts[uw]; }
       }
     }
-    var sfCfg = cfg.survivalFocus || null;
-    var danger = sfCfg ? skillDanger(state, sfCfg, memo, ctx) : false;
-    if (favor === null && sfCfg && sfCfg.groups) {
-      var survSet = sfCfg.groups.filter(function (g) { return desired.indexOf(g) >= 0; });
-      favor = danger ? survSet : desired.filter(function (g) { return survSet.indexOf(g) < 0; });
-      for (var fvi = 0; fvi < favor.length; fvi++) {
-        var fc = nextCostOf(favor[fvi]);
-        if (fc !== null && (favorCost === null || fc < favorCost)) favorCost = fc;
-      }
+    if (favor === null && !danger && sfCfg && sfCfg.groups) {
+      favor = desired.filter(function (g) { return survSet.indexOf(g) < 0; });   // 掛得住：先升傷害技能
+      favorCost = favorOf(favor);
       if (favorCost === null) favor = null;                    // 該升的都升滿了／還沒開放：不限制
     }
     memo.skillFavor = { favor: favor, danger: danger };
@@ -2576,6 +2661,29 @@ function decide(state, policy, memo) {
         if (!coc || !(coc.n > 0)) continue;
         out.push({ name: r.cmd, args: { chestId: Number(coIds[coi]), count: Math.min(9999, Math.floor(coc.n)) }, ruleId: r.id });
       }
+    } else if (r.chestUpgrade) {
+      /* 寶箱升級：只花金幣（chest.js chestUpgrade），等級越高開出來的東西越好。
+         使用者 100 小時存檔 5 種寶箱是 Lv54／48／41／25／20，而模擬器整場停在 Lv1——
+         任務 12「將青銅寶箱提升至 20 級」因此永遠完成不了，後面的傳說裝備任務獎勵全拿不到。
+         便宜的先升（成本＝a＋b^等級，由遊戲放在面板 cost）；每級都要付完仍在 goldRatio × 金幣以內。 */
+      var cuCfg = r.chestUpgrade;
+      var cuChests = pathVal(state, cuCfg.chests || 'panels.newforge.chests') || {};
+      var cuGold = Number(pathVal(state, cuCfg.gold || 'view.gold')) || 0;
+      var cuRatio = (typeof cuCfg.goldRatio === 'number') ? cuCfg.goldRatio : 0.25;
+      var cuBudget = cuGold * cuRatio, cuLeft = (typeof cuCfg.maxPerDecision === 'number') ? cuCfg.maxPerDecision : 10;
+      var cuList = [];
+      for (var cuk in cuChests) {
+        var cuc = cuChests[cuk];
+        var cuMax = cuCfg.maxLevel && cuCfg.maxLevel[cuk];          // 照存檔：升到使用者實際的等級就停
+        if (typeof cuMax === 'number' && (Number(cuc && cuc.lv) || 0) >= cuMax) continue;
+        if (cuc && cuc.on && typeof cuc.cost === 'number' && cuc.cost > 0) cuList.push({ id: Number(cuk), cost: cuc.cost });
+      }
+      cuList.sort(function (a, c) { return (a.cost - c.cost) || (a.id - c.id); });
+      for (var cui = 0; cui < cuList.length && cuLeft > 0; cui++) {
+        if (cuList[cui].cost > cuBudget) break;
+        cuBudget -= cuList[cui].cost; cuLeft--;
+        out.push({ name: r.cmd, args: { chestId: cuList[cui].id }, ruleId: r.id });   // 一輪每種只升一級：下一級價格要等面板更新
+      }
     } else if (r.relicUpgrade) {
       /* 遺物升級：消耗的是重複件，沒有別的成本，件數夠就升（player_strategy.md §8 說取得純運氣沒有策略；
          升級沒有取捨可言——重複件放著不會有別的用途）。能不能升、要幾件由遊戲算好放在 panels.relicPlan。 */
@@ -3055,6 +3163,61 @@ function decide(state, policy, memo) {
           if (tl > taBestLv) { taBest = tk; taBestLv = tl; }
         }
         if (taBest) out.push({ name: 'newforge.upgradePart', args: { partKey: taBest }, ruleId: r.id });
+      } else if (taTask && !taTask.done && !taTask.ready && taTask.type === 'forgeFineAuto' && taCfg.furnaces) {
+        /* 「在熔爐中將精良裝備設為自動分解」：真人照任務指引點一下熔爐的精良標籤就完成。
+           策略原本只會在身上全穿稀有以上時才勾精良（salvageBelowEquipped），
+           於是整條任務鏈卡在第 6 個任務 100 小時，後面的傳說裝備獎勵一件都拿不到。
+           勾上精良＝照任務字面做；精良裝備在這時早已被換掉（任務 2 是全身精良）。 */
+        var taFu = pathVal(state, taCfg.furnaces) || [];
+        for (var tfi = 0; tfi < taFu.length; tfi++) {
+          if (!taFu[tfi] || taFu[tfi].id === undefined) continue;
+          out.push({ name: 'newforge.setQuality', args: { furnaceId: taFu[tfi].id, rarity: 1, on: true }, ruleId: r.id });
+          break;                                           // 點一座就算達成
+        }
+      } else if (taTask && !taTask.done && !taTask.ready && taTask.type === 'socketCount' && taTask.param && taCfg.equipment && taCfg.gems) {
+        /* 「鑲嵌 2 顆藍晶石／綠寶石」：指定種類的寶石不在任何偏好段裡，策略平常不會鑲，
+           轉換規則還會把它轉掉——任務鏈就卡在第 17 個任務。真人的做法：
+           手上有就拿身上最低階的一顆換下來鑲上去；沒有就用同階任意兩顆換一顆（gem.convert）。
+           任務達成後由 claimTask 領，之後偏好規則照常把它換回去。
+           ⚠️ task-claim 要排在寶石規則前面：同一個決策點先領、再讓 unsocket-off-priority 拆掉。 */
+        var tgType = String(taTask.param);
+        var tgEq = pathVal(state, taCfg.equipment) || {};
+        var tgHeld = pathVal(state, taCfg.gems) || {};
+        var tgRow = tgHeld[tgType] || {};
+        var tgStockLv = 0;
+        for (var tgl in tgRow) if ((Number(tgRow[tgl]) || 0) > 0 && Number(tgl) > tgStockLv) tgStockLv = Number(tgl);
+        if (tgStockLv > 0) {
+          var tgPick = null;
+          var tgSlots = Object.keys(tgEq).sort();
+          for (var tgs = 0; tgs < tgSlots.length; tgs++) {
+            var tgIt = tgEq[tgSlots[tgs]];
+            if (!tgIt || !tgIt.id || !tgIt.sockets) continue;
+            for (var tgi = 0; tgi < tgIt.sockets.length; tgi++) {
+              var tgG = tgIt.sockets[tgi];
+              if (tgG && (tgG.type === tgType || tgG.fused)) continue;   // 融合寶石不拆
+              var tgLv = tgG ? (Number(tgG.level) || 1) : 0;   // 空槽 0：最先用
+              if (!tgPick || tgLv < tgPick.lv) tgPick = { id: tgIt.id, idx: tgi, lv: tgLv, full: !!tgG };
+            }
+          }
+          if (tgPick) {
+            if (tgPick.full) out.push({ name: 'gem.unsocket', args: { itemId: tgPick.id, index: tgPick.idx }, ruleId: r.id });
+            out.push({ name: 'gem.socket', args: { itemId: tgPick.id, type: tgType, index: tgPick.idx, level: tgStockLv }, ruleId: r.id });
+          }
+        } else {
+          /* 用最低階、數量最多的別種寶石換：兩顆換一顆，挑最不值錢的。 */
+          var tgSrc = null;
+          for (var tgt in tgHeld) {
+            if (tgt === tgType) continue;
+            var tgr = tgHeld[tgt] || {};
+            for (var tglv in tgr) {
+              var tgn = Number(tgr[tglv]) || 0;
+              if (tgn < 2) continue;
+              var tglvN = Number(tglv);
+              if (!tgSrc || tglvN < tgSrc.lv || (tglvN === tgSrc.lv && tgn > tgSrc.n)) tgSrc = { type: tgt, lv: tglvN, n: tgn };
+            }
+          }
+          if (tgSrc) out.push({ name: 'gem.convert', args: { slots: [{ type: tgSrc.type, lv: tgSrc.lv, n: 2 }], targetType: tgType }, ruleId: r.id });
+        }
       }
     } else if (r.equipSetBuild) {
       var esb = planEquipSetBuild(state, r.equipSetBuild, r.id);
@@ -4227,7 +4390,7 @@ function decide(state, policy, memo) {
         return set;
       }
 
-      var capInfo = affixCapInfo(policy, rEquip);
+      var capInfo = affixCapInfo(policy, rEquip, state);
       for (var rsk in rEquip) {
         var rItem = rEquip[rsk];
         if (!rItem || !rItem.id || !rItem.affixes) continue;
@@ -4677,7 +4840,7 @@ function decide(state, policy, memo) {
       var roi = state.ctx && state.ctx.roi;
       var eqAff = pathVal(state, rrCfg.equippedAffixes);
       var rrEquip = pathVal(state, rrCfg.equipment) || {};
-      var rrCap = affixCapInfo(policy, rrEquip);
+      var rrCap = affixCapInfo(policy, rrEquip, state);
 
       if (roi && roi.best && eqAff) {
         /* 止損：資源見底時把門檻乘上去（＝更少動手），而不是直接停手。

@@ -35,7 +35,7 @@ node --max-semi-space-size=64 scripts/run_sim.js --hours=100 --seed=20260730
 | :--- | :--- |
 | `scripts/sim/policy.default.json` | 從零開始的掛機策略。看成長曲線用這份 |
 | `scripts/sim/policy.lategame.json` | 以 GM 墊出已轉生角色，專門驗證天賦／神鑄／高塔會不會動。**不能拿來談成長曲線** |
-| `scripts/sim/policy.manual.json` | 照使用者 100 小時存檔（約 85 小時現實時間、Lv1000、5 轉、神域戰場 471 關）擬的策略（2026-12-07）：存檔看得出來的照抄（技能裝配與終極進化、詞條配比、寶石三種、符文真言、平均強化、遺物、神鑄創世），看不出來的交給遊戲（自動推關＋死亡退 10 關）。不含 ROI 洗煉、裝備組切換、生存卡關分級、刷裝、天賦。旗標 `fromSave`／`stageByGame` 讓「每份策略都要有 X」的測試跳過它 |
+| `scripts/sim/policy.manual.json` | 照使用者 100 小時存檔（約 85 小時現實時間、Lv1000、5 轉、神域戰場 471 關）擬的策略（2026-12-07）：存檔看得出來的照抄（技能裝配與終極進化、詞條配比、寶石三種、符文真言、平均強化、遺物、神鑄創世），看不出來的交給遊戲（自動推關＋死亡退 10 關）。不含 ROI 洗煉、裝備組切換、生存卡關分級、刷裝、天賦。旗標 `fromSave`／`stageByGame` 讓「每份策略都要有 X」的測試跳過它。2026-12-08 補上存檔看得到、先前漏掉的三個系統：熔爐（5 座、零件格全開、每座碎片 3／寶石 2／核心 2／加速 1）、寶箱升級（升到存檔的 Lv54／48／41／25／20）、任務順手（精良自動分解、指定寶石鑲嵌）；以及冰原怎麼過（`fieldWatch`：`ctx.fieldDanger`／`ctx.bossWall`／`ctx.zoneGearReady`，見 player_strategy.md §9-4a） |
 | `scripts/sim/policy.manual.casual.json` | 同上，但每天只手動 2 小時、其餘掛機（使用者 2026-12-07：「這套也是屬於隨便玩的，一天手動約 2 小時，其餘都在掛機」）。`manualHoursPerDay`：每個遊戲日前 N 小時照常決策，其餘時間不送指令、遊戲照跑——和 `dailyActiveHours`（其餘時間離線）不同。對照存檔時間軸用這份；全天手動那份對照使用者說的「24 小時手動約 48 小時全身創世」 |
 
 `--max-semi-space-size=64` 是 GC 調參，實測比預設快約 1.4 倍，不影響結果。

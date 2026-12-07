@@ -24,8 +24,28 @@
     "merchantPlan",
     "towerFarm",
     "eval",
-    "relicPlan"
+    "relicPlan",
+    "gearTier"
   ],
+  "fieldWatch": {
+    "zones": "panels.gearTier",
+    "deaths": "panels.battle.lootStats.sources.field.deaths",
+    "windowMin": 60,
+    "maxDeaths": 3,
+    "best": "panels.battle.stage.best",
+    "zone": "panels.battle.stage.zone",
+    "best_依據": "遊戲的自動推關是推到死、退 10 關、再爬回去，死亡本身是推關的常態（實測前 30 小時每小時約 30 次）。「最近 60 分鐘死 3 次以上、而且這張地圖的最高關沒有前進」才算掛不住",
+    "gearReady": {
+      "equipment": "panels.inv.equipment",
+      "minRarity": 4,
+      "ancientPerItem": 1,
+      "skipSlots": [
+        "weapon2"
+      ],
+      "maxWaitMin": 360
+    },
+    "依據": "使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」。三個情境旗標：ctx.fieldDanger（最近 60 分鐘死 3 次以上＝掛不住）、ctx.bossWall（最高關已到下一個 BOSS 關卡、還沒打過）、ctx.zoneGearReady（地圖打完後，身上每件都是史詩以上、到該地圖最高裝備等級、至少 1 太古，才換下一張；最多等 6 小時）"
+  },
   "evalConfig": {
     "slotUpgrades": {
       "candidatesPerSlot": 2,
@@ -73,6 +93,7 @@
       "pRes",
       "resAll",
       "shieldEff",
+      "eliteDmgRed",
       "hit",
       "critDmg",
       "matkPct",
@@ -89,6 +110,8 @@
       "critDmg",
       "elemDmgFire",
       "eliteDmg",
+      "eliteDmgRed",
+      "hpPct",
       "globalDmgRed",
       "luck",
       "enhanceSuccess",
@@ -114,6 +137,20 @@
     "bossDmg": 1
   },
   "affixMaxCount_依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）全身只有武器上 1 條對 BOSS 傷害；使用者 2026-12-06：「BOSS 大概就是有一條對 BOSS 傷害加成就差不多了」",
+  "affixMaxCountWhen": [
+    {
+      "when": [
+        [
+          "ctx.bossWall",
+          "truthy"
+        ]
+      ],
+      "counts": {
+        "bossDmg": 2
+      }
+    }
+  ],
+  "affixMaxCountWhen_依據": "使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」。卡在 BOSS 關時上限放寬到 2 條；過了就回到 1 條",
   "targets": [
     {
       "id": "jewelEnhance",
@@ -221,8 +258,125 @@
       ],
       "atLeast": 1,
       "maxTriesPerSlot": 300
+    },
+    {
+      "id": "bossWallDmg",
+      "kind": "affixCount",
+      "affixKey": "bossDmg",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "weapon",
+        "helmet",
+        "shoulder",
+        "ring",
+        "amulet"
+      ],
+      "atLeast": 2,
+      "maxTriesPerSlot": 300,
+      "when": [
+        [
+          "ctx.bossWall",
+          "truthy"
+        ]
+      ]
+    },
+    {
+      "id": "eliteDmg",
+      "kind": "affixCount",
+      "affixKey": "eliteDmg",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "weapon",
+        "helmet",
+        "shoulder",
+        "ring",
+        "ring2",
+        "amulet"
+      ],
+      "atLeast": 2,
+      "maxTriesPerSlot": 300,
+      "when": [
+        [
+          "ctx.bossWall",
+          "falsy"
+        ]
+      ]
+    },
+    {
+      "id": "eliteDmgRed",
+      "kind": "affixCount",
+      "affixKey": "eliteDmgRed",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "shoulder",
+        "chest",
+        "wrist",
+        "legs",
+        "boots",
+        "ring",
+        "ring2",
+        "amulet"
+      ],
+      "atLeast": 1,
+      "maxTriesPerSlot": 300,
+      "when": [
+        [
+          "ctx.bossWall",
+          "falsy"
+        ]
+      ]
+    },
+    {
+      "id": "survGdr",
+      "kind": "affixCount",
+      "affixKey": "globalDmgRed",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "helmet",
+        "shoulder",
+        "chest",
+        "wrist",
+        "legs",
+        "boots",
+        "ring",
+        "ring2",
+        "amulet"
+      ],
+      "atLeast": 5,
+      "maxTriesPerSlot": 300,
+      "when": [
+        [
+          "ctx.fieldDanger",
+          "truthy"
+        ]
+      ]
+    },
+    {
+      "id": "survHpPct",
+      "kind": "affixCount",
+      "affixKey": "hpPct",
+      "equipment": "panels.inv.equipment",
+      "slots": [
+        "helmet",
+        "shoulder",
+        "chest",
+        "gloves",
+        "wrist",
+        "legs",
+        "boots",
+        "amulet"
+      ],
+      "atLeast": 4,
+      "maxTriesPerSlot": 300,
+      "when": [
+        [
+          "ctx.fieldDanger",
+          "truthy"
+        ]
+      ]
     }
   ],
+  "targets_冰原_依據": "使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」。卡 BOSS 關：對 BOSS 傷害洗到 2 條；平常掛菁英：對菁英 2 條、菁英抗性 1 條（使用者 2026-12-06「要升的快一定要掛菁英關卡」）；掛不住：全域減傷與生命% 先補（生存優先）",
   "targets_依據": "條數取兩份存檔的較小值（同一角色 57.5 小時時的存檔 IC_manual_20261206_191430（Lv539、4 轉、不死山脈 389 關）／100 小時）：強化成功 1／2、經驗 2／2、掉寶 2／1、金幣 1／2、寶石效率 2／3、詞條上限 1／1、幸運 3／1、命中 2／1",
   "skills": {
     "panel": "panels.skill",
@@ -259,7 +413,9 @@
       ],
       "deaths": "panels.battle.lootStats.sources.field.deaths",
       "windowMin": 60,
-      "maxDeaths": 3
+      "maxDeaths": 3,
+      "best": "panels.battle.stage.best",
+      "zone": "panels.battle.stage.zone"
     },
     "upgrade_依據": "使用者 2026-12-06 的升級規則：新階（Lv.0→1）最先學（Lv.1 就有五成效果）；火狩先直升到終極進化；之後掛不住先補岩甲術、大地守護，掛得住先升傷害技能。存檔最後 23 個群組全部升滿（熟練度 2000），所以只管先後",
     "priorityShare": 0.1,
@@ -310,6 +466,30 @@
   },
   "rules": [
     {
+      "id": "task-claim",
+      "everySec": 60,
+      "cmd": "task.claim",
+      "claimTask": {
+        "panel": "panels.taskGoal"
+      }
+    },
+    {
+      "id": "task-assist",
+      "everySec": 60,
+      "cmd": "newforge.upgradePart",
+      "taskAssist": {
+        "panel": "panels.taskGoal",
+        "levels": "panels.newforge.partLevels",
+        "costs": "panels.newforge.partUpgradeCosts",
+        "gold": "view.gold",
+        "spareMult": 2,
+        "furnaces": "panels.newforge.newForge.furnaces",
+        "equipment": "panels.inv.equipment",
+        "gems": "panels.gems.gems"
+      },
+      "依據": "真人照任務指引做「點熔爐精良標籤」「零件升到 N 級」這類一次性小事。少了這條，模擬器卡在第 6 個任務 100 小時，任務 35、36、39 的傳說裝備一件都拿不到（使用者 2026-12-08：「光是任務在 150 級冰原之前就給了 2 件傳說裝備了」）"
+    },
+    {
       "id": "auto-equip-on",
       "once": true,
       "cmd": "factory.setAutoEquip",
@@ -348,7 +528,13 @@
         "zones": "panels.battle.zones",
         "currentZone": "panels.battle.stage.zone"
       },
-      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）自動推關開著（stage.autoAdvance）——推關交給遊戲：打贏前進、死亡退 10 關，自然停在掛得住的最高關。遊戲的自動推關不會換地圖，打完整張地圖才由這條換下一張"
+      "if": [
+        [
+          "ctx.zoneGearReady",
+          "truthy"
+        ]
+      ],
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）自動推關開著（stage.autoAdvance）——推關交給遊戲：打贏前進、死亡退 10 關，自然停在掛得住的最高關。遊戲的自動推關不會換地圖，打完整張地圖才由這條換下一張。使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」：打完後先在最後一關把這張地圖的裝備刷齊（fieldWatch.gearReady）再換"
     },
     {
       "id": "reincarnate",
@@ -512,6 +698,32 @@
           {
             "when": [
               [
+                "ctx.fieldDanger",
+                "truthy"
+              ]
+            ],
+            "mix": [
+              [
+                "onyx"
+              ],
+              [
+                "onyx"
+              ],
+              [
+                "topaz"
+              ],
+              [
+                "onyx"
+              ],
+              [
+                "manastone"
+              ]
+            ],
+            "依據": "使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」。掛不住時鑲嵌改以吸血、防禦為主；只用在鑲上／拆下，不用在轉換（轉換是 2 換 1，來回切會白白燒掉寶石）"
+          },
+          {
+            "when": [
+              [
                 "ctx.stageMax",
                 ">=",
                 100
@@ -583,6 +795,32 @@
         "gems": "panels.gems.gems",
         "levelPath": "ctx.stageMax",
         "preferByLevel": [
+          {
+            "when": [
+              [
+                "ctx.fieldDanger",
+                "truthy"
+              ]
+            ],
+            "mix": [
+              [
+                "onyx"
+              ],
+              [
+                "onyx"
+              ],
+              [
+                "topaz"
+              ],
+              [
+                "onyx"
+              ],
+              [
+                "manastone"
+              ]
+            ],
+            "依據": "使用者 2026-12-08（冰原怎麼過 150 關）：「生存能力遠大於傷害，因為冰原 BOSS 是不限時間的」「在生存能保證的前提下，把 1 至 2 個詞條洗成對 BOSS 傷害」「只要過 1 次，就把裝備換成菁英相關的數值，然後穩掛 150 層到史詩 150 級裝備全打到且至少是 1 太古以上」。掛不住時鑲嵌改以吸血、防禦為主；只用在鑲上／拆下，不用在轉換（轉換是 2 換 1，來回切會白白燒掉寶石）"
+          },
           {
             "when": [
               [
@@ -802,6 +1040,64 @@
       "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）神鑄熔爐選創世品質（57.5 小時時是神話），身上 5 件神鑄創世 350 級"
     },
     {
+      "id": "add-furnace-max",
+      "everySec": 300,
+      "cmd": "newforge.addFurnace",
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 座熔爐（0 轉 2 座、每轉 +1）：能開就開"
+    },
+    {
+      "id": "forge-unlock-slots",
+      "everySec": 300,
+      "cmd": "newforge.unlockPartSlot",
+      "forgeSlots": {
+        "furnaces": "panels.newforge.newForge.furnaces",
+        "slotCosts": "panels.newforge.partSlotCost",
+        "gold": "view.gold",
+        "goldRatio": 0.25
+      },
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 座熔爐零件格全開（8/8）"
+    },
+    {
+      "id": "forge-parts",
+      "everySec": 300,
+      "cmd": "newforge.installPart",
+      "uninstallCmd": "newforge.uninstallPart",
+      "forgeParts": {
+        "furnaces": "panels.newforge.newForge.furnaces",
+        "owned": "panels.newforge.ownedParts",
+        "mix": [
+          {
+            "part": "scrapForge",
+            "count": 3
+          },
+          {
+            "part": "gemCollector",
+            "count": 2
+          },
+          {
+            "part": "furnaceCore",
+            "count": 2
+          },
+          {
+            "part": "speedGear",
+            "count": 1
+          }
+        ]
+      },
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 座爐共 40 格：碎片熔爐 16、熔爐核心 9、寶石收集器 8、加速齒輪 5、幸運之心 2（同一角色 57.5 小時時的存檔 IC_manual_20261206_191430（Lv539、4 轉、不死山脈 389 關）時完全相同的配置）。取整成每座 碎片 3、寶石 2、核心 2、加速 1；沒裝任何精粹透鏡"
+    },
+    {
+      "id": "salvage-below-equipped",
+      "everySec": 600,
+      "cmd": "newforge.setQuality",
+      "salvageBelowEquipped": {
+        "equippedRarities": "panels.inv.equipmentRarities",
+        "furnaces": "panels.newforge.newForge.furnaces",
+        "maxThreshold": 6
+      },
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 座熔爐都勾了普通～神話自動分解（全身神鑄創世）：低於身上最低品質的就拆，神話以上不拆"
+    },
+    {
       "id": "upgrade-forge-parts",
       "everySec": 120,
       "cmd": "newforge.upgradePart",
@@ -830,6 +1126,25 @@
       "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 種寶箱全開（工坊統計開過 18,440 個）"
     },
     {
+      "id": "chest-upgrade",
+      "everySec": 300,
+      "cmd": "chest.upgrade",
+      "chestUpgrade": {
+        "chests": "panels.newforge.chests",
+        "gold": "view.gold",
+        "goldRatio": 0.25,
+        "maxPerDecision": 10,
+        "maxLevel": {
+          "1": 54,
+          "2": 48,
+          "3": 41,
+          "4": 25,
+          "5": 20
+        }
+      },
+      "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）5 種寶箱 Lv54／48／41／25／20（同一角色 57.5 小時時的存檔 IC_manual_20261206_191430（Lv539、4 轉、不死山脈 389 關）時已經是同樣等級）：付得起就升、便宜的先升，升到存檔的等級為止（100 小時存檔與 57.5 小時時等級完全相同，之後就沒再升）"
+    },
+    {
       "id": "relic-upgrade",
       "everySec": 300,
       "cmd": "relic.upgrade",
@@ -838,14 +1153,6 @@
         "maxPerDecision": 20
       },
       "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）35 個遺物全部 Lv.7～11（57.5 小時時只有 15 個 Lv.1～2）：拿到就升"
-    },
-    {
-      "id": "task-claim",
-      "everySec": 60,
-      "cmd": "task.claim",
-      "claimTask": {
-        "panel": "panels.taskGoal"
-      }
     },
     {
       "id": "merchant-open",
