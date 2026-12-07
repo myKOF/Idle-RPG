@@ -122,7 +122,8 @@
 // v86：rune.composeAll可選maxCount，限制單批合成次數（1至2500）；省略仍為全部合成。
 // v87：levelup新增count，傳遞本次連升級數；顯示端最多保留10次待播、每200ms一次。
 // v88：chest.open的rewards逐次保留，opening為零起算箱序；依箱／輪／掉落序排列，不合併。
-var WORKER_PROTOCOL_VERSION = 88;
+// v89：inv 可用 itemEvaluation:false 略過逐件 score／slots，預設仍包含兩欄。
+var WORKER_PROTOCOL_VERSION = 89;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -134,8 +135,8 @@ var MSG_IN = {
   LOAD: 'load',              // { save }  執行中讀檔：替換整份狀態（v2 新增）
   CMD: 'cmd',                // { id, name, args }
   /* { name, params? }  索取面板資料。
-     params 由各面板自行定義，目前只有 inv 使用（v5 新增）：
-       inv: { detailIds?: [id, ...] }
+     params 由各面板自行定義，例如：
+       inv: { detailIds?: [id, ...], full?: boolean, items?: boolean, itemEvaluation?: boolean }
      背包預設只回傳格子需要的欄位投影，不含 affixes——實測後期存檔 800 件，
      完整資料 305 KB，其中詞條就佔了六成。明細改為按 id 索取，
      由 UI 決定要哪幾件（例如可見範圍或選取項）。 */

@@ -8,9 +8,8 @@
    不會有這問題的原因：它們把整個背包畫在同一張畫布上，上百個發光框只是同一次繪製。
 
    做法：
-   - 每種顏色預先算好 FRAMES 張旋轉影格（一條橫向 sprite），執行期只做 drawImage，不再算漸層。
-   - canvas 掛在 #inventory-grid 裡（絕對定位、跟著內容捲動，不會與捲動錯位），
-     範圍只涵蓋目前掛載的格子；虛擬捲動換視窗時重新量測。
+   - 每種顏色與尺寸共用一張旋轉圖集，逐幀只做 drawImage。
+   - canvas 固定為背包視窗大小，隨捲動更新位置，只畫與視窗相交的格子。
    - 每格依 data-id 帶一個固定相位，不會整排同時閃。
    - 減少動態效果：只畫靜態一幀，不跑迴圈。分頁隱藏／背包不可見／沒有流光格時迴圈自動停止。 */
 'use strict';
@@ -19,8 +18,11 @@ var ForgedFx = (function () {
   var FRAMES = 96;              // 3.2 秒轉一圈、約 30 次更新／秒
   var PERIOD = 3200;
   var RING = 2;                 // 外框粗細（CSS px），與舊版 padding: 2px 一致
-  var sheets = {};              // key → { canvas, fw, fh }
+  var SHEET_COLUMNS = Math.ceil(Math.sqrt(FRAMES));
+  var SHEET_CACHE_LIMIT = 9;
+  var sheets = new Map();
   var states = new WeakMap();   // box → state
+  var motion = null;
 
   function hexToRgb(hex) {
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(hex || '').trim());
@@ -29,25 +31,27 @@ var ForgedFx = (function () {
 
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
-  /* 一種顏色的完整旋轉 sprite：FRAMES 格橫向排列，每格是 fw×fh（裝置像素）的外框。
+  /* 每格是 fw×fh（裝置像素）的外框，以多排排列避免高 DPI 時圖集過寬。
      角度與舊版 CSS conic-gradient 完全對應（0° 在正上方、順時針）。 */
   function buildSheet(color, fw, fh, ringPx) {
     var canvas = document.createElement('canvas');
-    canvas.width = fw * FRAMES; canvas.height = fh;
+    canvas.width = fw * SHEET_COLUMNS;
+    canvas.height = fh * Math.ceil(FRAMES / SHEET_COLUMNS);
     var ctx = canvas.getContext('2d');
     if (!ctx) return null;
     var c = hexToRgb(color), white = [255, 255, 255];
     for (var i = 0; i < FRAMES; i++) {
-      var ox = i * fw;
+      var ox = (i % SHEET_COLUMNS) * fw;
+      var oy = Math.floor(i / SHEET_COLUMNS) * fh;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(ox, 0, fw, fh);
-      ctx.rect(ox + ringPx, ringPx, fw - ringPx * 2, fh - ringPx * 2);
+      ctx.rect(ox, oy, fw, fh);
+      ctx.rect(ox + ringPx, oy + ringPx, fw - ringPx * 2, fh - ringPx * 2);
       ctx.clip('evenodd');
       // 底色：品質色 25%（舊版 .item-forged-lite 的 background）
       ctx.fillStyle = rgba(c, 0.25);
-      ctx.fillRect(ox, 0, fw, fh);
-      var g = ctx.createConicGradient(-Math.PI / 2 + (i / FRAMES) * Math.PI * 2, ox + fw / 2, fh / 2);
+      ctx.fillRect(ox, oy, fw, fh);
+      var g = ctx.createConicGradient(-Math.PI / 2 + (i / FRAMES) * Math.PI * 2, ox + fw / 2, oy + fh / 2);
       g.addColorStop(0, rgba(c, 0));
       g.addColorStop(55 / 360, rgba(c, 1));
       g.addColorStop(72 / 360, rgba(white, 1));
@@ -58,20 +62,21 @@ var ForgedFx = (function () {
       g.addColorStop(270 / 360, rgba(white, 0));
       g.addColorStop(1, rgba(white, 0));
       ctx.fillStyle = g;
-      ctx.fillRect(ox, 0, fw, fh);
+      ctx.fillRect(ox, oy, fw, fh);
       ctx.restore();
     }
     return canvas;
   }
 
   function sheetFor(color, fw, fh, scale) {
-    var key = color + '|' + fw + 'x' + fh + '|' + scale;
-    var s = sheets[key];
-    if (!s) {
-      var canvas = buildSheet(color, fw, fh, Math.max(1, Math.round(RING * scale)));
-      s = sheets[key] = canvas ? { canvas: canvas, fw: fw, fh: fh } : null;
-    }
-    return s;
+    var ring = Math.max(1, Math.round(RING * scale));
+    var key = color + '|' + fw + 'x' + fh + '|' + ring;
+    var canvas = sheets.get(key);
+    if (canvas) sheets.delete(key);
+    else canvas = buildSheet(color, fw, fh, ring);
+    if (canvas) sheets.set(key, canvas);
+    if (sheets.size > SHEET_CACHE_LIMIT) sheets.delete(sheets.keys().next().value);
+    return canvas;
   }
 
   function hash(text) {
@@ -80,14 +85,10 @@ var ForgedFx = (function () {
     return Math.abs(h);
   }
 
-  function reducedMotion() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
   function stateOf(box) {
     var s = states.get(box);
     if (!s) {
-      s = { canvas: null, ctx: null, list: [], dirty: true, raf: 0, visible: true, lastIdx: -1, observer: null, resizer: null };
+      s = { canvas: null, ctx: null, list: [], dirty: true, scrolled: true, raf: 0, visible: true, lastIdx: -1 };
       states.set(box, s);
     }
     return s;
@@ -95,90 +96,111 @@ var ForgedFx = (function () {
 
   /* 重新量測：哪些格子要畫、畫在哪。只在格線內容或選取置灰變動時做（會讀版面）。 */
   function measure(box, s) {
+    var width = box.clientWidth, height = box.clientHeight;
+    s.list = [];
+    if (!(width > 0 && height > 0)) return;
+    var uiScale = box.getBoundingClientRect().width / (box.offsetWidth || 1);
+    s.scale = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * uiScale));
+    s.width = width;
+    s.height = height;
     var cells = box.querySelectorAll('.item-cell.item-forged');
-    var list = [], minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
     for (var i = 0; i < cells.length; i++) {
       var el = cells[i];
       var cls = el.classList;
       if (cls.contains('dimmed') || cls.contains('item-cell-dimmed') || cls.contains('forge-na')) continue;
       var w = el.offsetWidth, h = el.offsetHeight;
       if (!(w > 0 && h > 0)) continue;
-      var x = el.offsetLeft, y = el.offsetTop;
-      list.push({ x: x, y: y, w: w, h: h, color: el.style.getPropertyValue('--item-frame-color') || '#ffffff',
+      s.list.push({ x: el.offsetLeft, y: el.offsetTop, h: h,
+        fw: Math.round(w * s.scale), fh: Math.round(h * s.scale),
+        color: el.style.getPropertyValue('--item-frame-color') || '#ffffff',
         phase: hash(el.getAttribute('data-id') || String(i)) % FRAMES });
-      if (x < minX) minX = x; if (y < minY) minY = y;
-      if (x + w > maxX) maxX = x + w; if (y + h > maxY) maxY = y + h;
     }
-    s.list = list;
-    if (!list.length) { if (s.canvas) s.canvas.style.display = 'none'; return; }
-    // 邏輯像素與實際像素的比例：UI shell 可能被 transform 縮放，不補償會糊
-    var rect = box.getBoundingClientRect();
-    var layoutW = box.offsetWidth || 1;
-    var uiScale = rect.width > 0 ? rect.width / layoutW : 1;
-    var scale = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * uiScale));
-    s.scale = scale;
-    s.originX = minX; s.originY = minY;
-    var cv = s.canvas;
-    cv.style.display = '';
-    cv.style.left = minX + 'px'; cv.style.top = minY + 'px';
-    cv.style.width = (maxX - minX) + 'px'; cv.style.height = (maxY - minY) + 'px';
-    cv.width = Math.ceil((maxX - minX) * scale); cv.height = Math.ceil((maxY - minY) * scale);
-    s.lastIdx = -1;
   }
 
-  function paint(s, t) {
-    if (!s.list.length) return;
-    var idxBase = reducedMotion() ? 0 : Math.floor((t % PERIOD) / PERIOD * FRAMES);
-    if (idxBase === s.lastIdx) return;
-    s.lastIdx = idxBase;
+  function updateViewport(box, s) {
+    var top = box.scrollTop;
+    var bottom = top + s.height;
+    s.inView = s.list.filter(function (cell) { return cell.y < bottom && cell.y + cell.h > top; });
+    var cv = s.canvas;
+    cv.style.display = s.inView.length ? '' : 'none';
+    if (!s.inView.length) return;
+    s.top = top;
+    cv.style.top = top + 'px';
+    cv.style.width = s.width + 'px';
+    cv.style.height = s.height + 'px';
+    var pixelWidth = Math.ceil(s.width * s.scale), pixelHeight = Math.ceil(s.height * s.scale);
+    // 設定相同的位圖尺寸也會清空並重置繪圖狀態。
+    if (cv.width !== pixelWidth) cv.width = pixelWidth;
+    if (cv.height !== pixelHeight) cv.height = pixelHeight;
+  }
+
+  function paint(s, idxBase) {
     var ctx = s.ctx, sc = s.scale;
     ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
-    for (var i = 0; i < s.list.length; i++) {
-      var o = s.list[i];
-      var fw = Math.round(o.w * sc), fh = Math.round(o.h * sc);
-      var sheet = sheetFor(o.color, fw, fh, sc);
+    for (var i = 0; i < s.inView.length; i++) {
+      var o = s.inView[i];
+      var fw = o.fw, fh = o.fh;
+      var sheet = o.sheet || (o.sheet = sheetFor(o.color, fw, fh, sc));
       if (!sheet) continue;
-      var frame = reducedMotion() ? o.phase : (idxBase + o.phase) % FRAMES;
-      ctx.drawImage(sheet.canvas, frame * sheet.fw, 0, sheet.fw, sheet.fh,
-        Math.round((o.x - s.originX) * sc), Math.round((o.y - s.originY) * sc), fw, fh);
+      var frame = (idxBase + o.phase) % FRAMES;
+      ctx.drawImage(sheet, (frame % SHEET_COLUMNS) * fw, Math.floor(frame / SHEET_COLUMNS) * fh, fw, fh,
+        Math.round(o.x * sc), Math.round((o.y - s.top) * sc), fw, fh);
     }
   }
 
-  function tick(box, s) {
+  function tick(box, s, now) {
     s.raf = 0;
-    if (!box.isConnected) return;
-    if (s.dirty) { s.dirty = false; measure(box, s); }
-    if (!s.list.length || !s.visible) return;     // 沒有東西可畫／背包不可見：停止迴圈，下次 invalidate 再啟動
-    paint(s, window.performance.now());
-    if (!reducedMotion() && !document.hidden) schedule(box, s);
+    if (!box.isConnected || !s.visible || document.hidden) return;
+    if (s.dirty) measure(box, s);
+    if (s.dirty || s.scrolled) {
+      updateViewport(box, s);
+      s.lastIdx = -1;
+      s.dirty = s.scrolled = false;
+    }
+    if (!s.inView.length) return;
+    var reduced = motion && motion.matches;
+    var idxBase = reduced ? 0 : Math.floor((now % PERIOD) / PERIOD * FRAMES);
+    if (idxBase !== s.lastIdx) {
+      paint(s, idxBase);
+      s.lastIdx = idxBase;
+    }
+    if (!reduced) schedule(box, s);
   }
 
   function schedule(box, s) {
-    if (s.raf) return;
-    s.raf = window.requestAnimationFrame(function () { tick(box, s); });
+    if (s.raf || !s.visible || document.hidden) return;
+    s.raf = window.requestAnimationFrame(function (now) { tick(box, s, now); });
   }
 
   function ensureCanvas(box, s) {
     if (s.canvas) return true;
     var cv = document.createElement('canvas');
     cv.className = 'forged-fx-canvas';
+    cv.style.left = '0';
+    cv.style.display = 'none';
     cv.setAttribute('aria-hidden', 'true');
     var ctx = cv.getContext && cv.getContext('2d');
     if (!ctx) return false;
     s.canvas = cv; s.ctx = ctx;
     box.appendChild(cv);
+    box.addEventListener('scroll', function () { s.scrolled = true; schedule(box, s); }, { passive: true });
+    if (window.matchMedia) {
+      motion = motion || window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.addEventListener) motion.addEventListener('change', function () { s.lastIdx = -1; schedule(box, s); });
+    }
+    document.addEventListener('visibilitychange', function () { s.dirty = true; schedule(box, s); });
     if (typeof IntersectionObserver === 'function') {
-      s.observer = new IntersectionObserver(function (entries) {
+      var observer = new IntersectionObserver(function (entries) {
         var visible = entries[entries.length - 1].isIntersecting;
         if (visible === s.visible) return;
         s.visible = visible;
         if (visible) { s.dirty = true; schedule(box, s); }
       });
-      s.observer.observe(box);
+      observer.observe(box);
     }
     if (typeof ResizeObserver === 'function') {
-      s.resizer = new ResizeObserver(function () { s.dirty = true; schedule(box, s); });
-      s.resizer.observe(box);
+      var resizer = new ResizeObserver(function () { s.dirty = true; schedule(box, s); });
+      resizer.observe(box);
     }
     return true;
   }
@@ -194,16 +216,11 @@ var ForgedFx = (function () {
     schedule(box, s);
   }
 
-  /* syncItemGridCells 會把「不是格子」的子節點清掉：重建格線前先把 canvas 摘下，之後再掛回。 */
-  function detach(box) {
+  /* Canvas 保留在格線尾端，讓格子增量更新時可直接插在它前面。 */
+  function canvasFor(box) {
     var s = states.get(box);
-    if (s && s.canvas && s.canvas.parentNode === box) { box.removeChild(s.canvas); return s.canvas; }
-    return null;
+    return s && s.canvas && s.canvas.parentNode === box ? s.canvas : null;
   }
 
-  function attach(box, canvas) {
-    if (canvas && canvas.parentNode !== box) box.appendChild(canvas);
-  }
-
-  return { invalidate: invalidate, detach: detach, attach: attach, FRAMES: FRAMES };
+  return { invalidate: invalidate, canvasFor: canvasFor, FRAMES: FRAMES };
 })();

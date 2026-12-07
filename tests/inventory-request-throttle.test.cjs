@@ -128,11 +128,30 @@ test('requestPanelData 本身沒有節流——指令要的那次請求一定送
     '應只有兩個呼叫點（tick 髒區迴圈、uiTick 補送）加上函式自身的定義行');
 });
 
-test('被節流擋下時不標記 dirty——沒有新資料，標了只會白重繪一次', () => {
-  const tickHandler = ui.slice(ui.indexOf('var dirty = msg.dirty || [];'));
-  const loop = tickHandler.slice(0, tickHandler.indexOf('\n    }'));
-  assert.match(loop, /if \(key === 'inv' && !inventoryPassiveRequestAllowed\(\)\) \{\s*_invReqPending = true;\s*continue;\s*\}/,
-    '擋下時要記下待辦並直接 continue，不得落到 UI.dirty[key] = true');
+test('Worker 髒訊號只對可見背包請求新資料，回覆前不重畫舊格', () => {
+  const loop = ui.match(/var dirty = msg.dirty \|\| \[\];[^]*?\n    }/)[0];
+  for (const [tab, forgeInvTab, allowed, expected, pending] of [
+    ['equip', '', true, ['inv', 'gems'], false],
+    ['forge', 'items', false, ['gems'], true],
+    ['forge', 'gems', true, ['gems'], false],
+    ['gems', '', true, ['gems'], false]
+  ]) {
+    const requests = [];
+    const c = vm.createContext({
+      UI: { tab, forgeInvTab, dirty: {} },
+      UI_WORKER_STATE: { panelSubscriptions: { inv: true, gems: true } },
+      msg: { dirty: ['inv', 'gems'] },
+      validUiPanelKey: () => true,
+      inventoryPassiveRequestAllowed: () => allowed,
+      noteInventoryPanelRequested() { c._invReqPending = false; },
+      requestPanelData: key => requests.push(key),
+      _invReqPending: false
+    });
+    vm.runInContext(functionBody('inventoryBoxVisible') + '\n' + loop, c);
+    assert.deepEqual(requests, expected);
+    assert.equal(c._invReqPending, pending);
+    assert.deepEqual(c.UI.dirty, { gems: true });
+  }
 });
 
 /* ---- 補送 ---- */
@@ -141,7 +160,7 @@ function runUiTick(state) {
   const src = functionBody('uiTick');
   const requested = [];
   const context = {
-    UI: { tab: 'equip', dirty: {}, sel: null },
+    UI: { tab: state.tab || 'equip', forgeInvTab: state.forgeInvTab, dirty: {}, sel: null },
     Date: { now: () => state.now },
     _titleTimer: 0,
     INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER, INV_REQ_INTERACT_MS: INTERACT,
@@ -160,7 +179,7 @@ function runUiTick(state) {
   vm.createContext(context);
   vm.runInContext(
     [functionBody('inventoryPassiveRequestAllowed'),
-     functionBody('noteInventoryPanelRequested'), src].join('\n'),
+     functionBody('noteInventoryPanelRequested'), functionBody('inventoryBoxVisible'), src].join('\n'),
     context
   );
   context.uiTick();
@@ -181,7 +200,37 @@ test('待辦存在但間隔未到時不補送', () => {
   assert.equal(r.context._invReqPending, true, '待辦要留著，下一個允許的 tick 再送');
 });
 
+test('切到寶石頁或神鑄寶石模式後丟棄被動待辦', () => {
+  for (const tab of ['gems', 'forge']) {
+    const r = runUiTick({ tab, forgeInvTab: 'gems', now: 3000000, pending: true });
+    assert.deepEqual(r.requested, []);
+    assert.equal(r.context._invReqPending, false);
+  }
+});
+
 test('沒有待辦時 uiTick 不會主動請求背包面板', () => {
   const r = runUiTick({ now: 3000000, pending: false, reqAt: 0, interactAt: 0 });
   assert.deepEqual(r.requested, []);
+});
+
+test('神鑄寶石指令等候寶石與法陣快照，裝備指令仍等候背包', async () => {
+  const sent = [];
+  const c = vm.createContext({
+    UI: { forgeInvTab: 'gems' },
+    nodePendingKey: key => key,
+    sendUiCommand: (name, _args, options) => {
+      sent.push([name, ...options.panels]);
+      return Promise.resolve();
+    }
+  });
+  vm.runInContext(ui.match(/var FORGE_WAIT_PANELS = [^\n]+/)[0] + '\n' + functionBody('forgeCommand'), c);
+  await c.forgeCommand('forge.unloadAll');
+  await c.forgeCommand('forge.setOperation', { mode: 'equip' });
+  c.UI.forgeInvTab = 'items';
+  await c.forgeCommand('forge.unloadAll');
+  assert.deepEqual(sent, [
+    ['forge.unloadAll', 'forge', 'gems', 'header'],
+    ['forge.setOperation', 'forge', 'gems'],
+    ['forge.unloadAll', 'forge', 'inv', 'gems', 'header']
+  ]);
 });

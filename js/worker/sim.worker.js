@@ -578,7 +578,7 @@ var INV_CELL_FIELDS = ['id', 'rarity', 'slot', 'level', 'upgrade', 'synthesized'
                        'locked', 'name', 'weaponType', 'enchant', 'enchants', 'runes', 'kind'];
 var INV_DETAIL_MAX = 200; // 單次索取明細的上限，避免一次要回整包
 
-function inventoryCellView(it) {
+function inventoryCellView(it, includeEvaluation) {
   var out = {};
   for (var i = 0; i < INV_CELL_FIELDS.length; i++) {
     var f = INV_CELL_FIELDS[i];
@@ -590,6 +590,8 @@ function inventoryCellView(it) {
   out.ancientCount = getItemAncientCount(it);
   out.ancientForgeCount = divineForgeAncientCount(it);
   out.ancientForgeOrders = divineForgeAncientOrders(it);
+  // 格線自己依目前的修羅狀態計算可穿部位，且不讀換裝評分。
+  if (includeEvaluation === false) return out;
   /* 裝備強弱評分。與 ancientCount 同理：投影裁掉了 affixes/sockets，
      而 itemScore() 需要那些欄位，所以只能在還握有真實物品的這裡算。
 
@@ -660,8 +662,9 @@ function buildInventoryPanel(params) {
 
      其餘欄位一個都不動：count / cap / equipmentScores / equipmentRarities …
      都還在，所以「背包有多滿」「身上那件多強」這些判斷不受影響。
-     UI 不傳 params，走的仍然是原本的路徑。 */
+     遊戲 UI 仍要格子與明細，以 itemEvaluation:false 略過策略專用的逐件計算。 */
   var wantItems = !(params && params.items === false);
+  var evaluateItems = !(params && params.itemEvaluation === false);
 
   /* params.full：一次要回全部裝備的完整資料。
      這是給關鍵字搜尋用的——它要比對詞條、傳奇特效、太古詞條，就是投影裁掉的那些。
@@ -684,7 +687,7 @@ function buildInventoryPanel(params) {
   }
 
   return {
-    items: wantItems ? items.map(inventoryCellView) : [],
+    items: wantItems ? items.map(function (it) { return inventoryCellView(it, evaluateItems); }) : [],
     details: details,
     count: items.length,
     cap: inventoryCapacityNow(),

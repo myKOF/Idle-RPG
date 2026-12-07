@@ -10,7 +10,7 @@
      1. 切掉 items 之後，其餘每一個欄位都必須一字不差——背包壓力閥（count / cap）、
         換裝門檻（equipmentScores / equipmentRarities）、附魔（books /
         equipmentEnchantInfo）全部靠它們，少一個就是另一種靜默失真。
-     2. 不傳參數時行為完全不變（真人玩家的 UI 走的是這條路）。
+     2. 不傳參數時行為完全不變，遊戲 UI 可單獨略過策略專用欄位。
      3. 宣告了不建、卻又有規則指到它時，策略必須**拒絕開跑**而不是安靜跑完。 */
 
 const test = require('node:test');
@@ -51,7 +51,7 @@ test('inv 面板：items:false 只切掉清單，其餘欄位一字不差', () =
   assert.ok(lean.cap > 0, 'cap 必須仍在');
 });
 
-test('inv 面板：不傳參數時行為與改造前相同（UI 走的是這條路）', () => {
+test('inv 面板：不傳參數時保留策略所需的評分及可穿部位', () => {
   const engine = bootedEngine();
   const a = engine.panel('inv');
   const b = engine.panel('inv', undefined);
@@ -59,6 +59,21 @@ test('inv 面板：不傳參數時行為與改造前相同（UI 走的是這條�
   assert.equal(a.items.length, b.items.length);
   assert.equal(a.items.length, c.items.length);
   assert.ok(a.items.length > 0);
+  assert.ok(a.items.every(it => Number.isFinite(it.score) && Array.isArray(it.slots)));
+});
+
+test('inv 面板：UI 略過裝備評分與可穿部位，保留格線、選取與關鍵字資料', () => {
+  const engine = bootedEngine();
+  const { id } = engine.panel('inv').items[0];
+  for (const params of [{ detailIds: [id] }, { full: true }]) {
+    const full = engine.panel('inv', params);
+    const lean = engine.panel('inv', { ...params, itemEvaluation: false });
+    assert.ok(lean.details[id].affixes.length > 0);
+    const plain = value => JSON.parse(JSON.stringify(value));
+    const expected = plain(full);
+    expected.items = expected.items.map(({ score, slots, ...cell }) => cell);
+    assert.deepEqual(plain(lean), expected);
+  }
 });
 
 test('哨兵：宣告不建卻又有規則指到它，策略必須拒絕開跑', () => {
