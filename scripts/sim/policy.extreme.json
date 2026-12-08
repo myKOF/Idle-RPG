@@ -76,12 +76,8 @@
     "affixCritDmg": [
       "critDmg"
     ],
-    "affixVsNormal": [
-      "normalDmg"
-    ],
-    "affixVsNormalRed": [
-      "normalDmgRed"
-    ],
+    "affixVsNormal": [],
+    "affixVsNormalRed": [],
     "affixArmorMagic": [
       "int",
       "vit",
@@ -94,7 +90,6 @@
       "pRes",
       "mRes",
       "shieldEff",
-      "tenacity",
       "eliteDmgRed",
       "bossDmgRed",
       "lifesteal",
@@ -166,7 +161,6 @@
       "pRes",
       "mRes",
       "shieldEff",
-      "tenacity",
       "eliteDmgRed",
       "bossDmgRed",
       "lifesteal",
@@ -200,7 +194,48 @@
     ],
     "affixLuck": [
       "luck"
-    ]
+    ],
+    "jewelRare": [
+      "luck",
+      "xpBonus",
+      "loot",
+      "affixCap"
+    ],
+    "jewelDmgMagic": [
+      "critDmg",
+      "matkPct",
+      "eliteDmg",
+      "bossDmg",
+      "aoeDmg",
+      "mPen",
+      "critRate"
+    ],
+    "jewelDmgPhys": [
+      "critDmg",
+      "atkPct",
+      "eliteDmg",
+      "bossDmg",
+      "pPen",
+      "aspd",
+      "critRate"
+    ],
+    "jewelDmgElem": [
+      "elemDmgFire",
+      "elemDmgIce",
+      "elemDmgLightning",
+      "elemDmgPoison",
+      "elemDmgEarth",
+      "elemDmgWind"
+    ],
+    "jewelMainMagic": [
+      "int",
+      "agi"
+    ],
+    "jewelMainPhys": [
+      "str",
+      "agi"
+    ],
+    "jewel_依據": "使用者 2026-12-08：首飾詞條重要性 1 寶石鑲嵌率（每件必備）2 強化成功率（全身傳說 1、神話 2、再往上 3）3 冷卻縮減（全身 < 60% 前）4 幸運、經驗、掉寶（＋詞條上限率）5 傷害（爆傷、攻擊%、敵種增傷）6 主屬性；生存類一律不要（防具補）。韌性、普通敵人增傷／抗性、暗聖屬性相關是無用詞條，所有部位都不留"
   },
   "rules": [
     {
@@ -2050,6 +2085,31 @@
       "why": "player_strategy.md §6：順手完成「升級熔爐零件至N級」。付完餘額仍≥支出×2才做（⚠️倍數是詮釋，待確認）；零件等級是全域的、任務看最高那個，集中升等級最高的最快"
     },
     {
+      "id": "reroll-jewelry",
+      "everySec": 60,
+      "cmd": "item.rerollAffix",
+      "if": [
+        [
+          "view.essence",
+          ">=",
+          20
+        ]
+      ],
+      "jewelPlan": {
+        "equipment": "panels.inv.equipment",
+        "slots": [
+          "ring",
+          "ring2",
+          "amulet"
+        ],
+        "minRarity": 5,
+        "cdr": "panels.header.stats.cdr",
+        "cdrCap": 60,
+        "maxPerDecision": 3
+      },
+      "why": "使用者 2026-12-08：戒指、項鍊依重要性排詞條（見 lists.jewel_依據）；每件先洗垃圾（生存類、無用詞條，太古位置也洗），沒有垃圾但缺寶石鑲嵌率／強化成功率／冷卻時，洗掉比缺口不重要的那條。還有首飾缺寶石鑲嵌率時，其他洗詞條規則全部暫停（ctx.jewelReserve），材料留給它"
+    },
+    {
       "id": "reroll-for-deficit",
       "everySec": 60,
       "cmd": "item.rerollAffix",
@@ -2058,6 +2118,10 @@
           "view.essence",
           ">=",
           20
+        ],
+        [
+          "ctx.jewelReserve",
+          "falsy"
         ]
       ],
       "rerollForDeficit": {
@@ -2068,121 +2132,13 @@
       }
     },
     {
-      "id": "reroll-for-ancient",
-      "everySec": 120,
-      "cmd": "item.rerollAffix",
-      "if": [
-        [
-          "view.essence",
-          ">=",
-          20
-        ]
-      ],
-      "rerollForAncient": {
-        "equipment": "panels.inv.equipment",
-        "minRarity": 4,
-        "maxPerDecision": 2,
-        "minAncient": {
-          "default": 1,
-          "ring": 2,
-          "ring2": 2,
-          "amulet": 2
-        },
-        "sacrifice": {
-          "ring": [
-            "lifesteal",
-            "manaSteal",
-            "int",
-            "str",
-            "agi",
-            "xpBonus",
-            "loot",
-            "goldBonus",
-            "atkPct",
-            "matkPct",
-            "eliteDmg",
-            "critDmg"
-          ],
-          "weapon": [
-            "bossDmg",
-            "eliteDmg",
-            "aspd",
-            "cdr",
-            "str",
-            "int",
-            "atkFlat",
-            "matkFlat",
-            "matkPct",
-            "atkPct"
-          ],
-          "default": [
-            "bossDmgRed",
-            "eliteDmgRed",
-            "tenacity",
-            "defFlat",
-            "mdefFlat",
-            "defPct",
-            "mdefPct",
-            "pRes",
-            "mRes",
-            "resAll",
-            "vit",
-            "hpFlat",
-            "hpPct",
-            "globalDmgRed"
-          ],
-          "ring2": [
-            "lifesteal",
-            "manaSteal",
-            "int",
-            "str",
-            "agi",
-            "xpBonus",
-            "loot",
-            "goldBonus",
-            "atkPct",
-            "matkPct",
-            "eliteDmg",
-            "critDmg"
-          ],
-          "amulet": [
-            "lifesteal",
-            "manaSteal",
-            "int",
-            "str",
-            "agi",
-            "xpBonus",
-            "loot",
-            "goldBonus",
-            "atkPct",
-            "matkPct",
-            "eliteDmg",
-            "critDmg"
-          ],
-          "weapon2": [
-            "bossDmg",
-            "eliteDmg",
-            "aspd",
-            "cdr",
-            "str",
-            "int",
-            "atkFlat",
-            "matkFlat",
-            "matkPct",
-            "atkPct"
-          ]
-        }
-      },
-      "why": "§11.2：身上每件至少 1 太古（首飾 2 條），不夠就持續洗：從重要性最低的非太古詞條開始重擲，擲出太古就留下。寶石鑲嵌率、冷卻縮減、強化成功率、幸運值不在犧牲清單裡，不會被拿去賭"
-    },
-    {
       "id": "reroll-off-target",
       "everySec": 300,
       "cmd": "item.rerollAffix",
       "rerollOffTarget": {
         "equipment": "panels.inv.equipment",
         "minRarity": 3,
-        "keepAncient": true,
+        "keepAncient": false,
         "targetGroups": [
           {
             "slots": [
@@ -2792,7 +2748,8 @@
             ],
             "依據": "§1.1-3：防具所有部位（收尾組）"
           }
-        ]
+        ],
+        "keepAncient_依據": "太古位置洗煉只換詞條種類、維持太古滿值（js/item.js rerollSingleAffix），清單外的太古詞條照樣要洗"
       },
       "why": "依 player_strategy.md §1.1 裝備詞條洗煉策略：武器全洗攻擊詞條（50 級關卡後加爆擊、200 級後加屬性增幅與穿透）；項鏈戒指必帶強化成功率／經驗／掉寶各 1 條並優先寶石鑲嵌率；防具每件必出攻擊主屬性、吸血吸魔優先、其餘防禦平均；不留控制時間縮減等無用詞條。階段門檻用「到過的最高關卡」（ctx.stageMax，跨地圖只升不降）",
       "if": [
@@ -2800,6 +2757,10 @@
           "view.essence",
           ">=",
           20
+        ],
+        [
+          "ctx.jewelReserve",
+          "falsy"
         ]
       ]
     },

@@ -759,6 +759,128 @@ function updateTowerPush(state, policy, memo) {
   c.towerPushTries = tp.tries;
 }
 
+/* ============ 首飾詞條規劃（使用者 2026-12-08）============
+   戒指、項鍊的詞條相當關鍵，不用生存類詞條（防具補就夠）。重要性依序：
+     1 寶石鑲嵌率（珍稀、每件必備；沒洗到之前，洗詞條的材料全部留給它：ctx.jewelReserve）
+     2 強化成功率：全身傳說 1 條、全身神話 2 條、再往上 3 條（關係到整體強化等級）
+     3 冷卻縮減：能出的部位不多，全身冷卻 < 60% 之前盡量用首飾補
+     4 幸運值、經驗加成、掉寶率、詞條上限率（稀有詞條）
+     5 傷害：爆傷、攻擊%、敵種增傷（菁英／BOSS）、範圍、穿透、所修元素的屬性增傷
+     6 主屬性
+   其餘一律當垃圾：生存類（生命、防禦、各種抗性與減傷、吸血吸魔、護盾、閃避、格擋、韌性…）、
+   對普通敵人傷害、對特定屬性敵人傷害（前中期根本沒有暗／聖屬性敵人）。
+   太古位置洗煉「只換詞條種類、維持太古滿值」（js/item.js rerollSingleAffix），所以太古位置上的垃圾詞條照樣要洗——
+   先前 keepAncient 把它們全保護起來，圖上兩枚傳說戒指的「菁英傷害抗性」「對暗屬性敵人傷害」都是太古、永遠不洗。
+
+   每一拍：先排出整組首飾「該有什麼」，再對每件挑最不重要的那條洗掉——
+     有垃圾就先洗垃圾；沒有垃圾但缺 1～3 級的東西（例：這件沒有鑲嵌率），就洗掉這件上比缺口不重要的那條。
+     需求都滿足、也沒有垃圾就停手（主屬性不再往傷害賭，避免無止盡燒材料）。 */
+var JEWEL_SLOTS_DEFAULT = ['ring', 'ring2', 'amulet'];
+function jewelSlotsOf(policy) {
+  for (var i = 0; i < (policy.rules || []).length; i++) {
+    var jr = policy.rules[i];
+    if (jr && jr.jewelPlan) return jr.jewelPlan.slots || JEWEL_SLOTS_DEFAULT;
+  }
+  return null;
+}
+function jewelEnhanceNeed(equip) {
+  var minR = null;
+  for (var k in equip) {
+    var it = equip[k];
+    if (!it || !it.id) continue;
+    var rr = Number(it.rarity) || 0;
+    if (minR === null || rr < minR) minR = rr;
+  }
+  if (minR === null) return 1;
+  return minR >= 7 ? 3 : (minR >= 6 ? 2 : 1);
+}
+function planJewelry(state, policy, r) {
+  var cfg = r.jewelPlan || {};
+  var out = [];
+  var equip = pathVal(state, cfg.equipment || 'panels.inv.equipment') || {};
+  var slots = cfg.slots || JEWEL_SLOTS_DEFAULT;
+  var minRarity = (typeof cfg.minRarity === 'number') ? cfg.minRarity : 5;
+  var lists = policy.lists || {};
+  var ctx = state.ctx || {};
+  var mode = ctx.skillMode === 'phys' ? 'Phys' : 'Magic';
+  var tierOf = {};
+  function put(list, t) { for (var i = 0; i < (list || []).length; i++) if (tierOf[list[i]] === undefined) tierOf[list[i]] = t; }
+  put(['gemEff'], 1);
+  put(['enhanceSuccess'], 2);
+  put(['cdr'], 3);
+  put(lists.jewelRare || ['luck', 'xpBonus', 'loot', 'affixCap'], 4);
+  put(lists['jewelDmg' + mode] || [], 5);
+  put(lists.jewelDmgElem ? lists.jewelDmgElem.filter(function (k) {
+    var el = k.replace('elemDmg', '').toLowerCase();
+    return !!ctx['elem_' + el];
+  }) : [], 5);
+  put(lists['jewelMain' + mode] || [], 6);
+  var JUNK = 9;
+  function tier(key) { return tierOf[key] !== undefined ? tierOf[key] : JUNK; }
+
+  var items = [];
+  for (var si = 0; si < slots.length; si++) {
+    var it = equip[slots[si]];
+    if (it && it.id && it.affixes && it.affixes.length && (Number(it.rarity) || 0) >= minRarity) items.push(it);
+  }
+  if (!items.length) return out;
+
+  /* 全身需要的數量 */
+  var needEnh = jewelEnhanceNeed(equip);
+  var cdrNow = Number(peekPath(state, cfg.cdr || 'panels.header.stats.cdr'));
+  var cdrCap = (typeof cfg.cdrCap === 'number') ? cfg.cdrCap : 60;
+  var cdrShort = isFinite(cdrNow) && cdrNow < cdrCap;
+  var haveEnh = 0;
+  for (var ii = 0; ii < items.length; ii++) for (var ai = 0; ai < items[ii].affixes.length; ai++) if (items[ii].affixes[ai].key === 'enhanceSuccess') haveEnh++;
+  var bossCap = policy.affixMaxCount || {};
+  var capInfo = affixCapInfo(policy, equip);
+
+  /* 每條詞條的「實際價值」：超過需求的強化成功率、上限外的詞條降為垃圾 */
+  var enhSeen = 0;
+  function valueOf(it, idx) {
+    var af = it.affixes[idx];
+    var t = tier(af.key);
+    if (af.key === 'enhanceSuccess') { enhSeen++; if (enhSeen > needEnh) t = 7; }
+    if (capInfo.extra[it.id] && capInfo.extra[it.id][idx]) t = JUNK;
+    return t;
+  }
+  var maxPer = (typeof cfg.maxPerDecision === 'number') ? cfg.maxPerDecision : 3;
+  for (var ji = 0; ji < items.length && out.length < maxPer; ji++) {
+    var item = items[ji];
+    var vals = [];
+    for (var k2 = 0; k2 < item.affixes.length; k2++) vals.push(valueOf(item, k2));
+    var hasGem = item.affixes.some(function (x) { return x.key === 'gemEff'; });
+    /* 這件缺的最重要的東西（數字越小越重要） */
+    var missing = 99;
+    if (!hasGem) missing = 1;
+    else if (haveEnh < needEnh && !item.affixes.some(function (x) { return x.key === 'enhanceSuccess'; })) missing = 2;
+    else if (cdrShort && !item.affixes.some(function (x) { return x.key === 'cdr'; })) missing = 3;
+    var worst = -1, worstV = -1;
+    for (var k3 = 0; k3 < vals.length; k3++) if (vals[k3] > worstV) { worstV = vals[k3]; worst = k3; }
+    if (worst < 0) continue;
+    if (worstV >= 7 || worstV > missing) {
+      out.push({ name: r.cmd, args: { itemId: item.id, affixKey: item.affixes[worst].key }, ruleId: r.id });
+    }
+  }
+  return out;
+}
+/* 洗詞條預留（ctx.jewelReserve）：還有首飾沒洗出寶石鑲嵌率時為 true，其他洗詞條規則以它擋住，材料留給首飾 */
+function updateJewelContext(state, policy) {
+  var c = state.ctx || (state.ctx = {});
+  c.jewelReserve = false;
+  var slots = jewelSlotsOf(policy);
+  if (!slots) return;
+  var cfg = null;
+  for (var i = 0; i < policy.rules.length; i++) if (policy.rules[i].jewelPlan) cfg = policy.rules[i].jewelPlan;
+  var minRarity = (cfg && typeof cfg.minRarity === 'number') ? cfg.minRarity : 5;
+  var equip = peekPath(state, (cfg && cfg.equipment) || 'panels.inv.equipment') || {};
+  for (var s = 0; s < slots.length; s++) {
+    var it = equip[slots[s]];
+    if (!it || !it.id || !it.affixes || (Number(it.rarity) || 0) < minRarity) continue;
+    if (!it.affixes.some(function (x) { return x && x.key === 'gemEff'; })) { c.jewelReserve = true; return; }
+  }
+}
+
 function updateGearContext(state, policy, memo) {
   var cfg = policy.gearFarm;
   if (!cfg) return;
@@ -2610,6 +2732,7 @@ function decide(state, policy, memo) {
   updateChestContext(state, policy, memo);
   updateGearContext(state, policy, memo);
   updateTowerPush(state, policy, memo);
+  updateJewelContext(state, policy);
   updateSetsGate(state, policy, memo);
   updateSkillContext(state, policy, memo);
   updateSetContext(state, policy, memo);
@@ -4538,10 +4661,12 @@ function decide(state, policy, memo) {
       }
 
       var capInfo = affixCapInfo(policy, rEquip, state);
+      var jewelOwnedSlots = jewelSlotsOf(policy);
       for (var rsk in rEquip) {
         var rItem = rEquip[rsk];
         if (!rItem || !rItem.id || !rItem.affixes) continue;
         if ((rItem.rarity || 0) < minRarity) continue;      // 低品質不值得花精華
+        if (jewelOwnedSlots && jewelOwnedSlots.indexOf(rsk) >= 0) continue;   // 首飾交給 jewelPlan
         var wanted = wantedFor(rsk);
         var overCap = capInfo.extra[rItem.id] || {};
         for (var ai = 0; ai < rItem.affixes.length; ai++) {
@@ -4551,46 +4676,9 @@ function decide(state, policy, memo) {
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
       }
-    } else if (r.rerollForAncient) {
-      /* ============ 太古詞條不夠就持續洗（player_strategy.md §11.2）============
-
-         使用者：身上每件至少 1 太古，有些部位 2～3 條才合理；強化目標又跟太古數正相關。
-         rerollOffTarget 只洗「清單外」的詞條，清單內的非太古詞條永遠不會被重擲，
-         於是太古數只能靠清單外那幾格碰運氣——72 小時模擬身上 12 件只有 11 條太古（真人 29 條）。
-
-         這條規則：太古數不足的裝備，從「重要性最低」的非太古詞條開始重擲（每次一條），
-         擲出太古就留下。犧牲順序（sacrifice）是策略資料：每組由低到高，必須保住的（寶石鑲嵌率、
-         冷卻縮減、強化成功率、幸運值……）不列進去就永遠不會被拿去賭。
-         一件裝備一拍只洗一次（同一件被多條規則同時洗，後面的指令會被遊戲回「找不到指定的屬性」）。 */
-      var raCfg = r.rerollForAncient;
-      var raEquip = pathVal(state, raCfg.equipment || 'panels.inv.equipment') || {};
-      var raMinRar = (typeof raCfg.minRarity === 'number') ? raCfg.minRarity : 4;
-      var raQuota = (typeof raCfg.maxPerDecision === 'number') ? raCfg.maxPerDecision : 2;
-      var raWant = raCfg.minAncient || {};
-      var raSac = raCfg.sacrifice || {};
-      var raKeys = [];
-      for (var rak in raEquip) raKeys.push(rak);
-      raKeys.sort();
-      for (var rai = 0; rai < raKeys.length && raQuota > 0; rai++) {
-        var raSlot = raKeys[rai];
-        var raIt = raEquip[raSlot];
-        if (!raIt || !raIt.id || !raIt.affixes || (raIt.rarity || 0) < raMinRar) continue;
-        var raHave = 0;
-        for (var raj = 0; raj < raIt.affixes.length; raj++) if (raIt.affixes[raj] && raIt.affixes[raj].ancient) raHave++;
-        var raNeed = (typeof raWant[raSlot] === 'number') ? raWant[raSlot] : ((typeof raWant['default'] === 'number') ? raWant['default'] : 1);
-        if (raHave >= raNeed) continue;
-        var raList = raSac[raSlot] || raSac[raIt.slot] || raSac['default'] || [];
-        var raPick = null;
-        for (var rl = 0; rl < raList.length && !raPick; rl++) {
-          for (var rk = 0; rk < raIt.affixes.length; rk++) {
-            var rf = raIt.affixes[rk];
-            if (rf && !rf.ancient && rf.key === raList[rl]) { raPick = rf.key; break; }
-          }
-        }
-        if (!raPick) continue;
-        raQuota--;
-        out.push({ name: r.cmd, args: { itemId: raIt.id, affixKey: raPick }, ruleId: r.id });
-      }
+    } else if (r.jewelPlan) {
+      var jpOut = planJewelry(state, policy, r);
+      for (var jpi = 0; jpi < jpOut.length; jpi++) out.push(jpOut[jpi]);
     } else if (r.rerollForDeficit) {
       /* ============ 缺口驅動的洗煉 ============
 
@@ -4707,6 +4795,7 @@ function decide(state, policy, memo) {
           if (!itB || !itB.id || !itB.affixes || !itB.affixes.length) continue;
           if ((itB.rarity || 0) < (dCfg.minRarity || 0)) continue;
           if (deficitUsed[itB.id]) continue;                  // 這一拍已經有別的目標在洗它了
+          if (jewelSlotsOf(policy) && jewelSlotsOf(policy).indexOf(slotKey2) >= 0) continue;   // 首飾交給 jewelPlan
 
           var hasIt = false;
           for (var a2 = 0; a2 < itB.affixes.length; a2++) {
@@ -5064,6 +5153,7 @@ function decide(state, policy, memo) {
           var cand2 = roi.ranked[rri];
           if (cand2.score < gate) break;              // 已排序，後面只會更低
           if (rrCap.cap && typeof rrCap.cap[cand2.key] === 'number' && (rrCap.counts[cand2.key] || 0) >= rrCap.cap[cand2.key]) continue;   // 全身已達上限（policy.affixMaxCount）
+          if (jewelSlotsOf(policy) && jewelSlotsOf(policy).indexOf(cand2.slotKey) >= 0) continue;   // 首飾交給 jewelPlan
           if (eqAff[cand2.slotKey]) { pick = cand2; break; }
         }
         if (!pick) pick = null;

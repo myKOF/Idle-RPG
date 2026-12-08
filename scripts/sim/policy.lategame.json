@@ -89,7 +89,6 @@
       "shieldEff",
       "blockRate",
       "blockDmgRed",
-      "tenacity",
       "eliteDmgRed",
       "bossDmgRed",
       "hit",
@@ -121,12 +120,8 @@
     "affixCritDmg": [
       "critDmg"
     ],
-    "affixVsNormal": [
-      "normalDmg"
-    ],
-    "affixVsNormalRed": [
-      "normalDmgRed"
-    ]
+    "affixVsNormal": [],
+    "affixVsNormalRed": []
   },
   "rules": [
     {
