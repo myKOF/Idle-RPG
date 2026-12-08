@@ -281,7 +281,7 @@ AppID 為 0、預覽或上傳時帶 `--dry-appid` 都會被擋下。**SteamCMD �
 demo 版由桌面外殼改寫這個檔的回應（`electron/main.cjs`）——從原始碼執行看 `--demo`，打包版看 `electron/edition.json`
 （`npm.cmd run desktop:pack:demo` 只寫進暫存區，輸出 `dist/demo/win-unpacked/`）。遊戲程式、存檔格式只有一份，網頁版永遠是正式版。
 
-**數值與限制**：常數在 `js/data.js`「Demo 版」區塊，來源 game_parameters「11-Demo版」（374～379），正式版一律不讀：
+**數值與限制**：常數在 `js/data.js`「Demo 版」區塊，來源為 `game_parameters.xlsx` 的「11-Demo版」：
 
 | 參數 | 預設 | 作用位置 |
 |---|---|---|
@@ -289,16 +289,16 @@ demo 版由桌面外殼改寫這個檔的回應（`electron/main.cjs`）——�
 | 技能升級金幣倍率 | 0.5 | `skills2UpgradeCost`／`skills2UltCost`（兩端共用，介面顯示與扣款一致） |
 | 寶箱鍛造經驗倍率 | 2 | `chestGainSalvageXp` |
 | 等級上限 a／轉生 b | 1000／0 | `playerMaxLevel()`；b=0 時轉生確認鈕置灰，Worker `reincarnate()` 也拒絕 |
-| 開放場景數 | 2 | `demoZoneOpen()`：Zones 表順序前 N 張；`isZoneUnlocked` 與入口置灰（依進度已出現才顯示「未開放」） |
+| 開放場景數 | 3 | 荒漠、冰原、迷霧森林（至第 200 關）。`demoZoneOpen()` 依 Zones 表順序限制場景，依進度出現的後續入口置灰。 |
 | 封魔塔開放樓層 | 50 | `towerOpenMaxFloor()`：`startTowerFight` 拒絕；地獄／煉獄頁籤與超過的樓層挑戰鈕置灰 |
 
-提示文字「未開放」是 String 表 2531（`DEMO_NOT_OPEN_STR`）。
+提示文字「未開放」是 String 表 2564（`DEMO_NOT_OPEN_STR`）。首次通關迷霧森林第 200 關後，透過確認視窗顯示 String 表 2597 的通關提示。
 
 **隔離**：demo 存檔在 `%APPDATA%\idle-rpg-demo`（內測＋demo 為 `idle-rpg-demo-internal`），不會帶進正式版；
 Steam 用 `electron/steam-config.json` 的 `demoAppId`（Steam 上的 Demo／Playtest 是獨立應用程式，有自己的 AppID 與 Cloud）。
 
-**驗證**：`tests/demo-edition.test.cjs`（11 項，含正式版不變）；桌面冒煙測試核對頁面與 Worker 都讀到外殼決定的版本。
-`SMOKE_EXTRA_SCRIPT` 可在冒煙測試裡跑情境腳本（例：GM 拉到 1000 級、打通冰原與試煉之塔，檢查置灰與提示）。
+**驗證**：`tests/demo-edition.test.cjs` 涵蓋兩個版本的場景開放與通關提示；桌面冒煙測試核對頁面與 Worker 都讀到外殼決定的版本。
+`SMOKE_EXTRA_SCRIPT` 可準備迷霧森林第 200 關的首領戰，驗證通關後的確認視窗和熔岩山入口。
 
 **上傳 demo（SteamPipe，流程已接好，等 demo 的 AppID）**：與任務 E 同一支腳本，加 `--edition=demo`：
 

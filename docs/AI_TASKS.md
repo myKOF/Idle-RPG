@@ -19276,3 +19276,13 @@ Worker 存活且頁面正常完成載入。
 - 開工基線另跑mystery-merchant／merchant-cards-ui／gem-shop，共45項43過2敗，商人UI既有失敗為遺物排序舊索引假設與fixture缺uiBuffBadgeRemain；本案不改UI或消除這兩項失敗。npm.cmd run build共817檔語法／編譯全過；node tools/string-table/build_string_csv.cjs --check寫死0條；Git差異／whitespace與自我Review通過。未跑全庫、真人存檔／遊戲實機或桌面安裝包，這些為驗證限制，無本案新增已知功能風險。
 - 唯讀未改：AI規範／AGENTS／Workflow／prompts、factory.pushConveyor、newForge入爐／派發／拆解及其來源設定、UI商品可買狀態／失敗提示、Worker指令／shim／save與Store來源；其他類型商品仍走原grant。原Codex副本持續有其他作業的Task／Runes／Zone_Stage_Drops及data變更，均未接觸或納入；Antigravity的LV未提交內容保持。最後LV三方試合仍退出0，僅改其未碰觸的商人交易句。未開瀏覽器或建立擷取session，kill-test-browsers確認無殘留；沒有本案暫存產物或素材。
 - 交接：本段所在[Codex] fix: 商人購入裝備比照掉落入熔爐（SHA見交付）可供審閱合併；位於codex/merchant-equipment-20261208獨立分支／副本，未合併或推送develop／main／ai/codex。功能無未完成項；整合後重新載入即可，商品及原裝備存檔不需遷移。
+
+## DEMO-MIST-FOREST-20261208 — Demo 開放迷霧森林並提示通關
+
+- Owner：Codex，完成。Demo 依既有進度開放荒漠、冰原與迷霧森林，首次通關森林最終關後以確認視窗說明正式版地圖。
+- 允許修改：game_parameters 與 String 的 Excel／CSV、String 產出、data／combat／UI／Worker 快取、VFX 編輯器共用文字快取、Demo 測試、解鎖與 Steam 文件、本段。其他版本開放條件、Worker 協議、存檔格式與素材不在範圍。
+- 驗收：兩份 Excel 由原生 API 更新及正常重開；匯出與套用參數；驗證 Demo 地圖進度／首通提示、正式版行為、全庫測試與建置。依賴既有 Zones 設定；完成後由使用者整合。
+- 配置驗證：Excel 正常重開、來源值／公式／格式對照通過。套用後 613 個參數一致，擾動檢查 613 個錨點皆命中一次。String 表 2580 條同步，寫死的顯示文字 0 條。
+- 行為驗證：Demo 地圖與首通通知兩項回歸通過，涵蓋自動推進開／關及正式版。桌面冒煙以隔離存檔驗證進入森林、實際擊敗 200 關首領、點確定關閉提示、重刷不重複顯示、熔岩山拒絕進入。建置 817 檔通過。
+- 回歸比對：全庫測試比對基線 `95f7f30d`。既有失敗包括 Demo 技能耗魔斷言；新發現的共用文字表版號落差已同步至 VFX 編輯器。之後重跑快取、String、世界地圖與首領回歸，共 28 項通過。
+- 唯讀查核 Zones、存檔與 Worker 協議。可由使用者將功能提交整合至 develop。
