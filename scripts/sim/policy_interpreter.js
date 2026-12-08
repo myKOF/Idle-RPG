@@ -2534,7 +2534,9 @@ function planEquipSetBuild(state, cfg, ruleId) {
   if (!P || !P.sets) return out;
   var limit = (typeof cfg.maxPerDecision === 'number') ? cfg.maxPerDecision : 4;
   var used = {};
-  for (var si = 1; si < P.count && out.length < limit; si++) {
+  /* 只建到 maxSets 套（使用者 2026-12-08：正常兩套就夠——菁英掛機一套、野外與高塔 BOSS 一套）。 */
+  var setLimit = (typeof cfg.maxSets === 'number') ? Math.min(P.count, cfg.maxSets) : P.count;
+  for (var si = 1; si < setLimit && out.length < limit; si++) {
     if (!P.unlocked[si]) continue;
     /* 有餘力才建這一套：前一套的品質覆蓋已達標。 */
     if (!equipSetsEarlierOk(P, si, cfg.gear)) continue;
