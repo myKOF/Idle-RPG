@@ -200,7 +200,7 @@ var DEMO_SKILL_UNLOCK = 1;         // 技能進度門檻解除開關（仍需點
 var DEMO_CHEST_FORGE_XP_MULT = 2;    // 熔爐寶箱的鍛造經驗倍率
 var DEMO_MAX_LEVEL = 1000;           // 角色等級上限（不超過 MAX_LEVEL）
 var DEMO_REINCARNATION_OPEN = 0;     // 1＝開放轉生；0＝確認視窗的轉生按鈕置灰（未開放）
-var DEMO_OPEN_ZONE_COUNT = 2;        // 依 ZONE_LIST（Zones 表順序）開放前幾張地圖
+var DEMO_OPEN_ZONE_COUNT = 3;        // 依 ZONE_LIST（Zones 表順序）開放前幾張地圖
 var DEMO_TOWER_MAX_FLOOR = 50;       // 封魔塔開放到第幾層
 var DEMO_NOT_OPEN_STR = 2564;        // String 表「未開放」（置灰按鈕的提示與 Worker 拒絕訊息共用）
 function isDemoEdition() { return typeof GAME_EDITION !== 'undefined' && GAME_EDITION === 'demo'; }

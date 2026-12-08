@@ -130,20 +130,59 @@ test('轉生：demo 未開放時 Worker 拒絕（就算等級到了）；改成 
   assert.equal(c.G.player.reincarnations, 1);
 });
 
-test('場景：demo 只開放 Zones 表順序前 N 張；其餘就算進度到了也進不去', () => {
+test('場景：Demo 依進度開放荒漠、冰原、迷霧森林，其餘地圖無法進入', () => {
   const c = env('demo');
-  assert.deepEqual(Array.from(c.ZONE_LIST.slice(0, 2)), ['desert', 'Icefield']);   // vm 另一個 realm 的陣列：先轉成本 realm
+  assert.deepEqual(Array.from(c.ZONE_LIST).filter(c.demoZoneOpen), ['desert', 'Icefield', 'mist_forest']);
+  assert.equal(c.zoneMaxStage('mist_forest'), 200);
   assert.equal(c.isZoneUnlocked('desert'), true);
-  assert.equal(c.demoZoneOpen('Icefield'), true);
-  // 把冰原打通：迷霧森林依進度已解鎖，但 demo 未開放
-  c.markZoneCleared('Icefield', c.zoneMaxStage('Icefield'));
-  assert.equal(c.zoneUnlockedByProgress('mist_forest'), true);
   assert.equal(c.isZoneUnlocked('mist_forest'), false);
+  c.markZoneCleared('Icefield', 149);
+  assert.equal(c.isZoneUnlocked('mist_forest'), false);
+  c.markZoneCleared('Icefield', 150);
+  assert.equal(c.isZoneUnlocked('mist_forest'), true);
   c.switchZone('mist_forest');
-  assert.notEqual(c.G.stage.zone, 'mist_forest', 'Worker 端 switchZone 也要擋下');
+  assert.equal(c.G.stage.zone, 'mist_forest');
+  c.markZoneCleared('mist_forest', 200);
+  assert.equal(c.zoneUnlockedByProgress('lava_mountain'), true);
+  c.switchZone('lava_mountain');
+  assert.equal(c.G.stage.zone, 'mist_forest', 'Worker 端拒絕進入熔岩山');
   const full = env('full');
-  full.markZoneCleared('Icefield', full.zoneMaxStage('Icefield'));
-  assert.equal(full.isZoneUnlocked('mist_forest'), true);
+  full.markZoneCleared('mist_forest', 200);
+  assert.equal(full.isZoneUnlocked('lava_mountain'), true);
+});
+
+test('首次擊敗迷霧森林第 200 關 BOSS 只在 Demo 發出一次確認視窗通知', () => {
+  const { createEngine } = require('../scripts/sim/engine.js');
+  for (const [edition, autoAdvance] of [['demo', true], ['demo', false], ['full', true]]) {
+    const notices = [];
+    const engine = createEngine({ edition, seed: 20261208, onEvents(events) {
+      notices.push(...events.filter(event => event.key === 'demoComplete'));
+    } }).boot(null);
+    const c = engine.ctx;
+    Object.assign(c.G.stage, { zone: 'mist_forest', current: 200, best: 200, autoAdvance });
+    c.G.zoneProgress.mist_forest = { current: 200, best: 200, cleared: 199 };
+    engine.step(1);
+    const boss = c.FIELD.monsters.find(monster => monster.isBoss);
+    assert.ok(boss);
+    assert.equal(c.zoneClearedStage('mist_forest'), 199);
+    assert.deepEqual(notices, []);
+
+    boss.hp = 0;
+    c.onFieldDeaths();
+    engine.step(1);
+    assert.equal(c.zoneClearedStage('mist_forest'), 200);
+    assert.equal(c.G.stage.current, 200);
+    assert.equal(c.isZoneUnlocked('lava_mountain'), edition === 'full');
+
+    c.FIELD._waveClearPending = true;
+    engine.step(1);
+    const expected = edition === 'demo' ? [{
+      kind: 'notice', key: 'demoComplete',
+      text: '恭喜你通關了迷霧森林，更高級的地圖將在正式版本解鎖，感謝您的支持。',
+      modal: true
+    }] : [];
+    assert.deepEqual(JSON.parse(JSON.stringify(notices)), expected);
+  }
 });
 
 test('封魔塔：demo 超過開放樓層不能開打（扣錢之前就擋下）', () => {

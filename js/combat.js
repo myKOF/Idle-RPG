@@ -2507,6 +2507,10 @@ function completeFieldWave(st) {
        「打贏最後一關」與「只打到倒數第二關」。任務的 stageClear 讀這一欄。 */
     var firstMapClear = G.stage.current >= maxStage && zoneClearedStage(G.stage.zone) < maxStage;
     markZoneCleared(G.stage.zone, G.stage.current);
+    var demoComplete = firstMapClear && G.stage.zone === 'mist_forest' && isDemoEdition();
+    if (demoComplete && typeof shimPushEvent === 'function') {
+        shimPushEvent('notice', { key: 'demoComplete', text: STR(2597), modal: true });
+    }
     if (G.stage.autoAdvance) {
         if (G.stage.current >= maxStage) {
             // 自動推關只限目前場景；後續場景須由世界地圖主動前進。
@@ -2515,7 +2519,7 @@ function completeFieldWave(st) {
             FIELD.mapComplete = !hasConfiguredHigherZone(G.stage.zone);
             if (FIELD.mapComplete) FIELD.spawnCd = Infinity;
             if (firstMapClear) {
-                blog(STR(2119, currentZoneDef().name, maxStage, (FIELD.mapComplete ? '' : STR(2120))), 'good');
+                blog(STR(2119, currentZoneDef().name, maxStage, (FIELD.mapComplete || demoComplete ? '' : STR(2120))), 'good');
             }
         } else {
             G.stage.current++;

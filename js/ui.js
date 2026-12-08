@@ -1053,7 +1053,7 @@ function handleWorkerUiEvents(events) {
       return;
     }
     if (event.modal && event.text) {
-      showConfirmDialog(event.text);
+      showConfirmDialog(event.text, null, { confirmOnly: event.key === 'demoComplete' });
       return;
     }
     if (event.text) {
@@ -11387,6 +11387,7 @@ function showConfirmDialog(message, onConfirm, options) {
   });
   ok.textContent = options.okText || STR(149);
   cancel.textContent = options.cancelText || STR(76);
+  cancel.style.display = options.confirmOnly ? 'none' : '';
   ok.className = 'btn' + (options.danger ? ' danger' : '');
   // okDisabledTip：確認鈕置灰不可按，滑過顯示這段提示（demo 版的轉生）；每次開啟都重設，不殘留到下一個對話框
   ok.disabled = !!options.okDisabledTip;
@@ -11411,7 +11412,8 @@ function showConfirmDialog(message, onConfirm, options) {
   modal.style.display = 'flex';
   if (useInput) setTimeout(function () { try { input.focus(); input.select(); } catch (e) { } }, 0);
   var startMenuFocus = typeof StartMenu !== 'undefined' && StartMenu.isActive() ? document.activeElement : null;
-  if (startMenuFocus && !useInput) cancel.focus();
+  if (options.confirmOnly) ok.focus();
+  else if (startMenuFocus && !useInput) cancel.focus();
 
   function close() {
     modal.style.display = 'none';
