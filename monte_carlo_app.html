@@ -2606,7 +2606,10 @@
         if (!row.zone) return `關卡 ${row.stage}`;   // 舊批次且讀不到存檔：維持原樣
         const cur = Number(row.stageCurrent);
         const curPart = (Number.isFinite(cur) && cur !== Number(row.stage)) ? `（目前 ${cur}）` : '';
-        return `${batchZoneName(row.zone)} ${row.stage}${curPart}`;
+        /* 最遠場景（使用者 2026-12-08）：角色結束時站的圖不一定是走得最遠的那張（打不動就回頭刷），
+           兩者不同時另外標出「最遠：熔岩山 80」，與折線圖的「最高場景的最高關卡」對得上。 */
+        const farPart = (row.farZone && row.farZone !== row.zone) ? `・最遠：${batchZoneName(row.farZone)} ${row.farBest}` : '';
+        return `${batchZoneName(row.zone)} ${row.stage}${curPart}${farPart}`;
     }
 
     /* 「最高突破關卡」卡片要寫明是哪個場景的哪一關（使用者 2026-12-08）：場景一律用 ZONES 的名稱，
@@ -2635,11 +2638,16 @@
        （存檔的 stage 物件本來就有 zone 與 current）。讀不到就留空，標籤退回只顯示關卡。 */
     async function backfillBatchZones(outDir, rows) {
         await Promise.all(rows.map(async (r) => {
-            if (r.zone && r.stageCurrent != null) return;
+            if (r.zone && r.stageCurrent != null && r.farZone !== undefined) return;
             try {
                 const res = await fetch('./' + outDir + '/' + r.dir + '/save_final.json?t=' + Date.now());
                 if (!res.ok) return;
-                const st = ((await res.json()) || {}).stage || {};
+                const save = (await res.json()) || {};
+                const st = save.stage || {};
+                /* 最遠場景：ZONE_LIST 順序最後一張「有進度」的圖（與 run_sim 的 topZoneProgress 同一個意思） */
+                r.farZone = null;
+                const zp = save.zoneProgress || {};
+                if (typeof ZONE_LIST !== 'undefined') for (const key of ZONE_LIST) if (zp[key] && Number(zp[key].best) > 1) { r.farZone = key; r.farBest = zp[key].best; }
                 if (!r.zone && st.zone) r.zone = st.zone;
                 if (r.stageCurrent == null && st.current != null) r.stageCurrent = st.current;
             } catch (e) { /* 缺檔就算了 */ }
