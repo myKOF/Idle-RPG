@@ -458,7 +458,7 @@
         "keepAffixes": [
           {
             "key": "enhanceSuccess",
-            "min": 1
+            "min": 3
           },
           {
             "key": "hit",

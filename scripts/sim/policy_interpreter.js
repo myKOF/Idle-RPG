@@ -2013,20 +2013,15 @@ function gearCoverageOk(state, g) {
   return total > 0 && (meet / total) >= (typeof g.coverage === 'number' ? g.coverage : 1);
 }
 
-/* ============ 強化門檻（使用者 2026-11-29，寫死，所有策略都適用）============
+/* ============ 強化門檻（使用者 2026-12-08 定案，寫死，所有策略都適用）============
 
-   高強化等級成功率很低、失敗還要賠一半材料，沒有成功率加成時只是在燒錢與碎片：
-     ① 要強化到 +15 以上（超過 +14），身上至少要有 1 條「強化成功率」詞條（enhanceSuccess）
-     ② 要強化到 +31 以上（超過 +30），強化成功率的總加成要超過 200%（getStats().enhanceSuccess > 200）
-   「身上」指使用中那一套（item.upgrade 也只解析得到使用中那套）。總加成讀遊戲算好的面板值，
-   所以詞條、符文真言等所有來源都算進去。
+   高強化等級成功率很低、失敗還要賠一半材料，沒有成功率加成時只是在燒錢與碎片。
+   依目標等級看「使用中那一套身上有幾條強化成功率詞條」（enhanceSuccess）：
+     +1～+19 不需要；+20～+29 要 1 條；+30～+39 要 2 條；+40 以上要 3 條。
+   取代 11-29 的舊門檻（+15 起 1 條、+31 起總加成 > 200%）。
+   「身上」指使用中那一套（item.upgrade 也只解析得到使用中那套）。
    寫死而不是放進策略 JSON：這是遊戲經濟的硬事實，不是哪一種玩家的偏好，不該被某份策略漏掉。 */
-var ENHANCE_GATE_AFFIX_FROM = 15;          // 目標等級 ≥ 15 要有成功率詞條
-/* 目標等級 ≥ 25 要 2 條（使用者 2026-12-08：強化要看身上有幾條強化成功率；與首飾規劃同一把尺——
-   傳說全套 1 條（目標 +20～24）、神話全套 2 條、再往上 3 條，見 jewelEnhanceNeed）。 */
-var ENHANCE_GATE_AFFIX2_FROM = 25;
-var ENHANCE_GATE_TOTAL_FROM = 31;          // 目標等級 ≥ 31 要總加成 > 200%
-var ENHANCE_GATE_TOTAL_PCT = 200;
+var ENHANCE_GATE_TIERS = [[40, 3], [30, 2], [20, 1]];   // [目標等級 ≥, 需要條數]，由高往低比
 var ENHANCE_SUCCESS_KEY = 'enhanceSuccess';
 function enhanceGateInfo(state, equipment) {
   var n = 0;
@@ -2058,9 +2053,9 @@ function enhanceTargetFor(item, targets) {
 
 function enhanceGateOk(info, currentUpgrade) {
   var target = (Number(currentUpgrade) || 0) + 1;
-  if (target >= ENHANCE_GATE_TOTAL_FROM && !(info.total > ENHANCE_GATE_TOTAL_PCT)) return false;
-  if (target >= ENHANCE_GATE_AFFIX2_FROM && info.affixes < 2) return false;
-  if (target >= ENHANCE_GATE_AFFIX_FROM && info.affixes < 1) return false;
+  for (var i = 0; i < ENHANCE_GATE_TIERS.length; i++) {
+    if (target >= ENHANCE_GATE_TIERS[i][0]) return info.affixes >= ENHANCE_GATE_TIERS[i][1];
+  }
   return true;
 }
 
@@ -4892,7 +4887,7 @@ function decide(state, policy, memo) {
         /* 目標等級（§11.1）：每件有自己的目標，沒達標就是合格；所有件都達標了才進「餘裕」階段（見迴圈後）。 */
         var tgtCap = enhanceTargetFor(eqItem, uCfg.targets);
         if (tgtCap !== null) {
-          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）當成「這一輪不用管」，不然會一直送必定被拒的指令。 */
+          /* 被強化門檻擋住的（+20／+30／+40 起要 1／2／3 條強化成功率，見 enhanceGateOk）當成「這一輪不用管」，不然會一直送必定被拒的指令。 */
           if (!enhanceGateOk(uGate, eqItem.upgrade || 0)) continue;
           if ((eqItem.upgrade || 0) >= tgtCap) { uSurplus.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 }); continue; }
           uEligible.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 });
@@ -5027,7 +5022,7 @@ function decide(state, policy, memo) {
            評估器的增幅只算輸出與存活，算不到「強化成功率」這種不影響戰力、卻決定能不能強化的詞條。
            身上的這類詞條若會因為換裝而少於下限，就不換那個部位。
            實測 96 小時批次：有 seed 一度強化到 +30（代表洗出過強化成功率），後來換了「更強」的戒指，詞條跟著沒了，
-           強化門檻（+15 起要有這條）從此擋住全身。 */
+           強化門檻（當時 +15 起要有這條；12-08 起 +20 起 1 條）從此擋住全身。 */
         var epKeep = epCfg.keepAffixes || [];
         var epEquip = epKeep.length ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
         var epHave = {};
@@ -5294,7 +5289,7 @@ function decide(state, policy, memo) {
            不得有 +0。全部達標之後回到下面舊的規則（品質上限、全域詞條放寬）。 */
         var urTgt = urCfg.targets || null, urBelow = false;
         if (urTgt) {
-          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）不算「沒達標」，否則那一件永遠達不了標、整條規則就永遠只剩它。 */
+          /* 被強化門檻擋住的（+20／+30／+40 起要 1／2／3 條強化成功率，見 enhanceGateOk）不算「沒達標」，否則那一件永遠達不了標、整條規則就永遠只剩它。 */
           var ubGate = enhanceGateInfo(state, urEquip);
           for (var ub = 0; ub < urSlots.length; ub++) {
             var ubi = urEquip[urSlots[ub]];
@@ -5314,7 +5309,7 @@ function decide(state, policy, memo) {
           var urSlot = urSlots[uri];
           var urItem = urEquip[urSlot];
           if (!urItem || !urItem.id) continue;
-          /* 強化門檻（見 enhanceGateOk）：+15 起要有成功率詞條、+31 起要總加成 > 200%。 */
+          /* 強化門檻（見 enhanceGateOk）：+20／+30／+40 起要身上 1／2／3 條強化成功率。 */
           if (!enhanceGateOk(urGate, urItem.upgrade || 0)) continue;
 
           /* 這一格現在付得起嗎。付不起就跳過**這一格**，不是停掉整條規則。 */

@@ -1,4 +1,4 @@
-/* 主動洗強化成功率（使用者 2026-11-29；強化門檻 +15 起要身上有這條詞條）：
+/* 主動洗強化成功率（使用者 2026-11-29；強化門檻 12-08 起 +20／+30／+40 要身上 1／2／3 條）：
    - 換裝（equipByPower）保住它：拿掉會少於下限的部位不換——評估器只算輸出與存活，算不到這條
    - 補洗目標 jewelEnhance 排在所有詞條目標前面、每件試 300 次（每洗一次中的機率約 1%） */
 
@@ -39,7 +39,7 @@ test('極限、極限 ROI、重度：首飾目標依序 jewelGemEff → jewelEnh
     assert.deepEqual(counts.slice(0, 2).map((t) => t.id), ['jewelGemEff', 'jewelEnhance'], f);
     assert.equal(counts[1].maxTriesPerSlot, 300, f);
     const eb = p.rules.find((r) => r.equipByPower);
-    if (eb) assert.deepEqual(eb.equipByPower.keepAffixes, [{ key: 'enhanceSuccess', min: 1 }, { key: 'hit', min: 1 }], f);
+    if (eb) assert.deepEqual(eb.equipByPower.keepAffixes, [{ key: 'enhanceSuccess', min: 3 }, { key: 'hit', min: 1 }], f);
   }
 });
 
