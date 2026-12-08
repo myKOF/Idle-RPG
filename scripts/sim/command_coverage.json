@@ -98,14 +98,6 @@
       "類別": "redundant",
       "理由": "單件分解；批次由 item.salvageBulk，常態由熔爐分解品質"
     },
-    "item.setLock": {
-      "類別": "noRule",
-      "理由": "文件沒有保護特定裝備不被分解的規則"
-    },
-    "item.unequip": {
-      "類別": "noRule",
-      "理由": "換裝直接用 item.equip 覆蓋；沒有『主動卸下』的情境"
-    },
     "newforge.markNoticeShown": {
       "類別": "never",
       "理由": "新手提示已讀標記"

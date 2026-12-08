@@ -728,6 +728,290 @@ function updateChestContext(state, policy, memo) {
   c.chestOpenDue = due;
 }
 
+/* 推塔煞車（使用者 2026-12-08：「塔卡關失敗 2 次就停手」）。
+   實測 seed 618593698／699 卡在第 18～19 層：19 層各失敗 65、86 次，每次挑戰費 1～2M 金幣照付，
+   72 小時的收入約三分之一燒在塔費上，技能、寶箱、強化全部斷糧。
+   判定：推塔規則（policy.towerPush.rule，預設 tower-auto）每送一次就記一次「這一層的嘗試」；
+   下一次決策時最高樓層還沒到那一層，代表上一次輸了。同一層累計 maxFails 次就停手。
+   停手後**變強**才再給一次機會：等級 +resumeLevels、或生命上限 +resumeHpPct%，或過了 resumeHours 小時（兜底，避免永遠不試）。
+   再給的只有一次：又輸就再停一輪，並以當下的等級、血量重新記錄。 */
+function updateTowerPush(state, policy, memo) {
+  var c = state.ctx || (state.ctx = {});
+  var cfg = policy.towerPush;
+  if (!cfg) { c.towerPushOk = true; return; }
+  var highest = Number(peekPath(state, 'panels.tower.tower.highest')) || 0;
+  var next = highest + 1;
+  var tp = memo.towerPush;
+  if (!tp || tp.floor !== next) tp = memo.towerPush = { floor: next, tries: 0, blocked: null };
+  var maxFails = (typeof cfg.maxFails === 'number') ? cfg.maxFails : 2;
+  var now = Number(state.gameTimeSec) || 0;
+  var lv = Number(peekPath(state, 'view.level')) || 0;
+  var hp = Number(peekPath(state, 'view.hpMax')) || 0;
+  if (tp.tries >= maxFails && !tp.blocked) tp.blocked = { at: now, lv: lv, hp: hp };
+  if (tp.blocked) {
+    var b0 = tp.blocked;
+    var stronger = (lv >= b0.lv + ((typeof cfg.resumeLevels === 'number') ? cfg.resumeLevels : 10)) ||
+      (b0.hp > 0 && hp >= b0.hp * (1 + ((typeof cfg.resumeHpPct === 'number') ? cfg.resumeHpPct : 15) / 100)) ||
+      (now - b0.at >= ((typeof cfg.resumeHours === 'number') ? cfg.resumeHours : 6) * 3600);
+    if (stronger) { tp.blocked = null; tp.tries = maxFails - 1; }
+  }
+  c.towerPushOk = !tp.blocked;
+  c.towerPushTries = tp.tries;
+}
+
+/* ============ 首飾詞條規劃（使用者 2026-12-08）============
+   戒指、項鍊的詞條相當關鍵，不用生存類詞條（防具補就夠）。重要性依序：
+     1 寶石鑲嵌率（珍稀、每件必備；沒洗到之前，洗詞條的材料全部留給它：ctx.jewelReserve）
+     2 強化成功率：全身傳說 1 條、全身神話 2 條、再往上 3 條（關係到整體強化等級）
+     3 冷卻縮減：能出的部位不多，全身冷卻 < 60% 之前盡量用首飾補
+     4 幸運值、經驗加成、掉寶率、詞條上限率（稀有詞條）
+     5 傷害：爆傷、攻擊%、敵種增傷（菁英／BOSS）、範圍、穿透、所修元素的屬性增傷
+     6 主屬性
+   其餘一律當垃圾：生存類（生命、防禦、各種抗性與減傷、吸血吸魔、護盾、閃避、格擋、韌性…）、
+   對普通敵人傷害、對特定屬性敵人傷害（前中期根本沒有暗／聖屬性敵人）。
+   太古位置洗煉「只換詞條種類、維持太古滿值」（js/item.js rerollSingleAffix），所以太古位置上的垃圾詞條照樣要洗——
+   先前 keepAncient 把它們全保護起來，圖上兩枚傳說戒指的「菁英傷害抗性」「對暗屬性敵人傷害」都是太古、永遠不洗。
+
+   每一拍：先排出整組首飾「該有什麼」，再對每件挑最不重要的那條洗掉——
+     有垃圾就先洗垃圾；沒有垃圾但缺 1～3 級的東西（例：這件沒有鑲嵌率），就洗掉這件上比缺口不重要的那條。
+     需求都滿足、也沒有垃圾就停手（主屬性不再往傷害賭，避免無止盡燒材料）。 */
+var JEWEL_SLOTS_DEFAULT = ['ring', 'ring2', 'amulet'];
+function jewelSlotsOf(policy) {
+  for (var i = 0; i < (policy.rules || []).length; i++) {
+    var jr = policy.rules[i];
+    if (jr && jr.jewelPlan) return jr.jewelPlan.slots || JEWEL_SLOTS_DEFAULT;
+  }
+  return null;
+}
+function jewelEnhanceNeed(equip) {
+  var minR = null;
+  for (var k in equip) {
+    var it = equip[k];
+    if (!it || !it.id) continue;
+    var rr = Number(it.rarity) || 0;
+    if (minR === null || rr < minR) minR = rr;
+  }
+  if (minR === null) return 1;
+  return minR >= 7 ? 3 : (minR >= 6 ? 2 : 1);
+}
+/* ============ 強化備用首飾（policy.enhanceStash，使用者 2026-12-08）============
+
+   「換下來的舊裝備已有強化成功率的戒指項鏈不要拆掉，而是留著下次用，強化裝備時換上，平常就卸下」，
+   「最好是留一個太古的強化成功率且高級的裝備，例如神話級的裝備」。
+   兩個部分：
+   ① 保留：背包裡帶強化成功率的戒指／項鍊，依實際加成 v（太古、品質、裝等、強化全算進去）取前 keep 件上鎖
+      （遊戲的鎖：上鎖裝備永不被動分解、分解指令也會拒絕）；跌出前 keep 名的、我們鎖的，解鎖還給背包。
+   ② 換穿：這一輪有 item.upgrade 時，在第一條強化之前把備用首飾換到加成較低的首飾欄、最後一條強化之後換回原本那件，
+      換回後備用首飾重新上鎖（遊戲把換下來的裝備一律解鎖）。同一個決策點的指令是依序同步執行的，
+      所以戰鬥中只有這一瞬間穿著備用首飾，平常身上維持原本的配置。
+      強化門檻（enhanceGateOk）的條數也以換穿後計算——這正是換穿的目的。
+   面板 panels.enhStash 由 evaluator.js 的 buildEnhanceStashPanel 提供（只讀）。 */
+var ENH_STASH_CFG = null;                 // 這一輪的 policy.enhanceStash（decide 開頭設定）
+var ENH_STASH_JEWEL = { ring: 'ring', ring2: 'ring', amulet: 'amulet' };
+var ENH_SWAP_FOR = null, ENH_SWAP_VAL = null;   // 每個決策點算一次（以 state 物件為鍵，不寫進 ctx）
+function enhanceSwapPlan(state) {
+  var cfg = ENH_STASH_CFG;
+  if (!cfg) return null;
+  if (ENH_SWAP_FOR === state) return ENH_SWAP_VAL;
+  var P = peekPath(state, cfg.panel || 'panels.enhStash');   // 面板還沒建時這裡會丟 NeedPanel，所以快取要在讀完之後才設
+  ENH_SWAP_FOR = state; ENH_SWAP_VAL = null;
+  if (!P || !P.worn) return null;
+  var bag = P.bag || [];
+  var worn = P.worn;
+  var swaps = [], wornN = 0, used = {};
+  for (var ws in ENH_STASH_JEWEL) wornN += (worn[ws] && worn[ws].n) || 0;
+  /* 每種首飾：背包候選由強到弱，對上身上由弱到強的欄位，候選比較強才換 */
+  var kinds = { ring: ['ring', 'ring2'], amulet: ['amulet'] };
+  for (var kind in kinds) {
+    var slots = kinds[kind].slice().sort(function (a, z) {
+      return ((worn[a] && worn[a].v) || 0) - ((worn[z] && worn[z].v) || 0) || (a < z ? -1 : 1);
+    });
+    var cands = bag.filter(function (x) { return x && x.slot === kind && x.n > 0; });   // 面板已依 v 由高到低
+    for (var k = 0; k < slots.length && k < cands.length; k++) {
+      var w = worn[slots[k]];
+      if (!(cands[k].v > ((w && w.v) || 0))) break;
+      used[cands[k].id] = 1;
+      swaps.push({ slot: slots[k], stashId: cands[k].id, stashLocked: !!cands[k].locked,
+        origId: (w && w.id) || null, gainN: cands[k].n - ((w && w.n) || 0) });
+    }
+  }
+  if (!swaps.length) return null;
+  var n = wornN;
+  for (var si = 0; si < swaps.length; si++) n += swaps[si].gainN;
+  ENH_SWAP_VAL = { swaps: swaps, wornN: wornN, n: n };
+  return ENH_SWAP_VAL;
+}
+
+/* 保留規則（r.enhanceStashLock）：前 keep 名上鎖、我們鎖過但跌出名次的解鎖。 */
+function planEnhanceStashLock(state, cfg, memo, ruleId) {
+  var out = [];
+  var P = pathVal(state, (cfg && cfg.panel) || 'panels.enhStash');
+  if (!P) return out;
+  var keep = (cfg && cfg.keep) || { ring: 2, amulet: 1 };
+  var mine = memo.enhStashLocked || (memo.enhStashLocked = {});
+  var want = {}, seen = {};
+  for (var kind in keep) {
+    var cnt = 0;
+    for (var i = 0; i < (P.bag || []).length && cnt < keep[kind]; i++) {
+      var x = P.bag[i];
+      if (!x || x.slot !== kind || !(x.v > 0)) continue;
+      want[x.id] = 1; cnt++;
+    }
+  }
+  for (var j = 0; j < (P.bag || []).length; j++) {
+    var it = P.bag[j];
+    if (!it) continue;
+    seen[it.id] = 1;
+    if (want[it.id] && !it.locked) {
+      out.push({ name: 'item.setLock', args: { itemId: it.id, locked: true }, ruleId: ruleId });
+      mine[it.id] = 1;
+    } else if (want[it.id]) {
+      mine[it.id] = 1;
+    } else if (it.locked && mine[it.id]) {
+      out.push({ name: 'item.setLock', args: { itemId: it.id, locked: false }, ruleId: ruleId });
+      delete mine[it.id];
+    }
+  }
+  /* 已經不在背包（被穿上、或被別的方式移走）的就不再追蹤 */
+  for (var id in mine) if (!seen[id]) delete mine[id];
+  return out;
+}
+
+/* 把換穿包在這一輪的強化指令外面（decide 結尾呼叫）。換不了（同一輪有換裝／切套，或戰鬥配置鎖住）時，
+   只留下「不靠換穿也過得了門檻」的強化。 */
+function wrapEnhanceSwap(state, out, equipLocked) {
+  if (!ENH_STASH_CFG) return out;
+  var first = -1, last = -1;
+  for (var i = 0; i < out.length; i++) if (out[i].name === 'item.upgrade') { if (first < 0) first = i; last = i; }
+  if (first < 0) return out;
+  var plan = enhanceSwapPlan(state);
+  if (!plan) return out;
+  var ids = {};
+  for (var s = 0; s < plan.swaps.length; s++) { ids[plan.swaps[s].stashId] = 1; if (plan.swaps[s].origId) ids[plan.swaps[s].origId] = 1; }
+  var conflict = !!equipLocked;
+  var activeSet = peekPath(state, 'panels.equipSets.active');
+  for (var j = 0; j < out.length && !conflict; j++) {
+    var nm = out[j].name, a = out[j].args || {};
+    if (nm === 'item.equip' && typeof a.setIndex === 'number' && typeof activeSet === 'number' && a.setIndex !== activeSet) continue;   // 裝到別套，不影響使用中那套
+    if (nm === 'player.switchEquipSet' || nm === 'item.unequip') conflict = true;
+    else if (nm === 'item.equip' && (ENH_STASH_JEWEL[a.slotKey] || !a.slotKey || ids[a.itemId] || (j > first && j < last))) conflict = true;
+    else if (nm === 'item.setLock' && a.locked === true) continue;      // 保留規則剛把它鎖上：換回後本來就會再鎖一次
+    else if (nm !== 'item.upgrade' && ids[a.itemId]) conflict = true;   // 同一輪別的指令也要動到這幾件（分解、解鎖、洗煉…）
+  }
+  if (conflict) {
+    /* 只留不靠換穿也過得了門檻的（同一件可能連送好幾次，逐次累加等級） */
+    var eq = peekPath(state, 'panels.inv.equipment') || {};
+    var lvOf = {};
+    for (var ek in eq) if (eq[ek] && eq[ek].id) lvOf[eq[ek].id] = Number(eq[ek].upgrade) || 0;
+    var info = { affixes: plan.wornN };
+    return out.filter(function (cmd) {
+      if (cmd.name !== 'item.upgrade') return true;
+      var id = cmd.args && cmd.args.itemId;
+      if (lvOf[id] === undefined) return true;
+      var ok = enhanceGateOk(info, lvOf[id]);
+      if (ok) lvOf[id]++;
+      return ok;
+    });
+  }
+  var rid = 'enhance-stash-swap';
+  var pre = [], post = [];
+  for (var k = 0; k < plan.swaps.length; k++) {
+    var sw = plan.swaps[k];
+    pre.push({ name: 'item.equip', args: { itemId: sw.stashId, slotKey: sw.slot }, ruleId: rid });
+    if (sw.origId) post.push({ name: 'item.equip', args: { itemId: sw.origId, slotKey: sw.slot }, ruleId: rid });
+    else post.push({ name: 'item.unequip', args: { itemId: sw.stashId }, ruleId: rid });
+    post.push({ name: 'item.setLock', args: { itemId: sw.stashId, locked: true }, ruleId: rid });
+  }
+  return out.slice(0, first).concat(pre, out.slice(first, last + 1), post, out.slice(last + 1));
+}
+
+function planJewelry(state, policy, r) {
+  var cfg = r.jewelPlan || {};
+  var out = [];
+  var equip = pathVal(state, cfg.equipment || 'panels.inv.equipment') || {};
+  var slots = cfg.slots || JEWEL_SLOTS_DEFAULT;
+  var minRarity = (typeof cfg.minRarity === 'number') ? cfg.minRarity : 5;
+  var lists = policy.lists || {};
+  var ctx = state.ctx || {};
+  var mode = ctx.skillMode === 'phys' ? 'Phys' : 'Magic';
+  var tierOf = {};
+  function put(list, t) { for (var i = 0; i < (list || []).length; i++) if (tierOf[list[i]] === undefined) tierOf[list[i]] = t; }
+  put(['gemEff'], 1);
+  put(['enhanceSuccess'], 2);
+  put(['cdr'], 3);
+  put(lists.jewelRare || ['luck', 'xpBonus', 'loot', 'affixCap'], 4);
+  put(lists['jewelDmg' + mode] || [], 5);
+  put(lists.jewelDmgElem ? lists.jewelDmgElem.filter(function (k) {
+    var el = k.replace('elemDmg', '').toLowerCase();
+    return !!ctx['elem_' + el];
+  }) : [], 5);
+  put(lists['jewelMain' + mode] || [], 6);
+  var JUNK = 9;
+  function tier(key) { return tierOf[key] !== undefined ? tierOf[key] : JUNK; }
+
+  var items = [];
+  for (var si = 0; si < slots.length; si++) {
+    var it = equip[slots[si]];
+    if (it && it.id && it.affixes && it.affixes.length && (Number(it.rarity) || 0) >= minRarity) items.push(it);
+  }
+  if (!items.length) return out;
+
+  /* 全身需要的數量 */
+  var needEnh = jewelEnhanceNeed(equip);
+  var cdrNow = Number(peekPath(state, cfg.cdr || 'panels.header.stats.cdr'));
+  var cdrCap = (typeof cfg.cdrCap === 'number') ? cfg.cdrCap : 60;
+  var cdrShort = isFinite(cdrNow) && cdrNow < cdrCap;
+  var haveEnh = 0;
+  for (var ii = 0; ii < items.length; ii++) for (var ai = 0; ai < items[ii].affixes.length; ai++) if (items[ii].affixes[ai].key === 'enhanceSuccess') haveEnh++;
+  var bossCap = policy.affixMaxCount || {};
+  var capInfo = affixCapInfo(policy, equip);
+
+  /* 每條詞條的「實際價值」：超過需求的強化成功率、上限外的詞條降為垃圾 */
+  var enhSeen = 0;
+  function valueOf(it, idx) {
+    var af = it.affixes[idx];
+    var t = tier(af.key);
+    if (af.key === 'enhanceSuccess') { enhSeen++; if (enhSeen > needEnh) t = 7; }
+    if (capInfo.extra[it.id] && capInfo.extra[it.id][idx]) t = JUNK;
+    return t;
+  }
+  var maxPer = (typeof cfg.maxPerDecision === 'number') ? cfg.maxPerDecision : 3;
+  for (var ji = 0; ji < items.length && out.length < maxPer; ji++) {
+    var item = items[ji];
+    var vals = [];
+    for (var k2 = 0; k2 < item.affixes.length; k2++) vals.push(valueOf(item, k2));
+    var hasGem = item.affixes.some(function (x) { return x.key === 'gemEff'; });
+    /* 這件缺的最重要的東西（數字越小越重要） */
+    var missing = 99;
+    if (!hasGem) missing = 1;
+    else if (haveEnh < needEnh && !item.affixes.some(function (x) { return x.key === 'enhanceSuccess'; })) missing = 2;
+    else if (cdrShort && !item.affixes.some(function (x) { return x.key === 'cdr'; })) missing = 3;
+    var worst = -1, worstV = -1;
+    for (var k3 = 0; k3 < vals.length; k3++) if (vals[k3] > worstV) { worstV = vals[k3]; worst = k3; }
+    if (worst < 0) continue;
+    if (worstV >= 7 || worstV > missing) {
+      out.push({ name: r.cmd, args: { itemId: item.id, affixKey: item.affixes[worst].key }, ruleId: r.id });
+    }
+  }
+  return out;
+}
+/* 洗詞條預留（ctx.jewelReserve）：還有首飾沒洗出寶石鑲嵌率時為 true，其他洗詞條規則以它擋住，材料留給首飾 */
+function updateJewelContext(state, policy) {
+  var c = state.ctx || (state.ctx = {});
+  c.jewelReserve = false;
+  var slots = jewelSlotsOf(policy);
+  if (!slots) return;
+  var cfg = null;
+  for (var i = 0; i < policy.rules.length; i++) if (policy.rules[i].jewelPlan) cfg = policy.rules[i].jewelPlan;
+  var minRarity = (cfg && typeof cfg.minRarity === 'number') ? cfg.minRarity : 5;
+  var equip = peekPath(state, (cfg && cfg.equipment) || 'panels.inv.equipment') || {};
+  for (var s = 0; s < slots.length; s++) {
+    var it = equip[slots[s]];
+    if (!it || !it.id || !it.affixes || (Number(it.rarity) || 0) < minRarity) continue;
+    if (!it.affixes.some(function (x) { return x && x.key === 'gemEff'; })) { c.jewelReserve = true; return; }
+  }
+}
+
 function updateGearContext(state, policy, memo) {
   var cfg = policy.gearFarm;
   if (!cfg) return;
@@ -1860,17 +2144,15 @@ function gearCoverageOk(state, g) {
   return total > 0 && (meet / total) >= (typeof g.coverage === 'number' ? g.coverage : 1);
 }
 
-/* ============ 強化門檻（使用者 2026-11-29，寫死，所有策略都適用）============
+/* ============ 強化門檻（使用者 2026-12-08 定案，寫死，所有策略都適用）============
 
-   高強化等級成功率很低、失敗還要賠一半材料，沒有成功率加成時只是在燒錢與碎片：
-     ① 要強化到 +15 以上（超過 +14），身上至少要有 1 條「強化成功率」詞條（enhanceSuccess）
-     ② 要強化到 +31 以上（超過 +30），強化成功率的總加成要超過 200%（getStats().enhanceSuccess > 200）
-   「身上」指使用中那一套（item.upgrade 也只解析得到使用中那套）。總加成讀遊戲算好的面板值，
-   所以詞條、符文真言等所有來源都算進去。
+   高強化等級成功率很低、失敗還要賠一半材料，沒有成功率加成時只是在燒錢與碎片。
+   依目標等級看「使用中那一套身上有幾條強化成功率詞條」（enhanceSuccess）：
+     +1～+19 不需要；+20～+29 要 1 條；+30～+39 要 2 條；+40 以上要 3 條。
+   取代 11-29 的舊門檻（+15 起 1 條、+31 起總加成 > 200%）。
+   「身上」指使用中那一套（item.upgrade 也只解析得到使用中那套）。
    寫死而不是放進策略 JSON：這是遊戲經濟的硬事實，不是哪一種玩家的偏好，不該被某份策略漏掉。 */
-var ENHANCE_GATE_AFFIX_FROM = 15;          // 目標等級 ≥ 15 要有成功率詞條
-var ENHANCE_GATE_TOTAL_FROM = 31;          // 目標等級 ≥ 31 要總加成 > 200%
-var ENHANCE_GATE_TOTAL_PCT = 200;
+var ENHANCE_GATE_TIERS = [[40, 3], [30, 2], [20, 1]];   // [目標等級 ≥, 需要條數]，由高往低比
 var ENHANCE_SUCCESS_KEY = 'enhanceSuccess';
 function enhanceGateInfo(state, equipment) {
   var n = 0;
@@ -1880,6 +2162,9 @@ function enhanceGateInfo(state, equipment) {
     for (var i = 0; i < it.affixes.length; i++) if (it.affixes[i] && it.affixes[i].key === ENHANCE_SUCCESS_KEY) n++;
   }
   var total = Number(pathVal(state, 'panels.header.stats.' + ENHANCE_SUCCESS_KEY)) || 0;
+  /* 強化備用首飾：強化當下會換上（見 enhanceSwapPlan），條數以換穿後計 */
+  var sw = enhanceSwapPlan(state);
+  if (sw && sw.n > n) n = sw.n;
   return { affixes: n, total: total };
 }
 /* ============ 強化目標：跟「品質＋太古條數」正相關（player_strategy.md §11.1）============
@@ -1902,8 +2187,9 @@ function enhanceTargetFor(item, targets) {
 
 function enhanceGateOk(info, currentUpgrade) {
   var target = (Number(currentUpgrade) || 0) + 1;
-  if (target >= ENHANCE_GATE_TOTAL_FROM && !(info.total > ENHANCE_GATE_TOTAL_PCT)) return false;
-  if (target >= ENHANCE_GATE_AFFIX_FROM && info.affixes < 1) return false;
+  for (var i = 0; i < ENHANCE_GATE_TIERS.length; i++) {
+    if (target >= ENHANCE_GATE_TIERS[i][0]) return info.affixes >= ENHANCE_GATE_TIERS[i][1];
+  }
   return true;
 }
 
@@ -2381,7 +2667,9 @@ function planEquipSetBuild(state, cfg, ruleId) {
   if (!P || !P.sets) return out;
   var limit = (typeof cfg.maxPerDecision === 'number') ? cfg.maxPerDecision : 4;
   var used = {};
-  for (var si = 1; si < P.count && out.length < limit; si++) {
+  /* 只建到 maxSets 套（使用者 2026-12-08：正常兩套就夠——菁英掛機一套、野外與高塔 BOSS 一套）。 */
+  var setLimit = (typeof cfg.maxSets === 'number') ? Math.min(P.count, cfg.maxSets) : P.count;
+  for (var si = 1; si < setLimit && out.length < limit; si++) {
     if (!P.unlocked[si]) continue;
     /* 有餘力才建這一套：前一套的品質覆蓋已達標。 */
     if (!equipSetsEarlierOk(P, si, cfg.gear)) continue;
@@ -2574,10 +2862,13 @@ function manualWindowLeft(state, policy) {
 function decide(state, policy, memo) {
   var manualLeft = manualWindowLeft(state, policy);
   if (manualLeft === 0) return [];
+  ENH_STASH_CFG = policy.enhanceStash || null;
   updateContext(state, policy, memo);
   updateStageMax(state);
   updateChestContext(state, policy, memo);
   updateGearContext(state, policy, memo);
+  updateTowerPush(state, policy, memo);
+  updateJewelContext(state, policy);
   updateSetsGate(state, policy, memo);
   updateSkillContext(state, policy, memo);
   updateSetContext(state, policy, memo);
@@ -2950,6 +3241,15 @@ function decide(state, policy, memo) {
          但神話以上要留著繼續往上鑄。maxThreshold 就是那條界線。 */
       if (minRar !== null && typeof svCfg.maxThreshold === 'number') {
         minRar = Math.min(minRar, svCfg.maxThreshold);
+      }
+      /* 門檻只升不降（2026-12-08）：身上的品質會因為**切換裝備套組**暫時變低——菁英套（第 3 套）吃剩餘資源、
+         常混著低一兩階的裝備，實測 seed 1094259 有 30% 的時間穿著它。門檻跟著掉下去時，遊戲把各熔爐專屬佇列裡
+         「已不再勾選」的裝備整批退回總佇列、再改送背包：第 37 小時 8 分鐘內 1 萬件精良～獨特湧進背包，
+         背包瞬間塞滿、之後的掉落一律「背包已滿，自動分解」（連傳說也被拆），切回來又把門檻拉上去，來回振盪
+         （72 小時送了 110 次 setQuality；單調上升只需要十幾次）。真人不會因為換套去把熔爐設定調低。 */
+      if (minRar !== null) {
+        if (typeof memo.svFloor === 'number' && memo.svFloor > minRar) minRar = memo.svFloor;
+        memo.svFloor = minRar;
       }
       if (minRar !== null) {
         for (var fi = 0; fi < furnaces.length; fi++) {
@@ -4497,10 +4797,12 @@ function decide(state, policy, memo) {
       }
 
       var capInfo = affixCapInfo(policy, rEquip, state);
+      var jewelOwnedSlots = jewelSlotsOf(policy);
       for (var rsk in rEquip) {
         var rItem = rEquip[rsk];
         if (!rItem || !rItem.id || !rItem.affixes) continue;
         if ((rItem.rarity || 0) < minRarity) continue;      // 低品質不值得花精華
+        if (jewelOwnedSlots && jewelOwnedSlots.indexOf(rsk) >= 0) continue;   // 首飾交給 jewelPlan
         var wanted = wantedFor(rsk);
         var overCap = capInfo.extra[rItem.id] || {};
         for (var ai = 0; ai < rItem.affixes.length; ai++) {
@@ -4510,46 +4812,12 @@ function decide(state, policy, memo) {
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
       }
-    } else if (r.rerollForAncient) {
-      /* ============ 太古詞條不夠就持續洗（player_strategy.md §11.2）============
-
-         使用者：身上每件至少 1 太古，有些部位 2～3 條才合理；強化目標又跟太古數正相關。
-         rerollOffTarget 只洗「清單外」的詞條，清單內的非太古詞條永遠不會被重擲，
-         於是太古數只能靠清單外那幾格碰運氣——72 小時模擬身上 12 件只有 11 條太古（真人 29 條）。
-
-         這條規則：太古數不足的裝備，從「重要性最低」的非太古詞條開始重擲（每次一條），
-         擲出太古就留下。犧牲順序（sacrifice）是策略資料：每組由低到高，必須保住的（寶石鑲嵌率、
-         冷卻縮減、強化成功率、幸運值……）不列進去就永遠不會被拿去賭。
-         一件裝備一拍只洗一次（同一件被多條規則同時洗，後面的指令會被遊戲回「找不到指定的屬性」）。 */
-      var raCfg = r.rerollForAncient;
-      var raEquip = pathVal(state, raCfg.equipment || 'panels.inv.equipment') || {};
-      var raMinRar = (typeof raCfg.minRarity === 'number') ? raCfg.minRarity : 4;
-      var raQuota = (typeof raCfg.maxPerDecision === 'number') ? raCfg.maxPerDecision : 2;
-      var raWant = raCfg.minAncient || {};
-      var raSac = raCfg.sacrifice || {};
-      var raKeys = [];
-      for (var rak in raEquip) raKeys.push(rak);
-      raKeys.sort();
-      for (var rai = 0; rai < raKeys.length && raQuota > 0; rai++) {
-        var raSlot = raKeys[rai];
-        var raIt = raEquip[raSlot];
-        if (!raIt || !raIt.id || !raIt.affixes || (raIt.rarity || 0) < raMinRar) continue;
-        var raHave = 0;
-        for (var raj = 0; raj < raIt.affixes.length; raj++) if (raIt.affixes[raj] && raIt.affixes[raj].ancient) raHave++;
-        var raNeed = (typeof raWant[raSlot] === 'number') ? raWant[raSlot] : ((typeof raWant['default'] === 'number') ? raWant['default'] : 1);
-        if (raHave >= raNeed) continue;
-        var raList = raSac[raSlot] || raSac[raIt.slot] || raSac['default'] || [];
-        var raPick = null;
-        for (var rl = 0; rl < raList.length && !raPick; rl++) {
-          for (var rk = 0; rk < raIt.affixes.length; rk++) {
-            var rf = raIt.affixes[rk];
-            if (rf && !rf.ancient && rf.key === raList[rl]) { raPick = rf.key; break; }
-          }
-        }
-        if (!raPick) continue;
-        raQuota--;
-        out.push({ name: r.cmd, args: { itemId: raIt.id, affixKey: raPick }, ruleId: r.id });
-      }
+    } else if (r.enhanceStashLock) {
+      var esOut = planEnhanceStashLock(state, r.enhanceStashLock, memo, r.id);
+      for (var esi = 0; esi < esOut.length; esi++) out.push(esOut[esi]);
+    } else if (r.jewelPlan) {
+      var jpOut = planJewelry(state, policy, r);
+      for (var jpi = 0; jpi < jpOut.length; jpi++) out.push(jpOut[jpi]);
     } else if (r.rerollForDeficit) {
       /* ============ 缺口驅動的洗煉 ============
 
@@ -4666,6 +4934,7 @@ function decide(state, policy, memo) {
           if (!itB || !itB.id || !itB.affixes || !itB.affixes.length) continue;
           if ((itB.rarity || 0) < (dCfg.minRarity || 0)) continue;
           if (deficitUsed[itB.id]) continue;                  // 這一拍已經有別的目標在洗它了
+          if (jewelSlotsOf(policy) && jewelSlotsOf(policy).indexOf(slotKey2) >= 0) continue;   // 首飾交給 jewelPlan
 
           var hasIt = false;
           for (var a2 = 0; a2 < itB.affixes.length; a2++) {
@@ -4756,7 +5025,7 @@ function decide(state, policy, memo) {
         /* 目標等級（§11.1）：每件有自己的目標，沒達標就是合格；所有件都達標了才進「餘裕」階段（見迴圈後）。 */
         var tgtCap = enhanceTargetFor(eqItem, uCfg.targets);
         if (tgtCap !== null) {
-          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）當成「這一輪不用管」，不然會一直送必定被拒的指令。 */
+          /* 被強化門檻擋住的（+20／+30／+40 起要 1／2／3 條強化成功率，見 enhanceGateOk）當成「這一輪不用管」，不然會一直送必定被拒的指令。 */
           if (!enhanceGateOk(uGate, eqItem.upgrade || 0)) continue;
           if ((eqItem.upgrade || 0) >= tgtCap) { uSurplus.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 }); continue; }
           uEligible.push({ slot: sk, item: eqItem, lv: eqItem.upgrade || 0 });
@@ -4891,7 +5160,7 @@ function decide(state, policy, memo) {
            評估器的增幅只算輸出與存活，算不到「強化成功率」這種不影響戰力、卻決定能不能強化的詞條。
            身上的這類詞條若會因為換裝而少於下限，就不換那個部位。
            實測 96 小時批次：有 seed 一度強化到 +30（代表洗出過強化成功率），後來換了「更強」的戒指，詞條跟著沒了，
-           強化門檻（+15 起要有這條）從此擋住全身。 */
+           強化門檻（當時 +15 起要有這條；12-08 起 +20 起 1 條）從此擋住全身。 */
         var epKeep = epCfg.keepAffixes || [];
         var epEquip = epKeep.length ? (pathVal(state, epCfg.equipment || 'panels.inv.equipment') || {}) : {};
         var epHave = {};
@@ -5023,6 +5292,7 @@ function decide(state, policy, memo) {
           var cand2 = roi.ranked[rri];
           if (cand2.score < gate) break;              // 已排序，後面只會更低
           if (rrCap.cap && typeof rrCap.cap[cand2.key] === 'number' && (rrCap.counts[cand2.key] || 0) >= rrCap.cap[cand2.key]) continue;   // 全身已達上限（policy.affixMaxCount）
+          if (jewelSlotsOf(policy) && jewelSlotsOf(policy).indexOf(cand2.slotKey) >= 0) continue;   // 首飾交給 jewelPlan
           if (eqAff[cand2.slotKey]) { pick = cand2; break; }
         }
         if (!pick) pick = null;
@@ -5157,7 +5427,7 @@ function decide(state, policy, memo) {
            不得有 +0。全部達標之後回到下面舊的規則（品質上限、全域詞條放寬）。 */
         var urTgt = urCfg.targets || null, urBelow = false;
         if (urTgt) {
-          /* 被遊戲門檻擋住的（+15 起要強化成功率詞條）不算「沒達標」，否則那一件永遠達不了標、整條規則就永遠只剩它。 */
+          /* 被強化門檻擋住的（+20／+30／+40 起要 1／2／3 條強化成功率，見 enhanceGateOk）不算「沒達標」，否則那一件永遠達不了標、整條規則就永遠只剩它。 */
           var ubGate = enhanceGateInfo(state, urEquip);
           for (var ub = 0; ub < urSlots.length; ub++) {
             var ubi = urEquip[urSlots[ub]];
@@ -5177,7 +5447,7 @@ function decide(state, policy, memo) {
           var urSlot = urSlots[uri];
           var urItem = urEquip[urSlot];
           if (!urItem || !urItem.id) continue;
-          /* 強化門檻（見 enhanceGateOk）：+15 起要有成功率詞條、+31 起要總加成 > 200%。 */
+          /* 強化門檻（見 enhanceGateOk）：+20／+30／+40 起要身上 1／2／3 條強化成功率。 */
           if (!enhanceGateOk(urGate, urItem.upgrade || 0)) continue;
 
           /* 這一格現在付得起嗎。付不起就跳過**這一格**，不是停掉整條規則。 */
@@ -5392,6 +5662,8 @@ function decide(state, policy, memo) {
     }
     memo.lastAt[r.id] = now;
     if (r.once) memo.fired[r.id] = true;
+    /* 推塔煞車的嘗試計數（見 updateTowerPush） */
+    if (policy.towerPush && memo.towerPush && r.id === (policy.towerPush.rule || 'tower-auto')) memo.towerPush.tries++;
   }
   /* 封魔塔進行中，遊戲會整批拒絕「變更戰鬥配置」類指令（panels.equipRules.locked 由遊戲回答）。
      送了只會多一堆「BOSS 戰中不可變更戰鬥配置」的拒絕，把報表淹掉。 */
@@ -5410,5 +5682,9 @@ function decide(state, policy, memo) {
     }
     out = kept;
   }
+  /* 強化備用首飾換穿（見 wrapEnhanceSwap）：戰鬥配置鎖住或這一批會開塔時不換 */
+  var equipLocked = !!((lockedNow && lockedNow['item.equip']) ||
+    (lockedAfterStart && lockedAfterStart['item.equip'] && out.some(function (x) { return /^tower\.start/.test(x.name); })));
+  out = wrapEnhanceSwap(state, out, equipLocked);
   return out;
 }

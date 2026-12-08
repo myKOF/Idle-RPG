@@ -1323,3 +1323,16 @@ test('holdLevels：火球術只學第 1 階，終極進化還不能選之前不�
   const cmds = policy(SURVIVE_FIRST).decide(state(groups, { size: 4, loadout: on, gold: 1e9 }));
   assert.ok(!learned(cmds).some((x) => x.startsWith('fireball:')), learned(cmds).join(','));
 });
+
+test('裝備組：maxSets 2 時只建第 2 套（index 1），不碰第 3 套', () => {
+  const P = setsPanel({
+    sets: [{ slots: { helmet: brief('home_h', 4, 1, 0, 0, 10, ['helmet']), chest: brief('home_c', 4, 1, 0, 0, 10, ['chest']) }, blocked: {} },
+           { slots: { helmet: brief('s1_h', 4, 1, 0, 0, 1, ['helmet']), legs: brief('s1_l', 4, 1, 0, 0, 1, ['legs']) }, blocked: {} }, { slots: {}, blocked: {} }],
+    candidates: { 1: { chest: [brief('c1', 4, 1, 0, 0, 1, ['chest'])] }, 2: { helmet: [brief('h2', 4, 1, 0, 0, 1, ['helmet'])] } }
+  });
+  const all = eqCmds(setPolicy(SET_BUILD).decide(setState(P)));
+  assert.ok(all.some((s) => s.endsWith('#2')), '沒有上限時會建第 3 套（前提）');
+  const two = Object.assign({}, SET_BUILD, { equipSetBuild: Object.assign({}, SET_BUILD.equipSetBuild, { maxSets: 2 }) });
+  const lim = eqCmds(setPolicy(two).decide(setState(P)));
+  assert.ok(lim.length > 0 && lim.every((s) => s.endsWith('#1')), lim.join(','));
+});

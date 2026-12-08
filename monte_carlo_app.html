@@ -1734,7 +1734,8 @@
             setCardVal('cardProfileName', '⚔️ 原生內核實機');
             setCardVal('cardDps', formatGameNumber(lastStep.dps.mean));
             setCardVal('cardKills', formatGameNumber(lastStep.total_kills.mean));
-            setCardVal('cardStage', Math.round(lastStep.stage.mean).toLocaleString());
+            setCardVal('cardStage', lastStep.topZone ? stageCardTextFromTopZone(lastStep.topZone, lastStep.stage.mean) : Math.round(lastStep.stage.mean).toLocaleString());
+            window.__lastTopZone = lastStep.topZone || null;
             setCardVal('cardReinc', lastStep.reincarnation.mean + ' 轉');
             setCardVal('cardTowerFloor', lastStep.tower_floor.mean + ' 層');
             setCardVal('cardTotalGoldEarned', formatGameNumber(lastStep.total_gold_earned.mean));
@@ -1819,7 +1820,7 @@
             if (summary.final) {
                 setCardVal('cardProfileName', (summary.gmBootstrap && summary.gmBootstrap.length > 0) ? '🧪 原生內核 (含 GM 前置)' : '⚔️ 原生內核實機');
                 setCardVal('cardDps', formatGameNumber(summary.final.atk || 0)); // 或 dps
-                setCardVal('cardStage', summary.final.stage.toLocaleString());
+                setCardVal('cardStage', window.__lastTopZone ? stageCardTextFromTopZone(window.__lastTopZone, summary.final.stage) : stageCardText(summary.final.zone || null, summary.final.stage));
                 setCardVal('cardReinc', summary.final.reincarnations + ' 轉');
             }
 
@@ -1897,7 +1898,7 @@
             }
             setCardVal('cardProfileName', '💾 載入實體存檔 (save_final.json)');
             if (finalSaveG.player) {
-                setCardVal('cardStage', ((finalSaveG.stage && finalSaveG.stage.best) || finalSaveG.player.highestStage || finalSaveG.player.stage || 1).toLocaleString());
+                setCardVal('cardStage', stageCardTextFromSave(finalSaveG));
                 setCardVal('cardReinc', finalSaveG.player.reincarnations + ' 轉');
             }
             if (finalSaveG.battle && finalSaveG.battle.stats) {
@@ -1919,6 +1920,11 @@
                 allEquips = allEquips.concat(finalSaveG.inventory);
             }
             
+            let wornAncient = 0;
+            if (finalSaveG.equipment) for (const k in finalSaveG.equipment) {
+                const w = finalSaveG.equipment[k];
+                if (w && Array.isArray(w.affixes)) w.affixes.forEach(af => { if (af && (af.ancient || af.isAncient)) wornAncient++; });
+            }
             let r012 = 0, r3 = 0, r45 = 0, r6 = 0, r7 = 0, godforge = 0, ancientAffixes = 0, gemsSocketed = 0;
             allEquips.forEach(it => {
                 if (!it) return;
@@ -1951,14 +1957,12 @@
                 }
             }
 
-            setCardVal('cardAncientAffixes', ancientAffixes + ' 條');
+            setCardVal('cardAncientAffixes', wornAncient + ' 條');   // 只算身上穿的（背包幾百件不算「全身」）
             setCardVal('cardGems', (totalGemsInStorage || gemsSocketed) + ' 顆');
-            setCardVal('cardObtainedGodforge', godforge.toLocaleString());
-            setCardVal('cardObtainedGenesis', r7.toLocaleString());
-            setCardVal('cardObtainedMythic', r6.toLocaleString());
-            setCardVal('cardObtainedLegendary', r45.toLocaleString());
-            setCardVal('cardObtainedEpic', r3.toLocaleString());
-            setCardVal('cardObtainedBelowEpic', r012.toLocaleString());
+            /* 「獲得」是累積掉落數，只有 run_summary.json 的 lootStats 才有；存檔裡只剩「目前持有」
+               （低品質早被熔爐拆光，所以史詩以下一律 0，傳說也只是剩下的）。沒載入 run_summary 時不要拿持有量冒充，
+               載入後由 applyCumulativeLootCards 填入。 */
+            for (const id of ['cardObtainedGodforge', 'cardObtainedGenesis', 'cardObtainedMythic', 'cardObtainedLegendary', 'cardObtainedEpic', 'cardObtainedBelowEpic']) setCardVal(id, '—（需載入 run_summary.json）');
             if (finalSaveG.stats) {
                 if (finalSaveG.stats.goldEarned) setCardVal('cardTotalGoldEarned', formatGameNumber(finalSaveG.stats.goldEarned));
                 if (finalSaveG.stats.stonesEarned) setCardVal('cardTotalStonesEarned', formatGameNumber(finalSaveG.stats.stonesEarned));
@@ -1970,40 +1974,95 @@
         }
     }
 
+    /* ============ 事件日誌（native_events.jsonl）============
+       單場可達 400 萬行、600 MB 以上，其中約七成是逐次戰鬥訊息（敵人傷害、普攻、擊殺、技能命中）
+       與每隻怪一行的「戰利品」「分解」。逐行全留的話日誌清單有幾百萬筆、根本翻不完，也吃光記憶體；
+       只讀前面一段又只看得到開頭幾小時。
+
+       做法：**整份都讀**，逐行分類——
+         高頻訊息  不逐筆保留，按遊戲小時累計次數，每小時合成一筆「本小時彙總」
+         其他訊息  （強化、升級、死亡、封魔塔、BOSS、轉生、技能學習、資源警告……）逐筆保留
+       分類先用字串比對、不 JSON.parse，高頻行的解析成本因此幾乎為零。 */
+    const EVENT_SPAM_CLS = ['log-enemy-damage', 'log-player-attack', 'log-kill', 'log-player-skill', 'log-enemy-skill'];
+    const EVENT_SPAM_MSG = [
+        ['"msg":"📦 戰利品', '戰利品'], ['"msg":"⚒️ 分解', '分解'], ['"msg":"👿 菁英群', '菁英群出現'],
+        ['"msg":"♻️ 全部', '全部分解'], ['"msg":"📦 背包已滿', '背包已滿'], ['"msg":"⚠️ 熔爐佇列已', '熔爐佇列已滿'], ['你施放', '技能施放'], ['"msg":"DEBUG:', 'DEBUG']
+    ];
+    const EVENT_SPAM_CLS_NAME = {
+        'log-enemy-damage': '受到敵人傷害', 'log-player-attack': '普攻', 'log-kill': '擊殺',
+        'log-player-skill': '技能命中', 'log-enemy-skill': '敵人技能'
+    };
+    function makeEventAccumulator() {
+        const logs = [];
+        const digest = {};                  // 遊戲小時 → { 類別名: 次數 }
+        let lines = 0, kept = 0, folded = 0;
+        const bump = (line, name) => {
+            const m = /"gt":([0-9.]+)/.exec(line);
+            const h = m ? Math.floor(Number(m[1]) / 3600) : 0;
+            const d = digest[h] || (digest[h] = {});
+            d[name] = (d[name] || 0) + 1;
+            folded++;
+        };
+        return {
+            feed(line) {
+                if (!line) return;
+                lines++;
+                for (const c of EVENT_SPAM_CLS) if (line.indexOf('"cls":"' + c + '"') >= 0) { bump(line, EVENT_SPAM_CLS_NAME[c]); return; }
+                for (const [needle, name] of EVENT_SPAM_MSG) if (line.indexOf(needle) >= 0) { bump(line, name); return; }
+                let ev;
+                try { ev = JSON.parse(line); } catch (e) { return; }
+                if (ev.kind !== 'log' && ev.kind !== 'flog' && ev.kind !== 'notice') return;
+                const cls = ev.cls || (ev.payload && ev.payload.cls) || 'info';
+                const cat = ev.cat || (ev.payload && ev.payload.cat) || 'system';
+                const rawMsg = ev.msg || ev.text || (ev.payload ? (ev.payload.msg || ev.payload) : '');
+                const cleanText = (typeof stripHtml === 'function') ? stripHtml(rawMsg) : String(rawMsg);
+                if (!cleanText) return;
+                kept++;
+                logs.push({
+                    hour: (ev.gt || 0) / 3600,
+                    category: cat,
+                    icon: ev.kind === 'notice' ? '🔔' : (cls.includes('damage') ? '⚔️' : '⚙️'),
+                    title: cleanText,
+                    detail: `日誌類別: ${cls}`,
+                    gold: ev.payload ? ev.payload.gold : 0,
+                    stones: ev.payload ? ev.payload.stones : 0,
+                    essence: ev.payload ? ev.payload.essence : 0
+                });
+            },
+            finish() {
+                for (const h in digest) {
+                    const d = digest[h];
+                    const parts = Object.keys(d).sort((x, y) => d[y] - d[x]).map(k => `${k} ${d[k].toLocaleString()}`);
+                    logs.push({
+                        hour: Number(h) + 0.9999, category: 'battle', icon: '📊',
+                        title: `第 ${Number(h) + 1} 小時彙總：${parts.join('・')}`,
+                        detail: '高頻戰鬥訊息（擊殺、傷害、戰利品、分解…）不逐筆列出，按小時合計次數'
+                    });
+                }
+                logs.sort((x, y) => x.hour - y.hour);
+                return { logs, lines, kept, folded };
+            }
+        };
+    }
+    function applyEventLogs(logs) {
+        currentSimResult = currentSimResult || {};
+        currentSimResult.topRun = currentSimResult.topRun || {};
+        currentSimResult.topRun.logs = logs;
+        if (typeof renderTopRunActionLogs === 'function') renderTopRunActionLogs();
+    }
+    /* 拖放上傳的路徑：已經是整份文字，逐行餵進同一個分類器。 */
     function parseAndLoadEvents(eventsText) {
         try {
-            const lines = eventsText.trim().split('\n');
-            const logs = [];
-            lines.forEach(line => {
-                if (!line.trim()) return;
-                const ev = JSON.parse(line);
-                if (ev.kind === 'log' || ev.kind === 'flog' || ev.kind === 'notice') {
-                    const cls = ev.cls || (ev.payload && ev.payload.cls) || 'info';
-                    const cat = ev.cat || (ev.payload && ev.payload.cat) || 'system';
-                    const rawMsg = ev.msg || ev.text || (ev.payload ? (ev.payload.msg || ev.payload) : '');
-                    const cleanText = (typeof stripHtml === 'function') ? stripHtml(rawMsg) : String(rawMsg);
-                    if (cleanText) {
-                        logs.push({
-                            hour: (ev.gt || 0) / 3600,
-                            category: cat,
-                            icon: ev.kind === 'notice' ? '🔔' : (cls.includes('damage') ? '⚔️' : '⚙️'),
-                            title: cleanText,
-                            detail: `日誌類別: ${cls}`,
-                            gold: ev.payload ? ev.payload.gold : 0,
-                            stones: ev.payload ? ev.payload.stones : 0,
-                            essence: ev.payload ? ev.payload.essence : 0
-                        });
-                    }
-                }
-            });
-            
-            currentSimResult = currentSimResult || {};
-            currentSimResult.topRun = currentSimResult.topRun || {};
-            currentSimResult.topRun.logs = logs;
-            
-            if (typeof renderTopRunActionLogs === 'function') {
-                renderTopRunActionLogs();
+            const acc = makeEventAccumulator();
+            let start = 0;
+            for (;;) {
+                const nl = eventsText.indexOf('\n', start);
+                const line = (nl < 0 ? eventsText.slice(start) : eventsText.slice(start, nl)).trim();
+                acc.feed(line);
+                if (nl < 0) break;
+                start = nl + 1;
             }
+            applyEventLogs(acc.finish().logs);
         } catch (e) {
             console.error('解析 native_events.jsonl 失敗:', e);
         }
@@ -2602,18 +2661,48 @@
         if (!row.zone) return `關卡 ${row.stage}`;   // 舊批次且讀不到存檔：維持原樣
         const cur = Number(row.stageCurrent);
         const curPart = (Number.isFinite(cur) && cur !== Number(row.stage)) ? `（目前 ${cur}）` : '';
-        return `${batchZoneName(row.zone)} ${row.stage}${curPart}`;
+        /* 最遠場景（使用者 2026-12-08）：角色結束時站的圖不一定是走得最遠的那張（打不動就回頭刷），
+           兩者不同時另外標出「最遠：熔岩山 80」，與折線圖的「最高場景的最高關卡」對得上。 */
+        const farPart = (row.farZone && row.farZone !== row.zone) ? `・最遠：${batchZoneName(row.farZone)} ${row.farBest}` : '';
+        return `${batchZoneName(row.zone)} ${row.stage}${curPart}${farPart}`;
+    }
+
+    /* 「最高突破關卡」卡片要寫明是哪個場景的哪一關（使用者 2026-12-08）：場景一律用 ZONES 的名稱，
+       不能只寫一個數字——每張地圖都從第 1 關數起，「200」分不出是冰原還是迷霧森林。 */
+    function stageCardText(zoneKey, best) {
+        const n = Math.round(Number(best) || 0).toLocaleString();
+        return zoneKey ? `${batchZoneName(zoneKey)} ${n}` : n;
+    }
+    function stageCardTextFromTopZone(tz, fallbackStage) {
+        const key = (tz && typeof ZONE_LIST !== 'undefined') ? ZONE_LIST[tz.idx] : null;
+        return key ? stageCardText(key, tz.best) : Math.round(Number(fallbackStage) || 0).toLocaleString();
+    }
+    /* 存檔版：已走到的最遠場景（ZONE_LIST 順序最後一張「有進度」的圖）與該圖最高關 */
+    function stageCardTextFromSave(save) {
+        const zp = save && save.zoneProgress;
+        if (zp && typeof ZONE_LIST !== 'undefined') {
+            let hit = null;
+            for (const key of ZONE_LIST) if (zp[key] && Number(zp[key].best) > 1) hit = key;
+            if (hit) return stageCardText(hit, zp[hit].best);
+        }
+        const st = (save && save.stage) || {};
+        return stageCardText(st.zone || null, st.best || (save.player && save.player.highestStage) || 1);
     }
 
     /* 舊批次的 batch_summary.json 沒有 zone／stageCurrent，從各 seed 的 save_final.json 補
        （存檔的 stage 物件本來就有 zone 與 current）。讀不到就留空，標籤退回只顯示關卡。 */
     async function backfillBatchZones(outDir, rows) {
         await Promise.all(rows.map(async (r) => {
-            if (r.zone && r.stageCurrent != null) return;
+            if (r.zone && r.stageCurrent != null && r.farZone !== undefined) return;
             try {
                 const res = await fetch('./' + outDir + '/' + r.dir + '/save_final.json?t=' + Date.now());
                 if (!res.ok) return;
-                const st = ((await res.json()) || {}).stage || {};
+                const save = (await res.json()) || {};
+                const st = save.stage || {};
+                /* 最遠場景：ZONE_LIST 順序最後一張「有進度」的圖（與 run_sim 的 topZoneProgress 同一個意思） */
+                r.farZone = null;
+                const zp = save.zoneProgress || {};
+                if (typeof ZONE_LIST !== 'undefined') for (const key of ZONE_LIST) if (zp[key] && Number(zp[key].best) > 1) { r.farZone = key; r.farBest = zp[key].best; }
                 if (!r.zone && st.zone) r.zone = st.zone;
                 if (r.stageCurrent == null && st.current != null) r.stageCurrent = st.current;
             } catch (e) { /* 缺檔就算了 */ }
@@ -2843,16 +2932,10 @@
                 }
             } catch (e) {}
 
-            try {
-                const evResp = await fetch(baseDir + '/native_events.jsonl?t=' + Date.now());
-                if (evResp.ok) {
-                    const evText = await evResp.text();
-                    parseAndLoadEvents(evText);
-                }
-            } catch (e) {}
-
             /* 與拖放路徑一致：累積統計最後套用，蓋過存檔解析寫進去的持有量。 */
             applyCumulativeLootCards();
+            /* 事件日誌檔可達數百 MB（單場 637 MB），只是給下方日誌清單看的：不擋住卡片與圖表，背景只讀前面一段。 */
+            loadEventsInBackground(baseDir);
 
         } catch (e) {
             console.error('載入本地數據失敗:', e);
@@ -2861,6 +2944,54 @@
             } else {
                 alert('載入本地數據失敗: ' + e.message);
             }
+        }
+    }
+
+    /* 事件日誌背景載入：**整份**串流讀完，邊讀邊分類（見 makeEventAccumulator），不組成一個大字串。
+       卡片與圖表不等它；進度寫在 seed 選單下方的提示。切 seed 時舊的讀取以 token 作廢。 */
+    let eventsLoadToken = 0;
+    async function loadEventsInBackground(baseDir) {
+        const token = ++eventsLoadToken;
+        const hint = document.getElementById('batchSeedHint');
+        const say = (t) => { if (hint && token === eventsLoadToken) hint.innerText = hint.innerText.split('｜')[0] + (t ? '｜' + t : ''); };
+        try {
+            const resp = await fetch(baseDir + '/native_events.jsonl?t=' + Date.now());
+            if (!resp.ok || !resp.body) return;
+            const total = Number(resp.headers.get('content-length')) || 0;
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder('utf-8');
+            const acc = makeEventAccumulator();
+            let rest = '', got = 0, lastSay = 0;
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (token !== eventsLoadToken) { reader.cancel(); return; }
+                if (done) break;
+                got += value.length;
+                const chunk = rest + dec.decode(value, { stream: true });
+                const cut = chunk.lastIndexOf('\n');
+                if (cut < 0) { rest = chunk; continue; }
+                const body = chunk.slice(0, cut);
+                rest = chunk.slice(cut + 1);
+                let start = 0;
+                for (;;) {
+                    const nl = body.indexOf('\n', start);
+                    acc.feed((nl < 0 ? body.slice(start) : body.slice(start, nl)).trim());
+                    if (nl < 0) break;
+                    start = nl + 1;
+                }
+                const now = Date.now();
+                if (now - lastSay > 500) {
+                    lastSay = now;
+                    say(total ? `日誌載入中 ${Math.floor(got * 100 / total)}%` : `日誌載入中 ${(got / 1048576).toFixed(0)} MB`);
+                }
+            }
+            acc.feed((rest + dec.decode()).trim());
+            if (token !== eventsLoadToken) return;
+            const r = acc.finish();
+            applyEventLogs(r.logs);
+            say(`日誌 ${r.lines.toLocaleString()} 行：逐筆 ${r.kept.toLocaleString()}、按小時彙總 ${r.folded.toLocaleString()}`);
+        } catch (e) {
+            say('日誌讀取失敗：' + e.message);
         }
     }
 

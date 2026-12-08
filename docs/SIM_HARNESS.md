@@ -2322,6 +2322,8 @@ upgradeSuccessBase：+5 以內必成，之後每級 −6 點，下限 30%
 
 **harness 專用面板**：`gearTier`（每張地圖的最高關卡／當前關卡掉落裝等、是否通關）、`towerFarm`（各樓層掉落裝等與各品質掉落機率）。分段規則由遊戲的 `equipmentTierLevel`、`towerRewardFor`、`BOSS_DROP_TABLE` 回答。
 
+**強化備用首飾**（使用者 2026-12-08，`policy.enhanceStash`）：harness 專用面板 `enhStash`（`buildEnhanceStashPanel`）列出身上三個首飾欄與背包裡帶強化成功率的戒指／項鍊，含條數、太古條數與實際加成（`affixValue × upgradeMult`）。`enhance-stash-lock` 依加成把前 2 枚戒指、1 條項鍊上鎖（遊戲的鎖：不會被動分解）。決策結尾的 `wrapEnhanceSwap` 在同一批的第一條 `item.upgrade` 之前換上、最後一條之後換回並重新上鎖（`item.equip` 會把換下來的裝備解鎖）。同一批有換首飾、切套、卸下，或戰鬥配置鎖住時不換穿，只留不靠換穿也過得了門檻的強化。
+
 **初版數字（文檔沒給）**：`stallMin`＝30 分鐘（最高關卡紀錄多久沒進步算推不動）、`ancientWaitMin`＝60 分鐘、`minRate`＝10%、`maxFails`＝3、`pauseMin`＝60。
 
 ## 推關手法與三套裝備閘門（2026-11-27，使用者指示）

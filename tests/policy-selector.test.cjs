@@ -1567,3 +1567,105 @@ test('寶箱升級：maxLevel 照存檔等級停手', () => {
   assert.deepEqual(ids(53), [1, 2]);
   assert.deepEqual(ids(54), [2], '青銅到 54 就停；沒列上限的照升');
 });
+
+test('分解門檻只升不降：換到菁英套（品質較低）時不能把熔爐門檻拉回去（2026-12-08）', () => {
+  const p = makePolicy([{ id: 'sv', cmd: 'newforge.setQuality',
+    salvageBelowEquipped: { equippedRarities: 'panels.inv.equipmentRarities', furnaces: 'panels.newforge.newForge.furnaces' } }]);
+  const st = (t, rar, q) => ({ gameTimeSec: t, panels: { inv: { equipmentRarities: { helmet: rar, chest: rar } },
+    newforge: { newForge: { furnaces: [{ id: 1, qualities: q }] } } } });
+  const on = (cmds) => cmds.map((c) => [c.args.rarity, c.args.on]);
+  assert.deepEqual(on(p.decide(st(100, 4, [true, true, false, false, false]))), [[2, true], [3, true]]);
+  assert.deepEqual(on(p.decide(st(200, 2, [true, true, true, true, false]))), [], '套組暫時只有 R2：門檻維持 R4，不關掉 R2/R3');
+  assert.deepEqual(on(p.decide(st(300, 5, [true, true, true, true, false]))), [[4, true]], '真的升上去照樣往上調');
+});
+
+/* ---- 推塔煞車（使用者 2026-12-08：塔卡關失敗 2 次就停手）---- */
+function towerPushPolicy() {
+  return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    towerPush: { rule: 'push', maxFails: 2, resumeLevels: 10, resumeHpPct: 15, resumeHours: 6 },
+    rules: [{ id: 'push', cmd: 'tower.start', everySec: 1, args: { floor: 1 }, if: [['ctx.towerPushOk', 'truthy']] }] });
+}
+const towerSt = (t, highest, level, hpMax) => ({ gameTimeSec: t, view: { level, hpMax }, panels: { tower: { tower: { highest } } } });
+
+test('推塔：同一層輸 2 次就停手；過了那層就重算', () => {
+  const p = towerPushPolicy();
+  assert.equal(p.decide(towerSt(10, 18, 400, 1e5)).length, 1, '第 1 次');
+  assert.equal(p.decide(towerSt(20, 18, 400, 1e5)).length, 1, '第 2 次（第 1 次輸了）');
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0, '兩次都輸：停手');
+  assert.equal(p.decide(towerSt(40, 18, 405, 1.1e5)).length, 0, '只變強一點點：繼續停');
+  assert.equal(p.decide(towerSt(50, 19, 405, 1.1e5)).length, 1, '最高樓層前進了（例如刷塔途中贏了）：新的一層重新計');
+});
+
+test('推塔：停手後變強（等級 +10 或生命 +15%）才再給一次，又輸就再停', () => {
+  const p = towerPushPolicy();
+  p.decide(towerSt(10, 18, 400, 1e5)); p.decide(towerSt(20, 18, 400, 1e5));
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0);
+  assert.equal(p.decide(towerSt(40, 18, 410, 1e5)).length, 1, '等級 +10：再試一次');
+  assert.equal(p.decide(towerSt(50, 18, 410, 1e5)).length, 0, '又輸：再停');
+  assert.equal(p.decide(towerSt(60, 18, 410, 1.2e5)).length, 1, '生命上限 +20%：再試一次');
+});
+
+test('推塔：停手 6 小時兜底，不會永遠不試', () => {
+  const p = towerPushPolicy();
+  p.decide(towerSt(10, 18, 400, 1e5)); p.decide(towerSt(20, 18, 400, 1e5));
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0);
+  assert.equal(p.decide(towerSt(30 + 6 * 3600, 18, 400, 1e5)).length, 1);
+});
+
+/* ---- 首飾詞條規劃（使用者 2026-12-08）---- */
+const loadJson = (rel) => JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '..', rel), 'utf8'));
+function jewelPolicy(extraRules) {
+  const pol = loadJson('scripts/sim/policy.extreme.roi.json');
+  const rule = pol.rules.find((r) => r.id === 'reroll-jewelry');
+  return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [], lists: pol.lists,
+    affixMaxCount: pol.affixMaxCount, rules: [rule].concat(extraRules || []) });
+}
+const JCTX = { skillMode: 'magic', elem_fire: true };
+const legendBody = (extra) => Object.assign({ helmet: { id: 'h', rarity: 5, affixes: [{ key: 'hpFlat' }] } }, extra);
+const jdecide = (pol, eq, cdr) => pol.decide({ gameTimeSec: 100, view: { essence: 1e6 }, ctx: Object.assign({}, JCTX),
+  panels: { inv: { equipment: eq }, header: { stats: { cdr: cdr === undefined ? 30 : cdr } } } });
+const jaf = (keys) => keys.map((k) => ({ key: k.replace('*', ''), ancient: k.endsWith('*'), roll: 500 }));
+
+test('首飾：生存類與無用詞條先洗，太古位置也洗（太古洗煉只換種類）', () => {
+  const eq = legendBody({ ring: { id: 'r1', rarity: 5, affixes: jaf(['loot', 'matkPct', 'eliteDmgRed*', 'globalDmgRed', 'dmgVsDark*']) } });
+  const cmds = jdecide(jewelPolicy(), eq);
+  assert.equal(cmds.length, 1, '一件一拍洗一條');
+  assert.ok(['eliteDmgRed', 'globalDmgRed', 'dmgVsDark'].includes(cmds[0].args.affixKey), cmds[0].args.affixKey);
+});
+
+test('首飾：沒有垃圾但缺寶石鑲嵌率，洗掉最不重要的那條（主屬性）', () => {
+  const eq = legendBody({ amulet: { id: 'a1', rarity: 5, affixes: jaf(['enhanceSuccess', 'cdr', 'luck', 'critDmg', 'int']) } });
+  assert.deepEqual(jdecide(jewelPolicy(), eq).map((c) => c.args.affixKey), ['int']);
+});
+
+test('首飾：需求都滿足、沒有垃圾就停手，不拿主屬性去賭傷害', () => {
+  const eq = legendBody({ amulet: { id: 'a1', rarity: 5, affixes: jaf(['gemEff', 'enhanceSuccess', 'cdr', 'critDmg', 'int']) } });
+  assert.deepEqual(jdecide(jewelPolicy(), eq, 30), []);
+});
+
+test('首飾：強化成功率數量跟著全身品質（傳說 1、神話 2）', () => {
+  const ring = { id: 'r1', rarity: 6, affixes: jaf(['gemEff', 'luck', 'critDmg', 'matkPct', 'int']) };
+  const amulet = { id: 'a1', rarity: 6, affixes: jaf(['gemEff', 'enhanceSuccess', 'cdr', 'critDmg', 'loot']) };
+  const legend = jdecide(jewelPolicy(), { helmet: { id: 'h', rarity: 5, affixes: [] }, ring, amulet }, 60);
+  assert.deepEqual(legend, [], '全身傳說：1 條就夠');
+  const mythic = jdecide(jewelPolicy(), { helmet: { id: 'h', rarity: 6, affixes: [] }, ring, amulet }, 60);
+  assert.deepEqual(mythic.map((c) => c.args.itemId + ':' + c.args.affixKey), ['r1:int'], '全身神話：要第 2 條，洗掉戒指上最不重要的');
+});
+
+test('首飾：冷卻未滿 60% 才去補冷卻', () => {
+  const eq = legendBody({ ring: { id: 'r1', rarity: 5, affixes: jaf(['gemEff', 'enhanceSuccess', 'luck', 'critDmg', 'int']) } });
+  assert.deepEqual(jdecide(jewelPolicy(), eq, 40).map((c) => c.args.affixKey), ['int']);
+  assert.deepEqual(jdecide(jewelPolicy(), eq, 60), []);
+});
+
+test('首飾還缺寶石鑲嵌率時，其他洗詞條規則暫停（材料留給首飾）', () => {
+  const pol = loadJson('scripts/sim/policy.extreme.roi.json');
+  const off = pol.rules.find((r) => r.id === 'reroll-off-target');
+  const p = jewelPolicy([off]);
+  const eqMissing = legendBody({ ring: { id: 'r1', rarity: 5, affixes: jaf(['luck', 'critDmg', 'int', 'loot', 'matkPct']) },
+    chest: { id: 'c1', rarity: 5, affixes: jaf(['tenacity', 'hpFlat']) } });
+  const cmds = jdecide(p, eqMissing);
+  assert.ok(cmds.every((c) => c.ruleId === 'reroll-jewelry'), cmds.map((c) => c.ruleId).join(','));
+  const eqOk = JSON.parse(JSON.stringify(eqMissing)); eqOk.ring.affixes[0].key = 'gemEff';
+  assert.ok(jdecide(p, eqOk).some((c) => c.ruleId === 'reroll-off-target' && c.args.affixKey === 'tenacity'), '有了之後照常洗防具上的韌性');
+});
