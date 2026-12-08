@@ -794,6 +794,137 @@ function jewelEnhanceNeed(equip) {
   if (minR === null) return 1;
   return minR >= 7 ? 3 : (minR >= 6 ? 2 : 1);
 }
+/* ============ 強化備用首飾（policy.enhanceStash，使用者 2026-12-08）============
+
+   「換下來的舊裝備已有強化成功率的戒指項鏈不要拆掉，而是留著下次用，強化裝備時換上，平常就卸下」，
+   「最好是留一個太古的強化成功率且高級的裝備，例如神話級的裝備」。
+   兩個部分：
+   ① 保留：背包裡帶強化成功率的戒指／項鍊，依實際加成 v（太古、品質、裝等、強化全算進去）取前 keep 件上鎖
+      （遊戲的鎖：上鎖裝備永不被動分解、分解指令也會拒絕）；跌出前 keep 名的、我們鎖的，解鎖還給背包。
+   ② 換穿：這一輪有 item.upgrade 時，在第一條強化之前把備用首飾換到加成較低的首飾欄、最後一條強化之後換回原本那件，
+      換回後備用首飾重新上鎖（遊戲把換下來的裝備一律解鎖）。同一個決策點的指令是依序同步執行的，
+      所以戰鬥中只有這一瞬間穿著備用首飾，平常身上維持原本的配置。
+      強化門檻（enhanceGateOk）的條數也以換穿後計算——這正是換穿的目的。
+   面板 panels.enhStash 由 evaluator.js 的 buildEnhanceStashPanel 提供（只讀）。 */
+var ENH_STASH_CFG = null;                 // 這一輪的 policy.enhanceStash（decide 開頭設定）
+var ENH_STASH_JEWEL = { ring: 'ring', ring2: 'ring', amulet: 'amulet' };
+var ENH_SWAP_FOR = null, ENH_SWAP_VAL = null;   // 每個決策點算一次（以 state 物件為鍵，不寫進 ctx）
+function enhanceSwapPlan(state) {
+  var cfg = ENH_STASH_CFG;
+  if (!cfg) return null;
+  if (ENH_SWAP_FOR === state) return ENH_SWAP_VAL;
+  var P = peekPath(state, cfg.panel || 'panels.enhStash');   // 面板還沒建時這裡會丟 NeedPanel，所以快取要在讀完之後才設
+  ENH_SWAP_FOR = state; ENH_SWAP_VAL = null;
+  if (!P || !P.worn) return null;
+  var bag = P.bag || [];
+  var worn = P.worn;
+  var swaps = [], wornN = 0, used = {};
+  for (var ws in ENH_STASH_JEWEL) wornN += (worn[ws] && worn[ws].n) || 0;
+  /* 每種首飾：背包候選由強到弱，對上身上由弱到強的欄位，候選比較強才換 */
+  var kinds = { ring: ['ring', 'ring2'], amulet: ['amulet'] };
+  for (var kind in kinds) {
+    var slots = kinds[kind].slice().sort(function (a, z) {
+      return ((worn[a] && worn[a].v) || 0) - ((worn[z] && worn[z].v) || 0) || (a < z ? -1 : 1);
+    });
+    var cands = bag.filter(function (x) { return x && x.slot === kind && x.n > 0; });   // 面板已依 v 由高到低
+    for (var k = 0; k < slots.length && k < cands.length; k++) {
+      var w = worn[slots[k]];
+      if (!(cands[k].v > ((w && w.v) || 0))) break;
+      used[cands[k].id] = 1;
+      swaps.push({ slot: slots[k], stashId: cands[k].id, stashLocked: !!cands[k].locked,
+        origId: (w && w.id) || null, gainN: cands[k].n - ((w && w.n) || 0) });
+    }
+  }
+  if (!swaps.length) return null;
+  var n = wornN;
+  for (var si = 0; si < swaps.length; si++) n += swaps[si].gainN;
+  ENH_SWAP_VAL = { swaps: swaps, wornN: wornN, n: n };
+  return ENH_SWAP_VAL;
+}
+
+/* 保留規則（r.enhanceStashLock）：前 keep 名上鎖、我們鎖過但跌出名次的解鎖。 */
+function planEnhanceStashLock(state, cfg, memo, ruleId) {
+  var out = [];
+  var P = pathVal(state, (cfg && cfg.panel) || 'panels.enhStash');
+  if (!P) return out;
+  var keep = (cfg && cfg.keep) || { ring: 2, amulet: 1 };
+  var mine = memo.enhStashLocked || (memo.enhStashLocked = {});
+  var want = {}, seen = {};
+  for (var kind in keep) {
+    var cnt = 0;
+    for (var i = 0; i < (P.bag || []).length && cnt < keep[kind]; i++) {
+      var x = P.bag[i];
+      if (!x || x.slot !== kind || !(x.v > 0)) continue;
+      want[x.id] = 1; cnt++;
+    }
+  }
+  for (var j = 0; j < (P.bag || []).length; j++) {
+    var it = P.bag[j];
+    if (!it) continue;
+    seen[it.id] = 1;
+    if (want[it.id] && !it.locked) {
+      out.push({ name: 'item.setLock', args: { itemId: it.id, locked: true }, ruleId: ruleId });
+      mine[it.id] = 1;
+    } else if (want[it.id]) {
+      mine[it.id] = 1;
+    } else if (it.locked && mine[it.id]) {
+      out.push({ name: 'item.setLock', args: { itemId: it.id, locked: false }, ruleId: ruleId });
+      delete mine[it.id];
+    }
+  }
+  /* 已經不在背包（被穿上、或被別的方式移走）的就不再追蹤 */
+  for (var id in mine) if (!seen[id]) delete mine[id];
+  return out;
+}
+
+/* 把換穿包在這一輪的強化指令外面（decide 結尾呼叫）。換不了（同一輪有換裝／切套，或戰鬥配置鎖住）時，
+   只留下「不靠換穿也過得了門檻」的強化。 */
+function wrapEnhanceSwap(state, out, equipLocked) {
+  if (!ENH_STASH_CFG) return out;
+  var first = -1, last = -1;
+  for (var i = 0; i < out.length; i++) if (out[i].name === 'item.upgrade') { if (first < 0) first = i; last = i; }
+  if (first < 0) return out;
+  var plan = enhanceSwapPlan(state);
+  if (!plan) return out;
+  var ids = {};
+  for (var s = 0; s < plan.swaps.length; s++) { ids[plan.swaps[s].stashId] = 1; if (plan.swaps[s].origId) ids[plan.swaps[s].origId] = 1; }
+  var conflict = !!equipLocked;
+  var activeSet = peekPath(state, 'panels.equipSets.active');
+  for (var j = 0; j < out.length && !conflict; j++) {
+    var nm = out[j].name, a = out[j].args || {};
+    if (nm === 'item.equip' && typeof a.setIndex === 'number' && typeof activeSet === 'number' && a.setIndex !== activeSet) continue;   // 裝到別套，不影響使用中那套
+    if (nm === 'player.switchEquipSet' || nm === 'item.unequip') conflict = true;
+    else if (nm === 'item.equip' && (ENH_STASH_JEWEL[a.slotKey] || !a.slotKey || ids[a.itemId] || (j > first && j < last))) conflict = true;
+    else if (nm === 'item.setLock' && a.locked === true) continue;      // 保留規則剛把它鎖上：換回後本來就會再鎖一次
+    else if (nm !== 'item.upgrade' && ids[a.itemId]) conflict = true;   // 同一輪別的指令也要動到這幾件（分解、解鎖、洗煉…）
+  }
+  if (conflict) {
+    /* 只留不靠換穿也過得了門檻的（同一件可能連送好幾次，逐次累加等級） */
+    var eq = peekPath(state, 'panels.inv.equipment') || {};
+    var lvOf = {};
+    for (var ek in eq) if (eq[ek] && eq[ek].id) lvOf[eq[ek].id] = Number(eq[ek].upgrade) || 0;
+    var info = { affixes: plan.wornN };
+    return out.filter(function (cmd) {
+      if (cmd.name !== 'item.upgrade') return true;
+      var id = cmd.args && cmd.args.itemId;
+      if (lvOf[id] === undefined) return true;
+      var ok = enhanceGateOk(info, lvOf[id]);
+      if (ok) lvOf[id]++;
+      return ok;
+    });
+  }
+  var rid = 'enhance-stash-swap';
+  var pre = [], post = [];
+  for (var k = 0; k < plan.swaps.length; k++) {
+    var sw = plan.swaps[k];
+    pre.push({ name: 'item.equip', args: { itemId: sw.stashId, slotKey: sw.slot }, ruleId: rid });
+    if (sw.origId) post.push({ name: 'item.equip', args: { itemId: sw.origId, slotKey: sw.slot }, ruleId: rid });
+    else post.push({ name: 'item.unequip', args: { itemId: sw.stashId }, ruleId: rid });
+    post.push({ name: 'item.setLock', args: { itemId: sw.stashId, locked: true }, ruleId: rid });
+  }
+  return out.slice(0, first).concat(pre, out.slice(first, last + 1), post, out.slice(last + 1));
+}
+
 function planJewelry(state, policy, r) {
   var cfg = r.jewelPlan || {};
   var out = [];
@@ -2031,6 +2162,9 @@ function enhanceGateInfo(state, equipment) {
     for (var i = 0; i < it.affixes.length; i++) if (it.affixes[i] && it.affixes[i].key === ENHANCE_SUCCESS_KEY) n++;
   }
   var total = Number(pathVal(state, 'panels.header.stats.' + ENHANCE_SUCCESS_KEY)) || 0;
+  /* 強化備用首飾：強化當下會換上（見 enhanceSwapPlan），條數以換穿後計 */
+  var sw = enhanceSwapPlan(state);
+  if (sw && sw.n > n) n = sw.n;
   return { affixes: n, total: total };
 }
 /* ============ 強化目標：跟「品質＋太古條數」正相關（player_strategy.md §11.1）============
@@ -2728,6 +2862,7 @@ function manualWindowLeft(state, policy) {
 function decide(state, policy, memo) {
   var manualLeft = manualWindowLeft(state, policy);
   if (manualLeft === 0) return [];
+  ENH_STASH_CFG = policy.enhanceStash || null;
   updateContext(state, policy, memo);
   updateStageMax(state);
   updateChestContext(state, policy, memo);
@@ -4677,6 +4812,9 @@ function decide(state, policy, memo) {
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
       }
+    } else if (r.enhanceStashLock) {
+      var esOut = planEnhanceStashLock(state, r.enhanceStashLock, memo, r.id);
+      for (var esi = 0; esi < esOut.length; esi++) out.push(esOut[esi]);
     } else if (r.jewelPlan) {
       var jpOut = planJewelry(state, policy, r);
       for (var jpi = 0; jpi < jpOut.length; jpi++) out.push(jpOut[jpi]);
@@ -5544,5 +5682,9 @@ function decide(state, policy, memo) {
     }
     out = kept;
   }
+  /* 強化備用首飾換穿（見 wrapEnhanceSwap）：戰鬥配置鎖住或這一批會開塔時不換 */
+  var equipLocked = !!((lockedNow && lockedNow['item.equip']) ||
+    (lockedAfterStart && lockedAfterStart['item.equip'] && out.some(function (x) { return /^tower\.start/.test(x.name); })));
+  out = wrapEnhanceSwap(state, out, equipLocked);
   return out;
 }

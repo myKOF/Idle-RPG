@@ -1862,6 +1862,49 @@ function buildGearTierPanel() {
   return { zone: cur, zones: zones, bossInterval: (typeof FIELD_BOSS_STAGE_INTERVAL === 'number') ? FIELD_BOSS_STAGE_INTERVAL : 0 };
 }
 
+/* ============ 強化備用首飾面板（harness 專用，使用者 2026-12-08） ============
+
+   「換下來的舊裝備已有強化成功率的戒指項鏈不要拆掉，而是留著下次用，強化裝備時換上，平常就卸下」，
+   「最好是留一個太古的強化成功率且高級的裝備，例如神話級的裝備」。
+   列出身上三個首飾欄與背包裡帶「強化成功率」的戒指／項鍊，各帶條數 n、太古條數 anc、
+   以及實際加成 v（遊戲的 affixValue × upgradeMult，與 computeStats 同一條算法——太古、品質、裝等、強化全算進去）。
+   策略據此挑要上鎖保留的備用首飾，以及強化當下要換上哪幾件。唯讀（裝備先過 evalSafeItem）。 */
+var ENH_STASH_KEY = 'enhanceSuccess';
+var ENH_STASH_SLOTS = ['ring', 'ring2', 'amulet'];
+var ENH_STASH_BAG_MAX = 8;
+function enhStashSummary(item) {
+  if (!item) return null;
+  var it = evalSafeItem(item);
+  var n = 0, anc = 0, v = 0;
+  var um = (typeof upgradeMult === 'function') ? upgradeMult(it) : 1;
+  var list = (it.affixes || []).slice();
+  if (it.imprint && it.imprint.affix && !it.imprint.inactive) list.push(it.imprint.affix);
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i];
+    if (!a || a.key !== ENH_STASH_KEY) continue;
+    n++;
+    if (a.ancient) anc++;
+    v += ((typeof affixValue === 'function') ? (Number(affixValue(it, a)) || 0) : 0) * um;
+  }
+  return { id: item.id, slot: item.slot, rarity: Number(item.rarity) || 0, level: Number(item.level) || 0,
+    upgrade: Number(item.upgrade) || 0, locked: !!item.locked, n: n, anc: anc, v: Math.round(v * 10) / 10 };
+}
+function buildEnhanceStashPanel() {
+  var eq = (G && G.equipment) || {};
+  var worn = {};
+  for (var s = 0; s < ENH_STASH_SLOTS.length; s++) worn[ENH_STASH_SLOTS[s]] = enhStashSummary(eq[ENH_STASH_SLOTS[s]]);
+  var bag = [];
+  var inv = (G && Array.isArray(G.inventory)) ? G.inventory : [];
+  for (var i = 0; i < inv.length; i++) {
+    var it = inv[i];
+    if (!it || it.kind !== 'equip' || (it.slot !== 'ring' && it.slot !== 'amulet')) continue;
+    if (!(it.affixes || []).some(function (a) { return a && a.key === ENH_STASH_KEY; })) continue;
+    bag.push(enhStashSummary(it));
+  }
+  bag.sort(function (a, c) { return (c.v - a.v) || (a.id < c.id ? -1 : (a.id > c.id ? 1 : 0)); });
+  return { worn: worn, bag: bag.slice(0, ENH_STASH_BAG_MAX), bagTotal: bag.length };
+}
+
 /* ============ 高塔刷裝面板（harness 專用） ============
 
    高塔 BOSS 的掉落裝等 ＝ equipmentTierLevel(towerRewardFor(樓層).itemLevel)，各品質的掉落機率（每場，%）看

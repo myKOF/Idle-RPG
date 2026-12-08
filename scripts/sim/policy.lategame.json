@@ -32,8 +32,17 @@
     "merchantPlan",
     "fieldLoad",
     "gearTier",
-    "towerFarm"
+    "towerFarm",
+    "enhStash"
   ],
+  "enhanceStash": {
+    "panel": "panels.enhStash",
+    "keep": {
+      "ring": 2,
+      "amulet": 1
+    }
+  },
+  "enhanceStash_依據": "使用者 2026-12-08：「換下來的舊裝備已有強化成功率的戒指項鏈不要拆掉，而是留著下次用，強化裝備時換上，平常就卸下」「最好是留一個太古的強化成功率且高級的裝備，例如神話級的裝備」。背包裡帶強化成功率的戒指 2 件、項鍊 1 件依實際加成（太古、品質、裝等、強化都算）上鎖保留；同一輪有強化時，先換上加成較高的備用首飾、強化完立刻換回（policy_interpreter.js 的 wrapEnhanceSwap），強化門檻的條數以換穿後計",
   "lists": {
     "talentPriority": [
       "t1_str",
@@ -124,6 +133,19 @@
     "affixVsNormalRed": []
   },
   "rules": [
+    {
+      "id": "enhance-stash-lock",
+      "everySec": 30,
+      "cmd": "item.setLock",
+      "enhanceStashLock": {
+        "panel": "panels.enhStash",
+        "keep": {
+          "ring": 2,
+          "amulet": 1
+        }
+      },
+      "說明": "強化備用首飾上鎖保留（見 enhanceStash_依據）；排第一，讓同一輪後面的分解規則碰不到"
+    },
     {
       "id": "stage-seek",
       "everySec": 10,
