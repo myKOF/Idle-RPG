@@ -1567,3 +1567,47 @@ test('寶箱升級：maxLevel 照存檔等級停手', () => {
   assert.deepEqual(ids(53), [1, 2]);
   assert.deepEqual(ids(54), [2], '青銅到 54 就停；沒列上限的照升');
 });
+
+test('分解門檻只升不降：換到菁英套（品質較低）時不能把熔爐門檻拉回去（2026-12-08）', () => {
+  const p = makePolicy([{ id: 'sv', cmd: 'newforge.setQuality',
+    salvageBelowEquipped: { equippedRarities: 'panels.inv.equipmentRarities', furnaces: 'panels.newforge.newForge.furnaces' } }]);
+  const st = (t, rar, q) => ({ gameTimeSec: t, panels: { inv: { equipmentRarities: { helmet: rar, chest: rar } },
+    newforge: { newForge: { furnaces: [{ id: 1, qualities: q }] } } } });
+  const on = (cmds) => cmds.map((c) => [c.args.rarity, c.args.on]);
+  assert.deepEqual(on(p.decide(st(100, 4, [true, true, false, false, false]))), [[2, true], [3, true]]);
+  assert.deepEqual(on(p.decide(st(200, 2, [true, true, true, true, false]))), [], '套組暫時只有 R2：門檻維持 R4，不關掉 R2/R3');
+  assert.deepEqual(on(p.decide(st(300, 5, [true, true, true, true, false]))), [[4, true]], '真的升上去照樣往上調');
+});
+
+/* ---- 推塔煞車（使用者 2026-12-08：塔卡關失敗 2 次就停手）---- */
+function towerPushPolicy() {
+  return createPolicy({ name: 'test', decideEveryGameSec: 1, needPanels: [],
+    towerPush: { rule: 'push', maxFails: 2, resumeLevels: 10, resumeHpPct: 15, resumeHours: 6 },
+    rules: [{ id: 'push', cmd: 'tower.start', everySec: 1, args: { floor: 1 }, if: [['ctx.towerPushOk', 'truthy']] }] });
+}
+const towerSt = (t, highest, level, hpMax) => ({ gameTimeSec: t, view: { level, hpMax }, panels: { tower: { tower: { highest } } } });
+
+test('推塔：同一層輸 2 次就停手；過了那層就重算', () => {
+  const p = towerPushPolicy();
+  assert.equal(p.decide(towerSt(10, 18, 400, 1e5)).length, 1, '第 1 次');
+  assert.equal(p.decide(towerSt(20, 18, 400, 1e5)).length, 1, '第 2 次（第 1 次輸了）');
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0, '兩次都輸：停手');
+  assert.equal(p.decide(towerSt(40, 18, 405, 1.1e5)).length, 0, '只變強一點點：繼續停');
+  assert.equal(p.decide(towerSt(50, 19, 405, 1.1e5)).length, 1, '最高樓層前進了（例如刷塔途中贏了）：新的一層重新計');
+});
+
+test('推塔：停手後變強（等級 +10 或生命 +15%）才再給一次，又輸就再停', () => {
+  const p = towerPushPolicy();
+  p.decide(towerSt(10, 18, 400, 1e5)); p.decide(towerSt(20, 18, 400, 1e5));
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0);
+  assert.equal(p.decide(towerSt(40, 18, 410, 1e5)).length, 1, '等級 +10：再試一次');
+  assert.equal(p.decide(towerSt(50, 18, 410, 1e5)).length, 0, '又輸：再停');
+  assert.equal(p.decide(towerSt(60, 18, 410, 1.2e5)).length, 1, '生命上限 +20%：再試一次');
+});
+
+test('推塔：停手 6 小時兜底，不會永遠不試', () => {
+  const p = towerPushPolicy();
+  p.decide(towerSt(10, 18, 400, 1e5)); p.decide(towerSt(20, 18, 400, 1e5));
+  assert.equal(p.decide(towerSt(30, 18, 400, 1e5)).length, 0);
+  assert.equal(p.decide(towerSt(30 + 6 * 3600, 18, 400, 1e5)).length, 1);
+});

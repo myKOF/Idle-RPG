@@ -728,6 +728,37 @@ function updateChestContext(state, policy, memo) {
   c.chestOpenDue = due;
 }
 
+/* 推塔煞車（使用者 2026-12-08：「塔卡關失敗 2 次就停手」）。
+   實測 seed 618593698／699 卡在第 18～19 層：19 層各失敗 65、86 次，每次挑戰費 1～2M 金幣照付，
+   72 小時的收入約三分之一燒在塔費上，技能、寶箱、強化全部斷糧。
+   判定：推塔規則（policy.towerPush.rule，預設 tower-auto）每送一次就記一次「這一層的嘗試」；
+   下一次決策時最高樓層還沒到那一層，代表上一次輸了。同一層累計 maxFails 次就停手。
+   停手後**變強**才再給一次機會：等級 +resumeLevels、或生命上限 +resumeHpPct%，或過了 resumeHours 小時（兜底，避免永遠不試）。
+   再給的只有一次：又輸就再停一輪，並以當下的等級、血量重新記錄。 */
+function updateTowerPush(state, policy, memo) {
+  var c = state.ctx || (state.ctx = {});
+  var cfg = policy.towerPush;
+  if (!cfg) { c.towerPushOk = true; return; }
+  var highest = Number(peekPath(state, 'panels.tower.tower.highest')) || 0;
+  var next = highest + 1;
+  var tp = memo.towerPush;
+  if (!tp || tp.floor !== next) tp = memo.towerPush = { floor: next, tries: 0, blocked: null };
+  var maxFails = (typeof cfg.maxFails === 'number') ? cfg.maxFails : 2;
+  var now = Number(state.gameTimeSec) || 0;
+  var lv = Number(peekPath(state, 'view.level')) || 0;
+  var hp = Number(peekPath(state, 'view.hpMax')) || 0;
+  if (tp.tries >= maxFails && !tp.blocked) tp.blocked = { at: now, lv: lv, hp: hp };
+  if (tp.blocked) {
+    var b0 = tp.blocked;
+    var stronger = (lv >= b0.lv + ((typeof cfg.resumeLevels === 'number') ? cfg.resumeLevels : 10)) ||
+      (b0.hp > 0 && hp >= b0.hp * (1 + ((typeof cfg.resumeHpPct === 'number') ? cfg.resumeHpPct : 15) / 100)) ||
+      (now - b0.at >= ((typeof cfg.resumeHours === 'number') ? cfg.resumeHours : 6) * 3600);
+    if (stronger) { tp.blocked = null; tp.tries = maxFails - 1; }
+  }
+  c.towerPushOk = !tp.blocked;
+  c.towerPushTries = tp.tries;
+}
+
 function updateGearContext(state, policy, memo) {
   var cfg = policy.gearFarm;
   if (!cfg) return;
@@ -2578,6 +2609,7 @@ function decide(state, policy, memo) {
   updateStageMax(state);
   updateChestContext(state, policy, memo);
   updateGearContext(state, policy, memo);
+  updateTowerPush(state, policy, memo);
   updateSetsGate(state, policy, memo);
   updateSkillContext(state, policy, memo);
   updateSetContext(state, policy, memo);
@@ -2950,6 +2982,15 @@ function decide(state, policy, memo) {
          但神話以上要留著繼續往上鑄。maxThreshold 就是那條界線。 */
       if (minRar !== null && typeof svCfg.maxThreshold === 'number') {
         minRar = Math.min(minRar, svCfg.maxThreshold);
+      }
+      /* 門檻只升不降（2026-12-08）：身上的品質會因為**切換裝備套組**暫時變低——菁英套（第 3 套）吃剩餘資源、
+         常混著低一兩階的裝備，實測 seed 1094259 有 30% 的時間穿著它。門檻跟著掉下去時，遊戲把各熔爐專屬佇列裡
+         「已不再勾選」的裝備整批退回總佇列、再改送背包：第 37 小時 8 分鐘內 1 萬件精良～獨特湧進背包，
+         背包瞬間塞滿、之後的掉落一律「背包已滿，自動分解」（連傳說也被拆），切回來又把門檻拉上去，來回振盪
+         （72 小時送了 110 次 setQuality；單調上升只需要十幾次）。真人不會因為換套去把熔爐設定調低。 */
+      if (minRar !== null) {
+        if (typeof memo.svFloor === 'number' && memo.svFloor > minRar) minRar = memo.svFloor;
+        memo.svFloor = minRar;
       }
       if (minRar !== null) {
         for (var fi = 0; fi < furnaces.length; fi++) {
@@ -5392,6 +5433,8 @@ function decide(state, policy, memo) {
     }
     memo.lastAt[r.id] = now;
     if (r.once) memo.fired[r.id] = true;
+    /* 推塔煞車的嘗試計數（見 updateTowerPush） */
+    if (policy.towerPush && memo.towerPush && r.id === (policy.towerPush.rule || 'tower-auto')) memo.towerPush.tries++;
   }
   /* 封魔塔進行中，遊戲會整批拒絕「變更戰鬥配置」類指令（panels.equipRules.locked 由遊戲回答）。
      送了只會多一堆「BOSS 戰中不可變更戰鬥配置」的拒絕，把報表淹掉。 */
