@@ -1974,40 +1974,95 @@
         }
     }
 
+    /* ============ 事件日誌（native_events.jsonl）============
+       單場可達 400 萬行、600 MB 以上，其中約七成是逐次戰鬥訊息（敵人傷害、普攻、擊殺、技能命中）
+       與每隻怪一行的「戰利品」「分解」。逐行全留的話日誌清單有幾百萬筆、根本翻不完，也吃光記憶體；
+       只讀前面一段又只看得到開頭幾小時。
+
+       做法：**整份都讀**，逐行分類——
+         高頻訊息  不逐筆保留，按遊戲小時累計次數，每小時合成一筆「本小時彙總」
+         其他訊息  （強化、升級、死亡、封魔塔、BOSS、轉生、技能學習、資源警告……）逐筆保留
+       分類先用字串比對、不 JSON.parse，高頻行的解析成本因此幾乎為零。 */
+    const EVENT_SPAM_CLS = ['log-enemy-damage', 'log-player-attack', 'log-kill', 'log-player-skill', 'log-enemy-skill'];
+    const EVENT_SPAM_MSG = [
+        ['"msg":"📦 戰利品', '戰利品'], ['"msg":"⚒️ 分解', '分解'], ['"msg":"👿 菁英群', '菁英群出現'],
+        ['"msg":"♻️ 全部', '全部分解'], ['"msg":"📦 背包已滿', '背包已滿'], ['"msg":"⚠️ 熔爐佇列已', '熔爐佇列已滿'], ['你施放', '技能施放'], ['"msg":"DEBUG:', 'DEBUG']
+    ];
+    const EVENT_SPAM_CLS_NAME = {
+        'log-enemy-damage': '受到敵人傷害', 'log-player-attack': '普攻', 'log-kill': '擊殺',
+        'log-player-skill': '技能命中', 'log-enemy-skill': '敵人技能'
+    };
+    function makeEventAccumulator() {
+        const logs = [];
+        const digest = {};                  // 遊戲小時 → { 類別名: 次數 }
+        let lines = 0, kept = 0, folded = 0;
+        const bump = (line, name) => {
+            const m = /"gt":([0-9.]+)/.exec(line);
+            const h = m ? Math.floor(Number(m[1]) / 3600) : 0;
+            const d = digest[h] || (digest[h] = {});
+            d[name] = (d[name] || 0) + 1;
+            folded++;
+        };
+        return {
+            feed(line) {
+                if (!line) return;
+                lines++;
+                for (const c of EVENT_SPAM_CLS) if (line.indexOf('"cls":"' + c + '"') >= 0) { bump(line, EVENT_SPAM_CLS_NAME[c]); return; }
+                for (const [needle, name] of EVENT_SPAM_MSG) if (line.indexOf(needle) >= 0) { bump(line, name); return; }
+                let ev;
+                try { ev = JSON.parse(line); } catch (e) { return; }
+                if (ev.kind !== 'log' && ev.kind !== 'flog' && ev.kind !== 'notice') return;
+                const cls = ev.cls || (ev.payload && ev.payload.cls) || 'info';
+                const cat = ev.cat || (ev.payload && ev.payload.cat) || 'system';
+                const rawMsg = ev.msg || ev.text || (ev.payload ? (ev.payload.msg || ev.payload) : '');
+                const cleanText = (typeof stripHtml === 'function') ? stripHtml(rawMsg) : String(rawMsg);
+                if (!cleanText) return;
+                kept++;
+                logs.push({
+                    hour: (ev.gt || 0) / 3600,
+                    category: cat,
+                    icon: ev.kind === 'notice' ? '🔔' : (cls.includes('damage') ? '⚔️' : '⚙️'),
+                    title: cleanText,
+                    detail: `日誌類別: ${cls}`,
+                    gold: ev.payload ? ev.payload.gold : 0,
+                    stones: ev.payload ? ev.payload.stones : 0,
+                    essence: ev.payload ? ev.payload.essence : 0
+                });
+            },
+            finish() {
+                for (const h in digest) {
+                    const d = digest[h];
+                    const parts = Object.keys(d).sort((x, y) => d[y] - d[x]).map(k => `${k} ${d[k].toLocaleString()}`);
+                    logs.push({
+                        hour: Number(h) + 0.9999, category: 'battle', icon: '📊',
+                        title: `第 ${Number(h) + 1} 小時彙總：${parts.join('・')}`,
+                        detail: '高頻戰鬥訊息（擊殺、傷害、戰利品、分解…）不逐筆列出，按小時合計次數'
+                    });
+                }
+                logs.sort((x, y) => x.hour - y.hour);
+                return { logs, lines, kept, folded };
+            }
+        };
+    }
+    function applyEventLogs(logs) {
+        currentSimResult = currentSimResult || {};
+        currentSimResult.topRun = currentSimResult.topRun || {};
+        currentSimResult.topRun.logs = logs;
+        if (typeof renderTopRunActionLogs === 'function') renderTopRunActionLogs();
+    }
+    /* 拖放上傳的路徑：已經是整份文字，逐行餵進同一個分類器。 */
     function parseAndLoadEvents(eventsText) {
         try {
-            const lines = eventsText.trim().split('\n');
-            const logs = [];
-            lines.forEach(line => {
-                if (!line.trim()) return;
-                const ev = JSON.parse(line);
-                if (ev.kind === 'log' || ev.kind === 'flog' || ev.kind === 'notice') {
-                    const cls = ev.cls || (ev.payload && ev.payload.cls) || 'info';
-                    const cat = ev.cat || (ev.payload && ev.payload.cat) || 'system';
-                    const rawMsg = ev.msg || ev.text || (ev.payload ? (ev.payload.msg || ev.payload) : '');
-                    const cleanText = (typeof stripHtml === 'function') ? stripHtml(rawMsg) : String(rawMsg);
-                    if (cleanText) {
-                        logs.push({
-                            hour: (ev.gt || 0) / 3600,
-                            category: cat,
-                            icon: ev.kind === 'notice' ? '🔔' : (cls.includes('damage') ? '⚔️' : '⚙️'),
-                            title: cleanText,
-                            detail: `日誌類別: ${cls}`,
-                            gold: ev.payload ? ev.payload.gold : 0,
-                            stones: ev.payload ? ev.payload.stones : 0,
-                            essence: ev.payload ? ev.payload.essence : 0
-                        });
-                    }
-                }
-            });
-            
-            currentSimResult = currentSimResult || {};
-            currentSimResult.topRun = currentSimResult.topRun || {};
-            currentSimResult.topRun.logs = logs;
-            
-            if (typeof renderTopRunActionLogs === 'function') {
-                renderTopRunActionLogs();
+            const acc = makeEventAccumulator();
+            let start = 0;
+            for (;;) {
+                const nl = eventsText.indexOf('\n', start);
+                const line = (nl < 0 ? eventsText.slice(start) : eventsText.slice(start, nl)).trim();
+                acc.feed(line);
+                if (nl < 0) break;
+                start = nl + 1;
             }
+            applyEventLogs(acc.finish().logs);
         } catch (e) {
             console.error('解析 native_events.jsonl 失敗:', e);
         }
@@ -2892,32 +2947,52 @@
         }
     }
 
-    /* 事件日誌（native_events.jsonl）背景載入：只讀前 EVENTS_MAX_BYTES，串流讀到上限就中止。
-       先前整檔 await resp.text()：637 MB 要下載、轉字串、逐行 JSON.parse，卡片全擋在後面（讀取中好幾分鐘），
-       而且接近字串長度上限；日誌清單用不到那麼多。切 seed 時舊的讀取以 token 作廢。 */
-    const EVENTS_MAX_BYTES = 24 * 1024 * 1024;
+    /* 事件日誌背景載入：**整份**串流讀完，邊讀邊分類（見 makeEventAccumulator），不組成一個大字串。
+       卡片與圖表不等它；進度寫在 seed 選單下方的提示。切 seed 時舊的讀取以 token 作廢。 */
     let eventsLoadToken = 0;
     async function loadEventsInBackground(baseDir) {
         const token = ++eventsLoadToken;
+        const hint = document.getElementById('batchSeedHint');
+        const say = (t) => { if (hint && token === eventsLoadToken) hint.innerText = hint.innerText.split('｜')[0] + (t ? '｜' + t : ''); };
         try {
             const resp = await fetch(baseDir + '/native_events.jsonl?t=' + Date.now());
             if (!resp.ok || !resp.body) return;
+            const total = Number(resp.headers.get('content-length')) || 0;
             const reader = resp.body.getReader();
             const dec = new TextDecoder('utf-8');
-            let text = '', got = 0, truncated = false;
+            const acc = makeEventAccumulator();
+            let rest = '', got = 0, lastSay = 0;
             for (;;) {
                 const { done, value } = await reader.read();
-                if (done) break;
                 if (token !== eventsLoadToken) { reader.cancel(); return; }
+                if (done) break;
                 got += value.length;
-                text += dec.decode(value, { stream: true });
-                if (got >= EVENTS_MAX_BYTES) { truncated = true; reader.cancel(); break; }
+                const chunk = rest + dec.decode(value, { stream: true });
+                const cut = chunk.lastIndexOf('\n');
+                if (cut < 0) { rest = chunk; continue; }
+                const body = chunk.slice(0, cut);
+                rest = chunk.slice(cut + 1);
+                let start = 0;
+                for (;;) {
+                    const nl = body.indexOf('\n', start);
+                    acc.feed((nl < 0 ? body.slice(start) : body.slice(start, nl)).trim());
+                    if (nl < 0) break;
+                    start = nl + 1;
+                }
+                const now = Date.now();
+                if (now - lastSay > 500) {
+                    lastSay = now;
+                    say(total ? `日誌載入中 ${Math.floor(got * 100 / total)}%` : `日誌載入中 ${(got / 1048576).toFixed(0)} MB`);
+                }
             }
-            if (truncated) text = text.slice(0, text.lastIndexOf(String.fromCharCode(10)));      // 丟掉被截斷的半行
+            acc.feed((rest + dec.decode()).trim());
             if (token !== eventsLoadToken) return;
-            parseAndLoadEvents(text);
-            if (truncated) console.info('native_events.jsonl 太大，只載入前 ' + (EVENTS_MAX_BYTES / 1048576) + ' MB 給日誌清單');
-        } catch (e) { /* 缺檔或中止就算了 */ }
+            const r = acc.finish();
+            applyEventLogs(r.logs);
+            say(`日誌 ${r.lines.toLocaleString()} 行：逐筆 ${r.kept.toLocaleString()}、按小時彙總 ${r.folded.toLocaleString()}`);
+        } catch (e) {
+            say('日誌讀取失敗：' + e.message);
+        }
     }
 
     function renderChart() {
