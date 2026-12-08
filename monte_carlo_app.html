@@ -2877,16 +2877,10 @@
                 }
             } catch (e) {}
 
-            try {
-                const evResp = await fetch(baseDir + '/native_events.jsonl?t=' + Date.now());
-                if (evResp.ok) {
-                    const evText = await evResp.text();
-                    parseAndLoadEvents(evText);
-                }
-            } catch (e) {}
-
             /* 與拖放路徑一致：累積統計最後套用，蓋過存檔解析寫進去的持有量。 */
             applyCumulativeLootCards();
+            /* 事件日誌檔可達數百 MB（單場 637 MB），只是給下方日誌清單看的：不擋住卡片與圖表，背景只讀前面一段。 */
+            loadEventsInBackground(baseDir);
 
         } catch (e) {
             console.error('載入本地數據失敗:', e);
@@ -2896,6 +2890,34 @@
                 alert('載入本地數據失敗: ' + e.message);
             }
         }
+    }
+
+    /* 事件日誌（native_events.jsonl）背景載入：只讀前 EVENTS_MAX_BYTES，串流讀到上限就中止。
+       先前整檔 await resp.text()：637 MB 要下載、轉字串、逐行 JSON.parse，卡片全擋在後面（讀取中好幾分鐘），
+       而且接近字串長度上限；日誌清單用不到那麼多。切 seed 時舊的讀取以 token 作廢。 */
+    const EVENTS_MAX_BYTES = 24 * 1024 * 1024;
+    let eventsLoadToken = 0;
+    async function loadEventsInBackground(baseDir) {
+        const token = ++eventsLoadToken;
+        try {
+            const resp = await fetch(baseDir + '/native_events.jsonl?t=' + Date.now());
+            if (!resp.ok || !resp.body) return;
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder('utf-8');
+            let text = '', got = 0, truncated = false;
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (token !== eventsLoadToken) { reader.cancel(); return; }
+                got += value.length;
+                text += dec.decode(value, { stream: true });
+                if (got >= EVENTS_MAX_BYTES) { truncated = true; reader.cancel(); break; }
+            }
+            if (truncated) text = text.slice(0, text.lastIndexOf(String.fromCharCode(10)));      // 丟掉被截斷的半行
+            if (token !== eventsLoadToken) return;
+            parseAndLoadEvents(text);
+            if (truncated) console.info('native_events.jsonl 太大，只載入前 ' + (EVENTS_MAX_BYTES / 1048576) + ' MB 給日誌清單');
+        } catch (e) { /* 缺檔或中止就算了 */ }
     }
 
     function renderChart() {
