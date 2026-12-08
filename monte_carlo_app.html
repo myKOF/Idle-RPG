@@ -1734,7 +1734,8 @@
             setCardVal('cardProfileName', '⚔️ 原生內核實機');
             setCardVal('cardDps', formatGameNumber(lastStep.dps.mean));
             setCardVal('cardKills', formatGameNumber(lastStep.total_kills.mean));
-            setCardVal('cardStage', Math.round(lastStep.stage.mean).toLocaleString());
+            setCardVal('cardStage', lastStep.topZone ? stageCardTextFromTopZone(lastStep.topZone, lastStep.stage.mean) : Math.round(lastStep.stage.mean).toLocaleString());
+            window.__lastTopZone = lastStep.topZone || null;
             setCardVal('cardReinc', lastStep.reincarnation.mean + ' 轉');
             setCardVal('cardTowerFloor', lastStep.tower_floor.mean + ' 層');
             setCardVal('cardTotalGoldEarned', formatGameNumber(lastStep.total_gold_earned.mean));
@@ -1819,7 +1820,7 @@
             if (summary.final) {
                 setCardVal('cardProfileName', (summary.gmBootstrap && summary.gmBootstrap.length > 0) ? '🧪 原生內核 (含 GM 前置)' : '⚔️ 原生內核實機');
                 setCardVal('cardDps', formatGameNumber(summary.final.atk || 0)); // 或 dps
-                setCardVal('cardStage', summary.final.stage.toLocaleString());
+                setCardVal('cardStage', window.__lastTopZone ? stageCardTextFromTopZone(window.__lastTopZone, summary.final.stage) : stageCardText(summary.final.zone || null, summary.final.stage));
                 setCardVal('cardReinc', summary.final.reincarnations + ' 轉');
             }
 
@@ -1897,7 +1898,7 @@
             }
             setCardVal('cardProfileName', '💾 載入實體存檔 (save_final.json)');
             if (finalSaveG.player) {
-                setCardVal('cardStage', ((finalSaveG.stage && finalSaveG.stage.best) || finalSaveG.player.highestStage || finalSaveG.player.stage || 1).toLocaleString());
+                setCardVal('cardStage', stageCardTextFromSave(finalSaveG));
                 setCardVal('cardReinc', finalSaveG.player.reincarnations + ' 轉');
             }
             if (finalSaveG.battle && finalSaveG.battle.stats) {
@@ -1919,6 +1920,11 @@
                 allEquips = allEquips.concat(finalSaveG.inventory);
             }
             
+            let wornAncient = 0;
+            if (finalSaveG.equipment) for (const k in finalSaveG.equipment) {
+                const w = finalSaveG.equipment[k];
+                if (w && Array.isArray(w.affixes)) w.affixes.forEach(af => { if (af && (af.ancient || af.isAncient)) wornAncient++; });
+            }
             let r012 = 0, r3 = 0, r45 = 0, r6 = 0, r7 = 0, godforge = 0, ancientAffixes = 0, gemsSocketed = 0;
             allEquips.forEach(it => {
                 if (!it) return;
@@ -1951,14 +1957,12 @@
                 }
             }
 
-            setCardVal('cardAncientAffixes', ancientAffixes + ' 條');
+            setCardVal('cardAncientAffixes', wornAncient + ' 條');   // 只算身上穿的（背包幾百件不算「全身」）
             setCardVal('cardGems', (totalGemsInStorage || gemsSocketed) + ' 顆');
-            setCardVal('cardObtainedGodforge', godforge.toLocaleString());
-            setCardVal('cardObtainedGenesis', r7.toLocaleString());
-            setCardVal('cardObtainedMythic', r6.toLocaleString());
-            setCardVal('cardObtainedLegendary', r45.toLocaleString());
-            setCardVal('cardObtainedEpic', r3.toLocaleString());
-            setCardVal('cardObtainedBelowEpic', r012.toLocaleString());
+            /* 「獲得」是累積掉落數，只有 run_summary.json 的 lootStats 才有；存檔裡只剩「目前持有」
+               （低品質早被熔爐拆光，所以史詩以下一律 0，傳說也只是剩下的）。沒載入 run_summary 時不要拿持有量冒充，
+               載入後由 applyCumulativeLootCards 填入。 */
+            for (const id of ['cardObtainedGodforge', 'cardObtainedGenesis', 'cardObtainedMythic', 'cardObtainedLegendary', 'cardObtainedEpic', 'cardObtainedBelowEpic']) setCardVal(id, '—（需載入 run_summary.json）');
             if (finalSaveG.stats) {
                 if (finalSaveG.stats.goldEarned) setCardVal('cardTotalGoldEarned', formatGameNumber(finalSaveG.stats.goldEarned));
                 if (finalSaveG.stats.stonesEarned) setCardVal('cardTotalStonesEarned', formatGameNumber(finalSaveG.stats.stonesEarned));
@@ -2603,6 +2607,28 @@
         const cur = Number(row.stageCurrent);
         const curPart = (Number.isFinite(cur) && cur !== Number(row.stage)) ? `（目前 ${cur}）` : '';
         return `${batchZoneName(row.zone)} ${row.stage}${curPart}`;
+    }
+
+    /* 「最高突破關卡」卡片要寫明是哪個場景的哪一關（使用者 2026-12-08）：場景一律用 ZONES 的名稱，
+       不能只寫一個數字——每張地圖都從第 1 關數起，「200」分不出是冰原還是迷霧森林。 */
+    function stageCardText(zoneKey, best) {
+        const n = Math.round(Number(best) || 0).toLocaleString();
+        return zoneKey ? `${batchZoneName(zoneKey)} ${n}` : n;
+    }
+    function stageCardTextFromTopZone(tz, fallbackStage) {
+        const key = (tz && typeof ZONE_LIST !== 'undefined') ? ZONE_LIST[tz.idx] : null;
+        return key ? stageCardText(key, tz.best) : Math.round(Number(fallbackStage) || 0).toLocaleString();
+    }
+    /* 存檔版：已走到的最遠場景（ZONE_LIST 順序最後一張「有進度」的圖）與該圖最高關 */
+    function stageCardTextFromSave(save) {
+        const zp = save && save.zoneProgress;
+        if (zp && typeof ZONE_LIST !== 'undefined') {
+            let hit = null;
+            for (const key of ZONE_LIST) if (zp[key] && Number(zp[key].best) > 1) hit = key;
+            if (hit) return stageCardText(hit, zp[hit].best);
+        }
+        const st = (save && save.stage) || {};
+        return stageCardText(st.zone || null, st.best || (save.player && save.player.highestStage) || 1);
     }
 
     /* 舊批次的 batch_summary.json 沒有 zone／stageCurrent，從各 seed 的 save_final.json 補
