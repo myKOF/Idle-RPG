@@ -2022,6 +2022,9 @@ function gearCoverageOk(state, g) {
    所以詞條、符文真言等所有來源都算進去。
    寫死而不是放進策略 JSON：這是遊戲經濟的硬事實，不是哪一種玩家的偏好，不該被某份策略漏掉。 */
 var ENHANCE_GATE_AFFIX_FROM = 15;          // 目標等級 ≥ 15 要有成功率詞條
+/* 目標等級 ≥ 25 要 2 條（使用者 2026-12-08：強化要看身上有幾條強化成功率；與首飾規劃同一把尺——
+   傳說全套 1 條（目標 +20～24）、神話全套 2 條、再往上 3 條，見 jewelEnhanceNeed）。 */
+var ENHANCE_GATE_AFFIX2_FROM = 25;
 var ENHANCE_GATE_TOTAL_FROM = 31;          // 目標等級 ≥ 31 要總加成 > 200%
 var ENHANCE_GATE_TOTAL_PCT = 200;
 var ENHANCE_SUCCESS_KEY = 'enhanceSuccess';
@@ -2056,6 +2059,7 @@ function enhanceTargetFor(item, targets) {
 function enhanceGateOk(info, currentUpgrade) {
   var target = (Number(currentUpgrade) || 0) + 1;
   if (target >= ENHANCE_GATE_TOTAL_FROM && !(info.total > ENHANCE_GATE_TOTAL_PCT)) return false;
+  if (target >= ENHANCE_GATE_AFFIX2_FROM && info.affixes < 2) return false;
   if (target >= ENHANCE_GATE_AFFIX_FROM && info.affixes < 1) return false;
   return true;
 }

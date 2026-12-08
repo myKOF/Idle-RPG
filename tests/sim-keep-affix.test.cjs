@@ -31,12 +31,13 @@ test('兩件都有強化成功率：拿掉一件還剩一條，兩件都可以�
   assert.deepEqual(equipped(cmds), ['amulet', 'ring']);
 });
 
-test('極限、極限 ROI、重度：jewelEnhance 排在所有詞條目標最前面、每件試 300 次；換裝規則保住強化成功率', () => {
+/* 使用者 2026-12-08：首飾詞條「寶石鑲嵌率」必備、排第一，強化成功率第二（player_strategy.md §12）。 */
+test('極限、極限 ROI、重度：首飾目標依序 jewelGemEff → jewelEnhance、每件試 300 次；換裝規則保住強化成功率', () => {
   for (const f of ['extreme', 'extreme.roi', 'heavy']) {
     const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts/sim/policy.' + f + '.json'), 'utf8'));
     const counts = p.targets.filter((t) => t.kind === 'affixCount');
-    assert.equal(counts[0].id, 'jewelEnhance', f);
-    assert.equal(counts[0].maxTriesPerSlot, 300, f);
+    assert.deepEqual(counts.slice(0, 2).map((t) => t.id), ['jewelGemEff', 'jewelEnhance'], f);
+    assert.equal(counts[1].maxTriesPerSlot, 300, f);
     const eb = p.rules.find((r) => r.equipByPower);
     if (eb) assert.deepEqual(eb.equipByPower.keepAffixes, [{ key: 'enhanceSuccess', min: 1 }, { key: 'hit', min: 1 }], f);
   }
