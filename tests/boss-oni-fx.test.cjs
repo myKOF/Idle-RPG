@@ -122,11 +122,11 @@ test('basic attacks are random among ram / skulls / flame without repeating the 
   assert.ok(basic.every((k, i) => i === 0 || k !== basic[i - 1]), 'never the same move twice in a row');
   for (const k of ['attack1', 'attack2', 'attack3']) assert.ok(basic.filter((x) => x === k).length > 70, k + ' is picked about a third of the time');
   assert.ok(casts.every((k) => k === 'attack1'));
-  for (const id of ['tower_boss_15', 'tower_boss_25']) assert.ok(BossOniFx.NPC_IDS[id], id);
+  for (const id of ['tower_boss_23', 'tower_boss_41']) assert.ok(BossOniFx.NPC_IDS[id], id);
 });
 
 test('the blue and purple versions spit and burn in their own colours (eyes and mist too); the red one keeps the original ones', () => {
-  for (const [npc, sfx] of [['tower_boss_5', ''], ['tower_boss_15', '-blue'], ['tower_boss_25', '-purple']]) {
+  for (const [npc, sfx] of [['tower_boss_5', ''], ['tower_boss_23', '-blue'], ['tower_boss_41', '-purple']]) {
     const f = fixture(); f.oni.data.npcId = npc; f.oni.body.npc3d.attackKey = 'attack2';
     f.fx.attack({ sourceId: 'tb-float', targets: ['pv-float'], hit: true }); f.fx.onActPlayed(f.oni, 1.333); f.run(3);
     assert.ok(f.played.some((p) => p.id === 'boss-oni-skull' + sfx), npc + ' skull');

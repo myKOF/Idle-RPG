@@ -21,8 +21,20 @@
 | 4 | 半人馬（2026-11-18 接入） | `boss4.glb`／`boss4_lv2.glb`／`boss4_lv3.glb` | 新增 | Thrust→Attack1、Slash→Attack2、Power→Attack3、Death→Die（見 `BOSS4_SOURCE.md`） |
 | 5 | 鬼面 | `boss5.glb`／`boss5_lv2.glb`／`boss5_lv3.glb` | 同 | 本來就是 |
 | 7 | 岩石怪（2026-11-19 三套材質） | `boss7.glb`／`boss7_lv2.glb`／`boss7_lv3.glb` | 五個動作GLB合併；BOSS7_2／3貼圖套回核准骨架 | run_fast_10_inplace→Walk、Axe_Spin_Attack→Attack1、Attack→Attack2、Spartan_Kick→Attack3、Shot_and_Fall_Forward→Die |
+| 11 | 炎斧魔王（2026-12-10 接入） | `boss11.glb` | 新增 | 本來就是標準動作名（見 `BOSS11_SOURCE.md`） |
 
 注意：`boss2.glb`、`boss3.glb` 這兩個檔名**原本是第1隻骷髏王的第二、三階**，現在分別是樹人與第3隻BOSS，舊版瀏覽器快取以 `?v=` 版號（`js/npc3d.js` 的 `VERSION`）區分，已換新。第4隻BOSS半人馬已於 2026-11-18 接為 `boss4.glb`。
+
+## 樓層排法：18 隻 × 3 套材質（使用者 2026-12-10）
+
+遊戲預計有 18 隻封魔塔BOSS，每隻三套材質。每座塔 50 層、NPC 表 `tower_boss_1`～`tower_boss_50` 各一列，51／101 層起回到第 1 列（地獄塔、煉獄塔共用同一組列）。
+
+- 第 s 套材質的第 k 隻在第 (s−1)×18＋k 列：第 1 套在第 1～18 列，第 2 套在第 19～36 列，第 3 套在第 37～50 列。
+- 第 3 套只排得下第 1～14 隻；第 15～18 隻的第 3 套不會出現在塔裡。
+- 各列的生命／攻擊／防禦／命中／閃避倍率代表樓層難度，留在原列；名稱、外觀、圖像、模型、動作、速度、射程、技能及備註跟著 BOSS 移動。
+- 還沒有模型的位置先沿用既有的 2D BOSS：第 11 隻的第 2、3 套用雷霆巨獸（boss_thunder），第 12～18 隻依序用鋼鐵魔像、劇毒之母、深淵領主、亡靈霜龍、聖焰審判官、風暴泰坦、混沌之影。模型做好後，把那隻的三列換掉即可。
+- 鬼面的藍／紫特效綁在 `tower_boss_23`／`tower_boss_41`（`js/boss-oni-fx.js`、`js/data.js` 的 `VFX_COMBAT_DEFAULTS.bossOni.variants`）。
+- 2026-12-10 以前的 `BOSS*_SOURCE.md`、`TOWER_*_SOURCE.md` 寫的列號與樓層是當時的排法（10 隻 × 3 套），以本節為準。
 
 ## NPC 表備註的外觀名稱（使用者 2026-11-18）
 

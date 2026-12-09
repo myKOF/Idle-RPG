@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/data.js'), 'utf8');
 const bosses = cfg.evalLiteral(cfg.extractLiteral(source, 'BOSS_LIST').literal);
 
-const materials = [[8,1,''],[18,2,'_lv2'],[28,3,'_lv3']];
+const materials = [[8,1,''],[26,2,'_lv2'],[44,3,'_lv3']];
 
 for(const [, ,suffix] of materials) test('formal BOSS8'+suffix+' keeps its normal-mapped material, final tail rig and five approved animation lengths', () => {
   const bytes = fs.readFileSync(path.join(root, 'images/models/npc3d/boss8'+suffix+'.glb'));
@@ -84,7 +84,7 @@ for(const [baseFloor,,suffix] of materials) test('gargoyle '+baseFloor+' repeats
     assert.deepEqual(boss.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(boss.maxHp,100);
   }
-  for(const i of [37,47]) {assert.equal(bosses[i].model3d,undefined);assert.equal(bosses[i].name,'聖焰審判官');}
+  for(const i of [15,33]) {assert.equal(bosses[i].model3d,undefined);assert.equal(bosses[i].name,'聖焰審判官');}
   const png=fs.readFileSync(path.join(root,'images/sprites/boss/boss8_gargoyle'+suffix+'.png'));
   assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1080);assert.equal(png[25],6);
 });

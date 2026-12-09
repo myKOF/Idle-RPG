@@ -11,9 +11,9 @@
    座標一律是畫面座標（與 VFX Runtime 的 ctx.posOf／footOf 相同）；1 米＝10 座標單位（BF_SYSTEM_UNITS_PER_METER）。 */
 (function (global) {
   'use strict';
-  /* 鬼面的三個貼圖版本：5／15／25 層（及每 50 層重複）
-     tower_boss_5 朱紅、tower_boss_15 藍、tower_boss_25 紫 */
-  var NPC_IDS = { tower_boss_5: 1, tower_boss_15: 1, tower_boss_25: 1 };
+  /* 鬼面的三個貼圖版本：第 5／23／41 層（及每 50 層重複；18 隻 BOSS × 3 套材質，第 n 套在第 (n−1)×18＋5 列）
+     tower_boss_5 朱紅、tower_boss_23 藍、tower_boss_41 紫 */
+  var NPC_IDS = { tower_boss_5: 1, tower_boss_23: 1, tower_boss_41: 1 };
   var PX_PER_MODEL_M = 58;          // Preset 的製作基準：縮放 1.8 的 BOSS，每個模型公尺約 58 畫面像素
   var UNITS_PER_M = 10;
   var ACT_WAIT_MS = 1800;           // 敵人出手事件（立即）與動作播放（延後約 240ms＋站定）之間最多等多久

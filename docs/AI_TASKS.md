@@ -19276,3 +19276,16 @@ Worker 存活且頁面正常完成載入。
 - 開工基線另跑mystery-merchant／merchant-cards-ui／gem-shop，共45項43過2敗，商人UI既有失敗為遺物排序舊索引假設與fixture缺uiBuffBadgeRemain；本案不改UI或消除這兩項失敗。npm.cmd run build共817檔語法／編譯全過；node tools/string-table/build_string_csv.cjs --check寫死0條；Git差異／whitespace與自我Review通過。未跑全庫、真人存檔／遊戲實機或桌面安裝包，這些為驗證限制，無本案新增已知功能風險。
 - 唯讀未改：AI規範／AGENTS／Workflow／prompts、factory.pushConveyor、newForge入爐／派發／拆解及其來源設定、UI商品可買狀態／失敗提示、Worker指令／shim／save與Store來源；其他類型商品仍走原grant。原Codex副本持續有其他作業的Task／Runes／Zone_Stage_Drops及data變更，均未接觸或納入；Antigravity的LV未提交內容保持。最後LV三方試合仍退出0，僅改其未碰觸的商人交易句。未開瀏覽器或建立擷取session，kill-test-browsers確認無殘留；沒有本案暫存產物或素材。
 - 交接：本段所在[Codex] fix: 商人購入裝備比照掉落入熔爐（SHA見交付）可供審閱合併；位於codex/merchant-equipment-20261208獨立分支／副本，未合併或推送develop／main／ai/codex。功能無未完成項；整合後重新載入即可，商品及原裝備存檔不需遷移。
+
+## BOSS11-AXE-DEMON-20261210 — 炎斧魔王接入封魔塔第 11 隻，塔改為 18 隻 × 3 套材質排法
+
+- Owner：Claude；Done，單人處理。使用者要求把已核准動作的 BOSS11 接進遊戲：「就放第11隻，其它的同步往後移，這個遊戲預計有18隻BOSS，每個BOSS都有三種材質」。使用者選定「一座塔內放滿三套」（第 1～18 列第 1 套、19～36 列第 2 套、37～50 列第 3 套，第 3 套只排到第 14 隻），空位「沿用現有的 2D BOSS」。
+- 預檢：.claude/check-conflicts.ps1 對 NPC.xlsx／CSV／data.js／boss-oni-fx.js／config_tables.cjs／index.html／相關測試皆無其他來源；僅 docs/AI_TASKS.md 有 ai/codex 407d6da3 插在檔首，本段附加在檔尾，不同區段。
+- 排法：各列的生命／攻擊／防禦／命中／閃避倍率（樓層難度，1＋0.02×(n−1) 等線性值）留在原列；名稱、屬性、外觀、圖像、縮放、速度、射程、魔法型、技能、備註、3D 模型與動作跟著 BOSS 移動。第 11 隻的第 2、3 套（第 29、47 列）暫用雷霆巨獸，第 12～18 隻依序暫用鋼鐵魔像、劇毒之母、深淵領主、亡靈霜龍、聖焰審判官、風暴泰坦、混沌之影。舊第 31、32、41、42 列重複的骷髏王移除。
+- BOSS11：tower_boss_11「炎斧魔王」，火屬性近戰（射程 5、非魔法型、攻速 1、移速 21），專屬旋風斬＋熔岩爆裂，隨機 4~6；模型 images/models/npc3d/boss11.glb、頭像 sprites/boss/boss11_axe_demon.png（1080 透明半身 3/4）。NPC_MODEL_LOOK 加 boss11。
+- Excel：以原生 Excel COM 改 NPC.xlsx 545 格（543 格搬移＋第 19／37 列備註原本誤寫「骷髏王1」改為 2／3），每次兩次正常重開比對值與數字格式、圖形數不變；--sync 後只保留 NPC.csv（其他表的既有 xlsx／CSV 落差未動），--apply NPC --write 只改 BOSS_LIST。
+- 連動：鬼面藍／紫特效改綁 tower_boss_23／41（js/boss-oni-fx.js、data.js VFX_COMBAT_DEFAULTS.bossOni.variants、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md）；index.html data.js／boss-oni-fx.js／bridge.js、sim.worker.js 的 data.js 及 WORKER_ASSET_VERSION 同步 20261210-boss11-v1；tools/boss4/verify-ingame.cjs 列號；boss4／7／8／9／10、npc3d-config、tower-boss3d、boss-oni-fx 測試改為新列號。docs/assets/TOWER_BOSS_MODEL_NAMING.md 新增排法一節，新增 docs/assets/BOSS11_SOURCE.md。
+- 素材庫：claude-authored/boss11-axe-demon-20261210/（使用者原檔、長斧與動作製作腳本、可編輯 blend、成品、頭像、params、qa 截圖與 runtime.json，manifest SHA-256）；tools/boss11/export.cjs --apply／--check 匯出驗證，tools/boss11/verify-runtime.cjs 實機驗證。
+- 驗證：npm.cmd run build 817 檔通過；String 檢查寫死 0 條。全庫 node --test 6780 項：HEAD 基準 791 敗、修改後 788 敗，逐名比對無新增失敗；唯一改名的 tower-boss3d 項目仍卡在改動前就過期的「3 骷髏王Ⅲ」斷言，暫時略過該行與另兩條既有過期斷言（角獸騎士攻速 0.4、「2 樹人」）後新斷言全過。實機（一次性無畫面瀏覽器、靜音、不讀玩家存檔）：Npc3D 180 個姿勢無空白／裁切，塔第 11 層 Walk／Attack1／2／3／Die 皆播出，死亡停在最後一格後依統一規則淡出，Console 錯誤／警告 0；kill-test-browsers 確認無殘留。
+- 素材庫 Commit：4a567930。
+- 已知：攻擊動作 1.8～2.1 秒在攻速 1 下會以約 2.1～2.5 倍速播放（與既有 BOSS 同一套規則）；第 2、3 套材質與第 12～18 隻模型待製作。

@@ -46,7 +46,7 @@ test('NPC workbook, export and note generator agree on all three 岩石怪 mater
   const xlsx = cfg.readXlsxRows(path.join(root, 'config/Excel/NPC.xlsx'));
   assert.deepEqual(xlsx, csv);
   const h = csv[0];
-  for (const [id, number, suffix] of [['tower_boss_7', 1, ''], ['tower_boss_17', 2, '_lv2'], ['tower_boss_27', 3, '_lv3']]) {
+  for (const [id, number, suffix] of [['tower_boss_7', 1, ''], ['tower_boss_25', 2, '_lv2'], ['tower_boss_43', 3, '_lv3']]) {
     const row = csv.find(r => r[0] === id);
     assert.equal(row[h.indexOf('NPC名稱')], '岩石怪');
     assert.ok(row[h.indexOf('備註')].startsWith('外觀：岩石怪' + number + '｜'));
@@ -69,7 +69,7 @@ test('the three BOSS7 materials repeat on their own independent tower rows', () 
     towerBossDefFor: f => bosses[(f - 1) % bosses.length],
     npcCombatProfile: b => ({ aspd: b.atkSpeed, runSpeed: b.runSpeed, atkRange: b.atkRange, sightRange: b.sightRange }), ELEMENTS: ['ice'] };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'js/tower.js'), 'utf8'), context);
-  for (const [baseFloor, suffix] of [[7, ''], [17, '_lv2'], [27, '_lv3']]) {
+  for (const [baseFloor, suffix] of [[7, ''], [25, '_lv2'], [43, '_lv3']]) {
     for (const floor of [baseFloor, baseFloor + 50, baseFloor + 100]) {
       const boss = context.makeBoss(floor);
       assert.equal(boss.npcId, 'tower_boss_' + baseFloor);

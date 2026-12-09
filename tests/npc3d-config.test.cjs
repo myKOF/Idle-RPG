@@ -16,20 +16,22 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
   const current = bosses(source);
   assert.equal(result.length, 50);
   for (let i = 0; i < result.length; i++) {
-    if (i === 1 || i === 11 || i === 21) {
-      const suffix = i === 1 ? '' : '_lv' + (i === 11 ? 2 : 3);
+    /* 18 隻 BOSS × 3 套材質：第 s 套的第 k+1 隻在第 (s−1)×18＋k+1 列；第 3 套只排到第 14 隻（共 50 列） */
+    const k = i % 18, skin = Math.floor(i / 18) + 1, skinSuffix = skin === 1 ? '' : '_lv' + skin;
+    if (k === 1) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, current[i].name, 'round-trip preserves the current authoritative NPC name');
       assert.equal(result[i].img, 'sprites/boss/boss_treant' + suffix + '.png');
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss2' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 2 || i === 12 || i === 22) {
-      const suffix = i === 2 ? '' : '_lv' + (i === 12 ? 2 : 3);
+    } else if (k === 2) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, current[i].name);
       assert.equal(result[i].img, 'sprites/boss/boss3_character' + suffix + '.png');
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss3' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 3 || i === 13 || i === 23) {
-      const suf = i === 3 ? '' : '_lv' + (i === 13 ? 2 : 3);
+    } else if (k === 3) {
+      const suf = skinSuffix;
       assert.equal(result[i].name, current[i].name);
       assert.equal(result[i].atkSpeed, 0.4);
       assert.equal(result[i].atkRange, 5);
@@ -37,15 +39,15 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss4' + suf + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 4 || i === 14 || i === 24) {
-      const suf = i === 4 ? '' : '_lv' + (i === 14 ? 2 : 3);
+    } else if (k === 4) {
+      const suf = skinSuffix;
       assert.equal(result[i].name, current[i].name);
       assert.equal(result[i].img, 'sprites/boss/boss5_oni' + suf + '.png');
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss5' + suf + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 5 || i === 15 || i === 25) {
-      const suffix = { 5: '', 15: '_lv2', 25: '_lv3' }[i];
+    } else if (k === 5) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, '深淵領主');
       assert.equal(result[i].attr, 'dark');
       assert.equal(result[i].elem, null);
@@ -56,36 +58,43 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss6' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 6 || i === 16 || i === 26) {
-      const suffix = i === 6 ? '' : '_lv' + (i === 16 ? 2 : 3);
+    } else if (k === 6) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, current[i].name, 'round-trip preserves the current authoritative NPC name');
       assert.equal(result[i].img, 'sprites/boss/boss7_rock' + suffix + '.png');
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss7' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 7 || i === 17 || i === 27) {
-      const suffix = { 7: '', 17: '_lv2', 27: '_lv3' }[i];
+    } else if (k === 7) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, '石像鬼');
       assert.equal(result[i].img, 'sprites/boss/boss8_gargoyle' + suffix + '.png');
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss8' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i === 8 || i === 18 || i === 28) {
-      const suffix = { 8: '', 18: '_lv2', 28: '_lv3' }[i];
+    } else if (k === 8) {
+      const suffix = skinSuffix;
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss9' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
       assert.equal(result[i].img, 'sprites/boss/boss9_lizard' + suffix + '.png');
       assert.equal(result[i].atkSpeed, 3);
-    } else if (i === 9 || i === 19 || i === 29) {
-      const suffix = { 9: '', 19: '_lv2', 29: '_lv3' }[i];
+    } else if (k === 9) {
+      const suffix = skinSuffix;
       assert.equal(result[i].name, '熔岩巨人');
       assert.equal(result[i].img, 'sprites/boss/boss10_lava' + suffix + '.png');
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss10' + suffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (i % 10 < 2) {
-      const variant = i % 10 + 1;
-      assert.equal(result[i].name, ['骷髏王', '骷髏王Ⅱ', '骷髏王Ⅲ'][variant - 1]);
-      assert.equal(result[i].img, 'sprites/boss/boss_skeleton_king' + (variant === 1 ? '' : '_lv' + variant) + '.png');
+    } else if (k === 0) {
+      assert.equal(result[i].name, '骷髏王');
+      assert.equal(result[i].img, 'sprites/boss/boss_skeleton_king.png');
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
-      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss1' + (variant === 1 ? '' : '_lv' + variant) + '.glb');
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss1' + skinSuffix + '.glb');
+      assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
+    } else if (k === 10 && skin === 1) {
+      assert.equal(result[i].name, '炎斧魔王');
+      assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange], ['fire', null, 5]);
+      assert.deepEqual(result[i].skills.ex, ['e_whirlwind', 'e_moltenblast']);
+      assert.equal(result[i].img, 'sprites/boss/boss11_axe_demon.png');
+      assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss11.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));
