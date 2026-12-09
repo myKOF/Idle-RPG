@@ -1,3 +1,14 @@
+## DISK-CLEANUP-20261209 — 清理模擬輸出與過期驗證產物
+
+- Owner：Codex，Done，單人處理。使用者授權清理整個 `D:\MyGame\Idle-RPG` 的不必要暫存、更新殘留及測試資料；已完成全目錄容量盤點、工作副本狀態、fetch與衝突預檢、程序使用狀態核對。初始一般檔案合計85,100,608,798 bytes（79.26 GiB），盤點不跟隨junction／符號連結。
+- 允許：確認可重建且未受Git追蹤的sim_batch／sim_out輸出、舊版驗證解壓副本、已完成QA的畫面／日誌暫存；乾淨、已推送且HEAD完整在develop歷史內的game-help與merchant獨立臨時worktree可依Git正式移除流程清除。僅本段為受版控修改；禁止刪改正式素材／來源、配置、真人存檔、正式測試／fixtures、固定AI／develop／production工作區、Git物件與分支、Excel修復備份或其他進行中修改，不合併或推送。
+- 驗收：逐目標絕對路徑／根目錄邊界／reparse point／受追蹤檔案及巢狀倉庫保護，刪前再次核對無使用中程序；清理明細保存於專案外。清理後重新盤點、比對保留副本狀態／HEAD與分支、執行Build及既有模擬策略smoke；差異自我檢查後獨立提交紀錄。
+- 完成：33個忽略中的模擬輸出資料夾52.994 GiB、develop/logs內三個可由歷史重建的解壓驗證副本8.011 GiB、七個已停用QA瀏覽器profile 0.090 GiB、Codex/tmp內3,057個確認為畫面／逐幀圖／日誌／合併中間產物0.923 GiB；Excel、Blender、模型及用途未明原始素材暫存保留，未整批清空tmp或logs。
+- 臨時副本：codex/tmp/game-help-worktree與codex-merchant-equipment-20261208兩者皆為84742a8d、乾淨（含未追蹤／忽略檔檢查）、與各自遠端一致且HEAD完整在develop歷史內；以git worktree remove正常移除4.094 GiB及約0.016 GiB副本管理資料，未force、未刪分支或Git物件。五個固定工作區保持。
+- 結果：清理後14,095,816,657 bytes（13.13 GiB），減少71,004,792,141 bytes（66.13 GiB，約83.4%）；一般檔案64,941→31,288。3,119項目標移除／保留副本HEAD／index／status／所有分支與標籤參照驗證全過；此快照在本段最終更新與紀錄Commit前取得，後續只有本案紀錄提交造成預期Git變動。未新增玩家文字、數值、素材或功能，無素材庫／LV異動。
+- 驗證：npm.cmd run build，817檔語法／編譯通過；node --test tests/sim-policy-smoke.test.cjs，1/1通過，實跑9份策略各0.5模擬小時，無壞路徑及不變式失敗，系統暫存自行清除；node tools/kill-test-browsers.cjs確認無殘留，Git差異／whitespace自我檢查通過。未跑全庫、真人存檔或安裝包，沒有本輪瀏覽器／擷取工作階段。
+- 唯讀未改：共通規範／AGENTS／Workflow／prompts、gitignore／package、衝突工具、scripts/run_sim.js／run_batch.js與既有smoke、全部保留副本Git狀態。完整前後盤點與逐檔刪除清單留於專案外Codex visualizations的idle-rpg-cleanup-20261209交付目錄；本案獨立Commit僅含本段，未合併／推送。清理立即生效，可審閱合併紀錄；舊測試細節需重跑產生，後續長批次仍可能累積日誌，無本案未完成項。
+
 ## SYNC-ALL-AI-20261207 — 整合開箱／背包與 Claude 策略更新
 
 - Owner：Codex，整合。使用者輸入 `1`；初始 develop 為 `8a58dee0d30519e335123e2e99347a1e1d44ae3d`。先合併 Codex `bf63e8544bad1178d756d3f37040ee8755d1a25f` 的4筆提交（開箱依熔爐分流、背景切頁／背包效能、任務調整），建立 `aa438e53`；再合併 Claude `960a805a82a23c7758d20ed3f2c1bf175d7cc735` 的2筆提交（寶箱升級／開啟時機、技能升級梯隊）。兩次均無文字衝突，整合樹與三方試跑 `8f5168970e46d5243d6395f8479e858e3c58c4e5` 一致，追加本段前完整保留雙方成果。共同修改 chest.js 為不同區段，分流與面板欄位均保留。
@@ -19306,3 +19317,11 @@ Worker 存活且頁面正常完成載入。
 - 資料：NPC.xlsx 無三方衝突，工作檔與已暫存來源雜湊相同。既有工具匯出 NPC 531 列，LF 正規化後完全符合已暫存的 NPC.csv。匯出工具也觸及其他表，已還原那些匯出副作用。套用 NPC 時重建 11 個字面值，語意差異 0。BOSS11 素材庫既有提交 `4a567930`，18 份來源與遊戲成品通過雜湊檢查。
 - 驗證：15 套相關測試 199 項，189 通過、10 項既有失敗。以唯讀 Git blob 載入原始來源重跑，8 項塔王／NPC 失敗在 `463d2157` 逐項重現，Demo 技能耗魔與 Worker 指令分類 2 項在 `0752a54e` 重現。既有斷言保留。另以正式塔王模組驗證 BOSS11 循環、第二／三套材質位置、50 層五項倍率、Demo 三區與各入口快取版本，全部通過。
 - 交接：`npm.cmd run build` 818 檔通過；String 寫死文字 0 條；`git diff HEAD --check` 通過。驗證紀錄在 `logs/sync-20261210-boss11-*.tap` 與 `logs/sync-20261210-boss11-build.log`。本次範圍為程式、資料及自動檢查。四個工作檔已解衝突，可由控制器暫存及完成合併提交。
+
+## SYNC-RESUME-20261210 — 完成BOSS11整合與三AI回同步
+
+- Owner：Codex；整合驗收完成。使用者簡寫1授權。接續已建立的develop合併3e1ea8c2（保留0752a54e的Demo三區與463d2157的BOSS11），納入ai/codex 407d6da3的暫存清理紀錄；本輪不修改遊戲程式／配置／素材，不發布main、不重試歷史被拒的清理。
+- 中斷原因：Task.csv被Git列為未提交，但實際檔案與HEAD逐位元相同，Git內容雜湊亦同64c70e03；逐檔git add刷新索引後清除錯誤狀態，沒有修改／遺失任何任務值。任務紀錄自訂合併器因歷史重複##標題停止，改以原始HEAD／共同基底／MERGE_HEAD執行標準git merge-file三方試合，退出0，核對雙側全部標題保留後採用，沒有刪除重複歷史段落。
+- 複驗：`node --test --test-concurrency=4 --test-reporter=tap tests/demo-edition.test.cjs tests/demo-inventory-capacity.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/sim-policy-smoke.test.cjs`41項40過，唯一Demo技能耗魔knife:0的20≠25在原0752a54e已重現；九份策略各0.5小時smoke通過。日誌logs/sync-20261210-resume.tap。原完整相關回歸199項189過10敗，兩端只讀基線34項26過8敗及27項25過2敗涵蓋全部10個失敗；既有斷言保持，未宣稱全庫通過。
+- 檢查：`node tools/boss11/export.cjs --check`18份來源與執行成品一致；`node tools/config_tables.cjs --apply NPC`11個字面值語意變更0；String2580條／ef3567b2同步、寫死顯示文字0。遊戲程式與已建置通過818檔的3e1ea8c2逐位元保持，沿用該次Build結果；本輪只合併與追加任務文件。素材庫4a567930乾淨且與遠端一致，沒有新素材需提交；未執行真人存檔、安裝包或全庫，沒有本輪瀏覽器／擷取session。
+- 交接：本段所在合併提交保留所有來源歷史，正常推送develop並將三個乾淨固定AI工作區快轉至整合結果。Antigravity目前工作區乾淨且已提交，先前暫留未完成文件的條件已不存在，本次可正常同步；已退役並移除的game-help／merchant工作副本不重建，保留其本地／遠端分支與歷史。main保持e23b6747。最終SHA及來源包含核對見同步報告。
