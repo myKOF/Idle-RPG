@@ -33,7 +33,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 120; i++) { await sleep(500); if (await ev('!!(window.Npc3D && window.Hero3D && window.BOSS_LIST && window.PIXI)')) break; }
     const result = await ev(`(async () => {
       const out = [];
-      for (const id of ['tower_boss_4', 'tower_boss_14', 'tower_boss_24']) {
+      for (const id of ['tower_boss_4', 'tower_boss_22', 'tower_boss_40']) {
         const b = BOSS_LIST.find(x => x.id === id), def = Npc3D.definition(b);
         if (!def) throw new Error(id + ' has no model3d');
         const body = await Npc3D.create(def), ctrl = body.npc3d.controller;

@@ -19286,3 +19286,23 @@ Worker 存活且頁面正常完成載入。
 - 行為驗證：Demo 地圖與首通通知兩項回歸通過，涵蓋自動推進開／關及正式版。桌面冒煙以隔離存檔驗證進入森林、實際擊敗 200 關首領、點確定關閉提示、重刷不重複顯示、熔岩山拒絕進入。建置 817 檔通過。
 - 回歸比對：全庫測試比對基線 `95f7f30d`。既有失敗包括 Demo 技能耗魔斷言；新發現的共用文字表版號落差已同步至 VFX 編輯器。之後重跑快取、String、世界地圖與首領回歸，共 28 項通過。
 - 唯讀查核 Zones、存檔與 Worker 協議。可由使用者將功能提交整合至 develop。
+
+## BOSS11-AXE-DEMON-20261210 — 炎斧魔王接入封魔塔第 11 隻，塔改為 18 隻 × 3 套材質排法
+
+- Owner：Claude；Done，單人處理。使用者要求把已核准動作的 BOSS11 接進遊戲：「就放第11隻，其它的同步往後移，這個遊戲預計有18隻BOSS，每個BOSS都有三種材質」。使用者選定「一座塔內放滿三套」（第 1～18 列第 1 套、19～36 列第 2 套、37～50 列第 3 套，第 3 套只排到第 14 隻），空位「沿用現有的 2D BOSS」。
+- 預檢：.claude/check-conflicts.ps1 對 NPC.xlsx／CSV／data.js／boss-oni-fx.js／config_tables.cjs／index.html／相關測試皆無其他來源；僅 docs/AI_TASKS.md 有 ai/codex 407d6da3 插在檔首，本段附加在檔尾，不同區段。
+- 排法：各列的生命／攻擊／防禦／命中／閃避倍率（樓層難度，1＋0.02×(n−1) 等線性值）留在原列；名稱、屬性、外觀、圖像、縮放、速度、射程、魔法型、技能、備註、3D 模型與動作跟著 BOSS 移動。第 11 隻的第 2、3 套（第 29、47 列）暫用雷霆巨獸，第 12～18 隻依序暫用鋼鐵魔像、劇毒之母、深淵領主、亡靈霜龍、聖焰審判官、風暴泰坦、混沌之影。舊第 31、32、41、42 列重複的骷髏王移除。
+- BOSS11：tower_boss_11「炎斧魔王」，火屬性近戰（射程 5、非魔法型、攻速 1、移速 21），專屬旋風斬＋熔岩爆裂，隨機 4~6；模型 images/models/npc3d/boss11.glb、頭像 sprites/boss/boss11_axe_demon.png（1080 透明半身 3/4）。NPC_MODEL_LOOK 加 boss11。
+- Excel：以原生 Excel COM 改 NPC.xlsx 545 格（543 格搬移＋第 19／37 列備註原本誤寫「骷髏王1」改為 2／3），每次兩次正常重開比對值與數字格式、圖形數不變；--sync 後只保留 NPC.csv（其他表的既有 xlsx／CSV 落差未動），--apply NPC --write 只改 BOSS_LIST。
+- 連動：鬼面藍／紫特效改綁 tower_boss_23／41（js/boss-oni-fx.js、data.js VFX_COMBAT_DEFAULTS.bossOni.variants、docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md）；index.html data.js／boss-oni-fx.js／bridge.js、sim.worker.js 的 data.js 及 WORKER_ASSET_VERSION 同步 20261210-boss11-v1；tools/boss4/verify-ingame.cjs 列號；boss4／7／8／9／10、npc3d-config、tower-boss3d、boss-oni-fx 測試改為新列號。docs/assets/TOWER_BOSS_MODEL_NAMING.md 新增排法一節，新增 docs/assets/BOSS11_SOURCE.md。
+- 素材庫：claude-authored/boss11-axe-demon-20261210/（使用者原檔、長斧與動作製作腳本、可編輯 blend、成品、頭像、params、qa 截圖與 runtime.json，manifest SHA-256）；tools/boss11/export.cjs --apply／--check 匯出驗證，tools/boss11/verify-runtime.cjs 實機驗證。
+- 驗證：npm.cmd run build 817 檔通過；String 檢查寫死 0 條。全庫 node --test 6780 項：HEAD 基準 791 敗、修改後 788 敗，逐名比對無新增失敗；唯一改名的 tower-boss3d 項目仍卡在改動前就過期的「3 骷髏王Ⅲ」斷言，暫時略過該行與另兩條既有過期斷言（角獸騎士攻速 0.4、「2 樹人」）後新斷言全過。實機（一次性無畫面瀏覽器、靜音、不讀玩家存檔）：Npc3D 180 個姿勢無空白／裁切，塔第 11 層 Walk／Attack1／2／3／Die 皆播出，死亡停在最後一格後依統一規則淡出，Console 錯誤／警告 0；kill-test-browsers 確認無殘留。
+- 素材庫 Commit：4a567930。
+- 已知：攻擊動作 1.8～2.1 秒在攻速 1 下會以約 2.1～2.5 倍速播放（與既有 BOSS 同一套規則）；第 2、3 套材質與第 12～18 隻模型待製作。
+
+## SYNC-DEMO-BOSS11-20261210 — Demo 迷霧森林與封魔塔 BOSS11 整合
+
+- Owner：Codex。控制器授權整合 develop 原始 HEAD `0752a54e` 與 MERGE_HEAD `463d2157`，共用基底 `84742a8d`。保留兩筆任務紀錄、Demo 開放三區及森林首通提示、BOSS11 第 11／61／111 層與 18 隻 × 3 套材質排法、鬼面特效第 23／41 列綁定。主頁 data／bridge／boss-oni-fx 與 Worker 的版本同步為 `20261210-merge-demo-boss11-v1`。VFX 編輯器未載入這三支程式，共用腳本版號回歸通過。
+- 資料：NPC.xlsx 無三方衝突，工作檔與已暫存來源雜湊相同。既有工具匯出 NPC 531 列，LF 正規化後完全符合已暫存的 NPC.csv。匯出工具也觸及其他表，已還原那些匯出副作用。套用 NPC 時重建 11 個字面值，語意差異 0。BOSS11 素材庫既有提交 `4a567930`，18 份來源與遊戲成品通過雜湊檢查。
+- 驗證：15 套相關測試 199 項，189 通過、10 項既有失敗。以唯讀 Git blob 載入原始來源重跑，8 項塔王／NPC 失敗在 `463d2157` 逐項重現，Demo 技能耗魔與 Worker 指令分類 2 項在 `0752a54e` 重現。既有斷言保留。另以正式塔王模組驗證 BOSS11 循環、第二／三套材質位置、50 層五項倍率、Demo 三區與各入口快取版本，全部通過。
+- 交接：`npm.cmd run build` 818 檔通過；String 寫死文字 0 條；`git diff HEAD --check` 通過。驗證紀錄在 `logs/sync-20261210-boss11-*.tap` 與 `logs/sync-20261210-boss11-build.log`。本次範圍為程式、資料及自動檢查。四個工作檔已解衝突，可由控制器暫存及完成合併提交。

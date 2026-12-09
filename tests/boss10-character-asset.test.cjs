@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const cfg = require('../tools/config_tables.cjs');
 
-for (const [baseFloor, material, suffix] of [[10,1,''],[20,2,'_lv2'],[30,3,'_lv3']]) test('BOSS10 material '+material+' carries the five supplied motions and its tower appearance', () => {
+for (const [baseFloor, material, suffix] of [[10,1,''],[28,2,'_lv2'],[46,3,'_lv3']]) test('BOSS10 material '+material+' carries the five supplied motions and its tower appearance', () => {
   const modelPath = 'images/models/npc3d/boss10'+suffix+'.glb';
   const model = fs.readFileSync(require.resolve('../'+modelPath));
   assert.equal(model.readUInt32LE(0), 0x46546c67);
@@ -46,7 +46,7 @@ for (const [baseFloor, material, suffix] of [[10,1,''],[20,2,'_lv2'],[30,3,'_lv3
   assert.equal(boss.model3d.file, modelPath);
   assert.equal(boss.img, 'sprites/boss/boss10_lava'+suffix+'.png');
   assert.deepEqual(Object.values(boss.model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-  for (const floor of [9, 40, 50]) assert.equal(bosses[floor-1].model3d, undefined);
+  for (const floor of [12, 29, 50]) assert.equal(bosses[floor-1].model3d, undefined);
 
   const formula = fs.readFileSync(require.resolve('../js/formula.js'), 'utf8');
   const lookupSource = formula.match(/^function towerBossDefFor\(floor\) \{[\s\S]*?^\}/m)?.[0];
