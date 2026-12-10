@@ -8543,7 +8543,7 @@ var BattleRenderer = (function () {
     S.app.renderer.resize(w, h);
     layoutScene();
   }
-  /* 回到前景／context 還原後的保險：context 還遺失就要求還原；清掉尺寸快取讓 resize 走完整流程（含場景版面重建），再補畫一幀。 */
+  /* 只有 context 還原才強制重建尺寸、場景並補畫。一般回前景沿用尺寸快取及 ticker。 */
   function reviveCanvas(reason) {
     if (!S.app || !S.ready || S.failed) return;
     try {
@@ -8554,9 +8554,10 @@ var BattleRenderer = (function () {
         if (ext && ext.restoreContext) ext.restoreContext();
         return;   // 還原完成會再觸發 webglcontextrestored
       }
-      S.canvasW = 0; S.canvasH = 0;
+      var restored = reason === 'restored';
+      if (restored) { S.canvasW = 0; S.canvasH = 0; }
       resize();
-      S.app.render();
+      if (restored) S.app.render();
     } catch (e) { console.warn('[battle-renderer] 畫布重建失敗', e); }
   }
   function currentResolution() {
@@ -8601,9 +8602,25 @@ var BattleRenderer = (function () {
     /* 分頁切到背景：rAF 停擺，這時候還活著的特效會整批凍在畫面上，
        回到前景時就是一堆殘留的小圖示與圈點。乾脆直接清掉（與 DOM 版
        handleVisibilityChange 呼叫 vfxSetEnabled(false) 的處置一致）。 */
+    var rendererHidden = documentHidden(), visibleCheck = 0, canvasRestored = false;
+    function checkVisibleCanvas() {
+      visibleCheck = 0;
+      if (documentHidden()) return;
+      retryVfxRuntimeIfMissing();
+      reviveCanvas(canvasRestored ? 'restored' : 'visible');
+      canvasRestored = false;
+    }
     function onRenderVisibilityChange() {
-      if (documentHidden()) { clearAllFx(); clearAllFloats(); S.later.dropped += S.later.q.length; S.later.q.length = 0; }
-      else { retryVfxRuntimeIfMissing(); setTimeout(function () { if (!documentHidden()) reviveCanvas('visible'); }, 150); }
+      var hidden = documentHidden();
+      if (hidden === rendererHidden) return;
+      rendererHidden = hidden;
+      if (hidden) {
+        clearTimeout(visibleCheck);
+        visibleCheck = 0;
+        clearAllFx(); clearAllFloats(); S.later.dropped += S.later.q.length; S.later.q.length = 0;
+      } else {
+        visibleCheck = setTimeout(checkVisibleCanvas, 150);
+      }
     }
     document.addEventListener('visibilitychange', onRenderVisibilityChange);
     document.addEventListener('gamevisibilitychange', onRenderVisibilityChange);
@@ -8616,7 +8633,8 @@ var BattleRenderer = (function () {
       });
       S.app.canvas.addEventListener('webglcontextrestored', function () {
         console.warn('[battle-renderer] WebGL context 已還原，重建場景');
-        reviveCanvas('restored');
+        canvasRestored = true;
+        if (!documentHidden() && !visibleCheck) checkVisibleCanvas();
       });
     }
 

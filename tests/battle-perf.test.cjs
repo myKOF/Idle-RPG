@@ -9,6 +9,27 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const perfSrc = read('js/battle-perf.js');
 const coreSrc = read('js/vfx-core.js');
 
+test('一般回前景沿用畫布尺寸快取；WebGL 還原才重建並補畫', () => {
+  const renderer = read('js/battle-renderer.js');
+  const revive = renderer.slice(renderer.indexOf('  function reviveCanvas('), renderer.indexOf('  function currentResolution('));
+  const calls = [];
+  let lost = false;
+  const state = { ready: true, canvasW: 800, canvasH: 500, app: {
+    renderer: { gl: { isContextLost: () => lost, getExtension: () => ({ restoreContext: () => calls.push('restore') }) } },
+    render: () => calls.push('render')
+  } };
+  const scope = vm.createContext({ S: state, console: { warn() {} }, resize: () => calls.push([state.canvasW, state.canvasH]) });
+  vm.runInContext(revive, scope);
+  scope.reviveCanvas('visible');
+  assert.deepEqual(calls.splice(0), [[800, 500]]);
+  lost = true;
+  scope.reviveCanvas('visible');
+  assert.deepEqual(calls.splice(0), ['restore']);
+  lost = false;
+  scope.reviveCanvas('restored');
+  assert.deepEqual(calls, [[0, 0], 'render']);
+});
+
 /* 2026-09-30：使用者回報敵人越多、連鎖特效越滾越多，FPS 掉到 7，但本機（同一張 GPU）量不出來。
    battle-perf.js 是為了在使用者自己的場景裡量「時間花在哪」，所以這裡釘的是：
    統計的視窗與算式、掛勾真的數得到東西、以及非內部版本一行都不做。 */

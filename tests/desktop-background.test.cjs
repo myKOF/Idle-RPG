@@ -9,13 +9,21 @@ const source = fs.readFileSync(require.resolve('../js/game-visibility.js'), 'utf
 
 function harness(desktop = true) {
   const events = new EventEmitter();
+  const frames = new Map();
+  let frameId = 0;
   let update, resolve;
   const query = new Promise(r => { resolve = r; });
   const document = { hidden: false, addEventListener: events.on.bind(events), dispatchEvent: e => events.emit(e.type) };
-  const c = { document, Event: class { constructor(type) { this.type = type; } }, console,
-    window: desktop ? { ApexHost: { activity: { get: () => query, onChange: fn => { update = fn; } } } } : {} };
+  const window = {
+    requestAnimationFrame(fn) { frames.set(++frameId, fn); return frameId; },
+    cancelAnimationFrame(id) { frames.delete(id); }
+  };
+  if (desktop) window.ApexHost = { activity: { get: () => query, onChange: fn => { update = fn; } } };
+  const c = { document, Event: class { constructor(type) { this.type = type; } }, console, window };
   vm.createContext(c); vm.runInContext(source, c);
-  return { c, document, resolve, update: state => update(state), fire: name => events.emit(name) };
+  function paint() { const batch = Array.from(frames.values()); frames.clear(); batch.forEach(fn => fn()); }
+  return { c, document, resolve, update: state => update(state), fire: name => events.emit(name),
+    paint, settle() { paint(); paint(); } };
 }
 function ticker() {
   return { started: true, starts: 0, stops: 0,
@@ -55,29 +63,47 @@ test('原生活動事件接入 GameVisibility 後，失焦不停止 ticker，隱
   minimized = true; win.emit('minimize');
   assert.equal(h.c.GameVisibility.isHidden(), true); assert.equal(t.started, false);
   minimized = false; win.emit('restore');
-  assert.equal(h.c.GameVisibility.isHidden(), false); assert.equal(t.started, true);
+  assert.equal(h.c.GameVisibility.isHidden(), false); assert.equal(t.started, false);
+  h.paint(); assert.equal(t.started, false);
+  h.paint(); assert.equal(t.started, true);
   visible = false; win.emit('hide');
   assert.equal(t.started, false);
   visible = true; win.emit('show');
-  assert.equal(h.c.GameVisibility.isHidden(), false); assert.equal(t.started, true);
+  assert.equal(h.c.GameVisibility.isHidden(), false);
+  h.settle(); assert.equal(t.started, true);
 });
 
 test('較早的初始查詢不得覆蓋新的原生視窗事件，停止中的 ticker 不被喚醒', async () => {
   const h = harness(); const t = ticker(); const stopped = ticker(); stopped.started = false;
   h.c.GameVisibility.trackTicker(t); h.c.GameVisibility.trackTicker(stopped);
   assert.equal(t.started, false);
-  h.update({ background: false }); assert.equal(t.started, true); assert.equal(stopped.started, false);
+  h.update({ background: false }); h.settle();
+  assert.equal(t.started, true); assert.equal(stopped.started, false);
   h.resolve({ background: true }); await Promise.resolve();
   assert.equal(h.c.GameVisibility.isHidden(), false);
   h.update({ background: true }); t.start(); assert.equal(t.started, false);
-  h.update({ background: false }); assert.equal(t.started, true);
+  h.update({ background: false }); h.settle(); assert.equal(t.started, true);
 });
 
 test('網頁版原生 visibility 仍停止／恢復繪圖，手動 stop 的意圖會保留', () => {
   const h = harness(false); const t = ticker(); h.c.GameVisibility.trackTicker(t);
   h.document.hidden = true; h.fire('visibilitychange'); assert.equal(t.started, false);
   t.stop(); h.document.hidden = false; h.fire('visibilitychange'); assert.equal(t.started, false);
+  h.settle();
   t.start(); assert.equal(t.started, true);
+});
+
+test('可見狀態雙重通知只恢復一次，再切到背景會取消尚未恢復的幀', () => {
+  const h = harness(); h.update({ background: false });
+  const t = ticker(); h.c.GameVisibility.trackTicker(t);
+  h.update({ background: true });
+  h.update({ background: false }); h.fire('visibilitychange');
+  t.start(); assert.equal(t.started, false);
+  h.paint();
+  h.update({ background: true });
+  h.settle(); assert.equal(t.starts, 0);
+  h.update({ background: false }); h.fire('visibilitychange');
+  h.settle(); assert.equal(t.starts, 1);
 });
 
 test('背景顯示暫停與選單 GameClock 暫停交錯時，不會誤啟動或永久停止 ticker', () => {
@@ -92,6 +118,7 @@ test('背景顯示暫停與選單 GameClock 暫停交錯時，不會誤啟動或
     for (const action of sequence) {
       if (action === 'hide' || action === 'show') { hidden = action === 'hide'; h.update({ background: hidden }); }
       else { paused = action === 'pause'; h.c.GameClock.setPaused(paused); }
+      h.settle();
       assert.equal(t.started, !hidden && !paused, sequence.join('/'));
     }
   }
