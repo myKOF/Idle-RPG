@@ -1,0 +1,28 @@
+{
+  "task": "CHEST-BRONZE-SFX-20261210",
+  "author": "Codex",
+  "origin": "Original procedural synthesis: modal oscillators, filtered random noise, envelopes and finite stereo reflections. No third-party audio, samples, recordings or sound libraries.",
+  "source": "Initial chest audition candidate 03-crystal-magic.wav, selected by user on 2026-12-10.",
+  "authorization": "User selected candidate 3 exclusively for bronze chest (Chest ID 1).",
+  "file": "bronze-open.wav",
+  "sha256": "5936657e803cd11fe6f0a6d801ffe29930076f56212cc390829aa1e82b9de225",
+  "bytes": 355278,
+  "format": {
+    "codec": "PCM",
+    "channels": 2,
+    "sampleRate": 48000,
+    "bits": 16,
+    "frames": 88800,
+    "seconds": 1.85
+  },
+  "production": {
+    "generator": "source/audition-generate.py",
+    "candidate": "03-crystal-magic",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "mastering": "FFmpeg 9.0.2, two-pass loudnorm -21 LUFS / -2 dBTP; approved WAV copied byte-for-byte"
+  },
+  "playback": "Once at actual shake completion / lid opening, through UISound uiSfxGain and existing 0.65 mix level. Other chest IDs remain silent. Dismissal, background and mute cancel stale playback.",
+  "libraryRelativePath": "codex-authored/chest-bronze-crystal-20261210",
+  "gameRelativePath": "audio/chests/bronze-open.wav"
+}

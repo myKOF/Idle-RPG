@@ -1,3 +1,14 @@
+## CHEST-BRONZE-SFX-20261210 — 青銅寶箱專用開啟音效與精良五款試聽
+
+- Owner：Codex；Done，單人處理。使用者選定先前第 3 款魔法水晶音效，只用於青銅寶箱（Chest ID 1）；搖晃動畫結束、開始掀蓋時播放一次。另製作 5 款精良寶箱候選供試聽，待選定後接入。
+- 前置為核准原音檔、既有開箱動畫與 UISound 界面音效通道。fetch 與逐檔衝突預檢乾淨。允許 ui-chest／ui-sound、對應主頁快取、寶箱與界面音效回歸、素材匯入工具及青銅音檔／來源、寶箱／聲音文件、LV 與本段；精良候選只輸出專案外試聽目錄。
+- 禁止修改掉落、解鎖、配置表、Worker／存檔／協議、其他寶箱播放規則及其他任務。驗收僅 ID 1 有聲、實際搖晃結束時序、重複事件不重播、預載／冷載入、關閉清理、背景與音量／靜音、音檔雜湊、雙庫一致及相關回歸／Build／String。青銅素材先保存素材庫並提交，再提交遊戲；後續由使用者審閱整合。
+- 完成：ui-chest 在箱圖解碼及動畫之前預載，實際搖晃完成／掀蓋起播時呼叫一次；CSS 事件及計時器共用防重入，等待未完成或暫停的動畫。UISound 只接受數值 ID 1，沿既有界面音量與 0.65 混音；關閉停止尾音，晚到解碼用存活檢查取消，背景／靜音／過期不補播。主頁兩支快取同步，寶箱／聲音說明與 LV 更新，沒有新增玩家文案。
+- 素材：核准 WAV 逐位元保留（SHA-256 `5936657e803cd11fe6f0a6d801ffe29930076f56212cc390829aa1e82b9de225`），48 kHz／16-bit／雙聲道／1.85 秒。原創程序合成，不引用外部錄音或音色庫。素材庫 `codex-authored/chest-bronze-crystal-20261210` 保存原檔、製作腳本、來源及匯入工具，Commit `29fe5033`；`node tools/audio/import-chest-bronze.cjs --check` 通過。精良「湛藍晶簇／銀鈴迴響／秘法解封／寶石瀑布／星光寶藏」五款保存於本聊天專案外試聽目錄，1.8～2.15 秒，-21 LUFS，均通過 WAV 雜湊、起音、尾音、真峰值與 MP3 解碼；未作為正式素材接入或提交。
+- 回歸：`node --test --test-reporter=spec tests/chest.test.cjs tests/chest-opening.test.cjs tests/chest-preview.test.cjs tests/task-chest-relic.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/intro-game-audio.test.cjs tests/vfx-editor-cache-versions.test.cjs` 共 93 項、91 過；新增五項修前失敗、修後通過。兩項失敗為既有任務遷移索引 61≠54，以及 String 主頁 f607d8fd／編輯器 50bf13d1 快取差異；以唯讀 HEAD 主頁重跑兩份未改測試 8 項、6 過、同樣 2 敗，未更改來源或放寬斷言。直接開箱／界面音效／成就三套 55 項全過。
+- 實機：IAB 無後端，依 Browser／Cloud desktop 指引改專案隔離 Edge。正式開箱 UI／CSS／配置與 UISound，在真實滑鼠點擊後由真 Web Audio 解碼／播放，青銅起音時搖晃時間 1500 ms、與掀蓋起播事件差 0 ms；ID 2～5 均無開箱聲，確認關閉可停止青銅尾音，頁面例外／警告 0。使用獨立設定檔、靜音輸出、不啟動 Worker 或讀取玩家存檔；finally 關閉瀏覽器／HTTP，kill-test-browsers 確認無殘留，沒有螢幕擷取工作階段。
+- 交接：`npm.cmd run build` 820 檔、String 寫死文字 0 條、匯入工具語法、雙庫及 Git 差異檢查通過。唯讀查核共通規範／Workflow／Codex、Chest 資料／掉落、既有音效通道及成就／序章、素材庫解析、Build 與無畫面瀏覽器工具。遊戲 Commit 為本段所在 `[Codex] feat: 加入青銅寶箱專用開啟音效`，SHA 見交付。青銅可供審閱合併；精良待使用者選音，未合併或推送 develop／main，未驗收完整遊戲存檔或安裝包。
+
 ## DISPLAY-TOPBAR-TOGGLE-20261210 — 修復資訊列雙擊切換視窗
 
 - Owner：Codex；Done，單人處理。使用者要求修復置頂資訊列雙擊切換最大化／視窗化。前置為既有顯示設定、桌面 display.toggle IPC 與資訊列攻防摘要；fetch 與逐檔衝突預檢乾淨。

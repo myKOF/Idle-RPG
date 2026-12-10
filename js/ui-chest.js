@@ -493,14 +493,36 @@ function chestShowResult(res) {
   // 先量好獎勵區；箱體獨立置中，開蓋光效開始時才縮小上移到預留區。
   var observer = rewards.total ? chestBindResultGrid(viewport, rewards, true) : null;
   var openingTimer = null, effectTimer = null, ready = false, dismissed = false;
+  var openingSoundPlayed = false;
   var confirm = el.querySelector('.nfc-res-confirm');
+  if (typeof UISound !== 'undefined') UISound.prepareChestOpening(def.id);
+  function openingSound() {
+    if (dismissed || openingSoundPlayed) return;
+    var charge = el.getAnimations({ subtree: true }).find(function (animation) {
+      return animation.animationName === 'nfc-chest-charge';
+    });
+    // 計時器可能早於實際動畫完成；暫停或掉幀時等搖晃確實結束再播。
+    if (charge && (charge.playState === 'running' || charge.playState === 'paused') &&
+        (charge.currentTime === null || charge.currentTime < CHEST_SHAKE_MS)) {
+      Promise.resolve(charge.finished).then(openingSound, function () {});
+      return;
+    }
+    openingSoundPlayed = true;
+    if (typeof UISound !== 'undefined') UISound.chestOpened(def.id, function () { return !dismissed; });
+  }
   function lightEffects() {
     clearTimeout(effectTimer);
     effectTimer = null;
-    if (!dismissed) el.classList.add('has-opening-fx');
+    if (!dismissed) {
+      el.classList.add('has-opening-fx');
+      openingSound();
+    }
   }
   el.addEventListener('animationstart', function (e) {
     if (e.animationName === 'nfc-open-sheet') lightEffects();
+  });
+  el.addEventListener('animationend', function (e) {
+    if (e.animationName === 'nfc-chest-charge') openingSound();
   });
   function opened() {
     if (dismissed) return;
@@ -552,6 +574,7 @@ function chestShowResult(res) {
     dismissed = true;
     clearTimeout(openingTimer);
     clearTimeout(effectTimer);
+    if (typeof UISound !== 'undefined') UISound.stopChestOpening(def.id);
     if (observer) observer.disconnect();
     el.getAnimations({ subtree: true }).forEach(function (animation) { animation.cancel(); });
     CHEST_UI.results.length = 0;
