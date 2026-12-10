@@ -99,15 +99,42 @@ test('Storage不吞掉IndexedDB失敗', () => {
   ctx.SaveStorage.persist('autoNow', '{}', {}, err => { result = err; }); assert.equal(result, failure);
 });
 
-test('較早排程的auto不能在玩家立即存檔完成後覆蓋新進度', () => {
+test('立即存檔會接手尚未開始的自動存檔', () => {
+  const idle = [], writes = [], results = [];
+  const ctx = { _saveDir: null, SAVE_KEY: 'legacy', localStorage: { removeItem() {} },
+    requestIdleCallback(fn) { idle.push(fn); }, writeAutoMetaV2() {},
+    idbSetAutoV2(json, done, opts) { writes.push({ json, done, strict: !!opts?.strict }); } };
+  vm.createContext(ctx);
+  vm.runInContext(read('storage.js'), ctx);
+  const persist = (kind, json) => ctx.SaveStorage.persist(kind, json, {}, err => results.push([json, err]));
+
+  persist('auto', 'waiting');
+  assert.equal(writes.length, 0);
+  persist('autoNow', 'immediate');
+  assert.equal(writes[0]?.json, 'immediate');
+  assert.equal(writes[0].strict, true);
+  persist('auto', 'next');
+  writes[0].done(null);
+  assert.deepEqual(results, [['waiting', null], ['immediate', null]]);
+
+  idle.shift()();
+  assert.equal(writes.length, 1, '已取代的 idle 回呼不能啟動下一筆');
+  idle.shift()();
+  assert.equal(writes[1].json, 'next');
+  writes[1].done(null);
+  assert.deepEqual(results.at(-1), ['next', null]);
+});
+
+test('正在寫入的auto先完成，立即存檔才開始並覆蓋舊進度', () => {
   const idle = [], writes = [], done = [];
   const ctx = { setTimeout, clearTimeout, _saveDir: null, SAVE_KEY: 'legacy',
     localStorage: { removeItem() {} }, requestIdleCallback(fn) { idle.push(fn); }, writeAutoMetaV2() {},
     idbSetAutoV2(json, callback, opts) { writes.push({ json, callback, strict: !!(opts && opts.strict) }); } };
   vm.createContext(ctx); vm.runInContext(read('storage.js'), ctx);
   ctx.SaveStorage.persist('auto', 'older', {}, err => done.push(['older', err]));
+  idle.shift()(); assert.equal(writes[0].json, 'older');
   ctx.SaveStorage.persist('autoNow', 'latest', {}, err => done.push(['latest', err]));
-  assert.equal(writes.length, 0); idle.shift()(); assert.equal(writes[0].json, 'older');
+  assert.equal(writes.length, 1);
   writes[0].callback(null); assert.equal(writes[1].json, 'latest'); assert.equal(writes[1].strict, true);
   assert.equal(done.length, 1); writes[1].callback(null); assert.equal(done.length, 2);
   assert.equal(idle.length, 0, '立即寫入不得再次排idle，亦不得殘留舊auto');
@@ -120,9 +147,10 @@ test('更新快照取代待寫的立即存檔時，仍保留嚴格落地確認',
     idbSetAutoV2(json, callback, opts) { writes.push({ json, callback, strict: !!(opts && opts.strict) }); } };
   vm.createContext(ctx); vm.runInContext(read('storage.js'), ctx);
   ctx.SaveStorage.persist('auto', 'first', {}, () => {});
+  idle.shift()();
   ctx.SaveStorage.persist('autoNow', 'manual-request', {}, err => results.push(err));
   ctx.SaveStorage.persist('auto', 'newest', {}, err => results.push(err));
-  idle.shift()(); writes[0].callback(null);
+  writes[0].callback(null);
   assert.equal(writes[1].json, 'newest'); assert.equal(writes[1].strict, true);
   const error = new Error('write failed'); writes[1].callback(error);
   assert.equal(results.length, 2); assert.ok(results.every(e => e === error));

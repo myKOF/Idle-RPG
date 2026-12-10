@@ -98,19 +98,19 @@ test('立即存檔在網頁／桌面都等待已連接資料夾；實體寫檔�
   }
 });
 
-test('離頁shutdown與已排程auto共用順序，最後落地必須是最新快照', async () => {
+test('離頁shutdown直接取代還在等idle的auto，兩筆請求等最新快照落地', async () => {
   const s = storage(false); s.persist('auto', 'older'); s.persist('shutdown', 'latest');
-  assert.equal(s.writes.length, 0, '新舊寫入不能競跑');
-  s.idle.shift()(); assert.equal(s.writes[0].json, 'older'); s.writes[0].done(null);
-  assert.equal(s.writes[1].json, 'latest'); assert.equal(s.writes[1].strict, true);
-  s.writes[1].done(null); assert.equal(s.results.length, 1);
+  assert.equal(s.writes[0].json, 'latest'); assert.equal(s.writes[0].strict, true);
+  s.idle.shift()(); assert.equal(s.writes.length, 1);
+  s.writes[0].done(null); assert.equal(s.results.length, 0);
   s.folder[0].resolve({ lastModified: 124 }); await flush(); assert.equal(s.results.length, 2);
 });
 
-test('先前排隊的資料夾同步不能在離開存檔成功後覆蓋新檔', async () => {
-  const s = storage(false); s.persist('folder', 'old-folder'); s.persist('autoNow', 'latest');
-  s.writes[0].done(null); assert.equal(s.folder.length, 0);
+test('資料夾同步已開始時，離開存檔等舊檔寫完再寫新檔', async () => {
+  const s = storage(false); s.persist('folder', 'old-folder');
   s.idle.shift()(); assert.equal(s.folder[0].json, 'old-folder');
+  s.persist('autoNow', 'latest');
+  s.writes[0].done(null); assert.equal(s.folder.length, 1);
   s.folder[0].resolve({ lastModified: 122 }); await flush();
   assert.equal(s.folder[1].json, 'latest'); assert.equal(s.results.length, 1);
   s.folder[1].resolve({ lastModified: 123 }); await flush(); assert.equal(s.results.length, 2);
