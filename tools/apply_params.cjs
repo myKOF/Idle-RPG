@@ -1444,9 +1444,9 @@ try {
   changes.slice().sort((a, b) => b.pos - a.pos).forEach(r => r.apply());
   Object.keys(FILES).forEach(f => fs.writeFileSync(FILES[f], src(f), 'utf8'));
   Object.keys(FILES).forEach(f => execFileSync(process.execPath, ['--check', FILES[f]]));
-  // 更新重載權杖：遊戲頁面（本機）偵測到此檔變動即自動重新整理，套用後不必手動 F5。
+  // 本機遊戲偵測到版本變動後顯示頂欄更新按鈕。
   try { fs.writeFileSync(path.join(ROOT, 'params_version.txt'), String(Date.now())); } catch (e) { }
-  console.log('\n✔ 已寫入並通過語法檢查，共套用 ' + changes.length + ' 項變更。遊戲頁面將自動重新整理。');
+  console.log('\n✔ 已寫入並通過語法檢查，共套用 ' + changes.length + ' 項變更。請在遊戲頂欄點擊更新。');
 } catch (err) {
   Object.keys(FILES).forEach(f => fs.writeFileSync(FILES[f], backups[f], 'utf8'));
   console.log('\n✗ 寫入後驗證失敗，已還原所有檔案。錯誤：' + err.message);

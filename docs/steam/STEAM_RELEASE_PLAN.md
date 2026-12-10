@@ -95,7 +95,7 @@ npm run desktop:smoke    # 冒煙測試，結果在 tmp/desktop-smoke/
 Windows 標題列的「最大化」會進入原生全螢幕，退出時恢復原視窗的尺寸與位置。
 
 **內測模式（`--internal`，2026-11-18 加）**：不需要另外開內測服。外殼改用 `app://localhost` 伺服同一個資料夾，
-遊戲既有的 localhost 判定（`isGMHost()`／`isInternalServer()`、參數自動重載）就照網頁內測服的方式打開，
+遊戲既有的 localhost 判定（`isGMHost()`／`isInternalServer()`、配置表更新提示）就照網頁內測服的方式打開，
 遊戲程式沒有改。三個隔離：
 - 存檔另放 `%APPDATA%\idle-rpg-internal\saves`，GM 改過的存檔不會混進正式存檔與 Steam Cloud；兩種模式可以同時開。
 - 一律不接 Steam：GM 能直接解鎖成就，會解到真正的帳號上。

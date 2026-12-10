@@ -29,7 +29,7 @@ echo [3/3] 套用主參數表 CSV 數值到遊戲 ...
 node tools/apply_params.cjs --write
 if errorlevel 1 goto failed
 echo.
-echo 完成。若遊戲頁面開著（本機），約 2 秒內會自動重新整理，不必手動 F5。
+echo 完成。遊戲偵測到更新後會顯示頂欄按鈕，請點擊按鈕套用更新。
 echo.
 echo （請自行檢視上方訊息，關閉此視窗即可。）
 pause

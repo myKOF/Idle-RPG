@@ -12,19 +12,22 @@ const src = fs.readFileSync(path.join(root, 'js/param_autoreload.js'), 'utf8');
    會讓 console 每 2 秒被記一筆 404，真正的錯誤訊息就淹在裡面了。 */
 function load(opts) {
   opts = opts || {};
-  const state = { intervals: [], reloads: 0, info: [], fetches: 0 };
+  const state = { intervals: [], reloads: 0, info: [], fetches: 0, banner: { hidden: true } };
   const context = {
     console: { info: (m) => state.info.push(m), log() {}, warn() {}, error() {} },
     Promise, Date, JSON,
-    location: { hostname: opts.hostname || 'localhost', reload: () => state.reloads++ },
-    document: { hidden: !!opts.hidden },
+    location: { hostname: new URL(opts.url || 'http://localhost').hostname, reload: () => state.reloads++ },
+    document: {
+      hidden: !!opts.hidden,
+      getElementById: id => id === 'update-banner' ? state.banner : null
+    },
     setInterval: (fn, ms) => { state.intervals.push(ms); state.poll = fn; return state.intervals.length; },
     clearInterval() {},
     fetch: () => {
       state.fetches++;
       const res = opts.responses.shift();
       if (res === undefined) return Promise.reject(new Error('沒有預備的回應'));
-      if (res === null) return Promise.resolve({ ok: false, text: () => Promise.resolve('') });
+      if (typeof res === 'number') return Promise.resolve({ ok: false, status: res });
       return Promise.resolve({ ok: true, text: () => Promise.resolve(res) });
     }
   };
@@ -42,7 +45,7 @@ test('檔案存在時維持 2 秒快速輪詢', async () => {
 });
 
 test('檔案不存在時退避成 30 秒，且只提示一次', async () => {
-  const s = load({ responses: [null, null, null] });
+  const s = load({ responses: [404, 404, 404] });
   await flush();
   assert.deepEqual(s.intervals, [2000, 30000], '首次 404 後應改為慢速探測');
   assert.equal(s.info.length, 1);
@@ -54,29 +57,48 @@ test('檔案不存在時退避成 30 秒，且只提示一次', async () => {
   assert.equal(s.info.length, 1, '提示不得每次都噴');
 });
 
-test('檔案後來出現時自動恢復即時偵測', async () => {
-  const s = load({ responses: [null, '111', '222'] });
+test('首次套用建立版本檔時顯示按鈕，並恢復即時偵測', async () => {
+  const s = load({ responses: [404, '111'] });
   await flush();
   assert.deepEqual(s.intervals, [2000, 30000]);
 
   s.poll(); await flush();
   assert.deepEqual(s.intervals, [2000, 30000, 2000], '檔案出現後應回到 2 秒');
 
-  s.poll(); await flush();
-  assert.equal(s.reloads, 1, '內容變動應觸發重載');
-});
-
-test('首次讀到內容只記錄不重載', async () => {
-  const s = load({ responses: ['111'] });
-  await flush();
+  assert.equal(s.banner.hidden, false);
   assert.equal(s.reloads, 0);
 });
 
-test('非本機主機完全不啟用', async () => {
-  const s = load({ hostname: 'example.com', responses: [] });
+test('初次讀到現有版本、短暫失敗和相同版本不顯示按鈕', async () => {
+  const s = load({ responses: [500, '111\n', '', 404, '111'] });
   await flush();
-  assert.deepEqual(s.intervals, []);
-  assert.equal(s.fetches, 0);
+  for (let i = 0; i < 4; i++) {
+    s.poll(); await flush();
+    assert.equal(s.banner.hidden, true);
+  }
+  assert.equal(s.reloads, 0);
+});
+
+test('本機網頁與桌面內測偵測到新版本時只顯示頂欄按鈕', async () => {
+  for (const url of ['http://localhost', 'http://127.0.0.1', 'http://[::1]', 'app://localhost']) {
+    const s = load({ url, responses: ['111', '222', '222', '333'] });
+    await flush();
+    assert.equal(s.banner.hidden, true, url);
+    for (let i = 0; i < 3; i++) {
+      s.poll(); await flush();
+      assert.equal(s.banner.hidden, false, url);
+      assert.equal(s.reloads, 0, url);
+    }
+  }
+});
+
+test('非本機主機完全不啟用', async () => {
+  for (const url of ['https://example.com', 'app://game']) {
+    const s = load({ url, responses: [] });
+    await flush();
+    assert.deepEqual(s.intervals, []);
+    assert.equal(s.fetches, 0);
+  }
 });
 
 test('背景分頁不發出請求', async () => {

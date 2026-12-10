@@ -192,7 +192,7 @@ function run(win, ctx) {
     if (c.workerEdition !== wantEdition) fails.push('Worker 版本是 ' + c.workerEdition + '，應為 ' + wantEdition);
     if (report.pageErrors.length) fails.push('頁面錯誤 ' + report.pageErrors.length + ' 筆');
     // 打包版少檔最直接的訊號：app:// 回了 404（開發模式下也應該是 0）
-    // 內測模式的參數自動重載（js/param_autoreload.js）會探測 params_version.txt：沒跑過「套用參數.bat」的副本本來就沒有這個檔
+    // 內測模式的配置更新提示會探測 params_version.txt。從未套用過參數時，此檔尚未產生。
     var missing = (report.notFound || []).filter(function (u) { return !(ctx.internal && /\/params_version\.txt(\?|$)/.test(u)); });
     if (missing.length) fails.push('找不到檔案 ' + missing.length + ' 個');
     return fails;
