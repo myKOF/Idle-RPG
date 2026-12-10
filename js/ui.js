@@ -6269,7 +6269,7 @@ function syncEquipActionCooldown(it, act) {
 }
 
 /* 洗煉模式（UI.equipRerollMode）：記著是哪一件裝備、選中第幾條詞條（it.affixes 索引）。
-   只對記錄的那一件有效（換選別件就不在洗煉模式）。選中的索引若已不存在或詞條已下架（不渲染），改選第一條有渲染的詞條。 */
+   詳情換件時保留洗煉頁並重選詞條。選中的索引若已不存在或詞條已下架（不渲染），改選第一條有渲染的詞條。 */
 function equipRerollModeFor(it) {
   var mode = UI.equipRerollMode;
   if (!it || !mode || mode.itemId !== it.id) return null;
@@ -6575,6 +6575,11 @@ function renderDetail() {
     if (matPanelEmpty) matPanelEmpty.innerHTML = '';
     return;
   }
+  // 換件只沿用功能頁；詞條、孔位、暫放與等待狀態重新綁定，舊回覆不會操作新裝備。
+  if (UI.equipRerollMode && UI.equipRerollMode.itemId !== it.id) selectEquipRerollAffix(it, 0);
+  if (UI.equipMatMode && UI.equipMatMode.itemId !== it.id) {
+    UI.equipMatMode = { itemId: it.id, mode: UI.equipMatMode.mode };
+  }
   var cost = upgradeCost(it);
   var justUpgraded = false;
   if (it) {
@@ -6612,7 +6617,7 @@ function renderDetail() {
     });
   /* 操作列（2026-10 裝備頁改造）：一個主按鈕（背包裝備＝「裝備」，身上裝備＝「強化」）＋次按鈕，
      卸下縮成最右側的圖示。「鑲嵌／符文」是兩個鑲嵌頁：按下後詳情區換成「標題＋孔列＋下方的寶石或符文庫存格」，
-     點孔選取、點庫存格鑲入選中的孔、孔右側「卸下」取下；按「強化」或換選別件裝備時退出（UI.equipMatMode 記著是哪一件）。
+     點孔選取、點庫存格鑲入選中的孔、孔右側「卸下」取下；按「強化」退出，換選別件則保留功能頁、重選孔位。
      「符文」取代了原本「附魔」按鈕的位置（附魔功能已關閉，data.js ENCHANT_ENABLED）。 */
   var actionsHtml = '';
   var pendingKey = itemPendingKey(it.id);

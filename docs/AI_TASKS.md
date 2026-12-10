@@ -1,3 +1,13 @@
+## EQUIP-KEEP-ACTION-PAGE-20261211 — 換裝備保留養成功能頁
+
+- Owner：Codex；Done，單人處理。使用者要求在強化、洗煉、寶石、符文等功能中換選另一件裝備時，保留目前功能，無須再次切頁。前置為既有裝備選取與詳情、功能狀態、鑲嵌／刻印指令；fetch 及逐檔衝突預檢乾淨。
+- 允許：js/ui.js 的詳情功能狀態銜接及註釋、index.html 對應快取、tests/equip-socket-ui.test.cjs、tests/equip-reroll-ui.test.cjs、LV_upgrade_system.md 及本段。保留功能種類，依新裝備重選有效詞條／孔位，清除舊裝備的暫放、確認、跳孔與等待狀態，保留既有鎖定與門檻。洗煉既有「換件退出」期待依使用者需求改為保留，並驗證冷卻後僅操作新裝備；該測試逐檔預檢乾淨。
+- 禁止修改配置表、費用／數值、解鎖、Worker 協議、存檔、素材與其他工作。驗收四種功能、身上與背包選取、空格／無詞條／無孔、舊回覆晚到及刻印中途換件、強化／洗煉冷卻及重繪保持，相關回歸、Build、String 與 Git 檢查後獨立提交；由使用者接手整合。
+- 修改：renderDetail 在新裝備完整詳情到齊後保留洗煉／寶石／符文頁種類，為新裝備建立操作狀態；同件刷新保留原操作。洗煉重選第一條有效詞條，鑲嵌沿既有規則選空孔，舊符文草稿／抹除確認／跳孔／刻印鎖不移植。舊非同步操作沿模式實例與裝備 ID 檢查停止，不會操作新件。強化本來就是預設頁，保持原流程。首頁 UI 快取同步，沒有新增偏好／存檔欄位。
+- 驗證：`node --test --test-reporter=spec tests/equip-socket-ui.test.cjs tests/equip-reroll-ui.test.cjs tests/cooldown-repaint.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/inventory-detail-preservation.test.cjs tests/equipment-detail-layout.test.cjs` 共 80 項全過。需求專項修前 33 項中 6 項失敗、修後全過；兩種來源均驗四種頁，包含無孔／無詞條、空格中轉、晚到寶石 ACK、刻印中途換件停止後續指令、無自動扣款、同件重繪與洗煉新目標及冷卻。
+- 其他：`npm.cmd run build` 820 檔通過，`node tools/string-table/build_string_csv.cjs --check` 寫死文字 0 條，`git diff --check` 及完整差異自我 Review 通過。唯讀檢查規範／AGENTS／Workflow／Codex、裝備選取記憶與格線、詳情與功能事件／鎖定／快照、寶石／符文及刻印、洗煉／強化指令與相關回歸。無素材異動或素材庫提交，本次沒有新增暫存腳本、開啟遊戲／玩家存檔或建立螢幕擷取；kill-test-browsers 確認沒有無畫面測試瀏覽器，舊案被拒清理的暫存保持原位。
+- 交接：本段所在 `[Codex] feat: 切換裝備時保留養成功能頁`（SHA 見交付）可供使用者審閱合併，未合併或推送 develop／main。無本項未完成修改或已知新增風險；實際遊戲點擊與安裝包未驗收。整合至實際啟動工作區並重新載入即可使用。
+
 ## CHEST-BRONZE-SFX-20261210 — 青銅寶箱專用開啟音效與精良五款試聽
 
 - Owner：Codex；Done，單人處理。使用者選定先前第 3 款魔法水晶音效，只用於青銅寶箱（Chest ID 1）；搖晃動畫結束、開始掀蓋時播放一次。另製作 5 款精良寶箱候選供試聽，待選定後接入。
