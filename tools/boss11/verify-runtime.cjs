@@ -1,11 +1,14 @@
 'use strict';
-// 炎斧魔王 BOSS11：正式頁面與共用 Hero3D／Npc3D 渲染（逐動作取樣），再以 Worker 實際打一場封魔塔第 11 層。
-// 一次性瀏覽器設定檔、開戰前靜音、結束必關瀏覽器；截圖與 runtime.json 寫到素材庫包的 qa/。
+// 炎斧魔王 BOSS11：正式頁面與共用 Hero3D／Npc3D 逐動作取樣，再以 Worker 實際挑戰指定層。
+// node tools/boss11/verify-runtime.cjs [11|29|47] [輸出資料夾]
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {launchHeadless}=require('../lib/headless-browser.cjs');
 const {resolveLibraryRoot}=require('../vfx/vfx-library-root.cjs');
 const root=path.resolve(__dirname,'../..');
-const out=path.join(resolveLibraryRoot({libraryId:'effects-materials'}).root,'claude-authored/boss11-axe-demon-20261210/qa');
+const floor=Number(process.argv[2]||11);
+const packagePath={11:'claude-authored/boss11-axe-demon-20261210/qa',29:'codex-authored/boss11-materials-20261210/qa/lv2',47:'codex-authored/boss11-materials-20261210/qa/lv3'}[floor];
+assert.ok(packagePath,'Use floor 11, 29 or 47');
+const out=process.argv[3]?path.resolve(process.argv[3]):path.join(resolveLibraryRoot({libraryId:'effects-materials'}).root,packagePath);
 const mime={'.html':'text/html','.js':'text/javascript','.cjs':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.css':'text/css','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(e?'missing':b);});});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -29,7 +32,7 @@ async function main(){
     // normal mute setting enabled before combat can schedule synthesized SFX.
     await ev("GameSettings.set('mute',true);true");
     const render=await ev(`(async()=>{
-      const b=BOSS_LIST.find(b=>b.id==='tower_boss_11'),body=await Npc3D.create(b.model3d),ctrl=body.npc3d.controller;
+      const b=BOSS_LIST.find(b=>b.id==='tower_boss_${floor}'),body=await Npc3D.create(b.model3d),ctrl=body.npc3d.controller;
       if(!(ctrl.locomotionMetersPerSecond>0))throw Error('Custom foot stride was not measured');
       const copy=document.createElement('canvas');copy.width=copy.height=512;const cx=copy.getContext('2d',{willReadFrequently:true});
       const contact=document.createElement('canvas');contact.width=1536;contact.height=1024;const mosaic=contact.getContext('2d');mosaic.fillStyle='#34434e';mosaic.fillRect(0,0,1536,1024);
@@ -64,10 +67,19 @@ async function main(){
     await wait('window.WorkerBridge&&WorkerBridge.status().booted&&WorkerBridge.status().ticks>0',60);
     const commands=[];
     const gm=async line=>{const r=await ev(`WorkerBridge.send('gm.exec',{line:${JSON.stringify(line)}})`);assert.notEqual(r.ok,false,JSON.stringify(r));assert.notEqual(r.result?.ok,false,JSON.stringify(r));commands.push({line,result:r});};
-    for(const line of ['gold 100000000000','level 300','god 1','damage 0','tower_jump 11'])await gm(line);
+    for(const line of ['gold 100000000000','level 300','god 1','damage 0','tower_jump '+floor])await gm(line);
     await ev("WorkerBridge.send('tower.setAutoAdvance',{on:false})");
     await ev("document.querySelector('button[data-tab=\"tower\"]').click();true");
-    const started=await ev("WorkerBridge.send('tower.start',{floor:11})");assert.notEqual(started.ok,false,JSON.stringify(started));
+    await ev(`towerSelectFloor(${floor});true`);
+    const portraits=await wait(`(() => {
+      const boss = BOSS_LIST.find(b=>b.id==='tower_boss_${floor}');
+      const detail = document.querySelector('.twx-boss-img');
+      const row = document.querySelector('[data-tower-pick="${floor}"] .twx-fl-ico');
+      if (![detail,row].every(img=>img?.complete&&img.naturalWidth>0&&img.dataset.towerBossImage===boss.img)) return null;
+      return {file:boss.img, detail:detail.naturalWidth, thumbnail:row.naturalWidth};
+    })()`);
+    await shot('tower-portraits.png');
+    const started=await ev(`WorkerBridge.send('tower.start',{floor:${floor}})`);assert.notEqual(started.ok,false,JSON.stringify(started));
     await wait("BattleRenderer._debug().entities.some(e=>e.id==='tb-float'&&e.npc3d)",45);
     const states=[],seen=new Set();let entered=false;
     for(let i=0;i<180;i++){
@@ -90,7 +102,8 @@ async function main(){
       else{goneAt=elapsed;break;}
       await sleep(100);
     }
-    const result={glbSHA256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'images/models/npc3d/boss11.glb'))).digest('hex'),testMode:{seed:11,fixedSimulationSteps:true,autoAdvance:false,muted:true},render,live:{commands,entered,seen:[...seen],states,deathLastAliveSeconds:lastAlive,deathGoneSeconds:goneAt,worker:await ev('WorkerBridge.status()')},errors,warnings};
+    const model=await ev(`BOSS_LIST.find(b=>b.id==='tower_boss_${floor}').model3d.file`);
+    const result={floor,model,portraits,glbSHA256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,model))).digest('hex'),testMode:{seed:11,fixedSimulationSteps:true,autoAdvance:false,muted:true},render,live:{commands,entered,seen:[...seen],states,deathLastAliveSeconds:lastAlive,deathGoneSeconds:goneAt,worker:await ev('WorkerBridge.status()')},errors,warnings};
     fs.writeFileSync(path.join(out,'runtime.json'),JSON.stringify(result,null,2)+'\n');
     assert.ok(lastAlive>render.death.time-.2,'death was removed before its clip finished: '+JSON.stringify({lastAlive,goneAt,states:states.slice(-4)}));assert.ok(goneAt!==null&&goneAt<render.death.time+1.5,'corpse was not disposed after fade');
     assert.deepEqual(errors,[]);console.log('BOSS11_LIVE_PASS',JSON.stringify({seen:[...seen],lastAlive,goneAt,errors}));

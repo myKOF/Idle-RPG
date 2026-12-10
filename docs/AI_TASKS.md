@@ -19325,3 +19325,11 @@ Worker 存活且頁面正常完成載入。
 - 複驗：`node --test --test-concurrency=4 --test-reporter=tap tests/demo-edition.test.cjs tests/demo-inventory-capacity.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs tests/sim-policy-smoke.test.cjs`41項40過，唯一Demo技能耗魔knife:0的20≠25在原0752a54e已重現；九份策略各0.5小時smoke通過。日誌logs/sync-20261210-resume.tap。原完整相關回歸199項189過10敗，兩端只讀基線34項26過8敗及27項25過2敗涵蓋全部10個失敗；既有斷言保持，未宣稱全庫通過。
 - 檢查：`node tools/boss11/export.cjs --check`18份來源與執行成品一致；`node tools/config_tables.cjs --apply NPC`11個字面值語意變更0；String2580條／ef3567b2同步、寫死顯示文字0。遊戲程式與已建置通過818檔的3e1ea8c2逐位元保持，沿用該次Build結果；本輪只合併與追加任務文件。素材庫4a567930乾淨且與遠端一致，沒有新素材需提交；未執行真人存檔、安裝包或全庫，沒有本輪瀏覽器／擷取session。
 - 交接：本段所在合併提交保留所有來源歷史，正常推送develop並將三個乾淨固定AI工作區快轉至整合結果。Antigravity目前工作區乾淨且已提交，先前暫留未完成文件的條件已不存在，本次可正常同步；已退役並移除的game-help／merchant工作副本不重建，保留其本地／遠端分支與歷史。main保持e23b6747。最終SHA及來源包含核對見同步報告。
+
+## BOSS11-MATERIALS-20261210 — 炎斧魔王第二、三套材質
+
+- Owner：Codex；Done。以前置的首套 BOSS11 正式骨架、五段動作與封魔塔 18 隻排法，接入使用者提供的 `BOSS11_2.glb`／`BOSS11_3.glb`。第二套為鐵灰斧，配置於第 29／79／129 層；第三套為古銅斧，配置於第 47／97／147 層。兩套沿用首套近戰配置與專屬技能，各樓層取原五項難度倍率。
+- 修改範圍：兩款 GLB 與頭像、NPC.xlsx／CSV、生成資料與主頁／Worker 快取、BOSS11 匯出與實戰驗證、對應測試及文件。唯讀檢查原版 BOSS11 素材及製作工具、塔王公式／UI、NPC 表重建工具、協作規範；逐檔衝突預檢乾淨。素材庫提交 `b33774b0`，保存兩份使用者原檔、Blender 製作檔、成品及驗證工具。
+- 資料驗收：Excel 16.0 原生儲存並正常重開，逐格比對確認只變更 NPC 工作表第 510／528 列各 19 格，公式、格式及註解一致。`tools/xlsx_to_csv.cjs` 前後匯出只差這兩列，提交保留其他列既有的數字寫法。`node tools/config_tables.cjs --apply NPC` 語意變更 0；`node tools/boss11/export.cjs --check` 29 個素材檔雜湊一致。
+- 遊戲驗收：`node tools/boss11/verify-runtime.cjs` 分別跑 29／47 層，兩套各驗證四朝向 180 幀、對應頭像、實戰攻擊與倒地完整播放，頁面例外 0。每套 375 條動畫軌的時間與關鍵幀均和首套逐位元一致；兩套身體的三張貼圖各自與使用者原檔逐位元一致。
+- 回歸與交接：`npm.cmd run build`、String 掃描、`tests/boss11-materials.test.cjs` 與快取測試通過。塔王／NPC 相關回歸 17 項中 12 項通過、5 項在原始版本已重現，涉及其他塔王設定、倍率比較或浮點精度。素材與遊戲驗收完成，可由整合者合併。

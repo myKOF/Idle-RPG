@@ -88,13 +88,13 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss1' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (k === 10 && skin === 1) {
+    } else if (k === 10) {
       assert.equal(result[i].name, '炎斧魔王');
       assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange], ['fire', null, 5]);
       assert.deepEqual(result[i].skills.ex, ['e_whirlwind', 'e_moltenblast']);
-      assert.equal(result[i].img, 'sprites/boss/boss11_axe_demon.png');
+      assert.equal(result[i].img, 'sprites/boss/boss11_axe_demon' + skinSuffix + '.png');
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
-      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss11.glb');
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss11' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));

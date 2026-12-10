@@ -37,7 +37,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
   assert.deepEqual(context.makeBoss(39).model3d.clips,third.model3d.clips);
   assert.equal(context.makeBoss(89).model3d.file,'images/models/npc3d/boss3_lv3.glb');
   assert.equal(context.makeBoss(139).model3d.file,'images/models/npc3d/boss3_lv3.glb');
-  assert.equal(context.makeBoss(29).model3d,null,'other independent rows retain their appearance');
+  assert.equal(context.makeBoss(30).model3d,null,'other independent rows retain their appearance');
   for(const [f,id,file] of [[5,'tower_boss_5','boss5'],[55,'tower_boss_5','boss5'],[105,'tower_boss_5','boss5'],[23,'tower_boss_23','boss5_lv2'],[73,'tower_boss_23','boss5_lv2'],[123,'tower_boss_23','boss5_lv2'],[41,'tower_boss_41','boss5_lv3'],[91,'tower_boss_41','boss5_lv3'],[141,'tower_boss_41','boss5_lv3']]){
     const b=context.makeBoss(f);
     assert.equal(b.npcId,id);
