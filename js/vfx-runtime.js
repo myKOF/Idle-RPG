@@ -981,6 +981,9 @@ var VFXRuntime = (function () {
       if (aimAttack && !isNum(spec.area.a)) { params.rotation = attackFacing(spec,presetId); params.facingBeforeOuterScale = true; }
       // Worker 以 0 表示未指定倍率；不能把原尺寸的範圍攻擊縮到消失。
       var sizeMult = aimAttack && Number(spec.sizeMult) > 0 ? Number(spec.sizeMult) : 1;
+      if (spec.variant === 'meteor-crater' && spec.dur > 0) {
+        params.timeScale = presetDurations[presetId] / spec.dur;
+      }
       return !!play(rt, presetId, params, profile.areaScale * sizeMult);
     }
 
@@ -1980,6 +1983,11 @@ var VFXRuntime = (function () {
         case 'hit':
           /* 整份標了不受畫面透視影響的走 billboard 層（見 fxRtFor），其餘維持場景層 */
           var hitRt = fxRtFor(presetId);
+          if (spec.variant === 'meteor-impact-burst' && spec.area) {
+            var burst = impactGroundParts[presetId] ? impactGroundParts[presetId].burst : presetId;
+            ok = !burst || playOnArea(hitRt, burst, spec);
+            break;
+          }
           if(spec.area && spec.area.knifeImpact) {
             ok=!!play(hitRt,presetId,Object.assign(defaultSize(presetId,hitScaleOf(spec,tuning(presetId,'hitScale'))),{position:areaCentre(spec.area)}));
             break;
@@ -1998,7 +2006,12 @@ var VFXRuntime = (function () {
           ok = playOnPlayer(fxRtFor(presetId), presetId, spec);
           break;
         case 'field': case 'ground':
-          ok = playGround(presetId, spec, role);
+          if (role === 'ground' && spec.variant === 'meteor-crater' && spec.area) {
+            var floor = impactGroundParts[presetId] ? impactGroundParts[presetId].ground : presetId;
+            ok = playOnArea(rtZone, floor, spec);
+          } else {
+            ok = playGround(presetId, spec, role);
+          }
           break;
         case 'attack':
           if (spec.variant === 'wind-chaser-slash' || spec.variant === 'wind-chaser-spin') {
