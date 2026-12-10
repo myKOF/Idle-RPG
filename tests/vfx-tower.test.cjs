@@ -58,7 +58,7 @@ test('TOWER-3 ui.js 的事件分流順序：野外 → 高塔疊層 → DOM 舊�
 
 test('TOWER-4 面板重繪時 reconcile 狀態光環，離開戰鬥時清乾淨', function () {
   const ui = read('js/ui.js');
-  assert.match(ui, /VFXTower\.sync\(p, b\)/, 'renderTowerFight 要把玩家與 BOSS 交給疊層 reconcile');
+  assert.match(ui, /VFXTower\.sync\(p, bosses\)/, 'renderTowerFight 要把玩家與全部首領交給疊層 reconcile');
   assert.match(ui, /fightBox\.style\.display = 'none';[\s\S]{0,300}?VFXTower\.stop\(\)/,
     '收起戰鬥區時要清掉疊層上還在跑的特效');
 });

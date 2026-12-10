@@ -24,7 +24,7 @@ test('all 50 tower bosses approach or stand to act at opening, without a retreat
 test('basic attacks hold the full animation, pause an existing route, then resume the same fixed target',()=>{
  const s=fresh(),{c,b}=s;c.TOWER.introCd=0;
  Object.keys(b._el.cd).forEach(k=>b._el.cd[k]=1e9);b._el.repoAt=Infinity;
- b.pos.x=c.TOWER.playerPos.x+40;b.pos.y=c.TOWER.playerPos.y;b.atkCd=0;c.TOWER.specialCd=1e9;
+ b.pos.x=c.TOWER.playerPos.x+40;b.pos.y=c.TOWER.playerPos.y;b.atkCd=0;b.specialCd=1e9;
  s.step();assert.equal(s.events[0].act,'attack');
  const end=b._towerActionUntil,point={...b.pos};b.atkCd=1e9;
  b._rp={x:b.pos.x+300,y:b.pos.y+100,ang:0,dist:300,t0:c.GT};

@@ -136,7 +136,8 @@ test('凍結的 Worker 指令表有 99 條且分類數量固定', () => {
   // v81：寶箱裝備顯示資料加入實際等級和太古星數。
   // v86：符文批次合成新增可選maxCount，指令數不變。
   // v88：寶箱逐次獎勵與零起算opening箱序，指令數不變。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 88);
+  // v90：塔戰面板投影完整首領陣容與各自的事件定址，指令數不變。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 90);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');

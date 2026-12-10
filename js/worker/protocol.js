@@ -123,7 +123,8 @@
 // v87：levelup新增count，傳遞本次連升級數；顯示端最多保留10次待播、每200ms一次。
 // v88：chest.open的rewards逐次保留，opening為零起算箱序；依箱／輪／掉落序排列，不合併。
 // v89：inv 可用 itemEvaluation:false 略過逐件 score／slots，預設仍包含兩欄。
-var WORKER_PROTOCOL_VERSION = 89;
+// v90：battle.tower 與 tower.runtime 投影 bosses；額外首領以 tb-float-N 定址。
+var WORKER_PROTOCOL_VERSION = 90;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -266,7 +267,7 @@ var EVENT_KINDS = {
   /* { act, elId, target, lockMs, sfx? }  角色動作（v36）；sfx（v73）＝Skills2「施放音效」的 id，硬直結束那一刻播。模擬層只說「發生了什麼動作」，
      姿勢與播放時序完全由顯示層決定（js/battle-renderer.js onAct）。
      act     'cast'＝開始施放技能（js/skills.js beginSkillCast：施放硬直的起點，技能共用）。
-             v75 塔BOSS另送 attack／cast，elId=tb-float、target=tp-float；lockMs是完整動作鎖，傷害仍按原技能時序。
+             塔BOSS另送 attack／cast，elId=tb-float 或 tb-float-N、target=tp-float；lockMs是完整動作鎖。
              超神重複施放、暴風之舞化身這類自動連發不送：每一下都播施法姿勢會一直從頭抽搐。
      elId    施放者的浮字圖層（pv-float＝野外、tp-float＝高塔），定址同 FLOAT。
      target  主要目標的圖層 id（mv-float-N／tb-float），沒有就 null；顯示層據此面向目標。

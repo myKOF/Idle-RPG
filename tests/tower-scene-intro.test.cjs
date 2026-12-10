@@ -30,11 +30,13 @@ function setup(tab) {
     BattleRenderer: { active: () => true }, towerTimeLimitWithTalents: () => 60,
     towerTimerNow: () => now, scheduleTowerTimerFrame: () => 1,
     stopTowerTimerAnimation() { c.UI.towerTimerAnchor = null; c.UI.towerTimerRaf = 0; },
-    $id: (id) => nodes[id], fmt: String,
     setStyleIfChanged: (el, key, value) => { el.style[key] = value; },
     setTextIfChanged: (el, value) => { el.textContent = value; }
   };
   vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'util.js'), 'utf8'), c);
+  c.$id = id => nodes[id];
+  c.fmt = String;
   vm.runInContext(['formatTowerTimerSeconds', 'towerTimerRuntime', 'renderTowerTimerFrame',
     'towerCanvasHudActive', 'renderTowerCanvasHud'].map(readFunction).join('\n'), c);
   return { c, runtime, view, nodes, at(ms) { now = ms; }, frame() { c.renderTowerTimerFrame(); },

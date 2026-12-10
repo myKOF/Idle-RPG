@@ -1945,10 +1945,10 @@ function enemyAttackRetaliationDelaySec(ent) {
 
 /* 敵人出手的來源不能再靠 Canvas 從下一張快照反推：反傷可能在同一個 tick
    把敵人殺掉，下一張快照只剩 dying 狀態。野外使用敵人的穩定 floatSel；
-   高塔的目標參數是 tp-float，來源則固定是 BOSS 的 tb-float。 */
+   高塔的目標是 tp-float，每隻首領也有自己的 floatSel。 */
 function enemyAttackSourceId(ent, floatSel) {
-    if (ent && ent.towerBoss) return 'tb-float';
     if (ent && ent.floatSel) return ent.floatSel;
+    if (ent && ent.towerBoss) return 'tb-float';
     return (floatSel && floatSel.indexOf('mv-float-') === 0) ? floatSel : null;
 }
 
@@ -1994,9 +1994,8 @@ function settleEnemyAttackRetaliation(event) {
             typeof onFieldKill === 'function') {
             onFieldKill(attacker);
         } else if (typeof TOWER !== 'undefined' && TOWER && TOWER.player === event.target &&
-            TOWER.boss === attacker && typeof G !== 'undefined' && G && G.tower && G.tower.active &&
-            !TOWER.showingResult && typeof endTowerFight === 'function') {
-            endTowerFight(true);
+            attacker.towerBoss && typeof towerCheckBossDeaths === 'function') {
+            towerCheckBossDeaths();
         }
     }
 }

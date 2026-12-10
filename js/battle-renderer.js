@@ -207,7 +207,7 @@ var BattleRenderer = (function () {
      我方就是畫面上同一個騎士，進來時一律換成 pv-float，後面的程式只認得一種玩家 id；
      BOSS 的 tb-float 直接當實體 id（syncBattle 以 floatSel 建實體），與 mv-float-N 同等對待。 */
   function canvasActorId(id) { return id === 'tp-float' ? 'pv-float' : id; }
-  function isEnemyEntityId(id) { return id === 'tb-float' || /^mv-float-\d+$/.test(id || ''); }
+  function isEnemyEntityId(id) { return /^(?:tb-float(?:-\d+)?|mv-float-\d+)$/.test(id || ''); }
   function normalizeTowerVfxIds(spec) {
     if (!spec || spec._actorIdsNormalized) return spec;
     spec._actorIdsNormalized = true;
@@ -2750,18 +2750,17 @@ var BattleRenderer = (function () {
   }
 
   /* ============ reconcile（PANEL battle，約 5Hz） ============ */
-  /* 塔戰期間把 TOWER 套成野外的形狀：敵人只有那一隻 BOSS（floatSel＝tb-float）、
+  /* 塔戰期間把 TOWER 套成野外的形狀：每隻首領使用獨立的 floatSel、
      玩家是塔內的玩家實體、站位是同一個 bfPlayerPos 參照（js/tower.js placeTowerCombatants）。
      之後的 reconcile 完全走野外那一套——BOSS 外觀、頂部大血條、內插、死亡動畫都不另寫。
      野外在塔戰期間是凍結的，牠的怪不在這份清單裡，會走「從快照消失」的淡出。
-     BOSS 被打倒、結算視窗還開著時 TOWER.boss 仍在（hp≤0），照樣播死亡動畫；
-     確認結算後 TOWER.boss 清空，畫面就回到野外。 */
+     已倒下的首領留在快照供死亡動畫使用。確認結算後回到野外。 */
   function towerFieldView(panel) {
     var t = panel && panel.tower;
     if (!t || !t.boss || !t.player) return null;
     var field = panel.field || {};
     return {
-      monsters: [t.boss],
+      monsters: t.bosses && t.bosses.length ? t.bosses : [t.boss],
       player: t.player,
       playerPos: t.playerPos || field.playerPos,
       reviveCd: 0,
@@ -2953,6 +2952,10 @@ var BattleRenderer = (function () {
       var stTxt = statusTextOf(d);
       if (ent.statusText.text !== stTxt) ent.statusText.text = stTxt;
       if (!alive && ent.state !== 'dying' && ent.state !== 'gone') startDeath(ent, true);
+    }
+    if (field.towerView && !S.bossBar && anyLive) {
+      var nextBoss = list.find(function (boss) { return boss.hp > 0; });
+      if (nextBoss && S.entities[nextBoss.floatSel]) ensureBossBar(S.entities[nextBoss.floatSel]);
     }
 
     /* 從快照消失的實體：死了走死亡動畫，沒死（換關/切地圖）走快速淡出 */

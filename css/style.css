@@ -12899,6 +12899,14 @@ body.tower-canvas-fight #quest-bar {
   display: none;
 }
 
+.tower-extra-bosses:not([hidden]) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
 body.battle-canvas-mode #tower-fight .battle-scene {
   display: none;
 }

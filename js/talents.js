@@ -231,7 +231,7 @@ function talentRefresh() {
 function refreshMonsterPower() {
   var bonus = monsterPowerLevelBonus();
   var enemies = typeof fieldEnemyList === 'function' ? fieldEnemyList() : [];
-  if (typeof TOWER !== 'undefined' && TOWER.boss) enemies = enemies.concat([TOWER.boss]);
+  if (typeof TOWER !== 'undefined' && TOWER) enemies = enemies.concat(towerCombatBosses(TOWER));
   enemies.forEach(function (enemy) {
     if (!enemy || enemy.hp <= 0 || enemy._powerLevelBonus === bonus) return;
     var oldBonus = Number(enemy._powerLevelBonus) || 0;

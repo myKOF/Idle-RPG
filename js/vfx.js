@@ -318,8 +318,8 @@ function vfxPointTarget(elId, el) {
   /* 高塔的 tb-float 只是浮字層；整個 .combatant boss 會被 grid 拉滿整欄，
      取它的中心會把命中爆點與投射物終點推到血條／狀態列附近。
      座標錨點要改用 BOSS 圖像，受擊震動仍由 vfxHitReact 另外尋找 combatant。 */
-  if (elId === 'tb-float') {
-    var bossVisualHost = document.getElementById('tb-emoji');
+  if (/^tb-float(?:-\d+)?$/.test(elId || '')) {
+    var bossVisualHost = document.getElementById(elId.replace('tb-float', 'tb-emoji'));
     if (bossVisualHost) {
       var visual = bossVisualHost.querySelector
         ? bossVisualHost.querySelector('img, span')
@@ -639,8 +639,8 @@ var VFX_HIT_CLASSES = ['vfx-hit', 'vfx-hit-strong', 'vfx-hit-fire', 'vfx-hit-ice
   'vfx-hit-wind'];
 function vfxHitVisualTarget(elId, card) {
   if (!card || !card.querySelector) return null;
-  if (elId === 'tb-float') {
-    var bossHost = document.getElementById('tb-emoji');
+  if (/^tb-float(?:-\d+)?$/.test(elId || '')) {
+    var bossHost = document.getElementById(elId.replace('tb-float', 'tb-emoji'));
     var bossVisual = bossHost && bossHost.querySelector
       ? bossHost.querySelector('img, span') : null;
     if (bossVisual) return bossVisual;

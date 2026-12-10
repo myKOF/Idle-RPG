@@ -4,12 +4,12 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
 var TOWER = {
   floor: 0,
-  boss: null,        // 戰鬥實體
+  boss: null,        // NPC 表指定的首領
+  bosses: [],        // 本場全部首領，保留已死亡實體供快照播放退場
   player: null,
   elapsed: 0,
   enrageChecked: false,
   enraged: false,
-  specialCd: 8,
   dmgDealt: 0,
   bossDmgDealt: 0,
   playerPos: null,    // 我方戰場座標（＝ bfPlayerPos() 的參照，見 placeTowerCombatants）
@@ -43,15 +43,60 @@ function setTowerAutoAdvance(on) {
   UI.dirty.tower = true;
 }
 
-function makeBoss(floor) {
+function towerLivingBosses() {
+  return towerCombatBosses(TOWER).filter(function (boss) { return boss.hp > 0; });
+}
+
+function towerBossAppearanceKeys(def) {
+  // 同名首領、同一組 3D 模型及同一組 2D 備援圖都不能同場。
+  var variant = /_lv\d+(?=\.[^.]+$)/i;
+  var keys = ['name:' + def.name.replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+$/, '')];
+  if (def.img) keys.push('img:' + def.img.toLowerCase().replace(variant, ''));
+  if (def.model3d && def.model3d.file) keys.push('model:' + def.model3d.file.toLowerCase().replace(variant, ''));
+  return keys;
+}
+
+function makeTowerBosses(floor) {
+  var bosses = [makeBoss(floor)];
+  var count = towerBossCfg(floor).bossCount || 1;
+  if (count === 1) return bosses;
+
+  var purgatory = isPurgatoryTowerFloor(floor);
+  var hell = isHellTowerFloor(floor);
+  var first = purgatory ? TOWER_HELL_MAX_FLOOR + 1 : (hell ? TOWER_TRIAL_MAX_FLOOR + 1 : 1);
+  var last = purgatory ? TOWER_PURGATORY_MAX_FLOOR : (hell ? TOWER_HELL_MAX_FLOOR : TOWER_TRIAL_MAX_FLOOR);
+  var used = new Set(towerBossAppearanceKeys(towerBossDefFor(floor)));
+  var pool = new Map();
+  for (var other = first; other <= last; other++) {
+    if (other === floor) continue;
+    var def = towerBossDefFor(other);
+    pool.set(def.id, def);
+  }
+  var candidates = Array.from(pool.values(), function (def) {
+    return { def: def, keys: towerBossAppearanceKeys(def) };
+  });
+  while (bosses.length < count) {
+    candidates = candidates.filter(function (entry) {
+      return !entry.keys.some(function (key) { return used.has(key); });
+    });
+    if (!candidates.length) break;
+    var selected = pick(candidates);
+    selected.keys.forEach(function (key) { used.add(key); });
+    bosses.push(makeBoss(floor, selected.def, bosses.length, bosses[0].affixes));
+  }
+  return bosses;
+}
+
+function makeBoss(floor, appearance, slot, towerIds) {
   var bd = towerBossDefFor(floor);           // 該關 BOSS（NPC 表 tower_boss 列，超過列數從頭輪）→ formula.js §4
+  var look = appearance || bd;
   var bs = bossStatsFor(floor);              // BOSS 數值公式（含該關戰鬥倍率）→ formula.js §4
   /* 移動速度／攻擊速度／攻擊距離／視野：讀 NPC 表的 tower_boss 列（與野外 NPC 同一套換算，js/combat.js npcCombatProfile）。
      攻速是表上的絕對值（次/秒），不再乘階級或場景倍率；留白＝1 次/秒，移速與射程留白＝戰場預設。 */
   var prof = npcCombatProfile(bd, { aspd: 1 }, null, 'tower_boss');
   var b = {
-    name: STR(1821, floor, bd.name), emoji: bd.emoji, img: bd.img,
-    npcId: bd.id || null, model3d: bd.model3d || null,
+    name: STR(1821, floor, look.name), emoji: look.emoji, img: look.img,
+    npcId: look.id || null, model3d: look.model3d || null,
     hell: !!bs.hell,
     purgatory: !!bs.purgatory,
     level: bs.level,
@@ -67,16 +112,17 @@ function makeBoss(floor) {
     elite: false, isBoss: true, towerBoss: true, xp: bs.xp,
     /* 浮字／特效定址沿用塔戰原有的 tb-float（我方是 tp-float）；
        Canvas 戰場也用它當這隻 BOSS 的實體 id（js/battle-renderer.js）。 */
-    floatSel: 'tb-float',
+    floatSel: slot ? 'tb-float-' + slot : 'tb-float',
     elem: bd.elem, attr: bd.attr || bd.elem || null, elemAtk: null, resist: {}, stunCount: 0,
     shield: 0, buffs: {}, dots: []
   };
   if (typeof eliteEquip === 'function' && typeof eliteRollSkills === 'function') {
     var towerIdx = (floor - 1) % BOSS_LIST.length;
     /* 玩家技能（js/elite_data.js bskPickForFloor）：這層解鎖的超神進化技能固定帶上；沒解鎖的 BOSS 額外多抽 NPC 隨機技能，101 層起每場隨機抽玩家技能。 */
-    var psk = (typeof bskPickForFloor === 'function') ? bskPickForFloor(floor) : { ids: [], extraNpc: 0 };
-    var towerIds = eliteRollSkills(bd, 'tower', { stage: floor, group: 1, tower: true, atkRange: 0, extraRnd: psk.extraNpc });
-    towerIds = towerIds.concat(psk.ids);
+    if (!towerIds) {
+      var psk = (typeof bskPickForFloor === 'function') ? bskPickForFloor(floor) : { ids: [], extraNpc: 0 };
+      towerIds = eliteRollSkills(bd, 'tower', { stage: floor, group: 1, tower: true, atkRange: 0, extraRnd: psk.extraNpc }).concat(psk.ids);
+    }
     eliteEquip(b, towerIds, { tier: 'tower', towerIdx: towerIdx, towerCount: BOSS_LIST.length });
   }
   if (bd.elem) {
@@ -108,8 +154,13 @@ function startTowerFight(floor) {
   if (typeof closeMysteryMerchant === 'function') closeMysteryMerchant();
   G.tower.active = true;
   TOWER.floor = floor;
-  TOWER.boss = makeBoss(floor);
-  TOWER.boss._spawnAt = GT;
+  TOWER.bosses = makeTowerBosses(floor);
+  TOWER.boss = TOWER.bosses[0];
+  var chargePeriod = towerBossCfg(floor).chargePeriod;
+  TOWER.bosses.forEach(function (boss) {
+    boss._spawnAt = GT;
+    boss.specialCd = chargePeriod;
+  });
   TOWER.player = newPlayerEntity(st);
   // 死亡後立即連挑只帶入尚未結束的復活保護，不重置計時或帶入其他技能無敵。
   var reviveUntil = FIELD.player && FIELD.player._reviveInvulnUntil || 0;
@@ -126,14 +177,15 @@ function startTowerFight(floor) {
   TOWER.introCd = TOWER_INTRO_SEC;
   TOWER.enrageChecked = false;
   TOWER.enraged = false;
-  TOWER.specialCd = towerBossCfg(floor).chargePeriod;
   TOWER.dmgDealt = 0;
   TOWER.bossDmgDealt = 0;
   TOWER.result = null;
   TOWER.showingResult = false;
   if (typeof clearTowerFloatLayers === 'function') clearTowerFloatLayers();
-  var bossElemName = TOWER.boss.elem && ENCHANTS[TOWER.boss.elem] ? ENCHANTS[TOWER.boss.elem].name : TOWER.boss.elem;
-  blog(STR(1826, TOWER.boss.name, TOWER.boss.level, fmt(TOWER.boss.maxHp), fmt(TOWER.boss.atk), fmt(TOWER.boss.def), fmt(TOWER.boss.mdef), fmt1(TOWER.boss.hit), fmt1(TOWER.boss.dodge), (bossElemName ? STR(1827, bossElemName) : '')), 'info', 'boss');
+  TOWER.bosses.forEach(function (boss) {
+    var elemName = boss.elem && ENCHANTS[boss.elem] ? ENCHANTS[boss.elem].name : boss.elem;
+    blog(STR(1826, boss.name, boss.level, fmt(boss.maxHp), fmt(boss.atk), fmt(boss.def), fmt(boss.mdef), fmt1(boss.hit), fmt1(boss.dodge), (elemName ? STR(1827, elemName) : '')), 'info', 'boss');
+  });
   var towerName = TOWER.boss.purgatory ? STR(1828) : (TOWER.boss.hell ? STR(1829) : STR(1830));
   blog(STR(1831, towerName, floor, TOWER.boss.name, towerTimeLimitWithTalents(floor)), 'info');
   UI.dirty.tower = true; UI.dirty.battle = true;
@@ -168,6 +220,15 @@ function placeTowerCombatants(boss) {
     home.x = TOWER.arena.cx - TOWER.arena.viewWidth * TOWER_PLAYER_SPAWN_LEFT_RATIO;
     // 挑戰首領從遠端直接追向玩家，不受野外索敵視野限制而停住／遊走。
     boss._alerted = true;
+    var bosses = towerCombatBosses(TOWER);
+    var spacing = bosses.reduce(function (radius, entry) {
+      return Math.max(radius, bfEntityRadius(entry));
+    }, 0) * 2 + bfMeterPx(5);
+    bosses.slice(1).forEach(function (entry, index) {
+      var offset = (index % 2 === 0 ? -1 : 1) * (Math.floor(index / 2) + 1);
+      entry.pos = { x: boss.pos.x, y: boss.pos.y + spacing * offset };
+      entry._alerted = true;
+    });
   }
 }
 
@@ -223,6 +284,24 @@ function towerBossHoldAction(boss, kind, castSeconds) {
   boss._towerHasActed = true;
   if (typeof emitEnemyAct === 'function') emitEnemyAct(kind, boss, seconds);
 }
+
+/* 保命／復活及真正死亡逐隻判定；本場通關只在最後一隻倒下時計一次。 */
+function towerCheckBossDeaths() {
+  if (!G.tower.active || TOWER.showingResult) return true;
+  var bosses = towerCombatBosses(TOWER);
+  for (var i = 0; i < bosses.length; i++) {
+    var boss = bosses[i];
+    if (boss.hp > 0 || boss._towerDefeated) continue;
+    if (typeof eliteBossUndying === 'function' && eliteBossUndying(boss)) {
+      if (bosses.length === 1) return true;
+    } else {
+      boss._towerDefeated = true;
+    }
+  }
+  if (!bosses.length || towerLivingBosses().length) return false;
+  endTowerFight(true);
+  return true;
+}
 function towerTickInsideArena(dt) {
   if (!(TOWER.player && TOWER.player._sgRevival && TOWER.player._sgRevival.mode === 'earthguard') &&
       typeof tickDeferredEnemyAttackRetaliations === 'function') tickDeferredEnemyAttackRetaliations();
@@ -241,11 +320,11 @@ function towerTickInsideArena(dt) {
     return;
   }
   if (!G.tower.active || TOWER.showingResult) return;
-  tickEnemyFrenzy(TOWER.boss ? [TOWER.boss] : [], GT);
+  tickEnemyFrenzy(towerCombatBosses(TOWER), GT);
   // 黑幕完全消失後，雙方才按各自原移速互相靠近並開始戰鬥。
   if (TOWER.introCd > 0) { TOWER.introCd = Math.max(0, TOWER.introCd - dt); return; }
   var st = getStats();
-  var p = TOWER.player, b = TOWER.boss;
+  var p = TOWER.player;
   if (p && p._sgRevival && p._sgRevival.mode === 'earthguard') {
     tickSkillCds(p, dt);
     sgTickEarthguardRevival(p);
@@ -261,10 +340,12 @@ function towerTickInsideArena(dt) {
   // 狂暴判定：該塔狂暴檢查秒數時血量高於門檻（50% + 玩家「狂暴閾值」屬性）則狂暴
   if (!TOWER.enrageChecked && TOWER.elapsed >= bcfg.enrageTime) {
     TOWER.enrageChecked = true;
-    if (b.hp / b.maxHp * 100 > TOWER_ENRAGE_HP + st.enrageThreshold) {
+    towerLivingBosses().forEach(function (boss) {
+      if (!(boss.hp / boss.maxHp * 100 > TOWER_ENRAGE_HP + st.enrageThreshold)) return;
+      boss._towerEnraged = true;
       TOWER.enraged = true;
-      blog(STR(1835, b.name, Math.round((bcfg.enrageMult - 1) * 100)), 'log-enemy-buff');
-    }
+      blog(STR(1835, boss.name, Math.round((bcfg.enrageMult - 1) * 100)), 'log-enemy-buff');
+    });
   }
 
   // 回復與冷卻（含再生增益）
@@ -284,42 +365,40 @@ function towerTickInsideArena(dt) {
 
   // 持續傷害
   var towerPlayerDotDeath = tickStatuses(p, dt);
-  var towerBossDotDeath = towerPlayerDotDeath ? false : tickStatuses(b, dt);
+  if (!towerPlayerDotDeath) {
+    towerLivingBosses().forEach(function (boss) { tickStatuses(boss, dt); });
+  }
   /* 狀態跳動特效的緩衝每步都要送出（Canvas 戰場與野外一樣播 Preset），
      否則這一批目標會殘留到下一個模擬步驟才送出去。 */
   if (typeof statusTickVfxFlush === 'function') statusTickVfxFlush();
   if (towerPlayerDotDeath) { endTowerFight(false, 'death'); return; }
-  if (towerBossDotDeath) { endTowerFight(true); return; }
+  if (towerCheckBossDeaths()) return;
 
   /* 高級敵人技能（js/elite.js）：封魔塔 BOSS 與野外共用同一套引擎，這裡只負責「驅動它、處理它的後果」。
      玩家被技能打死 → 失敗；BOSS 被反震等打死 → 勝利。 */
-  if (towerBossActionLocked(b) && b._rp) b._rp.t0 += dt; // 站定出手不消耗跑位的六秒行走期限。
+  towerLivingBosses().forEach(function (boss) {
+    // 站定出手不消耗跑位的六秒行走期限。
+    if (towerBossActionLocked(boss) && boss._rp) boss._rp.t0 += dt;
+  });
   if (typeof eliteTick === 'function') {
     if (eliteTick(dt)) { endTowerFight(false, 'death'); return; }
-    if (b.hp <= 0) { endTowerFight(true); return; }
+    if (towerCheckBossDeaths()) return;
   }
+  var skillContext = {
+    pEnt: p,
+    getEnemies: towerLivingBosses,
+    floatSel: 'tb-float',
+    onDeaths: towerCheckBossDeaths,
+    onDamage: function (d) { TOWER.dmgDealt += Math.max(0, d || 0); }
+  };
   // 技能排程器（js/skills2.js tickSkill2；鏡射 combat.js fieldTick 掛點）
   if (typeof tickSkillSchedulers === 'function') {
-    tickSkillSchedulers(dt, {
-      pEnt: p,
-      getEnemies: function () { return (TOWER.boss && TOWER.boss.hp > 0) ? [TOWER.boss] : []; },
-      floatSel: 'tb-float',
-      onDeaths: function () { if (TOWER.boss && TOWER.boss.hp <= 0 && G.tower.active && !TOWER.showingResult) endTowerFight(true); },
-      onDamage: function (d) { TOWER.dmgDealt += Math.max(0, d || 0); } // 排程結算傷害計入輸出統計
-    });
+    tickSkillSchedulers(dt, skillContext);
     if (!G.tower.active || TOWER.showingResult) return; // 排程結算若擊殺 BOSS（後棒填入）即結束本場
     if (p.hp <= 0) { endTowerFight(false, 'death'); return; }
   }
   if (typeof tickLegendaryEffects === 'function') {
-    var legendaryTick = tickLegendaryEffects(dt, {
-      pEnt: p,
-      getEnemies: function () { return (TOWER.boss && TOWER.boss.hp > 0) ? [TOWER.boss] : []; },
-      floatSel: 'tb-float',
-      onDeaths: function () {
-        if (TOWER.boss && TOWER.boss.hp <= 0 && G.tower.active && !TOWER.showingResult) endTowerFight(true);
-      },
-      onDamage: function (d) { TOWER.dmgDealt += Math.max(0, d || 0); }
-    });
+    var legendaryTick = tickLegendaryEffects(dt, skillContext);
     if (!G.tower.active || TOWER.showingResult) return;
     if (legendaryTick && legendaryTick.playerKilled) { endTowerFight(false, 'death'); return; }
   }
@@ -328,7 +407,7 @@ function towerTickInsideArena(dt) {
   var skillCastTick = (typeof tickSkillCast === 'function') ? tickSkillCast(p, dt) : null;
   if (skillCastTick && skillCastTick.completed) {
     TOWER.dmgDealt += Math.max(0, skillCastTick.dmg || 0);
-    if (skillCastTick.killed) { endTowerFight(true); return; }
+    if (towerCheckBossDeaths()) return;
     if (p.hp <= 0) { endTowerFight(false, 'death'); return; }
   }
 
@@ -338,25 +417,19 @@ function towerTickInsideArena(dt) {
   var playerMoveDt = dt;
   if (skillCastTick && skillCastTick.casting) playerMoveDt = 0;
   else if (skillCastTick && skillCastTick.completed) playerMoveDt = skillCastTick.remainingDt;
-  if (!p._sgRevival && typeof bfTickPlayer === 'function') bfTickPlayer([b], playerMoveDt, b, p);
-  b._towerStopForAction = !towerBossNeedsMoveStep(b) && !towerBossActionLocked(b) && !ccActionLocked(b) &&
-    !(typeof eliteLocked === 'function' && eliteLocked(b)) &&
-    (b.atkCd <= dt * slowFactor(b) || TOWER.specialCd <= dt) &&
-    (typeof bfInAttackRange !== 'function' || bfInAttackRange(b));
-  var bossBeforeMove = b.pos && { x: b.pos.x, y: b.pos.y };
-  if (typeof eliteStepMotion === 'function') eliteStepMotion([b], dt);   // 衝鋒位移
-  if (typeof bfTickApproach === 'function') bfTickApproach([b], dt);
-  b._towerMovedThisTick = !!(bossBeforeMove && b.pos &&
-    Math.hypot(b.pos.x - bossBeforeMove.x, b.pos.y - bossBeforeMove.y) > 1e-8);
-  if (b._towerMovedThisTick) b._towerLastMoveAt = GT;
+  var enemies = towerLivingBosses();
+  var b = enemies.length > 1 && typeof bfPickPrimary === 'function' ? bfPickPrimary(enemies, p._lockTarget) : enemies[0];
+  if (!b) return;
+  if (!p._sgRevival && typeof bfTickPlayer === 'function') bfTickPlayer(enemies, playerMoveDt, b, p);
+  towerMoveBosses(enemies, dt);
 
   if (!playerActionControlBlocked(p, false) &&
       (typeof skillCastInProgress !== 'function' || !skillCastInProgress(p))) {
-    var sres = pickAndCastSkill(p, b, 'tb-float');
+    var sres = pickAndCastSkill(p, enemies.length > 1 ? enemies : b, 'tb-float');
     if (sres) {
       // 使用攻擊結果的實際輸出，包含護盾吸收與擊殺時超出生命的溢出傷害。
       TOWER.dmgDealt += Math.max(0, (sres.dmg || 0));
-      if (sres.killed) { endTowerFight(true); return; }
+      if (towerCheckBossDeaths()) return;
       if (p.hp <= 0) { endTowerFight(false, 'death'); return; } // 自傷技能
     }
     // 新版技能【狂風斬】攻速乘算：與 combat.js 野外掛點鏡射
@@ -365,23 +438,45 @@ function towerTickInsideArena(dt) {
       (typeof skill2AspdFactor === 'function' ? skill2AspdFactor(p) : 1);
     /* 普攻是近戰：還沒走到 BOSS 面前就不出手，冷卻只保持在 ready、不累積欠債，
        走進距離的那一刻立刻補上這一擊（與野外同一條規則）。 */
-    if (p.atkCd <= 0 && typeof bfPlayerCanReach === 'function' && !bfPlayerCanReach(b)) {
+    if (p.atkCd <= 0 && (b.hp <= 0 || (typeof bfPlayerCanReach === 'function' && !bfPlayerCanReach(b)))) {
       p.atkCd = 0;
     } else if (p.atkCd <= 0) {
       var res = doPlayerAttack(p, b, 'tb-float');
       TOWER.dmgDealt += Math.max(0, (res.dmg || 0));
       p.atkCd += 1 / st.aspd;
       if (typeof playerAttackHoldStart === 'function') playerAttackHoldStart(p, 1 / st.aspd);   // 揮擊播完才能再跑，不滑步
-      if (res.killed) { endTowerFight(true); return; }
+      if (towerCheckBossDeaths()) return;
       // 普攻期間的自傷（新版技能【血飲術】反噬）也可能致死：與上方自傷技能同樣補判
       if (p.hp <= 0) { endTowerFight(false, 'death'); return; }
     }
   }
 
-  // BOSS 攻擊（死亡的 BOSS 不得再行動）
-  if (b.hp <= 0) { endTowerFight(true); return; }
+  for (var i = 0; i < enemies.length; i++) {
+    if (towerTickBossAttack(enemies[i], p, bcfg, dt)) return;
+  }
+}
+
+function towerMoveBosses(enemies, dt) {
+  var before = enemies.map(function (boss) {
+    boss._towerStopForAction = !towerBossNeedsMoveStep(boss) && !towerBossActionLocked(boss) && !ccActionLocked(boss) &&
+      !(typeof eliteLocked === 'function' && eliteLocked(boss)) &&
+      (boss.atkCd <= dt * slowFactor(boss) || boss.specialCd <= dt) &&
+      (typeof bfInAttackRange !== 'function' || bfInAttackRange(boss));
+    return boss.pos && { x: boss.pos.x, y: boss.pos.y };
+  });
+  if (typeof eliteStepMotion === 'function') eliteStepMotion(enemies, dt);
+  if (typeof bfTickApproach === 'function') bfTickApproach(enemies, dt);
+  enemies.forEach(function (boss, index) {
+    var pos = before[index];
+    boss._towerMovedThisTick = !!(pos && boss.pos && Math.hypot(boss.pos.x - pos.x, boss.pos.y - pos.y) > 1e-8);
+    if (boss._towerMovedThisTick) boss._towerLastMoveAt = GT;
+  });
+}
+
+function towerTickBossAttack(b, p, bcfg, dt) {
+  if (b.hp <= 0) return false;
   if (!ccActionLocked(b)) {
-    var mult = TOWER.enraged ? bcfg.enrageMult : 1;
+    var mult = b._towerEnraged ? bcfg.enrageMult : 1;
     b.atkCd -= dt * slowFactor(b);
     /* 打不到就不打（同野外 fieldMonsterAttack）：冷卻停在 ready，進射程當下出手。 */
     /* 技能施放中（js/elite.js eliteLocked）站著不普攻：當作還沒進射程，冷卻停在 ready，施放完立刻出手。 */
@@ -398,21 +493,21 @@ function towerTickInsideArena(dt) {
       // 使用攻擊結果的實際輸出，包含護盾吸收與擊殺時超出生命的溢出傷害。
       TOWER.bossDmgDealt += Math.max(0, (bossHit.dmg || 0));
       b.atkCd += (1 / b.aspd);
-      if (p.hp <= 0) { endTowerFight(false, 'death'); return; }
-      if (b.hp <= 0) { endTowerFight(true); return; } // 反震擊殺
+      if (p.hp <= 0) { endTowerFight(false, 'death'); return true; }
+      if (b.hp <= 0) return towerCheckBossDeaths();
     }
     // 特殊技：每「蓄力周期」秒重擊（各塔獨立）
-    TOWER.specialCd -= dt;
-    if (TOWER.specialCd <= 0 && !bossInRange) TOWER.specialCd = 0;   // 蓄滿了等進射程再砸
-    if (TOWER.specialCd <= 0 && bossInRange && !towerBossActionLocked(b) && p.hp > 0) {
-      TOWER.specialCd = bcfg.chargePeriod;
+    b.specialCd = (b.specialCd === undefined ? bcfg.chargePeriod : b.specialCd) - dt;
+    if (b.specialCd <= 0 && !bossInRange) b.specialCd = 0;   // 蓄滿了等進射程再砸
+    if (b.specialCd <= 0 && bossInRange && !towerBossActionLocked(b) && p.hp > 0) {
+      b.specialCd = bcfg.chargePeriod;
       var bossSpecialTarget = (typeof legendaryChooseEnemyAttackTarget === 'function')
         ? legendaryChooseEnemyAttackTarget(p) : p;
       towerBossHoldAction(b, 'cast');
       var bossSpecialHit = doMonsterAttack(b, bossSpecialTarget, 'tp-float', 2.2 * mult, STR(1836));
       TOWER.bossDmgDealt += Math.max(0, (bossSpecialHit.dmg || 0));
-      if (p.hp <= 0) { endTowerFight(false, 'death'); return; }
-      if (b.hp <= 0) { endTowerFight(true); return; }
+      if (p.hp <= 0) { endTowerFight(false, 'death'); return true; }
+      if (b.hp <= 0) return towerCheckBossDeaths();
     }
   }
 }
@@ -422,10 +517,10 @@ function endTowerFight(win, reason) {
   if (TOWER.showingResult) return;
   if (!win && reason === 'death' && TOWER.player && TOWER.player.hp > 0) return;
   // 玩家技能【不屈鬥魂】【天地再造】【逆轉乾坤】（js/elite_boss.js）：BOSS 致命傷時保命／復活，戰鬥繼續，呼叫端本來就會 return
-  if (win && typeof eliteBossUndying === 'function' && eliteBossUndying(TOWER.boss)) return;
+  if (win && TOWER.boss && !TOWER.boss._towerDefeated && typeof eliteBossUndying === 'function' && eliteBossUndying(TOWER.boss)) return;
   // 致命傷免死先於復活／挑戰結算，不清BOSS、不記死亡、不停止挑戰。
   if (!win && reason === 'death' && typeof skills2TryLastStand === 'function' && TOWER.player &&
-      skills2TryLastStand(TOWER.player, TOWER.boss ? [TOWER.boss] : [], 'tb-float')) return;
+      skills2TryLastStand(TOWER.player, towerLivingBosses(), 'tb-float')) return;
   /* 新版技能【天地共生】（大地守護 T7，js/skills2.js）：死亡攔截。
      高塔有十來處 `p.hp <= 0 → endTowerFight(false, 'death')`，這裡是它們的共同出口；
      啟動五秒復甦演出後保留目前 BOSS 與挑戰；呼叫端 return，演出期間由 towerTick 暫停戰鬥。 */
@@ -440,9 +535,9 @@ function endTowerFight(win, reason) {
   }
   var b = TOWER.boss;
   var floor = TOWER.floor;
-  var hpPct = b ? (b.hp / b.maxHp * 100) : 0;
+  var hpPct = towerBossHpPct(TOWER);
   var myDps = TOWER.elapsed > 0.5 ? TOWER.dmgDealt / TOWER.elapsed : 0;
-  var needDps = b ? b.maxHp / towerTimeLimitWithTalents(floor) : 0;
+  var needDps = towerBossMaxHp(TOWER) / towerTimeLimitWithTalents(floor);
   TOWER.showingResult = true;
   if (window.recordLootBattle) window.recordLootBattle('tower'); // 每次高塔挑戰算一場戰鬥
   if (win && window.recordLootKill) window.recordLootKill(undefined, 'tower'); // 擊敗 BOSS 計入殺敵數
@@ -518,7 +613,7 @@ function endTowerFight(win, reason) {
       result.autoContinue = true;
     }
     if (typeof showTowerResultModal === 'function') {
-      showTowerResultModal(result, TOWER.player, TOWER.boss, TOWER.dmgDealt, TOWER.bossDmgDealt, {
+      showTowerResultModal(result, TOWER.player, towerCombatBosses(TOWER), TOWER.dmgDealt, TOWER.bossDmgDealt, {
         autoCountdown: result.autoCountdown,
         countdown: TOWER_AUTO_RESULT_DELAY / towerAutoSpeedMult()   // 遺物「急行令」：場間結算倒數一起縮短
       });
@@ -537,7 +632,7 @@ function endTowerFight(win, reason) {
     result.autoCountdown = true;
   }
   if (typeof showTowerResultModal === 'function') {
-    showTowerResultModal(result, TOWER.player, TOWER.boss, TOWER.dmgDealt, TOWER.bossDmgDealt,
+    showTowerResultModal(result, TOWER.player, towerCombatBosses(TOWER), TOWER.dmgDealt, TOWER.bossDmgDealt,
       result.autoCountdown ? { autoCountdown: true, countdown: TOWER_AUTO_RESULT_DELAY } : null);
   }
 }
@@ -688,6 +783,7 @@ function finishTowerFight() {
   G.tower.active = false;
   if (typeof eliteReset === 'function') eliteReset();
   TOWER.boss = null;
+  TOWER.bosses = [];
   TOWER.player = null;
   TOWER.playerPos = null;
   TOWER.arena = null;

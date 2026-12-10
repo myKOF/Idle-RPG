@@ -12341,7 +12341,7 @@ function skills2TryLastStand(pEnt, enemies, floatSel) {
   pEnt.skillCds[SG_PREFIX + 'counter'] = Math.max(1, sgUltVal(u, 'cd'));
   if (!enemies) {
     enemies = typeof TOWER !== 'undefined' && TOWER && TOWER.player === pEnt
-      ? (TOWER.boss ? [TOWER.boss] : [])
+      ? towerCombatBosses(TOWER)
       : (typeof combatFieldEnemies === 'function' ? combatFieldEnemies() : []);
   }
   var victims = (enemies || []).filter(function (e) {

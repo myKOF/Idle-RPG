@@ -562,9 +562,9 @@ function bskReactHit(m, d) {
 }
 
 /* ---------------- 被動型技能：致命傷時保命／復活（不屈鬥魂、天地再造、逆轉乾坤）----------------
-   js/tower.js endTowerFight(win) 最前面呼叫：回傳 true＝BOSS 沒有真的死，戰鬥繼續。 */
+   js/tower.js 逐隻確認死亡時呼叫：回傳 true＝BOSS 沒有真的死，戰鬥繼續。 */
 function eliteBossUndying(b) {
-  if (!b || !b.affixes || !b._el || !eliteTowerOn() || TOWER.boss !== b) return false;
+  if (!b || !b.affixes || !b._el || !eliteTowerOn() || towerCombatBosses(TOWER).indexOf(b) < 0) return false;
   var ps = bskPs(b);
   var indomitable = null, rebirth = null, reversal = null;
   for (var i = 0; i < b.affixes.length; i++) {

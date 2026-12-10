@@ -548,6 +548,7 @@ if (towerCtrlLegacy) {
 }
 [['TOWER_BOSS_TRIAL', '試煉', 0], ['TOWER_BOSS_HELL', '地獄', 1], ['TOWER_BOSS_PURGATORY', '煉獄', 2]].forEach(([anchor, tag, t]) => {
   const L = (f) => '高塔' + tag + '-' + f;
+  objFieldML('data', anchor, 'bossCount', '4-高塔BOSS', '同時出場首領數', t, L('bossCount'), anchor);
   objFieldML('data', anchor, 'refStageBase', '4-高塔BOSS', '對應野外階段', t * 2, L('refStageBase'));
   objFieldML('data', anchor, 'refStagePerFloor', '4-高塔BOSS', '對應野外階段', t * 2 + 1, L('refStagePerFloor'));
   objFieldML('data', anchor, 'levelBonus', '4-高塔BOSS', 'BOSS 等級', t, L('levelBonus'));

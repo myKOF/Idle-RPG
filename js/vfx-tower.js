@@ -89,7 +89,7 @@ var VFXTower = (function () {
     return { x: r.x + r.w / 2, y: r.y + r.h };
   }
 
-  /* 高塔只有兩個定址：tp-float（我方）與 tb-float（BOSS）。
+  /* 高塔使用 tp-float（我方）與 tb-float 或 tb-float-N（各首領）。
      野外的 mv-float-N／pv-float 不會走到這裡（ui.js 依 targets 分流）。 */
   function ctx() {
     return {
@@ -103,7 +103,7 @@ var VFXTower = (function () {
   function towerTargets(spec) {
     var ids = Array.isArray(spec && spec.targets) ? spec.targets : [];
     for (var i = 0; i < ids.length; i++) {
-      if (ids[i] === TOWER_IDS.boss || ids[i] === TOWER_IDS.player) return true;
+      if (/^tb-float(?:-\d+)?$/.test(ids[i]) || ids[i] === TOWER_IDS.player) return true;
     }
     return false;
   }
@@ -209,7 +209,7 @@ var VFXTower = (function () {
     var a = spec && spec.area;
     if (!a || !isFinite(a.x) || !isFinite(a.y)) return spec;
     var t = spec.targets;
-    if (!Array.isArray(t) || t.indexOf(TOWER_IDS.boss) < 0) return spec;
+    if (!Array.isArray(t) || !t.some(function (id) { return /^tb-float(?:-\d+)?$/.test(id); })) return spec;
     return Object.assign({}, spec, { area: null });
   }
 
@@ -224,7 +224,7 @@ var VFXTower = (function () {
 
   /* 狀態光環：與野外一樣靠面板快照 reconcile（事件答不出「現在還在不在」）。
      由 renderTowerFight 每次重繪時呼叫。 */
-  function sync(player, boss) {
+  function sync(player, bosses) {
     if (!S.adapter || !visibleScene()) return;
     var out = [];
     function push(key, ent) {
@@ -240,7 +240,9 @@ var VFXTower = (function () {
       out.push({ key: key, sids: sids, radii: radii });
     }
     push(TOWER_IDS.player, player);
-    push(TOWER_IDS.boss, boss);
+    (Array.isArray(bosses) ? bosses : [bosses]).forEach(function (boss) {
+      if (boss && boss.hp !== 0) push(boss.floatSel || TOWER_IDS.boss, boss);
+    });
     S.adapter.syncStatuses(out);
   }
 

@@ -1977,6 +1977,7 @@ var BOSS_LIST = [
    數值來自參數表「4-高塔BOSS」各列（apply_params 以物件名＋欄位錨定）。
    hpMult/atkMult/defMult 為「直接乘基準值」的總倍率（各塔獨立、不再鏈乘）。 */
 var TOWER_BOSS_TRIAL = {                                  // 試煉之塔 1~50 層
+  bossCount: 1,
   refStageBase: 4, refStagePerFloor: 5,                   // 對應野外階段 = base + 樓層×perFloor
   levelBonus: 3,                                          // BOSS 等級 = 對應階段 + levelBonus
   hitBase: 200, hitPerFloor: 70,                          // 命中率 = hitBase + 樓層×hitPerFloor
@@ -1988,6 +1989,7 @@ var TOWER_BOSS_TRIAL = {                                  // 試煉之塔 1~50 �
   timeLimit: 60, enrageTime: 40, enrageMult: 3, chargePeriod: 8 // 戰鬥規則：限時/狂暴檢查秒/狂暴倍率/蓄力周期秒
 };
 var TOWER_BOSS_HELL = {                                   // 地獄之塔 51~100 層
+  bossCount: 2,
   refStageBase: 4, refStagePerFloor: 5,
   levelBonus: 3,
   hitBase: 200, hitPerFloor: 70,
@@ -1999,6 +2001,7 @@ var TOWER_BOSS_HELL = {                                   // 地獄之塔 51~100
   timeLimit: 60, enrageTime: 40, enrageMult: 3, chargePeriod: 8
 };
 var TOWER_BOSS_PURGATORY = {                              // 煉獄之塔 101~150 層
+  bossCount: 3,
   refStageBase: 4, refStagePerFloor: 5,
   levelBonus: 3,
   hitBase: 200, hitPerFloor: 70,

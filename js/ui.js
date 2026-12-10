@@ -773,7 +773,7 @@ function uiFloatMergeStep(now, stalled) {
    crit-high-roll 留在 key 裡（高倍率爆擊是另一種字型），damage-group-* 拿掉（連擊段數的編號每次不同）。 */
 function uiFloatMergeParts(event) {
   var id = event.elId;
-  if (typeof id !== 'string' || (id.indexOf('mv-float-') !== 0 && id !== 'tb-float')) return null;
+  if (typeof id !== 'string' || (id.indexOf('mv-float-') !== 0 && !isTowerBossFloatId(id))) return null;
   var cls = event.cls || '';
   if (cls.indexOf('player-event') >= 0) return null;
   var value = event.damageValue;
@@ -1982,7 +1982,7 @@ function flog(msg, cls) { addLog('newforge-log', msg, cls, 50); }
    位置先隨機落點，再依實際文字寬度夾取在戰鬥面板（.combatant）可視範圍內：
    多人戰鬥的小卡片允許數字跨出頭像範圍，但不會超出面板 overflow 邊界被裁切。 */
 function isEnemyHitFloat(elId, cls) {
-  var isEnemyLayer = elId === 'tb-float' || (elId && elId.indexOf('mv-float') === 0);
+  var isEnemyLayer = isTowerBossFloatId(elId) || (elId && elId.indexOf('mv-float') === 0);
   var tokens = (cls || '').split(/\s+/);
   return isEnemyLayer && (tokens.indexOf('dmg') >= 0 || tokens.indexOf('mdmg') >= 0 ||
     tokens.indexOf('crit') >= 0 || tokens.indexOf('skill') >= 0);
@@ -2545,6 +2545,8 @@ function clearFloatLayer(elId) {
 function clearTowerFloatLayers() {
   clearFloatLayer('tp-float');
   clearFloatLayer('tb-float');
+  var group = $id('tower-extra-bosses');
+  if (group) group.replaceChildren();
 }
 
 /* 敵方傷害浮字優先找不與現有文字重疊的位置，真的沒有空間時才接受重疊。 */
@@ -2728,7 +2730,7 @@ function floatText(elId, text, cls, damageValue, ent, battleSnapshot, delayMs) {
      放在暫停偵測之後：背景分頁仍走「只記最新」的既有路徑，回前景時再經這裡轉交。 */
   /* 塔戰的「BOSS 身上的 MISS」其實是我方閃過了 BOSS 的攻擊：改寫成我方的閃避字。
      放在 Canvas 分流之前——封魔塔改畫在 Canvas 戰場後，這則字也走渲染器。 */
-  if (elId === 'tb-float' && text === 'MISS' && cls === 'miss') {
+  if (text === 'MISS' && cls === 'miss' && isTowerBossFloatId(elId)) {
     elId = 'tp-float';
     text = STR(500);
     cls = 'player-event dodge defend';
@@ -2768,7 +2770,7 @@ function floatText(elId, text, cls, damageValue, ent, battleSnapshot, delayMs) {
     queuePendingEnemyFloat(elId, text, cls, damageValue, ent);
     return;
   } // 新敵人尚未完成畫面建立時，先保留傷害字
-  if (elId === 'tb-float' && text === 'MISS' && cls && cls.indexOf('enemy-dodge') >= 0) {
+  if (text === 'MISS' && cls && cls.indexOf('enemy-dodge') >= 0 && isTowerBossFloatId(elId)) {
     var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     var lastMissAt = parseFloat(layer.getAttribute('data-last-miss-at') || '-9999');
     if (now - lastMissAt < 300) return;
@@ -3624,7 +3626,12 @@ function currentCombatEnemyEntity(anchorEl) {
   var battle = peekUiPanelData('battle');
   var towerActive = !!(UI_WORKER_STATE.view && UI_WORKER_STATE.view.towerActive);
   var tower = battle && battle.tower;
-  if (towerActive && tower && tower.boss) return tower.boss;
+  if (towerActive && tower && tower.boss) {
+    var bossCard = anchorEl && anchorEl.closest && anchorEl.closest('[data-tower-boss-id]');
+    return bossCard ? towerCombatBosses(tower).find(function (boss) {
+      return boss.floatSel === bossCard.getAttribute('data-tower-boss-id');
+    }) : tower.boss;
+  }
   var field = battle && battle.field;
   var enemies = field && Array.isArray(field.monsters) ? field.monsters.slice() :
     (field && field.monster ? [field.monster] : []);
@@ -4844,7 +4851,7 @@ function renderEnemyFrenzy(battleSnapshot, view) {
   if (!el) return;
   var field = battleSnapshot.field || {};
   var tower = battleSnapshot.tower || {};
-  var enemies = view.towerActive ? (tower.boss ? [tower.boss] : [])
+  var enemies = view.towerActive ? towerCombatBosses(tower)
     : (Array.isArray(field.monsters) ? field.monsters : (field.monster ? [field.monster] : []));
   var pct = enemyFrenzyAverage(enemies, Number(battleSnapshot.gt) || 0);
   var channel = Math.round(255 * (1 - Math.min(100, pct) / 100));
@@ -7860,7 +7867,6 @@ function renderTowerCanvasHud(battleSnapshot, view) {
   var fleeButton = $id('tch-flee');
   if (fleeButton) setStyleIfChanged(fleeButton, 'display', show ? '' : 'none');
   if (!show) return;
-  var b = tower.boss;
   setTextIfChanged($id('tch-floor'), STR(1888, (tower.floor || 0)));
   var enrageEl = $id('tch-enrage');
   if (enrageEl) {
@@ -7874,7 +7880,7 @@ function renderTowerCanvasHud(battleSnapshot, view) {
     if (tower.auto) setTextIfChanged(autoEl, '🔁 ' + (tower.auto.done + 1) + '/' + tower.auto.total);
   }
   var limit = towerTimeLimitWithTalents(tower.floor);
-  setTextIfChanged($id('tch-dps'), STR(1890, fmt(tower.elapsed > 1 ? tower.dmgDealt / tower.elapsed : 0), fmt(b.maxHp / limit)));
+  setTextIfChanged($id('tch-dps'), STR(1890, fmt(tower.elapsed > 1 ? tower.dmgDealt / tower.elapsed : 0), fmt(towerBossMaxHp(tower) / limit)));
   /* 倒數：在封魔塔分頁時由 renderTowerFight 管錨點（見 towerTimerRuntime 的說明）。 */
   if (UI.tab !== 'tower') {
     var paused = !!(view && view.paused);
@@ -7927,12 +7933,47 @@ function renderTowerFight() {
       autoEl.style.display = 'none';
     }
   }
+  var bosses = towerCombatBosses(runtime);
+  renderTowerBossCard(b, '');
+  renderTowerExtraBosses(bosses.slice(1));
+  setStyleIfChanged($id('tp-hp'), 'width', clamp(p.hp / st.hp * 100, 0, 100) + '%');
+  renderPlayerShieldBar('tp', p, st);
+  setHtmlIfChanged($id('tp-hptext'), fmt(Math.max(0, p.hp)) + playerShieldText(p) + ' / ' + fmt(st.hp));
+  setTextIfChanged($id('tp-status'), entStatus(p));
+  /* 狀態光環靠面板快照 reconcile，與野外及 Canvas 使用同一批實體。 */
+  if (typeof VFXTower !== 'undefined') VFXTower.sync(p, bosses);
+  renderMpSkill(p, 'tp', st, snapshot.gt);
+  setTextIfChanged($id('tw-dps'), STR(1894, fmt(runtime.elapsed > 1 ? runtime.dmgDealt / runtime.elapsed : 0), fmt(towerBossMaxHp(runtime) / towerTimeLimitWithTalents(runtime.floor))));
+}
+
+function renderTowerExtraBosses(bosses) {
+  var group = $id('tower-extra-bosses');
+  var template = $id('tower-extra-boss-card');
+  if (!group || !template) return;
+  group.hidden = !bosses.length;
+  while (group.children.length > bosses.length) group.lastElementChild.remove();
+  bosses.forEach(function (boss, index) {
+    var suffix = '-' + (index + 1);
+    var card = group.children[index];
+    if (!card) {
+      card = template.content.firstElementChild.cloneNode(true);
+      card.setAttribute('data-tower-boss-id', boss.floatSel);
+      card.querySelectorAll('[data-tower-id]').forEach(function (el) { el.id = el.dataset.towerId + suffix; });
+      group.appendChild(card);
+    }
+    card.classList.toggle('is-dead', boss.hp <= 0);
+    renderTowerBossCard(boss, suffix);
+  });
+}
+
+function renderTowerBossCard(b, suffix) {
+  var portrait = $id('tb-emoji' + suffix);
   if (b.img && !towerBossImageFailed(b.img)) {
     var bossImgSrc = 'images/' + b.img;
-    var tbImg = $id('tb-emoji').querySelector('img');
+    var tbImg = portrait.querySelector('img');
     if (!tbImg) {
-      $id('tb-emoji').innerHTML = '<img src="' + bossImgSrc + '" class="cb-icon boss" data-src="' + bossImgSrc + '">';
-      tbImg = $id('tb-emoji').querySelector('img');
+      portrait.innerHTML = '<img src="' + bossImgSrc + '" class="cb-icon boss" data-src="' + bossImgSrc + '">';
+      tbImg = portrait.querySelector('img');
       if (tbImg) tbImg.onerror = function () {
         markTowerBossImageFailed(b.img);
         UI.dirty.tower = true;
@@ -7949,24 +7990,17 @@ function renderTowerFight() {
       if (tbImg.className !== 'cb-icon boss') tbImg.className = 'cb-icon boss';
     }
   } else {
-    $id('tb-emoji').innerHTML = '<span style="font-size:48px;">' + (b.emoji || '👾') + '</span>';
+    setHtmlIfChanged(portrait, '<span style="font-size:48px;">' + (b.emoji || '👾') + '</span>');
   }
-  $id('tb-name').className = 'cb-name' + (b.purgatory ? ' purgatory-boss' : '');
-  setTextIfChanged($id('tb-name'), enemyNameText(b));
-  setStyleIfChanged($id('tb-hp'), 'width', clamp(b.hp / b.maxHp * 100, 0, 100) + '%');
+  var name = $id('tb-name' + suffix);
+  name.className = 'cb-name' + (b.purgatory ? ' purgatory-boss' : '');
+  setTextIfChanged(name, enemyNameText(b));
+  setStyleIfChanged($id('tb-hp' + suffix), 'width', clamp(b.hp / b.maxHp * 100, 0, 100) + '%');
   var bSh = (b.shield > 0.5) ? '<span style="color:var(--info)">+' + fmt(Math.max(0, b.shield)) + '</span>' : '';
-  setHtmlIfChanged($id('tb-hptext'), fmt(Math.max(0, b.hp)) + bSh + ' / ' + fmt(b.maxHp) + '（' + Math.round(b.hp / b.maxHp * 100) + '%）');
+  setHtmlIfChanged($id('tb-hptext' + suffix), fmt(Math.max(0, b.hp)) + bSh + ' / ' + fmt(b.maxHp) + '（' + Math.round(b.hp / b.maxHp * 100) + '%）');
   var bossAttr = typeof skill2CurrentEnemyAttr === 'function' ? skill2CurrentEnemyAttr(b) : b.attr;
   var bossElement = ELEM_INFO[bossAttr];
-  setHtmlIfChanged($id('tb-status'), entStatus(b) + (bossElement ? ' ' + STR(1892, '', bossElement.short || bossElement.name) : '')); // 屬性語境用 short（聖非光）
-  setStyleIfChanged($id('tp-hp'), 'width', clamp(p.hp / st.hp * 100, 0, 100) + '%');
-  renderPlayerShieldBar('tp', p, st);
-  setHtmlIfChanged($id('tp-hptext'), fmt(Math.max(0, p.hp)) + playerShieldText(p) + ' / ' + fmt(st.hp));
-  setTextIfChanged($id('tp-status'), entStatus(p));
-  /* 狀態光環要靠面板快照 reconcile（事件答不出「現在還在不在」）——與野外同一條規則。 */
-  if (typeof VFXTower !== 'undefined') VFXTower.sync(p, b);
-  renderMpSkill(p, 'tp', st, snapshot.gt);
-  setTextIfChanged($id('tw-dps'), STR(1894, fmt(runtime.elapsed > 1 ? runtime.dmgDealt / runtime.elapsed : 0), fmt(b.maxHp / towerTimeLimitWithTalents(runtime.floor))));
+  setHtmlIfChanged($id('tb-status' + suffix), entStatus(b) + (bossElement ? ' ' + STR(1892, '', bossElement.short || bossElement.name) : ''));
 }
 
 function uiRenderingSuspended() {
@@ -11143,7 +11177,8 @@ function miniSnapshot() {
   var p, enemy;
   var s = { stage: '', lv: 'Lv.' + (header.player && header.player.level || 1), pHp: 0, pHpText: '', pMp: 0, pMpText: '', eName: '', eHp: 0, eHpText: '', info: '', logs: [] };
   if (view.towerActive && tower.boss) {
-    p = tower.player; enemy = tower.boss;
+    p = tower.player;
+    enemy = towerCombatBosses(tower).find(function (boss) { return boss.hp > 0; }) || tower.boss;
     s.stage = STR(1901, (tower.floor || 0));
     s.info = STR(177, fmt1(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))), (tower.enraged ? '　' + STR(176) : ''));
   } else {
@@ -11260,7 +11295,7 @@ function updateLiveTitle() {
   var t;
   if (view.towerActive && battle.tower && battle.tower.boss) {
     var tower = battle.tower;
-    t = STR(179, tower.floor, Math.round(tower.boss.hp / tower.boss.maxHp * 100), Math.ceil(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))));
+    t = STR(179, tower.floor, Math.round(towerBossHpPct(tower)), Math.ceil(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))));
   } else {
     var p = battle.field && battle.field.player;
     var hpPct = p ? Math.round(p.hp / st.hp * 100) : 100;
@@ -13867,17 +13902,18 @@ function stopTowerAutoFromResultModal() {
 }
 
 function showPendingTowerResultModalIfReady() {
-  if (!UI.pendingTowerResult) return;
+  var result = UI.pendingTowerResult;
+  if (!result) return;
   var towerSnapshot = uiTowerPanelSnapshot();
   var headerSnapshot = uiHeaderPanelSnapshot();
   var runtime = towerSnapshot && towerSnapshot.runtime;
-  if (!runtime || !headerSnapshot || !headerSnapshot.stats) return;
-  var result = UI.pendingTowerResult;
+  if (!runtime || !runtime.showingResult || runtime.floor !== result.floor ||
+      !headerSnapshot || !headerSnapshot.stats) return;
   UI.pendingTowerResult = null;
   showTowerResultModal(
     result,
     runtime.player,
-    runtime.boss,
+    towerCombatBosses(runtime),
     runtime.dmgDealt || 0,
     runtime.bossDmgDealt || 0,
     result.autoCountdown
@@ -13887,7 +13923,7 @@ function showPendingTowerResultModalIfReady() {
   );
 }
 
-function showTowerResultModal(r, p, b, myDmg, bDmg, options) {
+function showTowerResultModal(r, p, bosses, myDmg, bDmg, options) {
   var modal = $id('tower-result-modal');
   var title = $id('trm-title');
   var confirmBtn = $id('trm-confirm');
@@ -13907,15 +13943,14 @@ function showTowerResultModal(r, p, b, myDmg, bDmg, options) {
   if (!st) return;
   var pMax = st.hp;
   var pHp = p ? p.hp : 0;
-  var bMax = b ? b.maxHp : 1;
-  var bHp = b ? b.hp : 0;
-
   var pPct = Math.max(0, Math.round(pHp / pMax * 100));
-  var bPct = Math.max(0, Math.round(bHp / bMax * 100));
-
   var hpStatsHtml =
-    '<div style="display:flex; justify-content:space-between; margin-bottom: 4px;"><span>' + STR(1908) + '</span><span>' + fmt(Math.max(0, pHp)) + ' / ' + fmt(pMax) + ' (' + pPct + '%)</span></div>' +
-    '<div style="display:flex; justify-content:space-between;"><span>' + (b ? b.name : 'BOSS') + '：</span><span>' + fmt(Math.max(0, bHp)) + ' / ' + fmt(bMax) + ' (' + bPct + '%)</span></div>';
+    '<div style="display:flex; justify-content:space-between; margin-bottom: 4px;"><span>' + STR(1908) + '</span><span>' + fmt(Math.max(0, pHp)) + ' / ' + fmt(pMax) + ' (' + pPct + '%)</span></div>';
+  bosses.forEach(function (boss) {
+    var hp = Math.max(0, boss.hp);
+    var pct = Math.round(hp / boss.maxHp * 100);
+    hpStatsHtml += '<div style="display:flex; justify-content:space-between;"><span>' + esc(boss.name) + '：</span><span>' + fmt(hp) + ' / ' + fmt(boss.maxHp) + ' (' + pct + '%)</span></div>';
+  });
   $id('trm-hp-stats').innerHTML = hpStatsHtml;
 
   var dmgStatsHtml =

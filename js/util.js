@@ -50,8 +50,26 @@ function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 // 屬性上限套用：上限 cap 為 0（或負）代表「無上限」，僅保留下限 0；否則夾在 [0, cap]。
 function capValue(v, cap) { return cap > 0 ? clamp(v, 0, cap) : Math.max(0, v); }
 
+function isTowerBossFloatId(id) {
+  return /^tb-float(?:-\d+)?$/.test(id || '');
+}
+
+function towerCombatBosses(tower) {
+  return tower.bosses && tower.bosses.length ? tower.bosses : (tower.boss ? [tower.boss] : []);
+}
+
+function towerBossMaxHp(tower) {
+  return towerCombatBosses(tower).reduce(function (hp, boss) { return hp + boss.maxHp; }, 0);
+}
+
+function towerBossHpPct(tower) {
+  var maxHp = towerBossMaxHp(tower);
+  var hp = towerCombatBosses(tower).reduce(function (sum, boss) { return sum + Math.max(0, boss.hp); }, 0);
+  return maxHp > 0 ? hp / maxHp * 100 : 0;
+}
+
 function playerEventFloatTarget(floatSel) {
-  return (floatSel === 'tp-float' || floatSel === 'tb-float') ? 'tp-float' : 'pv-float';
+  return (floatSel === 'tp-float' || isTowerBossFloatId(floatSel)) ? 'tp-float' : 'pv-float';
 }
 
 function floatPlayerEvent(floatSel, text, cls, value) {
@@ -75,7 +93,7 @@ function floatPlayerSkillCast(floatSel, skill, totalDamage) {
 
 function enemyEventFloatTarget(ent, floatSel) {
   if (ent && ent.floatSel) return ent.floatSel;
-  if (floatSel === 'tb-float') return 'tb-float';
+  if (isTowerBossFloatId(floatSel)) return floatSel;
   if (floatSel && floatSel.indexOf('mv-float-') === 0) return floatSel;
   return 'mv-float-0';
 }
