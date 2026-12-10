@@ -113,11 +113,11 @@ test('轉生預告依正式門檻，只列轉生回1級立即新開放的系統'
     EQUIP_SET_UNLOCK_LEVELS: [1, 1, 1],
     EQUIP_SET_UNLOCK_REINCARNATIONS: [0, 0, 0]
   });
-  Object.assign(c.DIVINE_FORGE, { ancientUnlock: 3, gemUnlock: 4, imprintUnlock: 5 });
+  Object.assign(c.DIVINE_FORGE, { ancientUnlock: 2, equipUnlock: 3, gemUnlock: 4, imprintUnlock: 5 });
   const notices = (count, level = 1000) => Array.from(c.reincarnationUnlockNotices({ player: { level, reincarnations: count } }));
   assert.deepEqual(notices(0), ['解鎖【天堂威能】系統']);
-  assert.deepEqual(notices(1), ['解鎖【神鑄】系統']);
-  assert.deepEqual(notices(2), ['解鎖【太古精鑄】系統']);
+  assert.deepEqual(notices(1), ['解鎖【神鑄】系統', '解鎖【太古精鑄】系統']);
+  assert.deepEqual(notices(2), ['解鎖【裝備神鑄】系統']);
   assert.deepEqual(notices(3), ['解鎖【神級寶石】系統']);
   assert.deepEqual(notices(4), ['解鎖【神聖刻印】系統']);
   assert.deepEqual(notices(5), ['解鎖【寶石共鳴】系統']);

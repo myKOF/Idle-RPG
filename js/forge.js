@@ -5,7 +5,18 @@ function forgeMigrateState(data, scanSeen) {
   var f = data.forge;
   if (f && f.version === 2) {
     if (f.unlocked === undefined) f.unlocked = !!f.unlockNotified;
-    if (!DIVINE_FORGE_MODES[f.operation]) f.operation = 'equip';
+    if (!DIVINE_FORGE_MODES[f.operation]) f.operation = 'ancient';
+    var turn = Number(data.player.reincarnations) || 0;
+    // 已放入素材或開始作業的舊配方留在原模式，直到玩家取回或換頁。
+    if (turn < divineForgeUnlock(f.operation) && !f.crafting && !(f.slots || []).some(Boolean) &&
+        (f.unlocked || progressReached(data.player.level, turn, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION))) {
+      var availableMode = Object.keys(DIVINE_FORGE_MODES).find(function (mode) { return turn >= divineForgeUnlock(mode); });
+      if (availableMode) {
+        f.operation = availableMode;
+        f.stones = f.stonePreference = 0;
+        f.result = null;
+      }
+    }
     if ([6, 7, 10].indexOf(f.quality) < 0) f.quality = 6;
     if (!Number.isInteger(f.stonePreference) || f.stonePreference < 0) f.stonePreference = Math.max(0, Math.floor(Number(f.stones) || 0));
     f.auto = f.operation === 'equip' && f.auto === true;
@@ -21,7 +32,7 @@ function forgeMigrateState(data, scanSeen) {
       byLv[it.level] = (Number(byLv[it.level]) || 0) + 1;
     } else (data.inventory || (data.inventory = [])).push(it);
   });
-  data.forge = { version: 2, operation: 'equip', slots: [null, null, null, null, null, null],
+  data.forge = { version: 2, operation: 'ancient', slots: [null, null, null, null, null, null],
     stones: 0, stonePreference: 0, quality: 6, auto: false, result: null, log: [], unlocked: !!(f && (f.unlocked || f.unlockNotified)),
     unlockNotified: !!(f && f.unlockNotified) };
   if (scanSeen) { var seen0 = forgeScanSeenRarity(data); if (seen0 > 6) data.forge.seenRarity = seen0; }

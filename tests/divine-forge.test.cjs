@@ -39,13 +39,38 @@ test('四種功能轉數與未解鎖指令不可繞過；切換完整退料',()=
   const c=env(1),it=gear(c);
   assert.ok(c.forgePlaceItem(it.id)); assert.ok(c.doForge());
   c.G.player.reincarnations=2;
-  assert.equal(c.forgePlaceItem(it.id),null); assert.ok(c.forgeSetOperation('ancient'));
+  assert.equal(c.forgeState().operation,'ancient');
+  assert.ok(c.forgeSetOperation('equip')); assert.equal(c.forgePlaceItem(it.id),null);
   c.G.player.reincarnations=3;
-  assert.equal(c.forgeSetOperation('ancient'),null);
+  assert.equal(c.forgeSetOperation('equip'),null);
   assert.equal(c.G.inventory[0].id,it.id); assert.equal(c.forgeItemCount(),0);
   assert.ok(c.forgeSetOperation('gem')); c.G.player.reincarnations=4;
   assert.equal(c.forgeSetOperation('gem'),null); assert.ok(c.forgeSetOperation('imprint'));
   c.G.player.reincarnations=5; assert.equal(c.forgeSetOperation('imprint'),null);
+});
+test('Worker 在 2 轉開放太古精鑄，舊裝備神鑄法陣可退料但不能結算', () => {
+  const engine = createEngine({ seed: 8 }).boot(null), c = engine.ctx;
+  c.G.player.reincarnations = 1;
+  assert.equal(engine.panel('forge').unlocked, false);
+  assert.deepEqual(plain(engine.panel('forge').modes), []);
+  c.G.player.reincarnations = 2;
+  assert.equal(engine.panel('forge').unlocked, true);
+  assert.equal(engine.panel('forge').forge.operation, 'ancient');
+  assert.deepEqual(plain(engine.panel('forge').modes), ['ancient']);
+  assert.equal(engine.cmd('forge.setOperation', { mode: 'equip' }).result, c.STR(2160, 3));
+
+  c.G.forge.operation = 'equip';
+  c.G.forge.slots[0] = c.makeEquipment(100, { rarity: 6 });
+  const material = c.G.forge.slots[0];
+  const gold = c.G.player.gold;
+  assert.equal(engine.panel('forge').forge.operation, 'equip');
+  assert.equal(engine.cmd('forge.start').result, c.STR(2160, 3));
+  assert.equal(engine.cmd('forge.setOperation', { mode: 'ancient' }).result, null);
+  assert.equal(c.G.inventory.filter(item => item.id === material.id).length, 1);
+  assert.equal(c.G.player.gold, gold);
+  c.G.player.reincarnations = 3;
+  assert.deepEqual(plain(engine.panel('forge').modes), ['ancient', 'equip']);
+  assert.equal(engine.cmd('forge.setOperation', { mode: 'equip' }).result, null);
 });
 for(const [rarity,output,base,stones,cost] of [[6,8,35,13,2e7],[7,9,25,15,1e8],[10,11,15,17,5e8]]) {
   test('裝備神鑄品質 '+rarity+'：上限100%、對應產物、金幣與石頭精確扣款',()=>{

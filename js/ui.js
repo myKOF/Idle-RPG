@@ -3221,9 +3221,8 @@ function renderHeader() {
   // 神鑄頁籤：達到開放等級才顯示
   var forgeTabBtn = document.querySelector('.tab-btn[data-tab="forge"]');
   var forgeSnapshot = peekUiPanelData('forge');
-  var forgeUnlockedView = forgeSnapshot && forgeSnapshot.forge
-    ? !!forgeSnapshot.forge.unlocked
-    : progressReached(p.level, p.reincarnations, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
+  var forgeUnlockedView = !!(forgeSnapshot && forgeSnapshot.forge && forgeSnapshot.forge.unlocked) ||
+    progressReached(p.level, p.reincarnations, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
   if (forgeTabBtn) forgeTabBtn.style.display = forgeUnlockedView ? '' : 'none';
   // 基本材料常駐；神性之石與太古精華依目前數量顯示，其餘沿用首次取得紀錄。
   var shownRes = p.shownRes || {};
@@ -7577,8 +7576,7 @@ function renderForge() {
   var f = forgeViewState(snap), player = header && header.player;
   if (!hex || !f || !gems || !player) return;
   var mode = f.operation, rc = Number(player.reincarnations) || 0;
-  // 永遠要有一頁被選中：存檔裡的模式不存在或尚未開放時，顯示第一頁
-  if (!DIVINE_FORGE_MODES[mode] || rc < divineForgeUnlock(mode)) mode = 'equip';
+  if (!DIVINE_FORGE_MODES[mode]) mode = 'ancient';
   var pending = isUiCommandPending(nodePendingKey('forge')) || !!f.crafting;
   Object.keys(DIVINE_FORGE_MODES).forEach(function (key) {
     var btn = $id('forge-mode-' + key), unlocked = rc >= divineForgeUnlock(key);
@@ -7643,7 +7641,7 @@ function renderForge() {
   setTextIfChanged(goBtn, f.crafting ? STR(2209) : STR(goLabelIds[mode]));
   setAttrIfChanged(goBtn, 'data-tip', STR(goTipIds[mode]) + (goRate ? '<br>' + STR(2222, fmt(goRate.cost)) : ''));
   $id('forge-auto').checked = !!f.auto;
-  $id('forge-auto').disabled = mode !== 'equip' || isUiCommandPending(nodePendingKey('forge'));
+  $id('forge-auto').disabled = mode !== 'equip' || rc < divineForgeUnlock(mode) || isUiCommandPending(nodePendingKey('forge'));
   setHtmlIfChanged($id('forge-log'), (f.log || []).slice(0,10).map(function (entry) { return '<div class="forge-log-line ' + entry.cls + '">' + esc(entry.msg) + '</div>'; }).join(''));
   if (mode !== 'ancient' && mode !== 'imprint') UI.forgeEquipment = false;
   var equippedForge = forgeShowsEquipped(f);
@@ -11615,6 +11613,7 @@ function reincarnationUnlockNotices(header) {
     [STR(874), TALENT_UNLOCK_LEVEL, TALENT_UNLOCK_REINCARNATION],
     [STR(66), FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION, !!(forge && forge.forge && forge.forge.unlocked)],
     [STR(2155), 1, DIVINE_FORGE.ancientUnlock],
+    [STR(2154), 1, DIVINE_FORGE.equipUnlock],
     [STR(2156), 1, DIVINE_FORGE.gemUnlock],
     [STR(2157), 1, DIVINE_FORGE.imprintUnlock],
     [STR(1511), GEM_RESONANCE_UNLOCK_LEVEL, GEM_RESONANCE_UNLOCK_REINCARNATION]

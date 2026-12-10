@@ -452,7 +452,8 @@ scalar('data', 'REINCARNATION_MAX', '1-成長經驗', '可轉生等級 / 最高�
     scalarValue('data', levelVar, u.level, levelVar + '（system_unlock）');
     scalarValue('data', reincVar, u.reinc, reincVar + '（system_unlock）');
   };
-  // 神鑄四功能（裝備神鑄／太古精鑄／神級寶石／神聖刻印）：只看轉生次數，等級欄必須填 1。
+  bind('神鑄系統', 'FORGE_UNLOCK_LEVEL', 'FORGE_UNLOCK_REINCARNATION');
+  // 神鑄四功能（太古精鑄／裝備神鑄／神級寶石／神聖刻印）：只看轉生次數，等級欄必須填 1。
   [['裝備神鑄', 'equipUnlock'], ['太古精鑄', 'ancientUnlock'], ['神級寶石', 'gemUnlock'], ['神聖刻印', 'imprintUnlock']].forEach(([sysName, field]) => {
     const u = systemUnlock(sysName);
     if (Number(u.level) !== 1) throw new Error('system_unlock.csv 「' + sysName + '」只支援轉生次數門檻，等級欄必須是 1（目前 ' + u.level + '）');

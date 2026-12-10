@@ -20,12 +20,12 @@ if (typeof GameClock !== 'undefined') {
 /* String 表：資料檔版本由主執行緒（bridge.js）以網址 sv= 傳入，改文字不必動本檔。 */
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
-  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261210-merchant-upgrade-v1', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261112-chest-v1', '../chest_data.js?v=20261206-chest-over100-v1', '../chest.js?v=20261208-sync-chest-strategy-v1', '../status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../formula.js?v=20261210-merchant-upgrade-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
+  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261210-forge-tabs-v1', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261112-chest-v1', '../chest_data.js?v=20261206-chest-over100-v1', '../chest.js?v=20261208-sync-chest-strategy-v1', '../status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../formula.js?v=20261210-merchant-upgrade-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
   '../item.js?v=20261208-merchant-equipment-forge-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261206-revive-invuln-v1',
   '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261210-tower-multi-boss-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
   '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261207-chest-equipment-routing-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261210-tower-multi-boss-v1', '../elite.js?v=20261210-tower-multi-boss-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261210-tower-multi-boss-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
-  '../factory.js?v=20261204-gem-reward-level-v1', '../newforge.js?v=20261207-chest-equipment-routing-v1', '../forge.js?v=20261206-forge-affix-cap-v1', '../save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow',
+  '../factory.js?v=20261204-gem-reward-level-v1', '../newforge.js?v=20261207-chest-equipment-routing-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow',
   '../tasks.js?v=20261204-gem-reward-level-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
@@ -636,12 +636,14 @@ function inventoryCellView(it, includeEvaluation) {
    ⚠️ 純讀取：只呼叫遊戲的查詢函式，一個欄位都不寫回 G。 */
 function buildForgePanel(params) {
   var f = forgeState();
-  var out = { forge: f, unlocked: !!f.unlocked || reincarnationCount() >= DIVINE_FORGE.equipUnlock,
+  var turn = reincarnationCount();
+  var unlocked = !!f.unlocked || progressReached(G.player.level, turn, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
+  var out = { forge: f, unlocked: unlocked,
     rate: forgeRateInfo(), slotsNeeded: divineForgeSlotCount(f.operation),
     craftProgress: f.crafting ? { durationMs: f.crafting.durationMs,
       elapsedMs: Math.max(0, Math.min(f.crafting.durationMs, (_menuPaused ? _menuPausedAt : Date.now()) - f.crafting.startedAt)),
       paused: _menuPaused } : null,
-    modes: Object.keys(DIVINE_FORGE_MODES).filter(function (mode) { return reincarnationCount() >= divineForgeUnlock(mode); }) };
+    modes: unlocked ? Object.keys(DIVINE_FORGE_MODES).filter(function (mode) { return turn >= divineForgeUnlock(mode); }) : [] };
   if (params && params.craft) {
     out.equip = {};
     out.placed = f.slots.filter(Boolean).length;

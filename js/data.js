@@ -6,8 +6,8 @@ var MAX_RARITY_IDX = 11; // R0～R11 依詞條強度排序
 var REROLL_CHAOS_ESSENCE_COST = 27;
 var REROLL_CHAOS_GODFORGED_ESSENCE_COST = 36;
 var DIVINE_FORGE = {
-  equipUnlock: 2,
-  ancientUnlock: 3,
+  equipUnlock: 3,
+  ancientUnlock: 2,
   gemUnlock: 4,
   imprintUnlock: 5,
   equipMythicRate: 35,
@@ -51,7 +51,7 @@ var DIVINE_FORGE = {
   legendaryWeight: 4,
   refundWeight: 18
 };
-var DIVINE_FORGE_MODES = { equip: 2154, ancient: 2155, gem: 2156, imprint: 2157 };
+var DIVINE_FORGE_MODES = { ancient: 2155, equip: 2154, gem: 2156, imprint: 2157 };
 function divineForgeBaseRarity(r) { return r === 8 ? 6 : r === 9 ? 7 : r === 11 ? 10 : r; }
 function rarityRank(r) { return r; }
 // 僅用於維持重編前以品質編號計算的費用／附魔係數；排序與篩選一律使用新編號。
@@ -796,10 +796,10 @@ var BLOCK_DMG_RED_BASE = 30;
 var GODFORGED_IDX = 9;                       // 神鑄創世稀有度索引
 var EQUIP_SET_UNLOCK_LEVELS = [1, 1, 1]; // 第 1/2/3 套裝備的解鎖等級（system_unlock 表；預設全解鎖）
 var EQUIP_SET_UNLOCK_REINCARNATIONS = [0, 0, 0]; // 第 1/2/3 套裝備的最低轉生數（預設全解鎖）
-var FORGE_UNLOCK_LEVEL = 1;               // 神鑄系統解鎖等級（條件一：等級 ≥ 此值）；解鎖後永久保留
+var FORGE_UNLOCK_LEVEL = 1;                // 神鑄系統解鎖等級（system_unlock 表）
+var FORGE_UNLOCK_REINCARNATION = 2;        // 神鑄主入口的轉數門檻（system_unlock 表）
 var TALENT_UNLOCK_LEVEL = 1;                  // 天堂威能解鎖等級（system_unlock 表；與轉生次數須同時滿足）
 var TALENT_UNLOCK_REINCARNATION = 1;          // 天堂威能解鎖所需轉生次數（system_unlock 表）
-var FORGE_UNLOCK_REINCARNATION = DIVINE_FORGE.equipUnlock; // 新版門檻統一由 game_parameters 管理
 var FORGE_MIN_RARITY = 6;
 var FORGE_SLOTS = 6;
 

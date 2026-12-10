@@ -20,16 +20,12 @@ const state = (turn = 0, level = 1) => ({ player: { reincarnations: turn, level 
 test('新局初始功能不刷提示；神鑄四頁按正式門檻各自解鎖', () => {
   const c = context();
   assert.deepEqual(plain(c.systemUnlockSnapshot(state())).available, []);
-  const required = Math.max(c.FORGE_UNLOCK_REINCARNATION, c.divineForgeUnlock('equip'));
-  const before = c.systemUnlockSnapshot(state(required - 1));
-  assert.ok(!before.available.includes('forge.equip'));
-  const after = c.systemUnlockSnapshot(state(required));
-  assert.ok(after.available.includes('forge.equip'));
-  assert.ok(!after.available.includes('forge.ancient'));
-  const later = c.systemUnlockSnapshot(state(c.divineForgeUnlock('ancient')));
-  assert.ok(later.available.includes('forge.equip'));
-  assert.ok(later.available.includes('forge.ancient'));
-  assert.ok(!later.available.includes('forge.gem'));
+  const modes = turn => Array.from(c.systemUnlockSnapshot(state(turn)).available).filter(key => key.startsWith('forge.'));
+  assert.deepEqual(modes(1), []);
+  assert.deepEqual(modes(2), ['forge.ancient']);
+  assert.deepEqual(modes(3), ['forge.ancient', 'forge.equip']);
+  assert.deepEqual(modes(4), ['forge.ancient', 'forge.equip', 'forge.gem']);
+  assert.deepEqual(modes(5), ['forge.ancient', 'forge.equip', 'forge.gem', 'forge.imprint']);
   c.DIVINE_FORGE.imprintUnlock = 8;
   assert.ok(!c.systemUnlockSnapshot(state(7)).available.includes('forge.imprint'));
   assert.ok(c.systemUnlockSnapshot(state(8)).available.includes('forge.imprint'));
@@ -52,7 +48,7 @@ test('寶石／威能／裝備方案／高塔各自依配置與進度投影，�
 });
 
 test('已讀跟隨存檔且每頁獨立，新局與另一存檔不受影響', () => {
-  const c = context(), s = state(c.divineForgeUnlock('ancient'));
+  const c = context(), s = state(c.divineForgeUnlock('equip'));
   s.uiUnlockSeen = { 'forge.equip': true, unknown: true };
   const restored = plain(s);
   assert.deepEqual(plain(c.systemUnlockSnapshot(restored)).seen, ['forge.equip']);
