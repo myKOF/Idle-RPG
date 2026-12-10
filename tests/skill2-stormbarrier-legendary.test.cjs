@@ -329,3 +329,60 @@ test('【森羅萬象】借的是形態，不吃玩家在真空斬上的超神�
   assert.equal(b.until - withVac.c.GT, a.until - plain.c.GT, '持續時間同上');
   assert.equal(a.rings[0].r, 6 * M, '半徑取【虛空斬】第 7 階的表定 6 米');
 });
+
+test('【瓦爾格之力】：失盾反擊依表限制範圍內目標，傷害與飄字使用同一批敵人', () => {
+  for (const [level, customCount, expectedHits] of [
+    [1, null, 5], [10, null, 5], [10, 2, 2], [10, 9, 8], [10, 0, 0]
+  ]) {
+    const c = loadContext();
+    seedRandom(c, 42);
+    c.G.player.level = 2000;
+    c.G.tower = { highest: 100 };
+    maxLevels(c, 'stormbarrier');
+    equip(c, 'stormbarrier');
+    setUlt(c, 'stormbarrier', 'valgrForce', level);
+    const ult = c.sgUlt('stormbarrier', 'valgrForce');
+    assert.equal(ult.def.fx.count, 5);
+    assert.equal(ult.def.fx.countPer, undefined);
+    if (customCount !== null) ult.def.fx.count = customCount;
+    assert.match(c.describeSkill2Ult('stormbarrier', c.sgUltIndexOfId('stormbarrier', 'valgrForce'), level),
+      new RegExp('周圍 ' + ult.def.fx.m + ' 米內最多 ' + (customCount ?? 5) + ' 名敵人'));
+
+    const center = c.bfPlayerPos();
+    const makeEnemy = (name) => enemy(1000, center.x, center.y, name);
+    const living = Array.from({ length: 8 }, (_, i) => makeEnemy('enemy-' + i));
+    const radius = c.bfMeterPx(ult.def.fx.m);
+    const edge = living.at(-1);
+    edge.pos.x += radius + c.bfEntityRadius(edge);
+    const outside = makeEnemy('outside');
+    outside.pos.x += radius + c.bfEntityRadius(outside) + 1;
+    const dead = makeEnemy('dead');
+    dead.hp = 0;
+
+    const floatHits = [];
+    c.floatText = (target, text, cls, damage, ent) => floatHits.push({ ent, cls, damage });
+    let totalDamage = 0;
+    const ctx = tickCtx(c, playerEnt(), [outside, dead, ...living]);
+    ctx.onDamage = (amount) => { totalDamage += amount; };
+    const threshold = c.getStats().hp * c.sgUltVal(ult, 'lostPct') / 100;
+    const damage = 1000 * c.sgUltVal(ult, 'cut') / 100;
+    c.sgValgrOnShieldLost(threshold - 1);
+    c.sgTickValgrShield(ctx);
+    assert.equal(floatHits.length, 0);
+
+    c.sgValgrOnShieldLost(1);
+    c.sgTickValgrShield(ctx);
+    const damaged = living.filter((ent) => ent.hp < ent.maxHp);
+    assert.equal(damaged.length, expectedHits);
+    assert.deepEqual(new Set(floatHits.map((hit) => hit.ent)), new Set(damaged));
+    assert.equal(floatHits.length, expectedHits);
+    for (const hit of floatHits) {
+      assert.equal(hit.cls, 'enemy-skill');
+      assert.equal(hit.damage, damage);
+      assert.equal(hit.ent.hp, hit.ent.maxHp - damage);
+    }
+    assert.equal(outside.hp, outside.maxHp);
+    assert.equal(dead.hp, 0);
+    assert.equal(totalDamage, expectedHits * damage);
+  }
+});

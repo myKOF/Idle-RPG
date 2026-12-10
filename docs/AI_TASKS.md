@@ -19444,3 +19444,10 @@ Worker 存活且頁面正常完成載入。
 - 內容：依 NPC.xlsx 第 500／518 列的 G:J 更新 CSV 與 BOSS_LIST，並同步主頁、Bridge 與 Worker 快取。Excel 16.0 原生儲存、正常重開，兩列八格以外的值、公式、樣式及註解比對一致。工作區原有的 NPC 名稱及格式編輯保留，提交版只含上述八格。`node tools/config_tables.cjs --apply NPC` 語意變更 0。
 - 素材：`export-tower-boss2.cjs --check` 和 `export-tower-boss3.cjs --check` 共驗證 59 份來源與成品，兩張已渲染頭像的來源模型雜湊符合現行 GLB。素材庫既有提交 `d748f77d`、`0a8d0c04`，本次沿用。唯讀查核塔 UI 和共用裁切樣式，以使用者截圖核對介面位置。
 - 驗證：隔離靜音瀏覽器顯示三座塔共 9 個樓層、18 張大圖與縮圖，檢查臉部構圖，頁面例外和頭像警告均為 0。新增頭像回歸修前失敗、修後通過。五套相關測試共 23 項，18 項通過、5 項失敗均在修前工作區重現，分別為其他塔王攻速、既有 Excel/CSV 更名落差、生命倍率、浮點精度和舊樓層名稱期待。另用提交版 Excel 跑炎斧魔王資料、頭像與快取回歸，5 項通過。`npm.cmd run build` 共 820 檔通過，String 在程式中寫死 0 條，Worker 語法與 Git 差異檢查通過。測試瀏覽器已關閉。完成，可供使用者審閱合併。
+
+## VALGR-TARGET-CAP-20261210 — 瓦爾格之力失盾反擊目標上限
+
+- Owner：Codex。每次失盾反擊從既有 24 米內隨機選取最多 5 名不同的存活敵人。Skills2 工作表第 229 列的 `count` 為固定上限，Lv.1 到 Lv.10 共用，技能說明使用 `{m}` 與 `{count}`。
+- 範圍：Skills2.xlsx 的 BH229／BI229／BJ229、衍生 CSV 與技能資料、選敵、主頁與 Worker 快取、解鎖總表、暴風屏障回歸與本段。保留工作區已有的其他平衡數值，提交只含本項任務。
+- Excel 16.0 正常重開兩次，匯出前後只有目標列的三格變更。`node tools/config_tables.cjs --apply Skills2` 語意變更 0，String 掃描寫死 0 條。
+- `node --test --test-reporter=spec tests/skill2-stormbarrier-legendary.test.cjs tests/vfx-editor-cache-versions.test.cjs` 17 項中 8 項通過，9 項在修改前已重現。新增回歸驗證各級上限、調整參數、範圍邊界、存活目標、扣血與飄字一致。可供審閱整合。
