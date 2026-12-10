@@ -24,9 +24,9 @@ test('混沌裝備是地圖掉落表中的 R10，不再使用特殊掉落常數'
   assert.equal(typeof context.CHAOS_FIELD_DROP_PCT, 'undefined');
 });
 
-test('新版混沌神鑄基礎15%、每石5%，至100%不多收',()=>{
+test('新版混沌神鑄基礎15%、每顆神性之石加1個百分點，至100%不多收',()=>{
  const c=loadContext();
- for(const [n,total,used] of [[0,15,0],[1,20,1],[17,100,17],[99,100,17]]){
+ for(const [n,total,used] of [[0,15,0],[1,16,1],[85,100,85],[99,100,85]]){
   const info=c.divineForgeRateInfo({operation:'equip',slots:[{rarity:10}],stones:n},100);
   assert.equal(info.total,total);assert.equal(info.stones,used);assert.equal(info.cost,5e8);
  }
@@ -37,9 +37,9 @@ test('chaos forge parameters are present in the CSV source of truth', () => {
   const csv = fs.readFileSync(path.resolve(__dirname, '..', 'config/CSV/game_parameters.csv'), 'utf8');
 
   assert.doesNotMatch(csv, /5-野外裝備掉落,混沌裝備/);
-  assert.match(csv, /6-新版神鑄,裝備神鑄每石成功率/);
-  assert.match(csv, /6-新版神鑄,裝備神鑄混沌成功率/);
-  assert.match(csv, /6-新版神鑄,裝備神鑄混沌金幣/);
+  assert.match(csv, /6-新版神鑄,裝備神鑄每顆神性之石增加的成功率/);
+  assert.match(csv, /6-新版神鑄,裝備神鑄基礎成功率,.*?,35,25,15,/);
+  assert.match(csv, /6-新版神鑄,裝備神鑄金幣消耗,.*?,20000000,100000000,500000000,/);
   assert.doesNotMatch(csv, /6-神鑄,/);
   assert.match(csv, /表-稀有度,混沌/);
   assert.match(csv, /表-稀有度,神鑄混沌/);

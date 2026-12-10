@@ -10,15 +10,15 @@ test('game_parameters可調費用並拒絕超出七格介面與結算規則的�
   const rows=cfg.csvParse(fs.readFileSync(path.join(root,'config/CSV/game_parameters.csv'),'utf8'));
   const file=path.join(os.tmpdir(),'divine-forge-params-'+process.pid+'-'+Date.now()+'.csv');
   const source=fs.readFileSync(path.join(root,'js/data.js'),'utf8');
-  function run(name,value){
+  function run(name,value,index=0){
     const copy=rows.map(r=>r.slice());
-    const row=copy.find(r=>r[2]==='6-新版神鑄'&&r[3]===name);assert.ok(row);row[6]=String(value);
+    const row=copy.find(r=>r[2]==='6-新版神鑄'&&r[3]===name);assert.ok(row);row[6+index]=String(value);
     fs.writeFileSync(file,cfg.csvStringify(copy));
     return cp.spawnSync(process.execPath,['tools/apply_params.cjs'],{cwd:root,encoding:'utf8',env:{...process.env,PARAMS_CSV:file}});
   }
   try{
-    const valid=run('裝備神鑄神話金幣',123);assert.equal(valid.status,0);assert.match(valid.stdout,/20000000 → 123/);
-    for(const [name,value] of [['裝備神鑄素材件數',7],['神級寶石每類顆數',4],['精鑄刻印素材件數',2],['裝備神鑄失敗最多損失',7],['無效果神性之石返還率',2]])assert.notEqual(run(name,value).status,0,name);
+    const valid=run('裝備神鑄金幣消耗',123,2);assert.equal(valid.status,0);assert.match(valid.stdout,/equipChaosGold.*500000000 → 123/);
+    for(const [name,value,index] of [['神鑄配方所需素材數量',7,0],['神鑄配方所需素材數量',4,2],['神鑄配方所需素材數量',2,1],['裝備神鑄失敗損失的裝備件數',7,1],['神聖刻印無效果時的神性之石返還比例',2,0],['裝備神鑄基礎成功率',101,2]])assert.notEqual(run(name,value,index).status,0,name);
     assert.equal(fs.readFileSync(path.join(root,'js/data.js'),'utf8'),source);
   }finally{if(fs.existsSync(file))fs.unlinkSync(file);}
 });
@@ -72,7 +72,7 @@ test('Worker 在 2 轉開放太古精鑄，舊裝備神鑄法陣可退料但不�
   assert.deepEqual(plain(engine.panel('forge').modes), ['ancient', 'equip']);
   assert.equal(engine.cmd('forge.setOperation', { mode: 'equip' }).result, null);
 });
-for(const [rarity,output,base,stones,cost] of [[6,8,35,13,2e7],[7,9,25,15,1e8],[10,11,15,17,5e8]]) {
+for(const [rarity,output,base,stones,cost] of [[6,8,35,65,2e7],[7,9,25,75,1e8],[10,11,15,85,5e8]]) {
   test('裝備神鑄品質 '+rarity+'：上限100%、對應產物、金幣與石頭精確扣款',()=>{
     const c=env(); const items=fill(c,rarity); items[0].level=300;
     c.forgeSetStones(999); const info=c.forgeRateInfo();
@@ -121,7 +121,7 @@ test('神級寶石需要兩種10級各3顆；75%雙屬性隨配置回算、鑲�
   assert.ok(c.forgePlaceGem(types[0],9));
   for(const type of types)for(let i=0;i<3;i++)assert.equal(c.forgePlaceGem(type,10),null);
   assert.ok(c.forgePlaceGem(types[0],10));
-  c.forgeSetStones(999);assert.equal(c.forgeRateInfo().stones,85);
+  c.forgeSetStones(999);assert.equal(c.forgeRateInfo().stones,170);
   assert.equal(c.doForge(),null);const fg=c.G.player.fusedGems[0];
   assert.equal(fg.divine,true);assert.equal(fg.stats.length,2);
   for(const s of fg.stats)assert.equal(c.fusedStatValue(s),c.gemStatValue(s.type,10)*.75);
@@ -215,7 +215,7 @@ test('正式Worker指令與面板：三秒結算與持久化',()=>{
   c.setCombatPaused(true);
   c.G.player.reincarnations=5;c.G.player.gold=1e12;c.G.player.dust=100;
   for(let i=0;i<6;i++){const it=c.makeEquipment(100,{rarity:6});c.G.inventory.push(it);assert.equal(c.runCommand('forge.placeItem',{itemId:it.id}).result,null);}
-  c.runCommand('forge.setStones',{count:13});
+  c.runCommand('forge.setStones',{count:65});
   const before=e.saveJson();e.panel('forge');assert.equal(e.saveJson(),before);
   assert.equal(e.panel('forge').rate.total,100);
   assert.ok(!c.runCommand('forge.start',{}).err);assert.equal(c.G.inventory.length,0);
