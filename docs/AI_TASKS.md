@@ -1,3 +1,19 @@
+## SYNC-ALL-AI-20261210 — 整合最新配置、效能與瓦爾格分支歷史
+
+- Owner：Codex，整合。使用者輸入 `1`；起點 develop `0a9664696a9bcfa720f96ef72c20a63cc679f27d`，三個固定AI工作區皆乾淨，先前Claude比較腳本已不再阻擋。合併 ai/codex `5249b51b442b7b4ce2815c1f977bb5068493cef5` 的20筆提交，建立 `b63af0b8`；來源包括首領材質／多首領塔戰、啟動／存讀與背包效能、遺物操作、神鑄及平衡來源同步。合併樹與原來源樹 `deff9936506a3dd7ecf9eab421dca3cdd199616b` 完全一致。
+- 一併整合未簽出的 `codex/valgr-target-cap-20261210`（`0386b5caf217a0c5ebe069d95ad9b68507b0a9c9`），不僅核對三個固定分支。該初版修正的 sgValgrOnShieldLost／sgTickValgrShield 函式與新版逐字相同；新版5249已保留隨機選敵／固定目標上限，並由後續平衡設定改為10名、失盾500%、扣血2%，對應Excel／CSV／JS、LV及回歸亦已同步。舊分支5名初值與舊快取不是最新結果，不覆蓋後續配置。9處文字／二進位衝突依已核對的新版解決；Skills2.xlsx等8份衝突檔案逐blob驗證等於5249，僅補回本紀錄及初版任務紀錄，沒有重寫來源工作簿、撤回新功能或放寬測試。原分支歷史完整保留。
+- 驗證：變更涉及的54份測試加String／Worker shim／共用快取，共57份、597項，520通過、77失敗；未修改的ai/codex來源同指令亦597項520過77敗，失敗名稱集合完全一致，無本輪新增失敗。失敗涉及既有平衡數值／配置期待及測試替身；保留來源與斷言，不為整合修改權威表格。瓦爾格依表限制目標與扣血／飄字專項通過。`npm.cmd run build`820檔通過；最後解決舊分支衝突後的程式／測試／配置與已驗證來源逐位元相同，無需重跑整套。完整驗證在 `logs/merge-20261210/`（test-files.txt、integration-tests.tap、source-tests.tap、baseline-failures.json、build.log）。
+- 配置：Skills2／Chest／Store／NPC／Task生成器乾跑均0語意差異；619個參數一致、0待改／錨點問題，擾動569個數值後619個錨點各命中一次。String2616條／f607d8fd同步，寫死文字0。BOSS11匯出工具核對29項來源與遊戲檔通過。Git差異檢查通過。唯讀檢查共通規範／Workflow／Codex、來源提交／工作區、解衝突及Build／生成工具、素材庫；不另新增玩法、玩家文字或素材。未跑全庫或重開真人存檔／實機長時驗收。
+- 本段所在整合提交為 `[Codex] merge: 保留最新平衡並整合瓦爾格分支歷史`；由正常BAT（-NoAutoResolve）繼續來源祖先核對、素材庫同步、develop推送及三個固定AI工作區回同步，最終SHA／狀態見本次同步報告與交付。保留唯一明確隔離分支 `codex/background-catchup`（`08013b4db0e3f03f336810a128cd801547f89f6d`），不發布main。77項來源既有回歸失敗留待依最新規格另行處理。
+
+## VALGR-TARGET-CAP-20261210 — 瓦爾格之力失盾反擊目標上限
+
+- 整合註記：本段記錄獨立分支初版；其中5名初值已由後續5249平衡設定更新為10名，實際規則以目前Skills2來源及上段整合說明為準。
+- Owner：Codex。每次失盾反擊從既有 24 米內隨機選取最多 5 名不同的存活敵人。Skills2 工作表第 229 列的 `count` 為固定上限，Lv.1 到 Lv.10 共用，技能說明使用 `{m}` 與 `{count}`。
+- 範圍：Skills2.xlsx 的 BH229／BI229／BJ229、衍生 CSV 與技能資料、選敵、主頁與 Worker 快取、解鎖總表、暴風屏障回歸與本段。保留工作區已有的其他平衡數值，提交只含本項任務。
+- Excel 16.0 正常重開兩次，匯出前後只有目標列的三格變更。`node tools/config_tables.cjs --apply Skills2` 語意變更 0，String 掃描寫死 0 條。
+- `node --test --test-reporter=spec tests/skill2-stormbarrier-legendary.test.cjs tests/vfx-editor-cache-versions.test.cjs` 17 項中 8 項通過，9 項在修改前已重現。新增回歸驗證各級上限、調整參數、範圍邊界、存活目標、扣血與飄字一致。可供審閱整合。
+
 ## CONFIG-UPDATE-MANUAL-20261210 — 配置表更新改由玩家點擊頂欄
 
 - Owner：Codex，Done。沿用配置版本標記、頂欄更新按鈕與既有存檔後重載流程。套用配置時提示玩家自行更新，開著的遊戲繼續執行。
