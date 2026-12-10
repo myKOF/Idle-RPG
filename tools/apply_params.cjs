@@ -24,7 +24,8 @@ const FILES = {
   data: path.join(ROOT, 'js', 'data.js'), formula: path.join(ROOT, 'js', 'formula.js'),
   combat: path.join(ROOT, 'js', 'combat.js'), item: path.join(ROOT, 'js', 'item.js'),
   player: path.join(ROOT, 'js', 'player.js'),
-  save: path.join(ROOT, 'js', 'save.js'), renderer: path.join(ROOT, 'js', 'battle-renderer.js')
+  save: path.join(ROOT, 'js', 'save.js'), renderer: path.join(ROOT, 'js', 'battle-renderer.js'),
+  chestUi: path.join(ROOT, 'js', 'ui-chest.js')
 };
 const WRITE = process.argv.includes('--write');
 
@@ -614,6 +615,7 @@ scalarOrList('data', 'FIELD_WAVE_SPAWN_INTERVAL', '表-固定參數', '出怪間
 scalar('data', 'FIELD_STAGE_SWITCH_DELAY', '表-固定參數', '出怪間隔', 1);
 scalar('data', 'REVIVE_DELAY', '表-固定參數', '死亡復活時間', 0);
 scalar('data', 'PLAYER_REVIVE_INVULN_SEC', '表-固定參數', '復活無敵時間', 0);
+scalar('chestUi', 'CHEST_REVEAL_ROW_MS', '表-固定參數', '寶箱掉落物顯示間隔', 0);
 /* 換目標間隔：這一列是後加的，Excel 主檔補上之前用 scalarOpt 跳過（0 是有效值，要 allowZero）。 */
 scalarOpt('data', 'TARGET_SWITCH_DELAY', '表-固定參數', '換目標間隔', 0, true);
 scalar('data', 'CONVEYOR_CAP', '7-容量', '輸送帶容量', 0);

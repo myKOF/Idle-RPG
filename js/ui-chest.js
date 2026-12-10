@@ -12,7 +12,7 @@ var CHEST_UI = { bound: false, sig: '', results: [] };
 var CHEST_SHAKE_MS = 1500;
 var CHEST_LID_OPEN_MS = 150;
 var CHEST_OPENING_MS = CHEST_SHAKE_MS + CHEST_LID_OPEN_MS;
-var CHEST_REVEAL_STEP_MS = 25;
+var CHEST_REVEAL_ROW_MS = 100;
 var CHEST_DRAG_INERTIA_MS = 260;
 var CHEST_DRAG_INERTIA_MIN_SPEED = .02;
 var CHEST_DRAG_INERTIA_MAX_SPEED = 12;
@@ -249,7 +249,8 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
   var slots = rewards.slots, total = rewards.total;
   var columns = 1, stride = 1, first = -1, last = -1;
   var revealed = 0, revealTimer = null, stopped = false;
-  var started = 0, revealing = false;
+  var started = 0, revealing = false, revealTicks = 0;
+  var revealRowMs = Math.max(1, CHEST_REVEAL_ROW_MS);
   var renderFrame = null, skinWidth = 0;
   var scrollTimer = null, scrolling = false;
   var inertiaFrame = null, maxScroll = 0;
@@ -427,10 +428,16 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
   function reveal() {
     if (stopped || revealed >= total) return;
     var elapsed = performance.now() - started;
+    var ticks = 1 + Math.floor(elapsed / revealRowMs);
     var from = revealed;
-    revealed = Math.min(total, 1 + Math.floor(elapsed / CHEST_REVEAL_STEP_MS));
-    updateRevealed(from, true);
-    if (revealed < total) revealTimer = setTimeout(reveal, revealed * CHEST_REVEAL_STEP_MS - elapsed);
+    if (ticks > revealTicks) {
+      // 欄數變更後，下一拍從目前進度揭示到新格網的列尾。
+      var nextRow = Math.floor(revealed / columns) + ticks - revealTicks;
+      revealed = Math.min(total, nextRow * columns);
+      revealTicks = ticks;
+      updateRevealed(from, true);
+    }
+    if (revealed < total) revealTimer = setTimeout(reveal, revealTicks * revealRowMs - elapsed);
     else revealTimer = null;
   }
   function start() {

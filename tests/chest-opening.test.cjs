@@ -149,12 +149,12 @@ test('預留完整獎勵格版面時不消耗揭示時間，開箱後啟動且�
   assert.deepEqual(visible(grid), []);
   assert.equal(h.timers.size, 0);
   ctrl.start();
-  assert.deepEqual(visible(grid), [0]);
-  h.advance(25);
+  assert.equal(visible(grid).length, 10);
+  h.advance(99);
   ctrl.start();
-  assert.deepEqual(visible(grid), [0, 1]);
-  h.advance(25);
-  assert.deepEqual(visible(grid), [0, 1, 2]);
+  assert.equal(visible(grid).length, 10);
+  h.advance(1);
+  assert.equal(visible(grid).length, 20);
   ctrl.disconnect();
   ctrl.start();
   assert.equal(h.timers.size, 0);
@@ -162,9 +162,9 @@ test('預留完整獎勵格版面時不消耗揭示時間，開箱後啟動且�
 
 test('搖晃結束1500ms先出光效，1650ms才出獎勵與確認，Esc及點擊不可提早跳過', async () => {
   const h = harness(), c = h.c;
-  c.chestShowResult(result(c, 80));
+  c.chestShowResult(result(c, 105));
   const el = h.current();
-  el.nodes.viewport.clientHeight = 336; h.columns(10);
+  el.nodes.viewport.clientHeight = 560; h.columns(10);
   assert.equal(el.confirm.hidden, true);
   assert.deepEqual(visible(el.nodes.grid), []);
   assert.equal(el.panel.inert, true);
@@ -193,13 +193,14 @@ test('搖晃結束1500ms先出光效，1650ms才出獎勵與確認，Esc及點�
   assert.equal(el.confirm.focused, true);
   assert.equal(el.panel.inert, false);
   assert.equal(el.panel.getAttribute('aria-hidden'), 'false');
-  assert.deepEqual(visible(el.nodes.grid), [0]);
-  h.advance(24); assert.deepEqual(visible(el.nodes.grid), [0]);
-  h.advance(1); assert.deepEqual(visible(el.nodes.grid), [0, 1]);
-  h.advance(200); assert.deepEqual(visible(el.nodes.grid), Array.from({ length: 10 }, (_, i) => i));
-  h.advance(25); assert.equal(visible(el.nodes.grid).length, 11);
-  h.advance(749); assert.equal(visible(el.nodes.grid).length, 40);
-  h.advance(1); assert.equal(visible(el.nodes.grid).length, 41);
+  assert.deepEqual(visible(el.nodes.grid), Array.from({ length: 10 }, (_, i) => i));
+  h.advance(99); assert.equal(visible(el.nodes.grid).length, 10);
+  h.advance(1); assert.equal(visible(el.nodes.grid).length, 20);
+  h.advance(799); assert.equal(visible(el.nodes.grid).length, 90);
+  h.advance(1); assert.equal(visible(el.nodes.grid).length, 100);
+  h.advance(99); assert.equal(visible(el.nodes.grid).length, 100);
+  h.advance(1); assert.equal(visible(el.nodes.grid).length, 105);
+  assert.equal(h.timers.size, 0);
 });
 
 test('虛擬格捲動或縮放不會提前顯示尚未揭示的物品，離屏物品仍依全域次序揭示', () => {
@@ -209,10 +210,14 @@ test('虛擬格捲動或縮放不會提前顯示尚未揭示的物品，離屏�
   viewport.scrollTop = 5600; viewport.emit('scroll'); h.paint();
   assert.deepEqual(visible(grid), []);
   h.advance(250); assert.deepEqual(visible(grid), []);
-  h.columns(5); assert.deepEqual(visible(grid), []);
+  viewport.clientHeight = 336;
+  h.columns(7); assert.deepEqual(visible(grid), []);
   viewport.scrollTop = 0; viewport.emit('scroll'); h.paint();
-  assert.deepEqual(visible(grid), Array.from({ length: 11 }, (_, i) => i));
-  assert.equal(grid.children[11].getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(visible(grid), Array.from({ length: 30 }, (_, i) => i));
+  assert.equal(grid.children[30].getAttribute('aria-hidden'), 'true');
+  h.advance(49); assert.equal(visible(grid).length, 30);
+  h.advance(1); assert.equal(visible(grid).length, 35);
+  h.advance(100); assert.equal(visible(grid).length, 42);
   viewport.emit('pointerdown', { pointerType: 'mouse', button: 0, pointerId: 7, clientY: 50 });
   assert.equal(viewport.hasPointerCapture(7), true);
   ctrl.disconnect();
@@ -238,7 +243,7 @@ for (const event of ['click', 'cancel', 'keydown', 'close']) {
     h.advance(50000); assert.equal(h.current(), null);
     c.chestShowResult(result(c)); await h.flush();
     assert.equal(h.current().confirm.hidden, true);
-    h.advance(1650); assert.deepEqual(visible(h.current().nodes.grid), [0]);
+    h.advance(1650); assert.equal(visible(h.current().nodes.grid).length, 10);
   });
 }
 
@@ -278,11 +283,11 @@ test('十萬個獨立獎勵分組深處跳捲只讀視區及二分搜尋，沒�
 });
 
 for (const input of ['drag', 'wheel', 'touch', 'key']) {
-  test(`玩家${input}略過逐件演出，全部物品立即可見；程式捲動與開箱前操作不提前揭示`, () => {
+  test(`玩家${input}略過逐行演出，全部物品立即可見；程式捲動與開箱前操作不提前揭示`, () => {
     const h = harness(), { viewport, grid } = h.gridNodes();
     const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] }, true);
     viewport.emit('wheel', { deltaY: 100 }); assert.deepEqual(visible(grid), []);
-    ctrl.start(); h.advance(50); assert.deepEqual(visible(grid), [0, 1, 2]);
+    ctrl.start(); h.advance(50); assert.equal(visible(grid).length, 10);
     viewport.emit('wheel', { deltaY: 0 }); assert.equal(h.timers.size, 1);
     viewport.scrollTop = 5600; viewport.emit('scroll'); h.paint();
     assert.deepEqual(visible(grid), []);
@@ -441,7 +446,7 @@ test('五種品質依配置選擇色系與箱圖，空獎勵仍有確認，所�
     assert.equal(h.timers.size, 0);
     h.current().confirm.emit('click');
   }
-  c.chestShowResult(result(c, 2)); await h.flush(); h.advance(1675);
+  c.chestShowResult(result(c, 2)); await h.flush(); h.advance(1650);
   assert.deepEqual(visible(h.current().nodes.grid), [0, 1]);
   assert.equal(h.timers.size, 0);
 });
@@ -463,8 +468,8 @@ test('CSS上移或開蓋比倒數晚結束時，物品與確認等實際抵達�
     h.advance(100);
     animation.playState = 'finished'; finish(); await h.flush();
     assert.ok(el.classList.contains('is-opened'));
-    assert.deepEqual(visible(el.nodes.grid), [0]);
-    h.advance(25); assert.deepEqual(visible(el.nodes.grid), [0, 1]);
+    assert.equal(visible(el.nodes.grid).length, 10);
+    h.advance(100); assert.equal(visible(el.nodes.grid).length, 20);
     el.close();
   }
   const h = harness(), c = h.c;
