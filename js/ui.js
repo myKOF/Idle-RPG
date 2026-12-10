@@ -29,6 +29,7 @@ var UI = {
   panelScrolling: false,
   panelScrollTimer: null,
   inventoryDetailRefreshPending: false,
+  gemsEntryPending: false,
   equipFlashSlots: Object.create(null),
   equipFlashTimer: null,
   statsPanelOpen: false,
@@ -440,6 +441,7 @@ function scheduleVisibleUiPanelRefresh(resuming) {
       }
       requestPanelData(key, true);
     });
+    if (UI.tab === 'gems') paintGemsOnEntry();
     if (UI.tab === 'relics' && typeof renderRelics === 'function') renderRelics(true);
   }
   // 兩個影格之間留給瀏覽器呈現頁面。若期間又換頁，讓最後一頁也先畫一次。
@@ -1436,7 +1438,7 @@ function bindWorkerUiState() {
     var inventoryRenderPending = msg.name === 'inv' && UI.tab === 'equip' && UI.dirty.inv;
     var invParams = UI_WORKER_STATE.invRequestParams;
     var detailsOnly = msg.name === 'inv' && invParams && invParams.items === false;
-    var inventoryGridUnchanged = detailsOnly || (msg.name === 'inv' && !inventoryRenderPending &&
+    var inventoryGridUnchanged = detailsOnly || (msg.name === 'inv' && inventoryBoxVisible() && !inventoryRenderPending &&
       inventoryGridSnapshotEqual(previousPanel, msg.data));
     var responseSeq = UI_WORKER_STATE.panelRequests[msg.name] ||
       UI_WORKER_STATE.panelResponseSeq[msg.name] || 0;
@@ -1483,6 +1485,8 @@ function bindWorkerUiState() {
         equipRuneUiUnlocked(previousPanel || null) !== equipRuneUiUnlocked(msg.data)) renderDetail();
     releaseUiPendingByPanel(msg.name);
     if (paintEquip && msg.name === 'gems' && equipSlotPageModeFor(findSelItem())) renderDetail();
+    if ((msg.name === 'gems' || msg.name === 'header') && UI.tab === 'gems' &&
+        !uiPanelRefreshScheduled && !uiRenderingSuspended()) paintGemsOnEntry();
     if (UI_WORKER_STATE.panelQueued[msg.name]) {
       var queuedParams = UI_WORKER_STATE.panelQueued[msg.name];
       delete UI_WORKER_STATE.panelQueued[msg.name];
@@ -2948,9 +2952,9 @@ function switchTab(name) {
   if (name !== UI.tab) {
     hideTooltip();
     UI.pendingItemTooltip = UI.hoveredItemTooltip = null;
-    var grid = $id('inventory-grid');
-    if (grid) grid._invPaintNext = null;
+    stopInventoryScroll($id('inventory-grid'));
     UI.inventoryEntryTab = name === 'equip' || name === 'forge' ? name : null;
+    UI.gemsEntryPending = name === 'gems';
   }
   UI.tab = name;
   mountInventoryBox(name === 'forge');
@@ -5722,6 +5726,22 @@ function inventoryBoxVisible() {
   return UI.tab === 'equip' || (UI.tab === 'forge' && UI.forgeInvTab !== 'gems');
 }
 
+function stopInventoryScroll(grid) {
+  if (grid) {
+    grid._invPaintNext = null;
+    if (grid.__virtualScrollFrame) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(grid.__virtualScrollFrame);
+      else clearTimeout(grid.__virtualScrollFrame);
+      grid.__virtualScrollFrame = 0;
+    }
+    if (UI.inventoryScrolling && typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(grid, false);
+  }
+  clearTimeout(UI.inventoryScrollTimer);
+  UI.inventoryScrollTimer = null;
+  UI.inventoryScrolling = false;
+  UI.inventoryDetailRefreshPending = false;
+}
+
 function cachedInventoryGridColumnCount(box) {
   if (box._invGridColumns > 0) return box._invGridColumns;
   var columns = inventoryGridColumnCount(box);
@@ -5808,7 +5828,7 @@ function applyInventoryVisibleRows(box) {
    而那段已交還給 updateSelectionUI（它用 DOM 版的 cellMatchesEquipSlot，讀 data-eqslots）。 */
 
 function renderInventory(scrollOnly) {
-  if (uiPanelRefreshScheduled || (UI.inventoryEntryTab === UI.tab && UI_WORKER_STATE.panelRequests.inv)) return;
+  if (!inventoryBoxVisible() || uiPanelRefreshScheduled || (UI.inventoryEntryTab === UI.tab && UI_WORKER_STATE.panelRequests.inv)) return;
   var invSnapshot = uiInventoryPanelSnapshot();
   var headerSnapshot = uiHeaderPanelSnapshot();
   if (!invSnapshot || !headerSnapshot || !headerSnapshot.player) return;
@@ -10818,6 +10838,15 @@ function setGemTool(tool) {
     });
   }
   renderGems();
+}
+
+function paintGemsOnEntry() {
+  // 首次收到資料或切回已有快照的頁面時，直接更新可操作內容。
+  if (!UI.gemsEntryPending || !peekUiPanelData('gems') || !peekUiPanelData('header')) return;
+  if (uiTickStep('gems', renderGems)) {
+    UI.gemsEntryPending = false;
+    UI.dirty.gems = false;
+  }
 }
 
 function renderGems() {

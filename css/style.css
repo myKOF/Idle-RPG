@@ -2827,6 +2827,7 @@ textarea#save-io {
 
 #inventory-grid {
   position: relative;   /* 流光 canvas 以它為定位基準 */
+  contain: layout paint style;   /* 格子的版面與繪製限制在背包捲動區。 */
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--inventory-slot-size));
   grid-auto-rows: var(--inventory-slot-size);

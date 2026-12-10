@@ -318,3 +318,41 @@ test('背景停止被動面板請求，前景補算時降低戰場請求頻率',
   tick({ dirty, catchup: 0 });
   assert.deepEqual(requests, ['battle', 'gems', 'header', 'battle', 'gems', 'header']);
 });
+
+test('寶石頁在首畫後使用快照，缺少資料時等待面板回應', () => {
+  const frames = [], tasks = [], requested = [];
+  const cached = { header: {} };
+  let paints = 0;
+  const c = vm.createContext({
+    UI: { tab: 'gems', dirty: { gems: true }, gemsEntryPending: true },
+    UI_WORKER_STATE: { panelRequests: {} },
+    uiPanelRefreshScheduled: false, uiPanelRefreshOnResume: false,
+    uiRenderingSuspended: () => false, inventoryBoxVisible: () => false,
+    validUiPanelKey: () => true, requestPanelData: key => requested.push(key),
+    requestAnimationFrame: fn => frames.push(fn), setTimeout: fn => tasks.push(fn),
+    peekUiPanelData: key => cached[key], renderGems: () => paints++,
+    uiTickStep(_name, fn) { fn(); return true; }
+  });
+  for (const name of ['scheduleVisibleUiPanelRefresh', 'paintGemsOnEntry']) {
+    vm.runInContext(uiSrc.match(new RegExp('^function ' + name + '\\([^]*?^}', 'm'))[0], c);
+  }
+  function switchToGems() {
+    c.scheduleVisibleUiPanelRefresh(false);
+    frames.shift()();
+    frames.shift()();
+    tasks.shift()();
+  }
+  switchToGems();
+  assert.deepEqual(requested, ['gems']);
+  assert.equal(paints, 0);
+  assert.equal(c.UI.gemsEntryPending, true);
+  cached.gems = {};
+  c.paintGemsOnEntry();
+  c.paintGemsOnEntry();
+  assert.equal(paints, 1);
+  assert.equal(c.UI.dirty.gems, false);
+  c.UI.gemsEntryPending = true;
+  switchToGems();
+  assert.equal(paints, 2);
+  assert.equal(c.UI.gemsEntryPending, false);
+});

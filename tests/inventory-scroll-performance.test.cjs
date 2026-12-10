@@ -75,6 +75,32 @@ test('700／1200件：同一虛擬區間的逐像素捲動不重建格子或寫�
   }
 });
 
+test('離開背包取消捲動影格與明細計時，隱藏後略過格線繪製', () => {
+  const { c, box, calls, reset } = mount(1000);
+  c.renderInventory();
+  reset();
+  const canceled = [];
+  c.cancelAnimationFrame = id => canceled.push(id);
+  c.clearTimeout = id => canceled.push(id);
+  c.ForgedFx = { setScrolling(grid, scrolling) {
+    assert.strictEqual(grid, box);
+    assert.equal(scrolling, false);
+  } };
+  vm.runInContext(source.match(/^function stopInventoryScroll\([^]*?^}/m)[0], c);
+  c.UI.inventoryScrollTimer = 11;
+  c.UI.inventoryDetailRefreshPending = true;
+  box.__virtualScrollFrame = 12;
+  box._invPaintNext = {};
+  c.stopInventoryScroll(box);
+  c.UI.tab = 'gems';
+  c.renderInventory(true);
+  assert.deepEqual(canceled, [12, 11]);
+  assert.equal(c.UI.inventoryScrolling, false);
+  assert.equal(c.UI.inventoryDetailRefreshPending, false);
+  assert.equal(box._invPaintNext, null);
+  assert.deepEqual(calls, { html: 0, grid: 0, detail: 0, selection: 0, writes: 0 });
+});
+
 test('正常刷新不能被捲動快取吞掉：資料／篩選／pending／選取仍由完整渲染處理', () => {
   const m = mount(); m.c.renderInventory(); m.reset();
   m.c.renderInventory(); assert.equal(m.calls.grid, 1);

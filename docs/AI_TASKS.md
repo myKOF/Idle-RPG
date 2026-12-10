@@ -7,6 +7,15 @@
 - 回歸：金幣公式、扣款、提示、滿級與 Store 匯出 6 項專項全過；商人／Worker／參數相關 66 項中 62 項通過，其餘 4 項在修改前重現。參數試跑 616 項一致，擾動 566 個值後 616 個錨點均剛好命中一次。String 掃描為 0，建置通過 820 檔。唯讀檢查 `js/item.js`、`js/ui.js` 及 Worker 指令。
 - 全庫：執行 `node --test --test-concurrency=6 --test-reporter=tap "tests/*.test.cjs"`。全庫記錄 6711 項，5911 項通過、798 項失敗、2 項略過。五個 Windows Git 同步測試檔與一個 VFX 覆蓋測試檔因執行時間提前中止，記為失敗。交付依 Excel、商店專項及建置驗收，可供審閱整合。
 
+## INVENTORY-TAB-SWITCH-20261210 — 改善大量裝備時的切頁反應
+
+- Owner：Codex，Done。處理大量裝備下離開背包、首次顯示寶石與快速往返其他頁面的延遲。
+- 範圍：背包和面板渲染排程、相應樣式與快取、切頁回歸和 LV 文件。沿用戰鬥模擬、裝備與寶石資料、存檔及 Worker 面板協議。
+- 驗收：1,000 件合成裝備的隔離瀏覽器樣本量測點擊、首個畫面更新和寶石內容可用時間，確認離開後清除背包的待執行繪製，快速切頁及回裝備後可操作，建置後獨立提交。
+- 結果：背包排版與繪製限制在捲動區，離頁取消格線與延後明細的排程，隱藏時儲存背包快照並略過逐件比對。寶石頁已有的快照在首畫後使用，缺資料時等面板回應直接更新。連切頁面仍只刷新最後一頁。
+- 隔離 Edge 以相同 1,000 件背包、每版 6 次裝備切寶石的軟體繪製對照，點擊至寶石內容更新完成的中位數約 179 → 86 ms，離開裝備後的背包繪製呼叫 3 → 0。硬體加速樣本也驗證寶石庫、快速切至技能、返回背包捲到末排可選取及 Worker 遊戲時間繼續前進，頁面例外 0。追蹤中仍可見個別秒級 GPU 合成等待，未驗玩家存檔及安裝版。
+- 回歸 `node --test tests/background-idle.test.cjs tests/inventory-scroll-performance.test.cjs tests/inventory-forged-fx.test.cjs tests/ancient-forge-limit.test.cjs` 和 `node --test tests/gem-workshop.test.cjs tests/gem-compose-all.test.cjs tests/gem-resonance-ui.test.cjs` 共 91 項通過。`npm.cmd run build` 通過 820 檔，String 掃描 0 條，差異檢查通過。唯讀檢查背包畫布、Worker 面板及遊戲時鐘，可供審閱整合。
+
 ## INVENTORY-SCROLL-FRAMES-20261210 — 重用背包節點並降低捲動幀負擔
 
 - Owner：Codex，Done。以前一輪虛擬捲動與面板節流為基礎，使用者提供固定節點池、簡化格子、圖集／Canvas 與捲動合批等方向。
