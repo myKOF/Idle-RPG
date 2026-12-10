@@ -7029,10 +7029,10 @@ function detailAction(act, actBtn) {
     }
     if (typeof UISound !== 'undefined') UISound.commandResult(commandName, result);
     if (act === 'equip') {
-      UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };
+      UI.sel = null;
       rememberEquipmentSelection();
       triggerEquipFlash(args.slotKey || it.slot, it);
-      updateSelectionUI();
+      renderDetail();
     }
     if (act === 'unequip') {
       UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };

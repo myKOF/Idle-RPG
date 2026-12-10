@@ -19510,3 +19510,12 @@ Worker 存活且頁面正常完成載入。
 - `node tools/apply_params.cjs` 619 個數值一致，`--check-anchors` 擾動後 619 個錨點皆命中一次。神鑄及相關回歸 141 項中 127 項通過，剩餘 14 項在修改前重現。相關失敗涉及混沌掉落、刻印舊斷言、介面測試預期、太古精鑄按鈕測試缺少依賴、熔爐提示與既有共用 String 快取差異。
 - `npm.cmd run build` 通過 820 檔。Worker 語法、String 顯示文字掃描與 Git 差異檢查通過。另以四項神鑄功能核對 100% 成功率的材料種類及實際消耗。
 - 唯讀查核神鑄扣款、神聖刻印、Worker 協議及物品生成。提交只涵蓋本項參數表、衍生資料、驗證及文件，可由使用者審閱整合。
+
+## INVENTORY-EQUIP-CLEAR-SELECTION-20261210 — 背包穿戴後清除裝備焦點
+
+- Owner：Codex；Done，單人處理。使用者要求從背包穿上裝備後恢復沒有選取任何裝備的狀態。前置為既有穿戴指令成功回覆、選取記憶及裝備詳情流程；fetch 與逐檔衝突預檢乾淨。
+- 允許範圍：js/ui.js、index.html 對應快取、tests/equipment-slot-selection.test.cjs、LV_upgrade_system.md 及本段。禁止修改玩法數值、Worker 協議、存檔、配置表、素材及其他任務；後續由使用者審閱整合。
+- 驗收：成功後清除選取、記憶、選取框、部位高亮、背包灰化與詳情；保留原目標部位及穿戴閃光。失敗沿原流程保留選取。執行裝備選取／記憶、背包及共用 UI 回歸、Build、String 與 Git 差異檢查。
+- 回歸指令：`node --test --test-reporter=spec tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/equip-selection-outline-instant.test.cjs tests/equip-set-move.test.cjs tests/equip-set-preview-stats.test.cjs tests/equip-socket-ui.test.cjs tests/inventory-detail-preservation.test.cjs tests/inventory-command-pending.test.cjs tests/inventory-request-throttle.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs`，86 項中 84 過。兩項失敗為 ui-worker-panels 的舊 inventoryGridUnchanged 靜態斷言及共用 strings_data.js 快取版本落差；唯讀載入 HEAD 的 UI／主頁重跑這兩份測試，11 項中同樣 9 過 2 敗，確認不是本次新增。
+- 本項穿戴回歸修前失敗、修後通過。另以正式 detailAction、renderDetail、updateSelectionUI 及記憶函式在 VM／最小 DOM 驗證成功、模擬層拒絕與傳輸失敗：成功清空詳情／素材／操作狀態與三種格線樣式、重新讀取選取偏好仍為空，兩種失敗均保留選取與詳情且不閃光。未開啟真人存檔或實機瀏覽器。
+- `npm.cmd run build` 通過 820 檔；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 通過。唯讀檢查共通規範、工作流程、Codex 規範及上述其他回歸；無素材異動。已知限制為兩項既有回歸失敗及尚未實機點擊驗收；沒有本項未完成的程式修改，可由使用者審閱合併。
