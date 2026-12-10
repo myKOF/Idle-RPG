@@ -80,3 +80,33 @@ test('DEFENSE-TIP-4 堅韌／物魔承傷摘要與防禦tips共用總減傷率�
   assert.equal(buffed.rPhysDef, c.sameLevelDefenseReduction(200, st.level));
   assert.equal(buffed.rMagicDef, c.sameLevelDefenseReduction(400, st.level));
 });
+
+test('Worker 攻防摘要採用實際戰鬥組態，增益到期即停止投影', () => {
+  const { createEngine } = require('../scripts/sim/engine.js');
+  const engine = createEngine({ seed: 20261210 }).boot(null);
+  const c = engine.ctx;
+  const player = c.FIELD.player;
+  assert.ok(player);
+  c.applyBuff(player, 'legendaryGuardRed', 20, 1);
+  c.applyBuff(player, 'defUp', 40, 1);
+  c.applyBuff(player, 'atkUp', 30, 1);
+  const active = engine.panel('battle').combatRating;
+  assert.equal(active.guard, 0.2);
+  assert.equal(active.sanctuaryPool, c.playerDefCfg(player).dmgRed / 100);
+  assert.equal(active.def, c.playerDefCfg(player).def);
+  assert.equal(active.atk, c.playerAtkCfg(player).atk);
+  assert.ok(active.atk > active.baseAtk);
+  c.skill2EarthguardLevels = () => [0, 0, 0, 0, 1];
+  player.mp = c.getStats().mp;
+  const manaBefore = player.mp;
+  assert.ok(engine.panel('battle').combatRating.manaShield > 0);
+  assert.equal(player.mp, manaBefore, '讀取面板不能扣除法力');
+  player.mp = 0;
+  c.GT += 2;
+  const expired = engine.panel('battle').combatRating;
+  assert.equal(expired.guard, 0);
+  assert.equal(expired.sanctuaryPool, 0);
+  assert.equal(expired.def, expired.baseDef);
+  assert.equal(expired.atk, expired.baseAtk);
+  assert.equal(expired.manaShield, 0);
+});

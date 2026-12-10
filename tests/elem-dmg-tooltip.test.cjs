@@ -75,11 +75,11 @@ test('頂欄物傷與魔傷浮動提示正確讀取 st.elemDmgUp 與 st.dmgVsEle
   assert.ok(physDesc, '物傷應有 data-tt-desc');
   assert.ok(magicDesc, '魔傷應有 data-tt-desc');
 
-  assert.match(physDesc, /對屬性敵最大加成：<\/span>60\.0%/);
-  assert.match(physDesc, /屬性傷害最大提升：<\/span>233\.0%/);
+  assert.match(physDesc, /對屬性敵人傷害加成（最高）：<\/span>60%/);
+  assert.match(physDesc, /屬性傷害加成（最高）：<\/span>233%/);
 
-  assert.match(magicDesc, /對屬性敵最大加成：<\/span>60\.0%/);
-  assert.match(magicDesc, /屬性傷害最大提升：<\/span>233\.0%/);
+  assert.match(magicDesc, /對屬性敵人傷害加成（最高）：<\/span>60%/);
+  assert.match(magicDesc, /屬性傷害加成（最高）：<\/span>233%/);
 });
 
 test('refreshOpenStatTooltip 在提示開啟時能實時刷新物傷、魔傷、物承、魔承 Tooltip 內容', () => {

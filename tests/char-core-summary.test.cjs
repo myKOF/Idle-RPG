@@ -125,14 +125,16 @@ test('updateCharCoreSummary 正確計算 (物傷+魔傷)/2 與 (物承+魔承)/2
   assert.equal(atkVal.textContent, '3.00K', '攻擊應顯示為 3.00K');
   assert.equal(atkTile.attributes['data-tt-title'], '綜合攻擊力 (攻擊)');
   const atkDesc = atkTile.attributes['data-tt-desc'];
-  assert.ok(atkDesc.includes('角色的綜合攻擊能力，包含了物理、魔法、攻速、暴擊及元素等綜合的攻擊強度評價'));
+  assert.match(atkDesc, /角色的綜合攻擊能力/);
+  assert.doesNotMatch(atkDesc, /總傷害加成|對敵種傷害加成|屬性傷害加成/);
   assert.ok(!atkDesc.includes('計算公式：'), '攻擊 Tips 不應包含計算公式行');
 
   // 2. 驗證堅韌：減傷後承傷平均值
   assert.ok(toughnessVal.textContent.length > 0, '堅韌應有顯示值');
   assert.equal(toughnessTile.attributes['data-tt-title'], '綜合生存能力 (堅韌)');
   const toughnessDesc = toughnessTile.attributes['data-tt-desc'];
-  assert.ok(toughnessDesc.includes('角色的綜合生存能力，包含了物防、法防、生命及各類抗性、減傷的綜合評價'));
+  assert.match(toughnessDesc, /角色的綜合生存能力/);
+  assert.doesNotMatch(toughnessDesc, /聖佑被動減傷|物理抗性減傷|魔法抗性減傷|當前護盾/);
   assert.ok(!toughnessDesc.includes('計算公式：'), '堅韌 Tips 不應包含計算公式行');
 });
 
@@ -162,4 +164,30 @@ test('戰鬥扣血時 updateCharCoreSummary 能動態實時更新堅韌值', () 
   const halfHpToughness = toughnessVal.textContent;
 
   assert.notEqual(fullHpToughness, halfHpToughness, '血量變化時堅韌值應動態更新');
+});
+
+test('防禦明細只顯示已擁有的被動及目前生效的戰鬥效果', () => {
+  const { ctx, toughnessTile, atkTile } = loadGameContext();
+  const st = { hp: 1000, atk: 100, def: 0, level: 1, passives: { sanctuary: 20 } };
+  ctx.uiHeaderPanelSnapshot = () => ({ stats: st });
+  let rating = {
+    atk: 130, baseAtk: 100, totalDmgPct: 10, critDmg: 200,
+    guard: 0.15, sanctuaryPool: 0.35, skillMultiplier: 0.8,
+    reductions: { earthguard: 0.2 }, rangedReduction: 0.25
+  };
+  ctx.uiBattlePanelSnapshot = () => ({ field: { player: { hp: 1000 } }, combatRating: rating });
+  ctx.updateCharCoreSummary(st);
+  let tip = toughnessTile.attributes['data-tt-desc'];
+  assert.match(tip, /聖佑被動減傷.*20\.0000%/);
+  assert.match(tip, /守護減傷.*15\.0000%/);
+  assert.match(tip, /大地守護減傷.*20\.0000%/);
+  assert.match(tip, /水牢遠程攻擊減傷.*25\.0000%/);
+  assert.match(atkTile.attributes['data-tt-desc'], /實戰物理攻擊變化.*30%/);
+
+  st.passives = {};
+  rating = { atk: 100, baseAtk: 100, sanctuaryPool: 0, skillMultiplier: 1 };
+  ctx.updateCharCoreSummary(st);
+  tip = toughnessTile.attributes['data-tt-desc'];
+  assert.doesNotMatch(tip, /聖佑被動減傷|守護減傷|大地守護減傷|水牢遠程攻擊減傷/);
+  assert.doesNotMatch(atkTile.attributes['data-tt-desc'], /實戰物理攻擊變化|總傷害加成/);
 });

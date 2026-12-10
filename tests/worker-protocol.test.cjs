@@ -138,7 +138,8 @@ test('凍結的 Worker 指令表有 99 條且分類數量固定', () => {
   // v88：寶箱逐次獎勵與零起算opening箱序，指令數不變。
   // v90：塔戰面板投影完整首領陣容與各自的事件定址，指令數不變。
   // v91：新增 relic.upgradeAll，101 → 102。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 91);
+  // v92：新增 battle.combatRating，指令數不變。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 92);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');

@@ -125,7 +125,8 @@
 // v89：inv 可用 itemEvaluation:false 略過逐件 score／slots，預設仍包含兩欄。
 // v90：battle.tower 與 tower.runtime 投影 bosses；額外首領以 tb-float-N 定址。
 // v91：relic.upgradeAll 一次結算全部遺物，回傳各有變動的等級差（101 → 102）。
-var WORKER_PROTOCOL_VERSION = 91;
+/* v92：battle.combatRating 投影目前攻防數值及生效中的效果。 */
+var WORKER_PROTOCOL_VERSION = 92;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {

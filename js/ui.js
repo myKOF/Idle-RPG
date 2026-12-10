@@ -3349,13 +3349,15 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   battleSnapshot = battleSnapshot || uiBattlePanelSnapshot() || {};
   st = st || headerSnapshot.viewStats || headerSnapshot.stats || {};
   var pEnt = combatPlayerOfBattleSnapshot(battleSnapshot);
-  var isActive = true;
-  var hp = (isActive && pEnt && typeof pEnt.hp === 'number') ? pEnt.hp : (st.hp || 0);
-  var shield = (isActive && pEnt && typeof pEnt.shield === 'number') ? pEnt.shield : 0;
+  var isPreview = st !== headerSnapshot.stats && headerSnapshot.equipView !== headerSnapshot.equipActive;
+  var rating = isPreview ? null : battleSnapshot.combatRating;
+  var hp = (!isPreview && pEnt && typeof pEnt.hp === 'number') ? pEnt.hp : (st.hp || 0);
+  var shield = (!isPreview && pEnt && typeof pEnt.shield === 'number') ? pEnt.shield : 0;
 
   // 輸出端物傷/魔傷計算（包含暴傷、總傷%、敵種加成與七系屬性加成）
-  var critMult = (st.critDmg || 150) / 100;
-  var totalDmgMult = 1 + (st.totalDmgPct || 0) / 100;
+  var critMult = ((rating ? rating.critDmg : st.critDmg) || 150) / 100;
+  var totalDmgPct = (rating ? rating.totalDmgPct : st.totalDmgPct) || 0;
+  var totalDmgMult = 1 + totalDmgPct / 100;
   var maxEnemyDmg = Math.max(st.normalDmg || 0, st.eliteDmg || 0, st.bossDmg || 0);
   var enemyDmgMult = 1 + maxEnemyDmg / 100;
 
@@ -3372,31 +3374,38 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   var vsElemMult = 1 + maxVsElem / 100;
 
   // 2. 第二種屬性加成：屬性傷害提升% (取全系最大值)
+  var elemDmgUp = rating ? rating.elemDmgUp : st.elemDmgUp;
   var maxElemUp = 0;
   for (var j = 0; j < elemKeys.length; j++) {
     var k2 = elemKeys[j];
-    var val2 = (st.elemDmgUp && typeof st.elemDmgUp[k2] === 'number')
-      ? st.elemDmgUp[k2]
+    var val2 = (elemDmgUp && typeof elemDmgUp[k2] === 'number')
+      ? elemDmgUp[k2]
       : (Number(st['elemDmg' + k2.charAt(0).toUpperCase() + k2.slice(1)]) || 0);
     if (val2 > maxElemUp) maxElemUp = val2;
   }
   var elemUpMult = 1 + maxElemUp / 100;
 
-  var physDmgVal = (st.atk || 0) * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
-  var magicDmgVal = (st.matk || 0) * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
+  var atk = (rating ? rating.atk : st.atk) || 0;
+  var matk = (rating ? rating.matk : st.matk) || 0;
+  var physDmgVal = atk * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
+  var magicDmgVal = matk * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
   var avgAtk = (physDmgVal + magicDmgVal) / 2;
 
   var attackerLevel = st.level || 1;
-  var defMul = 1 + (isActive && pEnt && typeof buffVal === 'function' ? buffVal(pEnt, 'defUp') : 0) / 100;
+  var legacyDefMul = !rating && !isPreview && pEnt && typeof buffVal === 'function'
+    ? 1 + buffVal(pEnt, 'defUp') / 100 : 1;
+  var def = (rating ? rating.def : st.def * legacyDefMul) || 0;
+  var mdef = (rating ? rating.mdef : st.mdef * legacyDefMul) || 0;
 
   // 各類減傷率
   // 與防禦屬性tips同樣以同級普通敵人估算，包含先扣防禦與後續比例減傷。
-  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.def * defMul) || 0, attackerLevel) : 0;
-  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.mdef * defMul) || 0, attackerLevel) : 0;
+  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(def, attackerLevel) : 0;
+  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(mdef, attackerLevel) : 0;
   var rPhysRes = typeof physicalResistanceReduction === 'function' ? physicalResistanceReduction(st.pRes || 0, attackerLevel) : 0;
   var rMagicRes = typeof magicResistanceReduction === 'function' ? magicResistanceReduction(st.mRes || 0, attackerLevel) : 0;
   var dmgRedRaw = st.passives && st.passives.sanctuary ? st.passives.sanctuary : 0;
-  var rSanctuary = dmgRedRaw ? (clamp(dmgRedRaw, 0, 50) / 100) : 0;
+  var rSanctuary = dmgRedRaw && typeof GODFORGED_SANCTUARY_RED_CAP === 'number'
+    ? clamp(dmgRedRaw, 0, GODFORGED_SANCTUARY_RED_CAP) / 100 : 0;
   var rGlobal = typeof globalDamageReduction === 'function' ? globalDamageReduction(st.globalDmgRed || 0) : 0;
 
   var rNormal = typeof enemyTypeDamageReduction === 'function' ? enemyTypeDamageReduction(st.normalDmgRed || 0, attackerLevel) : 0;
@@ -3414,22 +3423,31 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   // 元素抗性減傷（全部元素取平均；除數跟著元素數走，加屬性不必回頭改分母）
   var elems = elemKeys;
   var elemRedSum = 0;
+  var rTagged = 0;
   for (var ei = 0; ei < elems.length; ei++) {
     var resVal = (st.resist && st.resist[elems[ei]]) || 0;
     elemRedSum += typeof elementalResistanceReduction === 'function' ? elementalResistanceReduction(resVal, attackerLevel) : 0;
+    var taggedRes = (st.resVsElem && st.resVsElem[elems[ei]]) || 0;
+    if (taggedRes > 0 && typeof enemyTypeDamageReduction === 'function') {
+      rTagged = Math.max(rTagged, enemyTypeDamageReduction(taggedRes, attackerLevel));
+    }
   }
   var rElemAvg = elems.length ? elemRedSum / elems.length : 0;
 
   // 剩餘比例 (1 - 減傷)
-  var physMult = (1 - rPhysDef) * (1 - rPhysRes) * (1 - rSanctuary) * (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg);
-  var magicMult = (1 - rMagicDef) * (1 - rMagicRes) * (1 - rSanctuary) * (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg);
+  var sanctuaryPool = rating ? rating.sanctuaryPool : rSanctuary;
+  var commonMult = rating && rating.invuln ? 0 :
+    (1 - sanctuaryPool) * (rating ? rating.skillMultiplier : 1) * (1 - (rating && rating.fortify || 0)) *
+    (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg) * (1 - rTagged);
+  var physMult = (1 - rPhysDef) * (1 - rPhysRes) * commonMult;
+  var magicMult = (1 - rMagicDef) * (1 - rMagicRes) * commonMult;
 
   var physAbsorb = physMult > 0 ? (hp + shield) / physMult : Infinity;
   var magicAbsorb = magicMult > 0 ? (hp + shield) / magicMult : Infinity;
   var avgToughness = (physAbsorb === Infinity || magicAbsorb === Infinity) ? Infinity : ((physAbsorb + magicAbsorb) / 2);
 
   return {
-    st: st,
+    st: st, rating: rating || {}, atk: atk, matk: matk, def: def, mdef: mdef, totalDmgPct: totalDmgPct,
     hp: hp,
     shield: shield,
     critMult: critMult,
@@ -3445,14 +3463,70 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
     rPhysRes: rPhysRes,
     rMagicRes: rMagicRes,
     rSanctuary: rSanctuary,
+    sanctuaryPool: sanctuaryPool,
     rGlobal: rGlobal,
     rTypeMax: rTypeMax,
     typeMaxLabel: typeMaxLabel,
     rElemAvg: rElemAvg,
+    rTagged: rTagged,
     physAbsorb: physAbsorb,
     magicAbsorb: magicAbsorb,
     avgToughness: avgToughness
   };
+}
+
+function combatRatingFull(value) {
+  return value === Infinity ? STR(420) : fmtFull(value);
+}
+
+function combatRatingRow(id, value, kind, suffix) {
+  return combatRatingNamedRow(STR(id), value, kind, suffix);
+}
+
+function combatRatingNamedRow(name, value, kind, suffix) {
+  if (!Number.isFinite(value) || value === 0) return '';
+  var formatted = kind === 'reduction' ? formatReductionPercentage(value) :
+    kind === 'percent' ? fmt1(value) + '%' : fmtFull(value);
+  return '<span style="color:#ffd700">' + esc(name) + '：</span>' + formatted + (suffix || '') + '<br>';
+}
+
+function combatRatingOffenseRows(s, type) {
+  var r = s.rating;
+  var row = combatRatingRow;
+  return (type !== 'magic' ? row(2599, s.atk) + row(2627, r.baseAtk ? (s.atk / r.baseAtk - 1) * 100 : 0, 'percent') : '') +
+    (type !== 'physical' ? row(2600, s.matk) + row(2628, r.baseMatk ? (s.matk / r.baseMatk - 1) * 100 : 0, 'percent') : '') +
+    row(2601, s.critMult * 100, 'percent') + row(2602, s.totalDmgPct, 'percent') +
+    (r.rageBonus ? combatRatingNamedRow(SKILLS2.bloodrage.name, r.rageBonus, 'percent') : '') +
+    (r.rockBonus ? combatRatingNamedRow(SKILLS2.rockarmor.tiers[5].name, r.rockBonus, 'percent') : '') +
+    (r.frenzySkillBonus ? combatRatingNamedRow(SKILLS2.dualdance.tiers[5].name, r.frenzySkillBonus, 'percent') : '') +
+    row(2603, s.maxEnemyDmg, 'percent') + row(2604, s.maxVsElem, 'percent') + row(2605, s.maxElemUp, 'percent');
+}
+
+function combatRatingDefenseRows(s, type) {
+  var r = s.rating;
+  var effects = r.reductions || {};
+  var row = combatRatingRow;
+  var defenseBonus = type === 'magic' ? (r.baseMdef ? s.mdef / r.baseMdef - 1 : 0)
+    : (r.baseDef ? s.def / r.baseDef - 1 : 0);
+  return row(2606, s.hp) + row(2607, s.shield) +
+    (type !== 'magic' ? row(2608, s.rPhysDef, 'reduction') + row(2610, s.rPhysRes, 'reduction') : '') +
+    (type !== 'physical' ? row(2609, s.rMagicDef, 'reduction') + row(2611, s.rMagicRes, 'reduction') : '') +
+    row(2629, defenseBonus * 100, 'percent') +
+    row(2612, s.rSanctuary, 'reduction') + row(2616, r.guard, 'reduction') + row(2617, r.lightShield, 'reduction') +
+    (r.guard || r.lightShield ? row(2630, s.sanctuaryPool, 'reduction') : '') +
+    row(2618, effects.earthguard, 'reduction') + row(2619, effects.rebirth, 'reduction') +
+    row(2620, effects.rock, 'reduction') + row(2621, effects.adamant, 'reduction') +
+    (effects.stormBarrier ? combatRatingNamedRow(statusDef('sgStormBarrier').name, effects.stormBarrier, 'reduction') : '') +
+    (effects.stormGod ? combatRatingNamedRow(statusDef('sgStormGod').name, effects.stormGod, 'reduction') : '') +
+    row(2622, effects.wind, 'reduction') +
+    row(2623, r.rangedReduction, 'reduction') + row(2624, r.invuln ? 1 : 0, 'reduction') +
+    (r.fortify ? combatRatingNamedRow(PASSIVE_POOL.fortify.name, r.fortify, 'reduction') : '') +
+    (r.deferHitPct ? combatRatingNamedRow(PASSIVE_POOL.softenBlow.name, r.deferHitPct, 'percent') : '') +
+    (r.manaShield ? combatRatingNamedRow(SKILLS2.earthguard.tiers[4].name, r.manaShield, 'reduction') : '') +
+    row(2631, r.blockRate, 'percent') + row(2625, r.block, 'reduction') +
+    row(2632, r.absDodge, 'percent') + row(2626, r.maxHitPct, 'percent') +
+    row(2613, s.rGlobal, 'reduction') + row(2614, s.rElemAvg, 'reduction') +
+    row(2615, s.rTypeMax, 'reduction', esc(s.typeMaxLabel)) + row(2633, s.rTagged, 'reduction');
 }
 
 function buildCharCoreTiles() {
@@ -3476,13 +3550,12 @@ function updateCharCoreSummary(st, headerSnapshot, battleSnapshot) {
   if (!atkEl || !toughnessEl) return;
 
   var summary = calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot);
-  var currentSt = summary.st || {};
 
   setTextIfChanged(atkEl, fmt(summary.avgAtk));
   var atkParent = $id('char-core-atk') || atkEl.parentNode;
   if (atkParent) {
     setAttrIfChanged(atkParent, 'data-tt-title', STR(416));
-    var atkDesc = STR(417, fmtFull(currentSt.atk || 0), fmtFull(currentSt.matk || 0), Math.round(summary.critMult * 100), (currentSt.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.physDmgVal), fmtFull(summary.magicDmgVal), fmtFull(summary.avgAtk));
+    var atkDesc = STR(417, combatRatingOffenseRows(summary), fmtFull(summary.physDmgVal), fmtFull(summary.magicDmgVal), fmtFull(summary.avgAtk));
     setAttrIfChanged(atkParent, 'data-tt-desc', atkDesc);
     removeAttrIfPresent(atkParent, 'title');
   }
@@ -3491,7 +3564,7 @@ function updateCharCoreSummary(st, headerSnapshot, battleSnapshot) {
   var toughnessParent = $id('char-core-toughness') || toughnessEl.parentNode;
   if (toughnessParent) {
     setAttrIfChanged(toughnessParent, 'data-tt-title', STR(418));
-    var toughnessDesc = STR(419, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rPhysDef), formatReductionPercentage(summary.rMagicDef), formatReductionPercentage(summary.rPhysRes), formatReductionPercentage(summary.rMagicRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.physAbsorb === Infinity ? STR(420) : fmtFull(summary.physAbsorb)), (summary.magicAbsorb === Infinity ? STR(420) : fmtFull(summary.magicAbsorb)), (summary.avgToughness === Infinity ? STR(420) : fmtFull(summary.avgToughness)));
+    var toughnessDesc = STR(419, combatRatingDefenseRows(summary), combatRatingFull(summary.physAbsorb), combatRatingFull(summary.magicAbsorb), combatRatingFull(summary.avgToughness));
     setAttrIfChanged(toughnessParent, 'data-tt-desc', toughnessDesc);
     removeAttrIfPresent(toughnessParent, 'title');
   }
@@ -8416,12 +8489,7 @@ function uiTick() {
   }
   if (d.talents && UI.tab === 'talents') { renderTalents(); d.talents = false; }
 
-  // 本地測試服承傷顯示實時更新
-  var host = window.location.hostname;
-  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-  if (isLocal) {
-    updateDmgAbsorb();
-  }
+  updateDmgAbsorb();
   if (UI.tab === 'char') {
     updateCharCoreSummary();
   }
@@ -8429,7 +8497,7 @@ function uiTick() {
   refreshOpenStatTooltip();
 }
 
-// 本地測試服：實時更新物理與魔法傷害、總承傷及明細提示 (Tooltip)
+// 頂欄的攻防摘要固定採用戰鬥中的裝備方案。
 function updateDmgAbsorb() {
   var physEl = $id('r-phys-absorb');
   var magicEl = $id('r-magic-absorb');
@@ -8439,7 +8507,7 @@ function updateDmgAbsorb() {
 
   var headerSnapshot = uiHeaderPanelSnapshot() || {};
   var battleSnapshot = uiBattlePanelSnapshot() || {};
-  var st = headerSnapshot.viewStats || headerSnapshot.stats || {};
+  var st = headerSnapshot.stats || {};
   var summary = calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot);
 
   if (physDmgEl) {
@@ -8447,7 +8515,7 @@ function updateDmgAbsorb() {
     var physDmgParent = physDmgEl.parentNode;
     if (physDmgParent) {
       setAttrIfChanged(physDmgParent, 'data-tt-title', STR(428));
-      var physDmgDesc = STR(429, fmtFull(st.atk || 0), Math.round(summary.critMult * 100), (st.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.physDmgVal));
+      var physDmgDesc = STR(429, combatRatingOffenseRows(summary, 'physical'), fmtFull(summary.physDmgVal));
       setAttrIfChanged(physDmgParent, 'data-tt-desc', physDmgDesc);
       physDmgParent.removeAttribute('title');
     }
@@ -8457,7 +8525,7 @@ function updateDmgAbsorb() {
     var magicDmgParent = magicDmgEl.parentNode;
     if (magicDmgParent) {
       setAttrIfChanged(magicDmgParent, 'data-tt-title', STR(430));
-      var magicDmgDesc = STR(431, fmtFull(st.matk || 0), Math.round(summary.critMult * 100), (st.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.magicDmgVal));
+      var magicDmgDesc = STR(431, combatRatingOffenseRows(summary, 'magic'), fmtFull(summary.magicDmgVal));
       setAttrIfChanged(magicDmgParent, 'data-tt-desc', magicDmgDesc);
       magicDmgParent.removeAttribute('title');
     }
@@ -8472,13 +8540,13 @@ function updateDmgAbsorb() {
   var magicParent = magicEl.parentNode;
   if (physParent) {
     setAttrIfChanged(physParent, 'data-tt-title', STR(432));
-    var physDesc = STR(433, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rPhysDef), formatReductionPercentage(summary.rPhysRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.physAbsorb === Infinity ? STR(420) : fmtFull(summary.physAbsorb)));
+    var physDesc = STR(433, combatRatingDefenseRows(summary, 'physical'), combatRatingFull(summary.physAbsorb));
     setAttrIfChanged(physParent, 'data-tt-desc', physDesc);
     physParent.removeAttribute('title');
   }
   if (magicParent) {
     setAttrIfChanged(magicParent, 'data-tt-title', STR(434));
-    var magicDesc = STR(435, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rMagicDef), formatReductionPercentage(summary.rMagicRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.magicAbsorb === Infinity ? STR(420) : fmtFull(summary.magicAbsorb)));
+    var magicDesc = STR(435, combatRatingDefenseRows(summary, 'magic'), combatRatingFull(summary.magicAbsorb));
     setAttrIfChanged(magicParent, 'data-tt-desc', magicDesc);
     magicParent.removeAttribute('title');
   }
@@ -12259,29 +12327,6 @@ function initUI() {
     });
   }
 
-  // 本地測試服傷害及承傷資訊放在版本更新提示前。
-  var host = window.location.hostname;
-  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-  if (isLocal) {
-    var updateBanner = $id('update-banner');
-    if (updateBanner && !$id('r-phys-absorb')) {
-      var wrap = document.createElement('span');
-      wrap.id = 'test-only-dmg-wrap';
-      wrap.style.marginLeft = '14px';
-      wrap.style.display = 'inline-flex';
-      wrap.style.gap = '10px';
-      wrap.style.verticalAlign = 'middle';
-      wrap.style.fontSize = '13px';
-      wrap.style.fontWeight = 'bold';
-      wrap.style.color = '#4ade80';
-      wrap.innerHTML =
-        '<span id="r-phys-dmg-span" style="cursor: pointer;">' + STR(188) + ' <b id="r-phys-dmg" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-magic-dmg-span" style="cursor: pointer;">' + STR(189) + ' <b id="r-magic-dmg" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-phys-span" style="cursor: pointer;">' + STR(190) + ' <b id="r-phys-absorb" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-magic-span" style="cursor: pointer;">' + STR(191) + ' <b id="r-magic-absorb" style="color: #4ade80;">0</b></span>';
-      updateBanner.before(wrap);
-    }
-  }
   // 分頁
   document.querySelectorAll('.tab-btn').forEach(function (b) {
     b.addEventListener('click', function () {

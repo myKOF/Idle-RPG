@@ -1636,6 +1636,49 @@ function playerDefCfg(pEnt) {
         maxHitPct: (typeof rwMaxHitPct === 'function') ? rwMaxHitPct() : 0 // 符文真言：單次受傷上限（js/runeword.js）
     };
 }
+
+// 將實際攻防組態投影給屬性提示。條件型減傷各自列出，避免當成所有攻擊都會套用。
+function playerCombatRatingProjection(pEnt) {
+    if (!pEnt) return null;
+    var atk = playerAtkCfg(pEnt);
+    var def = playerDefCfg(pEnt);
+    var st = getStats();
+    var reductions = {};
+    var skillMultiplier = typeof skill2DamageTakenMultiplier === 'function'
+        ? skill2DamageTakenMultiplier(pEnt, null, false, reductions) : 1;
+    var outgoing = typeof legendaryOutgoingDamageMultiplier === 'function'
+        ? legendaryOutgoingDamageMultiplier(pEnt, null, atk) : 1;
+    var rage = typeof skill2RageDamageMultiplier === 'function' ? skill2RageDamageMultiplier(pEnt) : 1;
+    var rock = typeof skill2RockAmpPct === 'function' ? skill2RockAmpPct(pEnt) : 0;
+    var blockRate = capValue(def.blockRate || 0, STAT_CAPS.blockRate);
+    return {
+        atk: atk.atk, matk: atk.matk, critDmg: atk.critDmg,
+        totalDmgPct: ((1 + atk.totalDmgPct / 100) * outgoing * rage * (1 + rock / 100) - 1) * 100,
+        elemDmgUp: atk.elemDmgUp,
+        rageBonus: (rage - 1) * 100,
+        rockBonus: rock,
+        frenzySkillBonus: typeof skill2FrenzySkillDamageMultiplier === 'function'
+            ? (skill2FrenzySkillDamageMultiplier(pEnt) - 1) * 100 : 0,
+        def: def.def, mdef: def.mdef,
+        sanctuaryPool: clamp(def.dmgRed, 0, GODFORGED_SANCTUARY_RED_CAP) / 100,
+        guard: buffVal(pEnt, 'legendaryGuardRed') / 100,
+        lightShield: buffVal(pEnt, 'legendaryLightShieldRed') / 100,
+        skillMultiplier: skillMultiplier,
+        reductions: reductions,
+        fortify: typeof legendaryIncomingDamageMultiplier === 'function' ? 1 - legendaryIncomingDamageMultiplier(pEnt) : 0,
+        deferHitPct: typeof legendaryValue === 'function' ? legendaryValue(st, 'softenBlow') : 0,
+        manaShield: typeof skills2ManaShieldResult === 'function' ? skills2ManaShieldResult(pEnt, 1, true).damage : 0,
+        rangedReduction: typeof skill2WaterPrisonRangedReduction === 'function'
+            ? skill2WaterPrisonRangedReduction(pEnt) : 0,
+        invuln: def.invuln,
+        blockRate: blockRate,
+        absDodge: def.absDodge,
+        block: blockRate > 0
+            ? Math.min(100, blockDmgReduction(def.blockDmgRed, def.blockDmgRedCap) + def.blockDmgRedExtra) / 100 : 0,
+        maxHitPct: def.maxHitPct,
+        baseAtk: st.atk, baseMatk: st.matk, baseDef: st.def, baseMdef: st.mdef
+    };
+}
 var ENEMY_FRENZY_DELAY_SEC = 10;
 var ENEMY_FRENZY_INTERVAL_SEC = 1;
 var ENEMY_FRENZY_STEP_PCT = 1;

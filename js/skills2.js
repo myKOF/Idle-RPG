@@ -7663,26 +7663,45 @@ function skill2PassiveDamageTakenMultiplier() {
   var eg = skill2EarthguardLevels();
   return eg && eg[0] > 0 ? 1 - Math.min(90, sgVal(SKILLS2.earthguard.tiers[0].fx, 'pct', eg[0])) / 100 : 1;
 }
-function skill2DamageTakenMultiplier(pEnt, attacker, skipRebirth) {
+function skill2DamageTakenMultiplier(pEnt, attacker, skipRebirth, reductions) {
   var mult = skill2PassiveDamageTakenMultiplier();
+  if (reductions && mult < 1) reductions.earthguard = 1 - mult;
   /* skipRebirth：持續傷害走 applyEnemyHpDamage，那裡已單獨乘過重生保護，這裡不能再乘一次。 */
-  if (!skipRebirth) mult *= skill2RebirthDamageTakenMultiplier(pEnt);
+  if (!skipRebirth) {
+    var rebirth = skill2RebirthDamageTakenMultiplier(pEnt);
+    if (reductions && rebirth < 1) reductions.rebirth = 1 - rebirth;
+    mult *= rebirth;
+  }
   var rk = skill2RockLevels(pEnt);
   if (rk && rk[6] > 0) {
-    var red = sgVal(SKILLS2.rockarmor.tiers[6].fx, 'pct', rk[6]) * (1 - skill2RockShieldRemain(pEnt));
-    if (red > 0) mult *= 1 - Math.min(90, red) / 100;
+    var red = Math.min(90, sgVal(SKILLS2.rockarmor.tiers[6].fx, 'pct', rk[6]) * (1 - skill2RockShieldRemain(pEnt))) / 100;
+    if (red > 0) {
+      if (reductions) reductions.rock = red;
+      mult *= 1 - red;
+    }
   }
   /* 超神【金剛不壞】：岩甲期間的額外減傷。獨立乘區（與 T7 相乘而非相加），
      上限 99% 是為了避免滿級的 99% 與其他來源疊成完全免疫。 */
   if (rk) {
     var adamant = sgUlt('rockarmor', 'adamantBody');
-    if (adamant) mult *= 1 - Math.min(99, Math.max(0, sgUltVal(adamant, 'red'))) / 100;
+    if (adamant) {
+      var adamantRed = Math.min(99, Math.max(0, sgUltVal(adamant, 'red'))) / 100;
+      if (reductions && adamantRed > 0) reductions.adamant = adamantRed;
+      mult *= 1 - adamantRed;
+    }
   }
   /* 風系（暴風屏障【屏障】＋【暴風神體】）：兩者先相加成一個「風系減免」再整體乘算，
      依設計文檔註記——風系減免只與風系類型的減免相加總，對其他來源仍是額外乘算。
      上限 99% 是為了避免「屏障＋神體」加總破表變成完全免疫。 */
-  var windRed = skill2WindDamageRedPct(pEnt);
-  if (windRed > 0) mult *= 1 - Math.min(99, windRed) / 100;
+  var windRed = Math.min(99, skill2WindDamageRedPct(pEnt)) / 100;
+  if (windRed > 0) {
+    if (reductions) {
+      reductions.wind = windRed;
+      reductions.stormBarrier = Math.max(0, buffVal(pEnt, 'sgStormBarrier')) / 100;
+      reductions.stormGod = Math.max(0, buffVal(pEnt, 'sgStormGod')) / 100;
+    }
+    mult *= 1 - windRed;
+  }
   mult *= skill2WaterPrisonDamageMultiplier(pEnt, attacker);
   return mult;
 }
@@ -7780,7 +7799,7 @@ function skill2DrainFactor(kind) {
    MP 成本以本次扣血傷害占最大生命的比例換成最大法力，再套 manaRed；
    不再重乘承擔比例。法力不足時，
    以剩餘 MP ÷ 每點生命傷害的 MP 成本反推可轉換的傷害量。 */
-function skills2ManaShieldResult(pEnt, dmg) {
+function skills2ManaShieldResult(pEnt, dmg, preview) {
   var empty = { damage: 0, mana: 0 };
   if (!pEnt || !(dmg > 0)) return empty;
   if (typeof gmMpLockActive === 'function' && gmMpLockActive(pEnt)) return empty;
@@ -7803,7 +7822,7 @@ function skills2ManaShieldResult(pEnt, dmg) {
   var damage = Math.min(want, available / manaPerDamage);
   var mana = damage * manaPerDamage;
   if (!(damage > 0)) return empty;
-  pEnt.mp = Math.max(0, available - mana);
+  if (!preview) pEnt.mp = Math.max(0, available - mana);
   return { damage: damage, mana: mana };
 }
 
@@ -10324,12 +10343,16 @@ function sgTickWaterPrison(ctx, dt) {
 }
 
 /* 圈內外遠程攻擊皆減傷；遠程分類與敵人的攻擊演出共用實際射程，並適用無座標高塔。 */
-function skill2WaterPrisonDamageMultiplier(pEnt, attacker) {
+function skill2WaterPrisonRangedReduction(pEnt) {
   var wp = SKILL2_RT && SKILL2_RT.waterPrison;
   if (!wp || wp.until <= GT || wp.owner !== pEnt || !skills2Equipped('waterball') ||
-      !sgUlt('waterball', 'waterPrisonFall') || !attacker ||
-      typeof enemyAttackIsRanged !== 'function' || !enemyAttackIsRanged(attacker)) return 1;
-  return 1 - Math.min(100, Math.max(0, wp.rangedRed)) / 100;
+      !sgUlt('waterball', 'waterPrisonFall')) return 0;
+  return Math.min(100, Math.max(0, wp.rangedRed)) / 100;
+}
+
+function skill2WaterPrisonDamageMultiplier(pEnt, attacker) {
+  if (!attacker || typeof enemyAttackIsRanged !== 'function' || !enemyAttackIsRanged(attacker)) return 1;
+  return 1 - skill2WaterPrisonRangedReduction(pEnt);
 }
 
 /* ---- 超神【怒海狂濤】：消耗全部水龍捲，在普通水龍捲的重心合併成巨型水柱 ----
