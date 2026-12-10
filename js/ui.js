@@ -12715,18 +12715,24 @@ function initUI() {
      錨點正在移動，留著只會畫在錯的位置。旗標只擋這個捲動區裡的目標，
      戰鬥區與左側屬性列的提示不受影響。 */
   var workspaceScroller = document.querySelector('#workspace-area main');
-  if (workspaceScroller && !workspaceScroller.__panelScrollBound) {
-    workspaceScroller.__panelScrollBound = true;
-    workspaceScroller.addEventListener('scroll', function () {
-      if (!UI.panelScrolling) hideTooltip();
-      UI.panelScrolling = true;
-      if (UI.panelScrollTimer) clearTimeout(UI.panelScrollTimer);
-      UI.panelScrollTimer = setTimeout(function () {
-        UI.panelScrollTimer = null;
-        UI.panelScrolling = false;
-      }, 120);
-    }, { passive: true });
+  var relicScroller = $id('relic-list');
+  function markPanelScrolling() {
+    if (!UI.panelScrolling) hideTooltip();
+    UI.panelScrolling = true;
+    if (UI.panelScrollTimer) clearTimeout(UI.panelScrollTimer);
+    UI.panelScrollTimer = setTimeout(function () {
+      UI.panelScrollTimer = null;
+      UI.panelScrolling = false;
+    }, 120);
   }
+  // 遺物清單有自己的捲動容器，scroll 不會冒泡到 main。
+  [workspaceScroller, relicScroller].forEach(function (scroller) {
+    if (!scroller || scroller.__panelScrollBound) return;
+    scroller.__panelScrollBound = true;
+    scroller.addEventListener('scroll', markPanelScrolling, { passive: true });
+    // 在滑過新卡片的 mouseover 之前先暫停提示。
+    if (scroller === relicScroller) scroller.addEventListener('wheel', markPanelScrolling, { passive: true });
+  });
   /* 捲動期間要略過的懸停事件：只認這個捲動區裡的目標。 */
   function panelScrollHoverSuppressed(e) {
     return !!(UI.panelScrolling && workspaceScroller && e && e.target &&

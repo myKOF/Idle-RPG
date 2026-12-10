@@ -7,13 +7,15 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 
 function mount(scale = 1) {
-  const listeners = {}, windowListeners = {}, classes = new Set(), captures = new Set();
+  const listeners = {}, windowListeners = {}, classes = new Set(), captures = new Set(), frames = new Map();
+  let frameId = 0, scrollWrites = 0;
   const list = {
     scrollTop: 100, scrollLeft: 50, scrollHeight: 1200, clientHeight: 300,
     scrollWidth: 700, clientWidth: 400, clientLeft: 1, clientTop: 1,
     classList: { add: x => classes.add(x), remove: x => classes.delete(x) },
     addEventListener(type, fn, capture) { (listeners[type] ||= []).push({ fn, capture: capture === true }); },
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    scrollTo(left, top) { scrollWrites++; this.scrollLeft = left; this.scrollTop = top; },
     setPointerCapture: id => captures.add(id), hasPointerCapture: id => captures.has(id),
     releasePointerCapture(id) { captures.delete(id); emit('lostpointercapture', { pointerId: id }); }
   };
@@ -22,6 +24,8 @@ function mount(scale = 1) {
   const c = { console, UI: { tab: 'relics' }, document: { hidden: false },
     $id: id => id === 'relic-list' ? list : null, UiCanvas: { scale }, esc: String,
     addEventListener: (name, fn) => { windowListeners[name] = fn; },
+    requestAnimationFrame(fn) { frames.set(++frameId, fn); return frameId; },
+    cancelAnimationFrame(id) { frames.delete(id); },
     peekUiPanelData: () => ({ player }), hideTooltip: () => { hidden++; },
     makeUpgradeSuccessFeedback: () => () => {},
     sendGemUiCommand: () => { sent++; return Promise.resolve(null); }
@@ -45,7 +49,8 @@ function mount(scale = 1) {
     return e;
   }
   return { c, list, classes, captures, emit, select, upgrade, windowListeners,
-    hidden: () => hidden, sent: () => sent };
+    hidden: () => hidden, sent: () => sent, frames, scrollWrites: () => scrollWrites,
+    paint() { for (const [id, fn] of frames) { frames.delete(id); fn(); } } };
 }
 
 test('左鍵在卡片上拖曳上下／水平捲動，UI縮放維持相同螢幕手感', () => {
@@ -53,6 +58,7 @@ test('左鍵在卡片上拖曳上下／水平捲動，UI縮放維持相同螢幕
     const s = mount(scale);
     s.emit('pointerdown', { clientX: 100, clientY: 100 });
     const move = s.emit('pointermove', { clientX: 70, clientY: 60 });
+    s.paint();
     assert.equal(s.list.scrollTop, 100 + 40 / scale);
     assert.equal(s.list.scrollLeft, 50 + 30 / scale);
     assert.equal(move.defaultPrevented, true);
@@ -60,6 +66,22 @@ test('左鍵在卡片上拖曳上下／水平捲動，UI縮放維持相同螢幕
     s.emit('pointerup');
     assert.equal(s.captures.size, 0); assert.equal(s.classes.size, 0);
   }
+});
+
+test('同一幀只寫入最後一個拖曳位置，放開前保留尚未畫出的位移', () => {
+  const s = mount();
+  s.emit('pointerdown');
+  for (let y = 140; y >= 100; y -= 10) s.emit('pointermove', { clientY: y });
+  assert.equal(s.list.scrollTop, 100);
+  assert.equal(s.frames.size, 1);
+  s.paint();
+  assert.equal(s.scrollWrites(), 1);
+  assert.equal(s.list.scrollTop, 150);
+  s.emit('pointermove', { clientY: 80 });
+  s.emit('pointerup');
+  assert.equal(s.list.scrollTop, 170);
+  assert.equal(s.scrollWrites(), 2);
+  assert.equal(s.frames.size, 0);
 });
 
 test('微動保留點擊；拖完不選卡、不升級，下一次正常點擊與鍵盤保持', async () => {
@@ -81,6 +103,7 @@ test('拖曳限制在清單邊界，取消／失焦／失去捕捉皆釋放', ()
   for (const end of ['pointercancel', 'lostpointercapture', 'blur', 'releasedButtons']) {
     const s = mount();
     s.emit('pointerdown'); s.emit('pointermove', { clientY: -5000, clientX: -5000 });
+    s.paint();
     assert.equal(s.list.scrollTop, 900); assert.equal(s.list.scrollLeft, 300);
     if (end === 'blur') s.windowListeners.blur();
     else if (end === 'releasedButtons') s.emit('pointermove', { buttons: 0 });
@@ -90,6 +113,7 @@ test('拖曳限制在清單邊界，取消／失焦／失去捕捉皆釋放', ()
     assert.equal(s.list.scrollTop, top); assert.equal(s.classes.size, 0); assert.equal(s.captures.size, 0);
   }
   const s = mount(); s.emit('pointerdown'); s.emit('pointermove', { clientX: 5000, clientY: 5000 });
+  s.paint();
   assert.equal(s.list.scrollTop, 0); assert.equal(s.list.scrollLeft, 0);
 });
 

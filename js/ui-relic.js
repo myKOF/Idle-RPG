@@ -74,6 +74,7 @@ function relicCardHTML(relic, store) {
   return h + '</div></article>';
 }
 function renderRelics(force) {
+  if (!force && UI.panelScrolling) return;
   var p = relicUiPlayer();
   updateRelicUpgradeBadge(p);
   var list = $id('relic-list');
@@ -136,9 +137,17 @@ function relicCelebrate(relic, before) {
   _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
 }
 function bindRelicDragScroll(list) {
-  var drag = null, suppressClick = false;
+  var drag = null, suppressClick = false, scrollFrame = 0;
+  function applyDragScroll() {
+    scrollFrame = 0;
+    list.scrollTo(drag.nextLeft, drag.nextTop);
+  }
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    if (scrollFrame) {
+      window.cancelAnimationFrame(scrollFrame);
+      applyDragScroll();
+    }
     var id = drag.id; drag = null;
     list.classList.remove('is-dragging');
     if (list.hasPointerCapture(id)) list.releasePointerCapture(id);
@@ -146,30 +155,31 @@ function bindRelicDragScroll(list) {
   list.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     suppressClick = false;
-    var canX = list.scrollWidth > list.clientWidth, canY = list.scrollHeight > list.clientHeight;
-    if (!canX && !canY) return;
+    var width = list.clientWidth, height = list.clientHeight;
+    var maxX = list.scrollWidth - width, maxY = list.scrollHeight - height;
+    if (maxX <= 0 && maxY <= 0) return;
     var scale = window.UiCanvas ? window.UiCanvas.scale : 1, rect = list.getBoundingClientRect();
     // 原生捲軸維持自己的拖曳操作。
-    if (e.clientX >= rect.left + (list.clientLeft + list.clientWidth) * scale ||
-        e.clientY >= rect.top + (list.clientTop + list.clientHeight) * scale) return;
+    if (e.clientX >= rect.left + (list.clientLeft + width) * scale ||
+        e.clientY >= rect.top + (list.clientTop + height) * scale) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
-      left: list.scrollLeft, top: list.scrollTop, canX: canX, canY: canY, moved: false };
+      left: list.scrollLeft, top: list.scrollTop, maxX: maxX, maxY: maxY, scale: scale, moved: false };
   });
   list.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!(e.buttons & 1)) { endDrag(e); return; }
     var dx = drag.x - e.clientX, dy = drag.y - e.clientY;
     if (!drag.moved) {
-      if (Math.max(drag.canX ? Math.abs(dx) : 0, drag.canY ? Math.abs(dy) : 0) < 4) return;
+      if (Math.max(drag.maxX > 0 ? Math.abs(dx) : 0, drag.maxY > 0 ? Math.abs(dy) : 0) < 4) return;
       drag.moved = true; suppressClick = true;
       list.setPointerCapture(e.pointerId);
       list.classList.add('is-dragging');
       hideTooltip();
     }
     e.preventDefault();
-    var scale = window.UiCanvas ? window.UiCanvas.scale : 1;
-    list.scrollLeft = Math.max(0, Math.min(list.scrollWidth - list.clientWidth, drag.left + dx / scale));
-    list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, drag.top + dy / scale));
+    drag.nextLeft = Math.max(0, Math.min(drag.maxX, drag.left + dx / drag.scale));
+    drag.nextTop = Math.max(0, Math.min(drag.maxY, drag.top + dy / drag.scale));
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(applyDragScroll);
   });
   list.addEventListener('pointerup', endDrag);
   list.addEventListener('pointercancel', endDrag);
@@ -210,7 +220,6 @@ function bindRelicUi() {
   // 滑鼠沿用 ui.js 的 data-tt-* 委派；避免通用按鈕分支將自訂 pointerover 提示收起。
   list.addEventListener('focusin', function (e) { if (e.target.matches('[data-relic-select]')) relicShowTooltip(e.target); });
   list.addEventListener('focusout', function (e) { if (e.target.matches('[data-relic-select]')) hideTooltip(); });
-  list.addEventListener('scroll', function () { if (UI.tooltipAnchor && UI.tooltipAnchor.hasAttribute('data-relic-select')) hideTooltip(); }, { passive: true });
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUpgradeBadge, { once: true });

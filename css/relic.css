@@ -37,13 +37,13 @@
   flex:1 1 auto;
   min-height:0;
   overflow:auto;
+  contain:layout paint style;
   padding:9px 10px 22px;
   scrollbar-gutter:stable;
   border:1px solid #6f573955;
   background:
     radial-gradient(ellipse 90% 85% at 50% 2%,#1312179e,#0a0a0dd6),
     var(--af-stone) left top / 360px repeat #19181b;
-  background-attachment:scroll,local;
   box-shadow:inset 0 0 22px #050408af;
 }
 #tab-relics .rl-grid { display:grid; grid-template-columns:repeat(5,minmax(130px,1fr)); column-gap:4px; }

@@ -22,6 +22,8 @@ test('主捲動區捲動中要擋掉懸停提示，並在停止後放開', () =>
     ui.indexOf('// 技能彈窗：右上 X / 點擊遮罩關閉')
   );
   assert.ok(bind.length > 0, '找不到主捲動區的繫結');
+  assert.match(bind, /var relicScroller = \$id\('relic-list'\)/);
+  assert.match(bind, /\[workspaceScroller, relicScroller\]\.forEach/);
 
   // 捲動開始時收起提示：錨點正在移動，留著只會畫在錯的位置
   assert.match(bind, /if \(!UI\.panelScrolling\) hideTooltip\(\);/);
@@ -30,7 +32,8 @@ test('主捲動區捲動中要擋掉懸停提示，並在停止後放開', () =>
   assert.match(bind, /if \(UI\.panelScrollTimer\) clearTimeout\(UI\.panelScrollTimer\);/);
   assert.match(bind, /UI\.panelScrolling = false;\s*\}, 120\);/);
   // 捲動監聽必須是 passive：非 passive 會讓瀏覽器等 JS 才能捲，本身就是卡頓來源
-  assert.match(bind, /addEventListener\('scroll', function \(\) \{[\s\S]*?\}, \{ passive: true \}\)/);
+  assert.match(bind, /addEventListener\('scroll', markPanelScrolling, \{ passive: true \}\)/);
+  assert.match(bind, /scroller === relicScroller\) scroller\.addEventListener\('wheel', markPanelScrolling, \{ passive: true \}\)/);
 });
 
 /* 這一條比「有沒有擋」更重要：擋的範圍必須限定在這個捲動區裡。
@@ -42,8 +45,10 @@ test('抑制範圍只限主捲動區內的目標，捲動區外的提示不受�
 
 test('mouseover 與 mouseout 都在最前面就短路，不做後續的 closest 連鎖', () => {
   const over = ui.slice(ui.indexOf("document.addEventListener('mouseover'"), ui.indexOf("document.addEventListener('mouseout'"));
-  assert.match(over, /function \(e\) \{\s*\/\/[^\n]*\n\s*if \(panelScrollHoverSuppressed\(e\)\) return;/);
-
   const out = ui.slice(ui.indexOf("document.addEventListener('mouseout'"));
-  assert.match(out, /function \(e\) \{\s*\/\/[^\n]*\n\s*if \(panelScrollHoverSuppressed\(e\)\) return;/);
+  for (const source of [over, out]) {
+    const guard = source.indexOf('if (panelScrollHoverSuppressed(e)) return;');
+    const firstLookup = source.indexOf('.closest(');
+    assert.ok(guard >= 0 && firstLookup > guard);
+  }
 });

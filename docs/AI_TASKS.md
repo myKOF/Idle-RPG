@@ -7,6 +7,15 @@
 - 回歸：金幣公式、扣款、提示、滿級與 Store 匯出 6 項專項全過；商人／Worker／參數相關 66 項中 62 項通過，其餘 4 項在修改前重現。參數試跑 616 項一致，擾動 566 個值後 616 個錨點均剛好命中一次。String 掃描為 0，建置通過 820 檔。唯讀檢查 `js/item.js`、`js/ui.js` 及 Worker 指令。
 - 全庫：執行 `node --test --test-concurrency=6 --test-reporter=tap "tests/*.test.cjs"`。全庫記錄 6711 項，5911 項通過、798 項失敗、2 項略過。五個 Windows Git 同步測試檔與一個 VFX 覆蓋測試檔因執行時間提前中止，記為失敗。交付依 Excel、商店專項及建置驗收，可供審閱整合。
 
+## RELIC-SCROLL-20261210 — 改善遺物頁捲動效能
+
+- Owner：Codex。處理遺物清單滾輪與左鍵拖曳時的重繪、懸停提示及操作延遲。
+- 範圍：遺物頁樣式、面板捲動與遺物 UI 排程、快取、回歸及 LV 文件。
+- 驗收：完整遺物清單的隔離瀏覽器捲動與繪製量測，確認可到清單末尾、可選取與升級、拖曳結束不誤觸，以及技能頁既有提示規則保持。
+- 實作：固定清單的石紋背景並限制排版、繪製範圍。遺物清單的滾輪與捲動事件沿用工作區懸停節流，例行重繪等捲動停止再處理。左鍵拖曳只採用下一幀前最後收到的位置，放開時套用尚未畫出的位移。
+- 使用原遺物卡片與樣式的隔離清單，35 件三輪等距往返捲動的 Paint 事件中位數 36 → 5 次。硬體加速的完整遊戲對照中，Paint 事件耗時中位數約 54 → 19 ms，懸停提示共 12 → 2 次。完整遊戲的整體幀間隔波動較大，兩版皆可出現秒級長幀。確認清單高度相同、可達第 35 件、左鍵拖曳後無誤選、停捲可再顯示提示、Worker 升級和戰鬥時間正常。頁面例外 0，樣本使用合成存檔與隔離瀏覽器。
+- `node --test tests/relics.test.cjs tests/relic-ui.test.cjs tests/relic-drag-scroll.test.cjs tests/relic-upgrade-badge.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/background-idle.test.cjs` 共 46 項回歸通過，最終調整後捲動相關 9 項再次通過。建置 820 檔通過，String 掃描 0 條，Git 差異檢查通過。唯讀檢查遺物配置與 Worker 面板。可供審閱整合。
+
 ## INVENTORY-TAB-SWITCH-20261210 — 改善大量裝備時的切頁反應
 
 - Owner：Codex，Done。處理大量裝備下離開背包、首次顯示寶石與快速往返其他頁面的延遲。
