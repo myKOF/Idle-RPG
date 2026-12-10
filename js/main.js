@@ -124,6 +124,7 @@ function waitForStartupUi() {
 
 function enterGame(save, maxRunId) {
   if (!WorkerBridge.start({ save: save, maxRunId: maxRunId, startedAt: Date.now() })) return false;
+  initBattleCanvasMode();
   if (typeof AchievementUI !== 'undefined') AchievementUI.resetSession();
   QuestGuide.start(save, maxRunId);
   waitForStartupUi();
@@ -202,5 +203,8 @@ TabLock.onGranted(function () {
       }, true);
     });
   }
-  StartMenu.init(enterGame);
+  StartMenu.init(enterGame, function () {
+    WorkerBridge.prepare();
+    initBattleCanvasMode();
+  });
 });

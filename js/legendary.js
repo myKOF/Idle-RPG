@@ -160,7 +160,9 @@ function legendaryNearestEnemy(enemies, pEnt) {
 
 function legendaryActiveEnemies() {
   if (typeof G !== 'undefined' && G && G.tower && G.tower.active &&
-      typeof TOWER !== 'undefined' && TOWER.boss && TOWER.boss.hp > 0) return [TOWER.boss];
+      typeof TOWER !== 'undefined' && TOWER) {
+    return towerCombatBosses(TOWER).filter(function (boss) { return boss.hp > 0; });
+  }
   if (typeof liveFieldEnemies === 'function') return liveFieldEnemies();
   return [];
 }

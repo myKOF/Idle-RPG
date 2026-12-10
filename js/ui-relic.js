@@ -3,23 +3,31 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 /* 只讀 header.player；Worker 原子扣件。選取與昇華演出為本機暫態。 */
 var _relicUiSig = '', _relicUiBound = false, _relicUiSelected = 0;
 var _relicUiBusy = {}, _relicCelebrationTimer = 0, _relicCelebrationReturn = 0;
+var _relicUiBatchBusy = false;
 var _relicUpgradeBadgeBound = false;
+var RELIC_BATCH_REVEAL_STEP_MS = 100;
 function relicUiPlayer() {
   var h = typeof peekUiPanelData === 'function' ? peekUiPanelData('header') : null;
   return (h && h.player) || null;
 }
+function relicBatchUiPending() {
+  return _relicUiBatchBusy || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:all')));
+}
 function relicUiPending(id) {
-  return !!_relicUiBusy[id] || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
+  return relicBatchUiPending() || !!_relicUiBusy[id] ||
+    (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
 }
 function updateRelicUpgradeBadge(player) {
-  var badge = $id('relic-upgrade-badge');
-  if (!badge) return;
+  var badge = $id('relic-upgrade-badge'), button = $id('relic-upgrade-all');
+  if (!badge && !button) return;
   var store = (player && player.relics) || {};
-  badge.hidden = !RELICS.some(function (relic) {
+  var ready = RELICS.some(function (relic) {
     var cur = relicEntry(relic.id, store);
     return cur.lv > 0 && cur.lv < relicMaxLevel(relic) &&
       cur.n >= relicNextCost(relic.id, store) && !relicUiPending(relic.id);
   });
+  if (badge) badge.hidden = !ready;
+  if (button) button.disabled = !ready || Object.keys(_relicUiBusy).length > 0;
 }
 function bindRelicUpgradeBadge() {
   if (_relicUpgradeBadgeBound || typeof WorkerBridge === 'undefined' ||
@@ -74,6 +82,7 @@ function relicCardHTML(relic, store) {
   return h + '</div></article>';
 }
 function renderRelics(force) {
+  if (!force && UI.panelScrolling) return;
   var p = relicUiPlayer();
   updateRelicUpgradeBadge(p);
   var list = $id('relic-list');
@@ -113,32 +122,106 @@ function relicCloseCelebration() {
   var anchor = $id('relic-list').querySelector('[data-relic-select="' + _relicCelebrationReturn + '"]');
   if (anchor && UI.tab === 'relics') anchor.focus({ preventScroll: true });
 }
-function relicCelebrate(relic, before) {
-  if (UI.tab !== 'relics' || document.hidden) return;
+function relicOpenCelebration(html, returnId) {
+  if (UI.tab !== 'relics' || document.hidden) return null;
   hideTooltip();
   var overlay = $id('relic-celebration');
   if (!overlay) {
     overlay = document.createElement('div'); overlay.id = 'relic-celebration'; overlay.className = 'rl-celebration'; overlay.hidden = true;
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'rl-celebration-title');
     (document.getElementById('ui-shell') || document.body).appendChild(overlay);
-    overlay.addEventListener('click', function (e) { if (e.target === overlay || e.target.closest('[data-relic-dismiss]')) relicCloseCelebration(); });
-    overlay.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); relicCloseCelebration(); } if (e.key === 'Tab') { e.preventDefault(); overlay.querySelector('button').focus(); } });
+    overlay.addEventListener('click', function (e) {
+      e.stopPropagation();
+      relicCloseCelebration();
+    });
+    overlay.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); relicCloseCelebration(); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var list = overlay.querySelector('.rl-batch-list');
+        (list && document.activeElement !== list ? list : overlay.querySelector('button')).focus();
+      }
+    });
   }
-  clearTimeout(_relicCelebrationTimer); _relicCelebrationReturn = relic.id;
-  overlay.innerHTML = '<div class="rl-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' + STR(2477) + '</span>' +
+  clearTimeout(_relicCelebrationTimer);
+  _relicCelebrationReturn = returnId;
+  overlay.innerHTML = html;
+  overlay.hidden = false;
+  overlay.querySelector('button').focus({ preventScroll: true });
+  return overlay;
+}
+function relicCelebrate(relic, before) {
+  var html = '<div class="rl-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' + STR(2477) + '</span>' +
     '<div class="rl-ascension-art"><span class="rl-halo"></span><span class="rl-orbit"></span><span class="rl-rays"></span>' + relicIconHTML(relic) + '</div>' +
     '<h3>' + relicUiEsc(relic.name) + '</h3><div class="rl-level-rise">' + relicUiEsc(STR(2478, before, before + 1)) + '</div>' +
     '<div class="rl-effect-before">' + relicUiEsc(STR(2479, relicDescAt(relic, before))) + '</div>' +
     '<div class="rl-effect-after">' + relicUiEsc(STR(2480, relicDescAt(relic, before + 1))) + '</div>' +
     '<button type="button" class="btn" data-relic-dismiss>' + STR(155) + '</button></div>';
-  overlay.hidden = false;
-  overlay.querySelector('button').focus({ preventScroll: true });
-  _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
+  if (relicOpenCelebration(html, relic.id)) _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
+}
+function relicBatchRowHTML(upgrade) {
+  var relic = RELIC_BY_ID[upgrade.relicId];
+  var frameColor = chestRewardFrameColor({ k: 'relic' });
+  return '<li class="rl-batch-row"><span class="nfc-res-slot is-relic rl-batch-icon" role="img" aria-label="' +
+    relicUiEsc(relic.name) + '" style="--nfc-rarity:' + frameColor + '">' + chestRewardGlowHTML() +
+    '<span class="nfc-res-ico" aria-hidden="true">' + relicIconHTML(relic) + '</span></span>' +
+    '<span class="rl-batch-level">' + relicUiEsc(STR(2478, upgrade.before, upgrade.after)) + '</span>' +
+    '<span class="rl-batch-effect">' + relicUiEsc(relicDescAt(relic, upgrade.after)) + '</span></li>';
+}
+function relicCelebrateBatch(upgrades) {
+  var html = '<div class="rl-ascension rl-batch-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' +
+    STR(2477) + '</span><ul class="rl-batch-list" tabindex="0" aria-labelledby="rl-celebration-title"></ul>' +
+    '<button type="button" class="btn" data-relic-dismiss>' + STR(155) + '</button></div>';
+  var overlay = relicOpenCelebration(html, upgrades[0].relicId);
+  if (!overlay) return;
+  var list = overlay.querySelector('.rl-batch-list'), revealed = 0;
+  var started = performance.now();
+  function revealNext() {
+    var elapsed = performance.now() - started;
+    var due = Math.min(upgrades.length, 1 + Math.floor(elapsed / RELIC_BATCH_REVEAL_STEP_MS));
+    if (revealed < due) {
+      var follow = list.scrollHeight - list.scrollTop - list.clientHeight <= 2;
+      var rows = '';
+      while (revealed < due) rows += relicBatchRowHTML(upgrades[revealed++]);
+      list.insertAdjacentHTML('beforeend', rows);
+      if (follow) list.scrollTop = list.scrollHeight;
+    }
+    if (revealed < upgrades.length) {
+      var delay = revealed * RELIC_BATCH_REVEAL_STEP_MS - (performance.now() - started);
+      _relicCelebrationTimer = setTimeout(revealNext, Math.max(1, Math.ceil(delay)));
+    }
+  }
+  revealNext();
+}
+function relicUpgradeAllFromUi() {
+  if (this.disabled || relicBatchUiPending()) return;
+  var panels = ['header', 'inv', 'tower'];
+  _relicUiBatchBusy = true;
+  var action = sendUiCommand('relic.upgradeAll', {}, { keys: nodePendingKey('relic:all'), panels: panels });
+  renderRelics(true);
+  action.then(function (upgrades) {
+    if (!Array.isArray(upgrades) || !upgrades.length) return;
+    if (typeof UISound !== 'undefined') UISound.relicUpgraded();
+    relicCelebrateBatch(upgrades);
+  }, function (error) {
+    reportUiCommandFailure(STR(2598), error, panels);
+  }).finally(function () {
+    _relicUiBatchBusy = false;
+    renderRelics(true);
+  });
 }
 function bindRelicDragScroll(list) {
-  var drag = null, suppressClick = false;
+  var drag = null, suppressClick = false, scrollFrame = 0;
+  function applyDragScroll() {
+    scrollFrame = 0;
+    list.scrollTo(drag.nextLeft, drag.nextTop);
+  }
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    if (scrollFrame) {
+      window.cancelAnimationFrame(scrollFrame);
+      applyDragScroll();
+    }
     var id = drag.id; drag = null;
     list.classList.remove('is-dragging');
     if (list.hasPointerCapture(id)) list.releasePointerCapture(id);
@@ -146,30 +229,31 @@ function bindRelicDragScroll(list) {
   list.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     suppressClick = false;
-    var canX = list.scrollWidth > list.clientWidth, canY = list.scrollHeight > list.clientHeight;
-    if (!canX && !canY) return;
+    var width = list.clientWidth, height = list.clientHeight;
+    var maxX = list.scrollWidth - width, maxY = list.scrollHeight - height;
+    if (maxX <= 0 && maxY <= 0) return;
     var scale = window.UiCanvas ? window.UiCanvas.scale : 1, rect = list.getBoundingClientRect();
     // 原生捲軸維持自己的拖曳操作。
-    if (e.clientX >= rect.left + (list.clientLeft + list.clientWidth) * scale ||
-        e.clientY >= rect.top + (list.clientTop + list.clientHeight) * scale) return;
+    if (e.clientX >= rect.left + (list.clientLeft + width) * scale ||
+        e.clientY >= rect.top + (list.clientTop + height) * scale) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
-      left: list.scrollLeft, top: list.scrollTop, canX: canX, canY: canY, moved: false };
+      left: list.scrollLeft, top: list.scrollTop, maxX: maxX, maxY: maxY, scale: scale, moved: false };
   });
   list.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!(e.buttons & 1)) { endDrag(e); return; }
     var dx = drag.x - e.clientX, dy = drag.y - e.clientY;
     if (!drag.moved) {
-      if (Math.max(drag.canX ? Math.abs(dx) : 0, drag.canY ? Math.abs(dy) : 0) < 4) return;
+      if (Math.max(drag.maxX > 0 ? Math.abs(dx) : 0, drag.maxY > 0 ? Math.abs(dy) : 0) < 4) return;
       drag.moved = true; suppressClick = true;
       list.setPointerCapture(e.pointerId);
       list.classList.add('is-dragging');
       hideTooltip();
     }
     e.preventDefault();
-    var scale = window.UiCanvas ? window.UiCanvas.scale : 1;
-    list.scrollLeft = Math.max(0, Math.min(list.scrollWidth - list.clientWidth, drag.left + dx / scale));
-    list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, drag.top + dy / scale));
+    drag.nextLeft = Math.max(0, Math.min(drag.maxX, drag.left + dx / drag.scale));
+    drag.nextTop = Math.max(0, Math.min(drag.maxY, drag.top + dy / drag.scale));
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(applyDragScroll);
   });
   list.addEventListener('pointerup', endDrag);
   list.addEventListener('pointercancel', endDrag);
@@ -186,6 +270,8 @@ function bindRelicUi() {
   if (_relicUiBound) return;
   var list = $id('relic-list'); if (!list) return;
   _relicUiBound = true;
+  var batch = $id('relic-upgrade-all');
+  if (batch) batch.addEventListener('click', relicUpgradeAllFromUi);
   bindRelicDragScroll(list);
   list.addEventListener('click', function (e) {
     var up = e.target.closest('[data-relic-up]');
@@ -210,9 +296,8 @@ function bindRelicUi() {
   // 滑鼠沿用 ui.js 的 data-tt-* 委派；避免通用按鈕分支將自訂 pointerover 提示收起。
   list.addEventListener('focusin', function (e) { if (e.target.matches('[data-relic-select]')) relicShowTooltip(e.target); });
   list.addEventListener('focusout', function (e) { if (e.target.matches('[data-relic-select]')) hideTooltip(); });
-  list.addEventListener('scroll', function () { if (UI.tooltipAnchor && UI.tooltipAnchor.hasAttribute('data-relic-select')) hideTooltip(); }, { passive: true });
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUpgradeBadge, { once: true });
-  else bindRelicUpgradeBadge();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUi, { once: true });
+  else bindRelicUi();
 }

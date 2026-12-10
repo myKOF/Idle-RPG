@@ -207,7 +207,7 @@ var BattleRenderer = (function () {
      我方就是畫面上同一個騎士，進來時一律換成 pv-float，後面的程式只認得一種玩家 id；
      BOSS 的 tb-float 直接當實體 id（syncBattle 以 floatSel 建實體），與 mv-float-N 同等對待。 */
   function canvasActorId(id) { return id === 'tp-float' ? 'pv-float' : id; }
-  function isEnemyEntityId(id) { return id === 'tb-float' || /^mv-float-\d+$/.test(id || ''); }
+  function isEnemyEntityId(id) { return /^(?:tb-float(?:-\d+)?|mv-float-\d+)$/.test(id || ''); }
   function normalizeTowerVfxIds(spec) {
     if (!spec || spec._actorIdsNormalized) return spec;
     spec._actorIdsNormalized = true;
@@ -828,11 +828,7 @@ var BattleRenderer = (function () {
           speeds[key] = hasDur ? 1 : (a.fps || 8) / 60;
         }
         S.sheets[name] = { manifest: manifest, anims: anims, speeds: speeds, outline: null };
-        if (name === 'boss') {
-          Object.keys(anims).forEach(function (key) {
-            anims[key].forEach(function (frame) { buildNpcRankMasks(frame.texture || frame); });
-          });
-        }
+        // 階級輪廓沿用顯示時的逐幀快取，開機不掃描尚未出場的首領全圖集。
         /* 輪廓貼圖是從這份序列幀推出來的，所以在同一個地方一起備好。 */
         if (opts && opts.outline) S.sheets[name].outline = buildOutlineFrames(S.sheets[name], tex);
       });
@@ -1611,7 +1607,8 @@ var BattleRenderer = (function () {
     function canvas() {
       var c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; return c;
     }
-    var mask = canvas(), mc = mask.getContext('2d');
+    // 兩張遮罩都會讀回像素。留在 CPU 可避免在 Pixi 的幀回呼內等待 GPU 指令佇列。
+    var mask = canvas(), mc = mask.getContext('2d', { willReadFrequently: true });
     if (!mc) return null;
     mc.imageSmoothingEnabled = false;
     var trim = tex.trim, r = tex.source.resolution || 1;
@@ -1619,7 +1616,7 @@ var BattleRenderer = (function () {
       pad + (trim ? trim.x : 0) * k, pad + (trim ? trim.y : 0) * k, f.width * k, f.height * k);
     /* 黑色描邊維持黑色：內部混色遮罩略過黑色像素。只在貼圖首次快取時讀取，
        不在Ticker逐幀掃描，也不改外側階級光暈的完整輪廓。 */
-    var inner = canvas(), ic = inner.getContext('2d');
+    var inner = canvas(), ic = inner.getContext('2d', { willReadFrequently: true });
     if (ic && typeof ic.getImageData === 'function') {
       try {
         ic.drawImage(mask, 0, 0);
@@ -2750,18 +2747,17 @@ var BattleRenderer = (function () {
   }
 
   /* ============ reconcile（PANEL battle，約 5Hz） ============ */
-  /* 塔戰期間把 TOWER 套成野外的形狀：敵人只有那一隻 BOSS（floatSel＝tb-float）、
+  /* 塔戰期間把 TOWER 套成野外的形狀：每隻首領使用獨立的 floatSel、
      玩家是塔內的玩家實體、站位是同一個 bfPlayerPos 參照（js/tower.js placeTowerCombatants）。
      之後的 reconcile 完全走野外那一套——BOSS 外觀、頂部大血條、內插、死亡動畫都不另寫。
      野外在塔戰期間是凍結的，牠的怪不在這份清單裡，會走「從快照消失」的淡出。
-     BOSS 被打倒、結算視窗還開著時 TOWER.boss 仍在（hp≤0），照樣播死亡動畫；
-     確認結算後 TOWER.boss 清空，畫面就回到野外。 */
+     已倒下的首領留在快照供死亡動畫使用。確認結算後回到野外。 */
   function towerFieldView(panel) {
     var t = panel && panel.tower;
     if (!t || !t.boss || !t.player) return null;
     var field = panel.field || {};
     return {
-      monsters: [t.boss],
+      monsters: t.bosses && t.bosses.length ? t.bosses : [t.boss],
       player: t.player,
       playerPos: t.playerPos || field.playerPos,
       reviveCd: 0,
@@ -2953,6 +2949,10 @@ var BattleRenderer = (function () {
       var stTxt = statusTextOf(d);
       if (ent.statusText.text !== stTxt) ent.statusText.text = stTxt;
       if (!alive && ent.state !== 'dying' && ent.state !== 'gone') startDeath(ent, true);
+    }
+    if (field.towerView && !S.bossBar && anyLive) {
+      var nextBoss = list.find(function (boss) { return boss.hp > 0; });
+      if (nextBoss && S.entities[nextBoss.floatSel]) ensureBossBar(S.entities[nextBoss.floatSel]);
     }
 
     /* 從快照消失的實體：死了走死亡動畫，沒死（換關/切地圖）走快速淡出 */
@@ -8543,7 +8543,7 @@ var BattleRenderer = (function () {
     S.app.renderer.resize(w, h);
     layoutScene();
   }
-  /* 回到前景／context 還原後的保險：context 還遺失就要求還原；清掉尺寸快取讓 resize 走完整流程（含場景版面重建），再補畫一幀。 */
+  /* 只有 context 還原才強制重建尺寸、場景並補畫。一般回前景沿用尺寸快取及 ticker。 */
   function reviveCanvas(reason) {
     if (!S.app || !S.ready || S.failed) return;
     try {
@@ -8554,9 +8554,10 @@ var BattleRenderer = (function () {
         if (ext && ext.restoreContext) ext.restoreContext();
         return;   // 還原完成會再觸發 webglcontextrestored
       }
-      S.canvasW = 0; S.canvasH = 0;
+      var restored = reason === 'restored';
+      if (restored) { S.canvasW = 0; S.canvasH = 0; }
       resize();
-      S.app.render();
+      if (restored) S.app.render();
     } catch (e) { console.warn('[battle-renderer] 畫布重建失敗', e); }
   }
   function currentResolution() {
@@ -8601,9 +8602,25 @@ var BattleRenderer = (function () {
     /* 分頁切到背景：rAF 停擺，這時候還活著的特效會整批凍在畫面上，
        回到前景時就是一堆殘留的小圖示與圈點。乾脆直接清掉（與 DOM 版
        handleVisibilityChange 呼叫 vfxSetEnabled(false) 的處置一致）。 */
+    var rendererHidden = documentHidden(), visibleCheck = 0, canvasRestored = false;
+    function checkVisibleCanvas() {
+      visibleCheck = 0;
+      if (documentHidden()) return;
+      retryVfxRuntimeIfMissing();
+      reviveCanvas(canvasRestored ? 'restored' : 'visible');
+      canvasRestored = false;
+    }
     function onRenderVisibilityChange() {
-      if (documentHidden()) { clearAllFx(); clearAllFloats(); S.later.dropped += S.later.q.length; S.later.q.length = 0; }
-      else { retryVfxRuntimeIfMissing(); setTimeout(function () { if (!documentHidden()) reviveCanvas('visible'); }, 150); }
+      var hidden = documentHidden();
+      if (hidden === rendererHidden) return;
+      rendererHidden = hidden;
+      if (hidden) {
+        clearTimeout(visibleCheck);
+        visibleCheck = 0;
+        clearAllFx(); clearAllFloats(); S.later.dropped += S.later.q.length; S.later.q.length = 0;
+      } else {
+        visibleCheck = setTimeout(checkVisibleCanvas, 150);
+      }
     }
     document.addEventListener('visibilitychange', onRenderVisibilityChange);
     document.addEventListener('gamevisibilitychange', onRenderVisibilityChange);
@@ -8616,7 +8633,8 @@ var BattleRenderer = (function () {
       });
       S.app.canvas.addEventListener('webglcontextrestored', function () {
         console.warn('[battle-renderer] WebGL context 已還原，重建場景');
-        reviveCanvas('restored');
+        canvasRestored = true;
+        if (!documentHidden() && !visibleCheck) checkVisibleCanvas();
       });
     }
 
@@ -8898,18 +8916,19 @@ var BattleRenderer = (function () {
          並且記得那一次要付的代價就是上面這段。 */
       eventFeatures: { move: false, globalMove: false, click: false, wheel: false }
     }).then(function () {
+      // 命中特效有程序化後備；貼圖可與戰場首畫並行。
+      loadFireFlare().catch(function (err) { console.warn('[battle-renderer] flare preload:', err); });
+      PIXI.Assets.load('images/vfx/assets/codex-authored/thrust/thrust_lance.png?v=20260815-narrow-rect').then(function (tex) {
+        S.thrustLanceTex = tex;
+        tex.source.scaleMode = 'linear';
+      }).catch(function () { S.thrustLanceTex = null; });
       return Promise.all([
         DecorNature.loadImages(),
         /* 2026-09-22 主角換成 8 方向的騎士（Clarice 的 player.png／player.json 留在原處沒刪）。
            圖集與幀定義由 tools/build_character_sprites.cjs 從素材庫 characters/knight-hd 產生。 */
         loadSheet('player', 'images/sprites/knight/knight', { outline: true }),
         loadSheet('boss', 'images/sprites/boss_generic', { assetVersion: NPC_SPRITE_VER }),
-        loadHero3d(),
-        loadFireFlare(),
-        PIXI.Assets.load('images/vfx/assets/codex-authored/thrust/thrust_lance.png?v=20260815-narrow-rect').then(function (tex) {
-          S.thrustLanceTex = tex;
-          tex.source.scaleMode = 'linear';
-        }).catch(function () { S.thrustLanceTex = null; })
+        loadHero3d()
       ]);
     }).then(function () {
       S.app = app;

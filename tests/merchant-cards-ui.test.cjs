@@ -244,13 +244,13 @@ test('饋贈以指定說明及金幣完整數字提示，等級變動更新費�
   const button = nodes['shop-upgrade'];
   assert.equal(button.textContent, '饋贈');
   assert.equal(button.attrs['data-tt-title'], '饋贈');
-  assert.equal(button.attrs['data-tt-desc'], ctx.STR(2573, ctx.merchantGoldPriceHTML(5000000, true)));
+  assert.equal(button.attrs['data-tt-desc'], ctx.STR(2573, ctx.merchantGoldPriceHTML(1000055, true)));
   assert.match(button.attrs['data-tt-desc'], /^贈與<img .*博取商人的好感，由此提升商店等級$/);
   assert.match(button.attrs['data-tt-desc'], /<img src="images\/icon_gold.png"/);
-  assert.match(button.attrs['data-tt-desc'], />5,000,000<\/span>/);
+  assert.match(button.attrs['data-tt-desc'], />1,000,055<\/span>/);
   assert.match(button.attrs['data-tt-desc'], /<\/span><br>博取商人的好感/);
   render([], 1e12, 1, 2);
-  assert.ok(button.attrs['data-tt-desc'].includes('>'+ctx.fmtFull(ctx.gemShopUpgradeCost(2))+'</span>'));
+  assert.match(button.attrs['data-tt-desc'], />1,000,302<\/span>/);
   render([], 1e12, 1, ctx.GEM_SHOP_MAX_LEVEL);
   assert.equal(button.textContent, ctx.STR(2504));
   assert.equal(button.attrs['data-tt-desc'], ctx.STR(2504));

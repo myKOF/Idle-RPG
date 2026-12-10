@@ -113,7 +113,9 @@ var ForgedFx = (function () {
       if (cls.contains('dimmed') || cls.contains('item-cell-dimmed') || cls.contains('forge-na')) continue;
       var w = el.offsetWidth, h = el.offsetHeight;
       if (!(w > 0 && h > 0)) continue;
-      s.list.push({ x: el.offsetLeft, y: el.offsetTop, h: h,
+      // 虛擬格的縱向位置來自 transform，offsetTop 仍是格線原點。
+      var top = el._inventoryTop === undefined ? el.offsetTop : el._inventoryTop;
+      s.list.push({ x: el.offsetLeft, y: top, h: h,
         fw: Math.round(w * s.scale), fh: Math.round(h * s.scale),
         color: el.style.getPropertyValue('--item-frame-color') || '#ffffff',
         phase: hash(el.getAttribute('data-id') || String(i)) % FRAMES });
@@ -183,7 +185,7 @@ var ForgedFx = (function () {
 
   function tick(box, s, now) {
     s.raf = 0;
-    if (!box.isConnected || !s.visible || document.hidden) return;
+    if (!box.isConnected || !s.visible || s.scrolling || document.hidden) return;
     if (s.dirty) measure(box, s);
     if (s.dirty || s.scrolled) {
       updateViewport(box, s);
@@ -197,11 +199,12 @@ var ForgedFx = (function () {
       // 靜態模式只補畫需要的相位，完成後就停止排程。
       s.lastIdx = paint(s, idxBase, reduced) ? -1 : idxBase;
     }
+    if (s.canvas.style.visibility) s.canvas.style.visibility = '';
     if (!reduced || s.lastIdx < 0) schedule(box, s);
   }
 
   function schedule(box, s) {
-    if (s.raf || !s.visible || document.hidden) return;
+    if (s.raf || !s.visible || s.scrolling || document.hidden) return;
     s.raf = window.requestAnimationFrame(function (now) { tick(box, s, now); });
   }
 
@@ -242,11 +245,22 @@ var ForgedFx = (function () {
   function invalidate(box) {
     if (!box || typeof window === 'undefined' || !window.requestAnimationFrame) return;
     var s = stateOf(box);
+    if (s.scrolling) return;
     if (!s.canvas && !box.querySelector('.item-cell.item-forged')) return;   // 沒有流光格就不建立 canvas
     if (!ensureCanvas(box, s)) return;
     if (s.canvas.parentNode !== box) box.appendChild(s.canvas);
     s.dirty = true;
     schedule(box, s);
+  }
+
+  function setScrolling(box, scrolling) {
+    var s = stateOf(box);
+    s.scrolling = scrolling;
+    if (scrolling) {
+      if (s.canvas) s.canvas.style.visibility = 'hidden';
+    } else {
+      invalidate(box);
+    }
   }
 
   /* Canvas 保留在格線尾端，讓格子增量更新時可直接插在它前面。 */
@@ -255,5 +269,5 @@ var ForgedFx = (function () {
     return s && s.canvas && s.canvas.parentNode === box ? s.canvas : null;
   }
 
-  return { invalidate: invalidate, canvasFor: canvasFor, FRAMES: FRAMES };
+  return { invalidate: invalidate, setScrolling: setScrolling, canvasFor: canvasFor, FRAMES: FRAMES };
 })();

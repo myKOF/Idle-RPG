@@ -36,7 +36,7 @@ const EXPECTED_COMMAND_COUNTS = {
   gm: 1,
   task: 1,
   merchant: 2,
-  relic: 1,
+  relic: 2,
   chest: 2
 };
 const SIMULATION_FILES = [
@@ -136,12 +136,15 @@ test('凍結的 Worker 指令表有 99 條且分類數量固定', () => {
   // v81：寶箱裝備顯示資料加入實際等級和太古星數。
   // v86：符文批次合成新增可選maxCount，指令數不變。
   // v88：寶箱逐次獎勵與零起算opening箱序，指令數不變。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 88);
+  // v90：塔戰面板投影完整首領陣容與各自的事件定址，指令數不變。
+  // v91：新增 relic.upgradeAll，101 → 102。
+  // v92：新增 battle.combatRating，指令數不變。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 92);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');
   const names = Object.keys(protocol.COMMANDS);
-  assert.equal(names.length, 101);
+  assert.equal(names.length, 102);
   assert.ok(!names.includes('gem.fuse'), 'gem.fuse 屬於已移除的寶石融合功能，不得復活');
   ['skill.learn', 'skill.maxUpgrade', 'skill.downgrade', 'skill.delete', 'skill.fuse', 'skill.deleteFusion']
     .forEach((name) => assert.ok(!names.includes(name), name + ' 屬於已移除的舊技能系統，不得復活'));

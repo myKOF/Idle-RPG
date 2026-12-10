@@ -29,10 +29,12 @@ var UI = {
   panelScrolling: false,
   panelScrollTimer: null,
   inventoryDetailRefreshPending: false,
+  gemsEntryPending: false,
   equipFlashSlots: Object.create(null),
   equipFlashTimer: null,
   statsPanelOpen: false,
   battleLayoutDirty: true,
+  battleCanvasInitStarted: false,
   zoneBarSignature: null,
   performanceEventsBound: false,
   lastInteractionAt: 0,
@@ -439,6 +441,7 @@ function scheduleVisibleUiPanelRefresh(resuming) {
       }
       requestPanelData(key, true);
     });
+    if (UI.tab === 'gems') paintGemsOnEntry();
     if (UI.tab === 'relics' && typeof renderRelics === 'function') renderRelics(true);
   }
   // 兩個影格之間留給瀏覽器呈現頁面。若期間又換頁，讓最後一頁也先畫一次。
@@ -641,15 +644,23 @@ function requestPanelData(key, force, params) {
     return false;
   }
   var requestParams = mergeUiPanelParams(activeUiPanelParams(key), params);
-  if (key === 'inv') requestParams = Object.assign({ itemEvaluation: false }, requestParams);
+  if (key === 'inv') {
+    requestParams = Object.assign({ itemEvaluation: false }, requestParams);
+    if (requestParams.items === false && (requestParams.full || !UI_WORKER_STATE.panels.inv)) delete requestParams.items;
+  }
 
   if (!force && hasOwnUiState(UI_WORKER_STATE.panels, key)) {
     return UI_WORKER_STATE.panelResponseSeq[key] || 1;
   }
   if (UI_WORKER_STATE.panelRequests[key]) {
     if (force) {
+      var queued = UI_WORKER_STATE.panelQueued[key];
       UI_WORKER_STATE.panelQueued[key] =
         mergeUiPanelParams(UI_WORKER_STATE.panelQueued[key], requestParams) || {};
+      // 指令或掉落要求的完整清單優先，之後的懸停不得把它降成明細請求。
+      if (key === 'inv' && queued && (queued.items !== false || requestParams.items !== false)) {
+        delete UI_WORKER_STATE.panelQueued[key].items;
+      }
     }
     return force
       ? UI_WORKER_STATE.panelRequests[key] + 1
@@ -773,7 +784,7 @@ function uiFloatMergeStep(now, stalled) {
    crit-high-roll 留在 key 裡（高倍率爆擊是另一種字型），damage-group-* 拿掉（連擊段數的編號每次不同）。 */
 function uiFloatMergeParts(event) {
   var id = event.elId;
-  if (typeof id !== 'string' || (id.indexOf('mv-float-') !== 0 && id !== 'tb-float')) return null;
+  if (typeof id !== 'string' || (id.indexOf('mv-float-') !== 0 && !isTowerBossFloatId(id))) return null;
   var cls = event.cls || '';
   if (cls.indexOf('player-event') >= 0) return null;
   var value = event.damageValue;
@@ -1370,6 +1381,7 @@ function bindWorkerUiState() {
   WorkerBridge.on(MSG_OUT.FULL, function (msg) {
     applyUiSnapshot(msg.snapshot);
   });
+  var lastCatchupBattleRefreshAt = -Infinity;
   WorkerBridge.on(MSG_OUT.TICK, function (msg) {
     if (msg.view) applyUiBossFightView(msg.view);
     uiSyncGameTime(msg.view); // 對時：讓畫面上的倒數與狀態到期判定有正確基準
@@ -1378,18 +1390,25 @@ function bindWorkerUiState() {
     // 主畫面隱藏時，只為正在顯示的迷你戰況保留它需要的兩個面板。
     if (suspended && !(typeof MINI !== 'undefined' && (MINI.desktop || MINI.win ||
       (MINI.video && document.pictureInPictureElement === MINI.video)))) return;
+    // 補算期間的戰場會快速過期。以較低頻率更新，讓玩家指令優先取得面板。
+    var now = Date.now();
+    var catchingUp = msg.catchup > 4;
+    var refreshBattle = !catchingUp || now - lastCatchupBattleRefreshAt >= 1000;
+    if (refreshBattle) lastCatchupBattleRefreshAt = catchingUp ? now : -Infinity;
     if (UI_WORKER_STATE.viewSubscribed) {
       UI.dirty.header = true;
-      UI.dirty.battle = true;
+      if (refreshBattle) UI.dirty.battle = true;
     }
 
-    if (!suspended && !uiPanelRefreshScheduled && UI.tab === 'tower' && msg.view && msg.view.towerActive) {
+    var liveTower = !suspended && !uiPanelRefreshScheduled && UI.tab === 'tower' && msg.view && msg.view.towerActive;
+    if (liveTower && refreshBattle) {
       requestPanelData('tower', true);
     }
 
     var dirty = msg.dirty || [];
     for (var i = 0; i < dirty.length; i++) {
       var key = dirty[i];
+      if ((key === 'battle' && !refreshBattle) || (key === 'tower' && liveTower)) continue;
       if ((suspended || uiPanelRefreshScheduled) && key !== 'battle' && key !== 'header') continue;
       if (!validUiPanelKey(key) ||
         !UI_WORKER_STATE.panelSubscriptions[key]) {
@@ -1417,8 +1436,10 @@ function bindWorkerUiState() {
     var previousPanel = UI_WORKER_STATE.panels[msg.name];
     var paintEquip = UI.tab === 'equip' && !uiPanelRefreshScheduled && !uiRenderingSuspended();
     var inventoryRenderPending = msg.name === 'inv' && UI.tab === 'equip' && UI.dirty.inv;
-    var inventoryGridUnchanged = msg.name === 'inv' && !inventoryRenderPending &&
-      inventoryGridSnapshotEqual(previousPanel, msg.data);
+    var invParams = UI_WORKER_STATE.invRequestParams;
+    var detailsOnly = msg.name === 'inv' && invParams && invParams.items === false;
+    var inventoryGridUnchanged = detailsOnly || (msg.name === 'inv' && inventoryBoxVisible() && !inventoryRenderPending &&
+      inventoryGridSnapshotEqual(previousPanel, msg.data));
     var responseSeq = UI_WORKER_STATE.panelRequests[msg.name] ||
       UI_WORKER_STATE.panelResponseSeq[msg.name] || 0;
     if (msg.name === 'skills' &&
@@ -1426,19 +1447,23 @@ function bindWorkerUiState() {
       UI.optimisticSkillLoadout.acknowledged) {
       UI.optimisticSkillLoadout = null;
     }
-    UI_WORKER_STATE.panels[msg.name] = msg.data;
-    UI_WORKER_STATE.panelVersions[msg.name] =
-      (UI_WORKER_STATE.panelVersions[msg.name] || 0) + 1;
+    if (detailsOnly) {
+      // 明細只補入既有格線。完整背包快照與虛擬捲動視窗可以繼續共用。
+      previousPanel.details = msg.data.details;
+    } else {
+      UI_WORKER_STATE.panels[msg.name] = msg.data;
+      UI_WORKER_STATE.panelVersions[msg.name] = (UI_WORKER_STATE.panelVersions[msg.name] || 0) + 1;
+      UI.dirty[msg.name] = true;
+    }
     UI_WORKER_STATE.panelResponseSeq[msg.name] = responseSeq;
     delete UI_WORKER_STATE.panelRequests[msg.name];
     if (msg.name === 'inv') UI_WORKER_STATE.invRequestParams = null;
-    UI.dirty[msg.name] = true;
     // detailIds responses contain the same inventory cell summaries but add
     // one full item in `details`.  Rebuilding the whole grid here replaces
     // the cell under the mouse, which emits mouseout/mouseover again and can
     // start an endless tooltip request/repaint loop.
-    if (inventoryGridUnchanged && !inventoryRenderPending && (UI.tab === 'equip' || UI.tab === 'forge')) {
-      UI.dirty.inv = false;
+    if (inventoryGridUnchanged && (UI.tab === 'equip' || UI.tab === 'forge')) {
+      if (!detailsOnly) UI.dirty.inv = false;
       // A hover-only detail response must not refresh selection classes.  The
       // selected pane needs a refresh only when its own full item arrived.
       if (paintEquip && UI.sel && UI.sel.source === 'inv' && UI.sel.id &&
@@ -1449,7 +1474,7 @@ function bindWorkerUiState() {
     }
     /* 平時收到指令的快照立即更新格線與裝備。切頁時保留 dirty 旗標，
        讓頁面先呈現；指令仍依原本的快照序號解鎖。 */
-    if (paintEquip && msg.name === 'inv' && (inventoryRenderPending || !inventoryGridUnchanged)) {
+    if (paintEquip && msg.name === 'inv' && !detailsOnly && (inventoryRenderPending || !inventoryGridUnchanged)) {
       renderInventory();
       UI.dirty.inv = false;
     } else if (paintEquip && msg.name === 'equip') {
@@ -1460,6 +1485,8 @@ function bindWorkerUiState() {
         equipRuneUiUnlocked(previousPanel || null) !== equipRuneUiUnlocked(msg.data)) renderDetail();
     releaseUiPendingByPanel(msg.name);
     if (paintEquip && msg.name === 'gems' && equipSlotPageModeFor(findSelItem())) renderDetail();
+    if ((msg.name === 'gems' || msg.name === 'header') && UI.tab === 'gems' &&
+        !uiPanelRefreshScheduled && !uiRenderingSuspended()) paintGemsOnEntry();
     if (UI_WORKER_STATE.panelQueued[msg.name]) {
       var queuedParams = UI_WORKER_STATE.panelQueued[msg.name];
       delete UI_WORKER_STATE.panelQueued[msg.name];
@@ -1489,7 +1516,10 @@ function bindWorkerUiState() {
         document.documentElement.contains(pendingTooltip.anchor)) {
         showItemTooltip(pendingTooltipItem, pendingTooltip.anchor);
       }
-      UI.pendingItemTooltip = null;
+      var pendingDetails = UI_WORKER_STATE.invRequestParams;
+      var waitingForHoveredItem = !pendingTooltipItem && stillHoveringPending && pendingDetails &&
+        (pendingDetails.full || (pendingDetails.detailIds && pendingDetails.detailIds.indexOf(pendingTooltip.id) >= 0));
+      if (!waitingForHoveredItem) UI.pendingItemTooltip = null;
     }
     if (msg.name === 'tower' || msg.name === 'header') showPendingTowerResultModalIfReady();
     if (msg.name === 'battle' && UI.statsPanelOpen) renderStatsPanel();
@@ -1525,7 +1555,7 @@ var INVENTORY_GRID_ROW_GAP = 6;
    也不必為了少數格子承擔視窗計算的風險；後期才需要。 */
 var INVENTORY_VIRTUAL_MIN_ITEMS = 150;
 /* 可視範圍上下各多掛幾排，讓一般速度的捲動不會先看到空白再補上。 */
-var INVENTORY_VIRTUAL_BUFFER_ROWS = 4;
+var INVENTORY_VIRTUAL_BUFFER_ROWS = 1;
 
 /* ---- 日誌 ---- */
 var DETAIL_LOG_HISTORY = [];
@@ -1910,6 +1940,15 @@ function divineStoneTextHTML(text) {
   return text;
 }
 
+// 重用時間格式器，避免背景大量戰報送回時逐筆建立 Intl 格式器。
+var logTimeFormat;
+function formatLogTime(now) {
+  if (!logTimeFormat) logTimeFormat = new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  return logTimeFormat.format(now);
+}
+
 function addLog(elId, msg, cls, cap, cat) {
   msg = divineStoneTextHTML(msg);
   // 戰鬥與高塔 BOSS 共用同一個日誌視窗；保留舊事件 box 名稱的相容轉送。
@@ -1923,7 +1962,7 @@ function addLog(elId, msg, cls, cap, cat) {
     NEWFORGE_LOG_HISTORY.unshift({
       msg: msg,
       cls: cls || '',
-      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      time: formatLogTime(now)
     });
     if (NEWFORGE_LOG_HISTORY.length > 250) NEWFORGE_LOG_HISTORY.pop();
     if (window.newForgeLogPaused) return;
@@ -1938,7 +1977,7 @@ function addLog(elId, msg, cls, cap, cat) {
       msg: msg,
       cls: cls || '',
       cat: cat || 'system',
-      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      time: formatLogTime(now)
     });
     if (DETAIL_LOG_HISTORY.length > DETAIL_LOG_CAP) DETAIL_LOG_HISTORY.pop();
     DETAIL_LOG_RENDER_DIRTY = true;
@@ -1982,7 +2021,7 @@ function flog(msg, cls) { addLog('newforge-log', msg, cls, 50); }
    位置先隨機落點，再依實際文字寬度夾取在戰鬥面板（.combatant）可視範圍內：
    多人戰鬥的小卡片允許數字跨出頭像範圍，但不會超出面板 overflow 邊界被裁切。 */
 function isEnemyHitFloat(elId, cls) {
-  var isEnemyLayer = elId === 'tb-float' || (elId && elId.indexOf('mv-float') === 0);
+  var isEnemyLayer = isTowerBossFloatId(elId) || (elId && elId.indexOf('mv-float') === 0);
   var tokens = (cls || '').split(/\s+/);
   return isEnemyLayer && (tokens.indexOf('dmg') >= 0 || tokens.indexOf('mdmg') >= 0 ||
     tokens.indexOf('crit') >= 0 || tokens.indexOf('skill') >= 0);
@@ -2545,6 +2584,8 @@ function clearFloatLayer(elId) {
 function clearTowerFloatLayers() {
   clearFloatLayer('tp-float');
   clearFloatLayer('tb-float');
+  var group = $id('tower-extra-bosses');
+  if (group) group.replaceChildren();
 }
 
 /* 敵方傷害浮字優先找不與現有文字重疊的位置，真的沒有空間時才接受重疊。 */
@@ -2728,7 +2769,7 @@ function floatText(elId, text, cls, damageValue, ent, battleSnapshot, delayMs) {
      放在暫停偵測之後：背景分頁仍走「只記最新」的既有路徑，回前景時再經這裡轉交。 */
   /* 塔戰的「BOSS 身上的 MISS」其實是我方閃過了 BOSS 的攻擊：改寫成我方的閃避字。
      放在 Canvas 分流之前——封魔塔改畫在 Canvas 戰場後，這則字也走渲染器。 */
-  if (elId === 'tb-float' && text === 'MISS' && cls === 'miss') {
+  if (text === 'MISS' && cls === 'miss' && isTowerBossFloatId(elId)) {
     elId = 'tp-float';
     text = STR(500);
     cls = 'player-event dodge defend';
@@ -2768,7 +2809,7 @@ function floatText(elId, text, cls, damageValue, ent, battleSnapshot, delayMs) {
     queuePendingEnemyFloat(elId, text, cls, damageValue, ent);
     return;
   } // 新敵人尚未完成畫面建立時，先保留傷害字
-  if (elId === 'tb-float' && text === 'MISS' && cls && cls.indexOf('enemy-dodge') >= 0) {
+  if (text === 'MISS' && cls && cls.indexOf('enemy-dodge') >= 0 && isTowerBossFloatId(elId)) {
     var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     var lastMissAt = parseFloat(layer.getAttribute('data-last-miss-at') || '-9999');
     if (now - lastMissAt < 300) return;
@@ -2911,9 +2952,9 @@ function switchTab(name) {
   if (name !== UI.tab) {
     hideTooltip();
     UI.pendingItemTooltip = UI.hoveredItemTooltip = null;
-    var grid = $id('inventory-grid');
-    if (grid) grid._invPaintNext = null;
+    stopInventoryScroll($id('inventory-grid'));
     UI.inventoryEntryTab = name === 'equip' || name === 'forge' ? name : null;
+    UI.gemsEntryPending = name === 'gems';
   }
   UI.tab = name;
   mountInventoryBox(name === 'forge');
@@ -3180,9 +3221,8 @@ function renderHeader() {
   // 神鑄頁籤：達到開放等級才顯示
   var forgeTabBtn = document.querySelector('.tab-btn[data-tab="forge"]');
   var forgeSnapshot = peekUiPanelData('forge');
-  var forgeUnlockedView = forgeSnapshot && forgeSnapshot.forge
-    ? !!forgeSnapshot.forge.unlocked
-    : progressReached(p.level, p.reincarnations, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
+  var forgeUnlockedView = !!(forgeSnapshot && forgeSnapshot.forge && forgeSnapshot.forge.unlocked) ||
+    progressReached(p.level, p.reincarnations, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
   if (forgeTabBtn) forgeTabBtn.style.display = forgeUnlockedView ? '' : 'none';
   // 基本材料常駐；神性之石與太古精華依目前數量顯示，其餘沿用首次取得紀錄。
   var shownRes = p.shownRes || {};
@@ -3309,13 +3349,15 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   battleSnapshot = battleSnapshot || uiBattlePanelSnapshot() || {};
   st = st || headerSnapshot.viewStats || headerSnapshot.stats || {};
   var pEnt = combatPlayerOfBattleSnapshot(battleSnapshot);
-  var isActive = true;
-  var hp = (isActive && pEnt && typeof pEnt.hp === 'number') ? pEnt.hp : (st.hp || 0);
-  var shield = (isActive && pEnt && typeof pEnt.shield === 'number') ? pEnt.shield : 0;
+  var isPreview = st !== headerSnapshot.stats && headerSnapshot.equipView !== headerSnapshot.equipActive;
+  var rating = isPreview ? null : battleSnapshot.combatRating;
+  var hp = (!isPreview && pEnt && typeof pEnt.hp === 'number') ? pEnt.hp : (st.hp || 0);
+  var shield = (!isPreview && pEnt && typeof pEnt.shield === 'number') ? pEnt.shield : 0;
 
   // 輸出端物傷/魔傷計算（包含暴傷、總傷%、敵種加成與七系屬性加成）
-  var critMult = (st.critDmg || 150) / 100;
-  var totalDmgMult = 1 + (st.totalDmgPct || 0) / 100;
+  var critMult = ((rating ? rating.critDmg : st.critDmg) || 150) / 100;
+  var totalDmgPct = (rating ? rating.totalDmgPct : st.totalDmgPct) || 0;
+  var totalDmgMult = 1 + totalDmgPct / 100;
   var maxEnemyDmg = Math.max(st.normalDmg || 0, st.eliteDmg || 0, st.bossDmg || 0);
   var enemyDmgMult = 1 + maxEnemyDmg / 100;
 
@@ -3332,31 +3374,38 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   var vsElemMult = 1 + maxVsElem / 100;
 
   // 2. 第二種屬性加成：屬性傷害提升% (取全系最大值)
+  var elemDmgUp = rating ? rating.elemDmgUp : st.elemDmgUp;
   var maxElemUp = 0;
   for (var j = 0; j < elemKeys.length; j++) {
     var k2 = elemKeys[j];
-    var val2 = (st.elemDmgUp && typeof st.elemDmgUp[k2] === 'number')
-      ? st.elemDmgUp[k2]
+    var val2 = (elemDmgUp && typeof elemDmgUp[k2] === 'number')
+      ? elemDmgUp[k2]
       : (Number(st['elemDmg' + k2.charAt(0).toUpperCase() + k2.slice(1)]) || 0);
     if (val2 > maxElemUp) maxElemUp = val2;
   }
   var elemUpMult = 1 + maxElemUp / 100;
 
-  var physDmgVal = (st.atk || 0) * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
-  var magicDmgVal = (st.matk || 0) * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
+  var atk = (rating ? rating.atk : st.atk) || 0;
+  var matk = (rating ? rating.matk : st.matk) || 0;
+  var physDmgVal = atk * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
+  var magicDmgVal = matk * critMult * totalDmgMult * enemyDmgMult * vsElemMult * elemUpMult;
   var avgAtk = (physDmgVal + magicDmgVal) / 2;
 
   var attackerLevel = st.level || 1;
-  var defMul = 1 + (isActive && pEnt && typeof buffVal === 'function' ? buffVal(pEnt, 'defUp') : 0) / 100;
+  var legacyDefMul = !rating && !isPreview && pEnt && typeof buffVal === 'function'
+    ? 1 + buffVal(pEnt, 'defUp') / 100 : 1;
+  var def = (rating ? rating.def : st.def * legacyDefMul) || 0;
+  var mdef = (rating ? rating.mdef : st.mdef * legacyDefMul) || 0;
 
   // 各類減傷率
   // 與防禦屬性tips同樣以同級普通敵人估算，包含先扣防禦與後續比例減傷。
-  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.def * defMul) || 0, attackerLevel) : 0;
-  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction((st.mdef * defMul) || 0, attackerLevel) : 0;
+  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(def, attackerLevel) : 0;
+  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(mdef, attackerLevel) : 0;
   var rPhysRes = typeof physicalResistanceReduction === 'function' ? physicalResistanceReduction(st.pRes || 0, attackerLevel) : 0;
   var rMagicRes = typeof magicResistanceReduction === 'function' ? magicResistanceReduction(st.mRes || 0, attackerLevel) : 0;
   var dmgRedRaw = st.passives && st.passives.sanctuary ? st.passives.sanctuary : 0;
-  var rSanctuary = dmgRedRaw ? (clamp(dmgRedRaw, 0, 50) / 100) : 0;
+  var rSanctuary = dmgRedRaw && typeof GODFORGED_SANCTUARY_RED_CAP === 'number'
+    ? clamp(dmgRedRaw, 0, GODFORGED_SANCTUARY_RED_CAP) / 100 : 0;
   var rGlobal = typeof globalDamageReduction === 'function' ? globalDamageReduction(st.globalDmgRed || 0) : 0;
 
   var rNormal = typeof enemyTypeDamageReduction === 'function' ? enemyTypeDamageReduction(st.normalDmgRed || 0, attackerLevel) : 0;
@@ -3374,22 +3423,31 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   // 元素抗性減傷（全部元素取平均；除數跟著元素數走，加屬性不必回頭改分母）
   var elems = elemKeys;
   var elemRedSum = 0;
+  var rTagged = 0;
   for (var ei = 0; ei < elems.length; ei++) {
     var resVal = (st.resist && st.resist[elems[ei]]) || 0;
     elemRedSum += typeof elementalResistanceReduction === 'function' ? elementalResistanceReduction(resVal, attackerLevel) : 0;
+    var taggedRes = (st.resVsElem && st.resVsElem[elems[ei]]) || 0;
+    if (taggedRes > 0 && typeof enemyTypeDamageReduction === 'function') {
+      rTagged = Math.max(rTagged, enemyTypeDamageReduction(taggedRes, attackerLevel));
+    }
   }
   var rElemAvg = elems.length ? elemRedSum / elems.length : 0;
 
   // 剩餘比例 (1 - 減傷)
-  var physMult = (1 - rPhysDef) * (1 - rPhysRes) * (1 - rSanctuary) * (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg);
-  var magicMult = (1 - rMagicDef) * (1 - rMagicRes) * (1 - rSanctuary) * (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg);
+  var sanctuaryPool = rating ? rating.sanctuaryPool : rSanctuary;
+  var commonMult = rating && rating.invuln ? 0 :
+    (1 - sanctuaryPool) * (rating ? rating.skillMultiplier : 1) * (1 - (rating && rating.fortify || 0)) *
+    (1 - rGlobal) * (1 - rTypeMax) * (1 - rElemAvg) * (1 - rTagged);
+  var physMult = (1 - rPhysDef) * (1 - rPhysRes) * commonMult;
+  var magicMult = (1 - rMagicDef) * (1 - rMagicRes) * commonMult;
 
   var physAbsorb = physMult > 0 ? (hp + shield) / physMult : Infinity;
   var magicAbsorb = magicMult > 0 ? (hp + shield) / magicMult : Infinity;
   var avgToughness = (physAbsorb === Infinity || magicAbsorb === Infinity) ? Infinity : ((physAbsorb + magicAbsorb) / 2);
 
   return {
-    st: st,
+    st: st, rating: rating || {}, atk: atk, matk: matk, def: def, mdef: mdef, totalDmgPct: totalDmgPct,
     hp: hp,
     shield: shield,
     critMult: critMult,
@@ -3405,14 +3463,70 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
     rPhysRes: rPhysRes,
     rMagicRes: rMagicRes,
     rSanctuary: rSanctuary,
+    sanctuaryPool: sanctuaryPool,
     rGlobal: rGlobal,
     rTypeMax: rTypeMax,
     typeMaxLabel: typeMaxLabel,
     rElemAvg: rElemAvg,
+    rTagged: rTagged,
     physAbsorb: physAbsorb,
     magicAbsorb: magicAbsorb,
     avgToughness: avgToughness
   };
+}
+
+function combatRatingFull(value) {
+  return value === Infinity ? STR(420) : fmtFull(value);
+}
+
+function combatRatingRow(id, value, kind, suffix) {
+  return combatRatingNamedRow(STR(id), value, kind, suffix);
+}
+
+function combatRatingNamedRow(name, value, kind, suffix) {
+  if (!Number.isFinite(value) || value === 0) return '';
+  var formatted = kind === 'reduction' ? formatReductionPercentage(value) :
+    kind === 'percent' ? fmt1(value) + '%' : fmtFull(value);
+  return '<span style="color:#ffd700">' + esc(name) + '：</span>' + formatted + (suffix || '') + '<br>';
+}
+
+function combatRatingOffenseRows(s, type) {
+  var r = s.rating;
+  var row = combatRatingRow;
+  return (type !== 'magic' ? row(2599, s.atk) + row(2627, r.baseAtk ? (s.atk / r.baseAtk - 1) * 100 : 0, 'percent') : '') +
+    (type !== 'physical' ? row(2600, s.matk) + row(2628, r.baseMatk ? (s.matk / r.baseMatk - 1) * 100 : 0, 'percent') : '') +
+    row(2601, s.critMult * 100, 'percent') + row(2602, s.totalDmgPct, 'percent') +
+    (r.rageBonus ? combatRatingNamedRow(SKILLS2.bloodrage.name, r.rageBonus, 'percent') : '') +
+    (r.rockBonus ? combatRatingNamedRow(SKILLS2.rockarmor.tiers[5].name, r.rockBonus, 'percent') : '') +
+    (r.frenzySkillBonus ? combatRatingNamedRow(SKILLS2.dualdance.tiers[5].name, r.frenzySkillBonus, 'percent') : '') +
+    row(2603, s.maxEnemyDmg, 'percent') + row(2604, s.maxVsElem, 'percent') + row(2605, s.maxElemUp, 'percent');
+}
+
+function combatRatingDefenseRows(s, type) {
+  var r = s.rating;
+  var effects = r.reductions || {};
+  var row = combatRatingRow;
+  var defenseBonus = type === 'magic' ? (r.baseMdef ? s.mdef / r.baseMdef - 1 : 0)
+    : (r.baseDef ? s.def / r.baseDef - 1 : 0);
+  return row(2606, s.hp) + row(2607, s.shield) +
+    (type !== 'magic' ? row(2608, s.rPhysDef, 'reduction') + row(2610, s.rPhysRes, 'reduction') : '') +
+    (type !== 'physical' ? row(2609, s.rMagicDef, 'reduction') + row(2611, s.rMagicRes, 'reduction') : '') +
+    row(2629, defenseBonus * 100, 'percent') +
+    row(2612, s.rSanctuary, 'reduction') + row(2616, r.guard, 'reduction') + row(2617, r.lightShield, 'reduction') +
+    (r.guard || r.lightShield ? row(2630, s.sanctuaryPool, 'reduction') : '') +
+    row(2618, effects.earthguard, 'reduction') + row(2619, effects.rebirth, 'reduction') +
+    row(2620, effects.rock, 'reduction') + row(2621, effects.adamant, 'reduction') +
+    (effects.stormBarrier ? combatRatingNamedRow(statusDef('sgStormBarrier').name, effects.stormBarrier, 'reduction') : '') +
+    (effects.stormGod ? combatRatingNamedRow(statusDef('sgStormGod').name, effects.stormGod, 'reduction') : '') +
+    row(2622, effects.wind, 'reduction') +
+    row(2623, r.rangedReduction, 'reduction') + row(2624, r.invuln ? 1 : 0, 'reduction') +
+    (r.fortify ? combatRatingNamedRow(PASSIVE_POOL.fortify.name, r.fortify, 'reduction') : '') +
+    (r.deferHitPct ? combatRatingNamedRow(PASSIVE_POOL.softenBlow.name, r.deferHitPct, 'percent') : '') +
+    (r.manaShield ? combatRatingNamedRow(SKILLS2.earthguard.tiers[4].name, r.manaShield, 'reduction') : '') +
+    row(2631, r.blockRate, 'percent') + row(2625, r.block, 'reduction') +
+    row(2632, r.absDodge, 'percent') + row(2626, r.maxHitPct, 'percent') +
+    row(2613, s.rGlobal, 'reduction') + row(2614, s.rElemAvg, 'reduction') +
+    row(2615, s.rTypeMax, 'reduction', esc(s.typeMaxLabel)) + row(2633, s.rTagged, 'reduction');
 }
 
 function buildCharCoreTiles() {
@@ -3436,13 +3550,12 @@ function updateCharCoreSummary(st, headerSnapshot, battleSnapshot) {
   if (!atkEl || !toughnessEl) return;
 
   var summary = calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot);
-  var currentSt = summary.st || {};
 
   setTextIfChanged(atkEl, fmt(summary.avgAtk));
   var atkParent = $id('char-core-atk') || atkEl.parentNode;
   if (atkParent) {
     setAttrIfChanged(atkParent, 'data-tt-title', STR(416));
-    var atkDesc = STR(417, fmtFull(currentSt.atk || 0), fmtFull(currentSt.matk || 0), Math.round(summary.critMult * 100), (currentSt.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.physDmgVal), fmtFull(summary.magicDmgVal), fmtFull(summary.avgAtk));
+    var atkDesc = STR(417, combatRatingOffenseRows(summary), fmtFull(summary.physDmgVal), fmtFull(summary.magicDmgVal), fmtFull(summary.avgAtk));
     setAttrIfChanged(atkParent, 'data-tt-desc', atkDesc);
     removeAttrIfPresent(atkParent, 'title');
   }
@@ -3451,7 +3564,7 @@ function updateCharCoreSummary(st, headerSnapshot, battleSnapshot) {
   var toughnessParent = $id('char-core-toughness') || toughnessEl.parentNode;
   if (toughnessParent) {
     setAttrIfChanged(toughnessParent, 'data-tt-title', STR(418));
-    var toughnessDesc = STR(419, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rPhysDef), formatReductionPercentage(summary.rMagicDef), formatReductionPercentage(summary.rPhysRes), formatReductionPercentage(summary.rMagicRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.physAbsorb === Infinity ? STR(420) : fmtFull(summary.physAbsorb)), (summary.magicAbsorb === Infinity ? STR(420) : fmtFull(summary.magicAbsorb)), (summary.avgToughness === Infinity ? STR(420) : fmtFull(summary.avgToughness)));
+    var toughnessDesc = STR(419, combatRatingDefenseRows(summary), combatRatingFull(summary.physAbsorb), combatRatingFull(summary.magicAbsorb), combatRatingFull(summary.avgToughness));
     setAttrIfChanged(toughnessParent, 'data-tt-desc', toughnessDesc);
     removeAttrIfPresent(toughnessParent, 'title');
   }
@@ -3624,7 +3737,12 @@ function currentCombatEnemyEntity(anchorEl) {
   var battle = peekUiPanelData('battle');
   var towerActive = !!(UI_WORKER_STATE.view && UI_WORKER_STATE.view.towerActive);
   var tower = battle && battle.tower;
-  if (towerActive && tower && tower.boss) return tower.boss;
+  if (towerActive && tower && tower.boss) {
+    var bossCard = anchorEl && anchorEl.closest && anchorEl.closest('[data-tower-boss-id]');
+    return bossCard ? towerCombatBosses(tower).find(function (boss) {
+      return boss.floatSel === bossCard.getAttribute('data-tower-boss-id');
+    }) : tower.boss;
+  }
   var field = battle && battle.field;
   var enemies = field && Array.isArray(field.monsters) ? field.monsters.slice() :
     (field && field.monster ? [field.monster] : []);
@@ -4844,7 +4962,7 @@ function renderEnemyFrenzy(battleSnapshot, view) {
   if (!el) return;
   var field = battleSnapshot.field || {};
   var tower = battleSnapshot.tower || {};
-  var enemies = view.towerActive ? (tower.boss ? [tower.boss] : [])
+  var enemies = view.towerActive ? towerCombatBosses(tower)
     : (Array.isArray(field.monsters) ? field.monsters : (field.monster ? [field.monster] : []));
   var pct = enemyFrenzyAverage(enemies, Number(battleSnapshot.gt) || 0);
   var channel = Math.round(255 * (1 - Math.min(100, pct) / 100));
@@ -5204,9 +5322,163 @@ function supportsIncrementalCells(box) {
    兩個陣列等長，順序即畫面順序。 */
 function syncItemGridCells(box, keys, htmls) {
   if (!box) return;
+  box._inventoryCellPool = null;
   var fx = box.id === 'inventory-grid' && typeof ForgedFx !== 'undefined' ? ForgedFx : null;
   var changed = syncItemGridCellsCore(box, keys, htmls, fx && fx.canvasFor(box));
   if (fx && changed) fx.invalidate(box);
+}
+
+function inventoryCellPart(cell, name, tag) {
+  var part = cell._inventoryParts[name];
+  if (part) return part;
+  part = document.createElement(tag || 'span');
+  part.className = name;
+  cell.appendChild(part);
+  cell._inventoryParts[name] = part;
+  return part;
+}
+
+function updateInventoryCellText(cell, name, value) {
+  var part = cell._inventoryParts[name];
+  if (value) {
+    part = part || inventoryCellPart(cell, name);
+    setTextIfChanged(part, value);
+  }
+  if (part && part.hidden !== !value) part.hidden = !value;
+}
+
+function bindInventoryPoolCell(cell, item, source, extraClass, pendingKey, asura) {
+  var baseRarity = divineForgeBaseRarity(item.rarity);
+  var forged = baseRarity !== item.rarity;
+  var classes = 'item-cell inventory-pooled-cell' + itemRarityEffectClass(item.rarity) + (forged ? ' item-forged' : '') + extraClass;
+  var rebound = cell.getAttribute('data-id') !== String(item.id) || cell.getAttribute('data-src') !== source;
+  if (rebound) clearInventoryPoolHover(cell);
+  if (cell._inventoryBaseClass !== classes || rebound) {
+    cell.className = classes;
+    cell._inventoryBaseClass = classes;
+  }
+  setAttrIfChanged(cell, 'data-id', item.id);
+  setAttrIfChanged(cell, 'data-slot', item.slot);
+  setAttrIfChanged(cell, 'data-src', source);
+  setAttrIfChanged(cell, 'data-eqslots', typeof equipSlotsForItem === 'function' ? equipSlotsForItem(item, asura).join(',') : item.slot);
+  setAttrIfChanged(cell, 'data-ui-pending-key', pendingKey);
+  if (isUiCommandPending(pendingKey)) setAttrIfChanged(cell, 'disabled', '');
+  else removeAttrIfPresent(cell, 'disabled');
+
+  var color = itemFrameColor(item.rarity);
+  if (cell._inventoryColor !== color || cell._inventoryForged !== forged) {
+    cell.style.setProperty('--item-frame-color', color);
+    cell.style.borderColor = 'var(--item-frame-color)';
+    cell.style.boxShadow = 'inset 0 0 12px ' + color + '33' + (forged ? ',inset 0 0 5px ' + color + '8c' : '');
+    cell._inventoryColor = color;
+    cell._inventoryForged = forged;
+  }
+
+  var info = SLOT_INFO[item.slot];
+  var iconFile = itemIconFile(item, info);
+  var icon = cell._inventoryParts['item-icon'];
+  if (iconFile) {
+    icon = icon || inventoryCellPart(cell, 'item-icon', 'img');
+    setAttrIfChanged(icon, 'src', 'images/' + iconFile);
+  }
+  if (icon && icon.hidden !== !iconFile) icon.hidden = !iconFile;
+  updateInventoryCellText(cell, 'ic-emoji', iconFile ? '' : info.emoji);
+
+  var count = getItemAncientCount(item);
+  var stars = cell._inventoryParts['ancient-star-badge'];
+  if (count) {
+    stars = stars || inventoryCellPart(cell, 'ancient-star-badge');
+    setClassIfChanged(stars, 'ancient-star-badge ancient-star-lite ancient-star-lite-' + Math.min(7, count));
+    setAttrIfChanged(stars, 'aria-label', STR(1184, count));
+  }
+  if (stars && stars.hidden !== !count) stars.hidden = !count;
+
+  var enchants = itemEnchants(item);
+  var enchant = enchants.length && (ENCHANTS[enchants[0].key] || {}).emoji;
+  updateInventoryCellText(cell, 'ic-enc', enchant ? enchant + (enchants.length > 1 ? '×' + enchants.length : '') : '');
+  var runeHtml = itemRuneBadgeHTML(item);
+  if (cell._inventoryRuneHtml !== runeHtml) {
+    var rune = cell._inventoryParts['inventory-rune-badge'];
+    if (runeHtml || rune) (rune || inventoryCellPart(cell, 'inventory-rune-badge')).innerHTML = runeHtml;
+    cell._inventoryRuneHtml = runeHtml;
+  }
+  updateInventoryCellText(cell, 'ic-up', item.upgrade ? '+' + item.upgrade : '');
+  updateInventoryCellText(cell, 'ic-lock', item.locked ? '🔒' : '');
+  updateInventoryCellText(cell, 'ic-syn', item.synthesized ? '✦' : '');
+  updateInventoryCellText(cell, 'ic-lv', String(item.level));
+}
+
+function clearInventoryPoolHover(cell) {
+  if (UI.hoveredItemTooltip && UI.hoveredItemTooltip.anchor === cell) UI.hoveredItemTooltip = null;
+  if (UI.pendingItemTooltip && UI.pendingItemTooltip.anchor === cell) UI.pendingItemTooltip = null;
+  if (UI.tooltipAnchor === cell) hideTooltip();
+}
+
+// 固定數量的格子按邏輯索引循環使用；只移動離開視窗的格子。單一墊片負責捲軸總高度。
+function syncInventoryCellPool(box, first, last, grid, items, source, extraClassFor, pendingKeyFor, reuse) {
+  var fx = typeof ForgedFx !== 'undefined' ? ForgedFx : null;
+  var overlay = fx && fx.canvasFor(box);
+  var pool = box._inventoryCellPool;
+  if (!pool) {
+    syncItemGridCellsCore(box, [], [], overlay);
+    var spacer = document.createElement('div');
+    spacer.className = 'inventory-pool-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    box.insertBefore(spacer, overlay);
+    pool = box._inventoryCellPool = { spacer: spacer, slots: [] };
+  }
+  if (pool.totalRows !== grid.totalRows) {
+    pool.spacer.style.gridRowEnd = 'span ' + grid.totalRows;
+    pool.totalRows = grid.totalRows;
+  }
+  var columns = grid.columns;
+  var capacity = Math.min(items.length, columns * (grid.rows + 2 * INVENTORY_VIRTUAL_BUFFER_ROWS));
+  while (pool.slots.length > capacity) {
+    var extra = pool.slots.pop();
+    if (extra) box.removeChild(extra);
+  }
+  var keep = new Set();
+  var changed = [];
+  var asura = uiAsuraDualWield();
+  for (var i = first; i < last; i++) {
+    var slot = i % capacity;
+    var cell = pool.slots[slot];
+    if (!cell) {
+      cell = document.createElement('div');
+      cell._inventoryParts = Object.create(null);
+      pool.slots[slot] = cell;
+      box.insertBefore(cell, overlay);
+    }
+    keep.add(cell);
+    var col = i % columns + 1;
+    if (cell._inventoryColumn !== col) {
+      cell._inventoryColumn = col;
+      cell.style.gridColumn = col + ' / span 1';
+    }
+    var top = Math.floor(i / columns) * (INVENTORY_GRID_ROW_HEIGHT + INVENTORY_GRID_ROW_GAP);
+    if (cell._inventoryTop !== top) {
+      cell._inventoryTop = top;
+      cell.style.transform = 'translateY(' + top + 'px)';
+    }
+    cell._inventoryIndex = i;
+    if (!reuse || cell._inventoryItem !== items[i] || cell.hidden) {
+      bindInventoryPoolCell(cell, items[i], source, extraClassFor(items[i]), pendingKeyFor(items[i]), asura);
+      cell._inventoryItem = items[i];
+      cell.hidden = false;
+      changed.push(cell);
+    }
+  }
+  pool.slots.forEach(function (cell) {
+    if (!keep.has(cell) && !cell.hidden) {
+      clearInventoryPoolHover(cell);
+      cell.hidden = true;
+      cell.removeAttribute('data-id');
+      cell.removeAttribute('data-src');
+      changed.push(cell);
+    }
+  });
+  if (fx && changed.length) fx.invalidate(box);
+  return changed;
 }
 
 function syncItemGridCellsCore(box, keys, htmls, overlay) {
@@ -5526,6 +5798,22 @@ function inventoryBoxVisible() {
   return UI.tab === 'equip' || (UI.tab === 'forge' && UI.forgeInvTab !== 'gems');
 }
 
+function stopInventoryScroll(grid) {
+  if (grid) {
+    grid._invPaintNext = null;
+    if (grid.__virtualScrollFrame) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(grid.__virtualScrollFrame);
+      else clearTimeout(grid.__virtualScrollFrame);
+      grid.__virtualScrollFrame = 0;
+    }
+    if (UI.inventoryScrolling && typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(grid, false);
+  }
+  clearTimeout(UI.inventoryScrollTimer);
+  UI.inventoryScrollTimer = null;
+  UI.inventoryScrolling = false;
+  UI.inventoryDetailRefreshPending = false;
+}
+
 function cachedInventoryGridColumnCount(box) {
   if (box._invGridColumns > 0) return box._invGridColumns;
   var columns = inventoryGridColumnCount(box);
@@ -5612,7 +5900,7 @@ function applyInventoryVisibleRows(box) {
    而那段已交還給 updateSelectionUI（它用 DOM 版的 cellMatchesEquipSlot，讀 data-eqslots）。 */
 
 function renderInventory(scrollOnly) {
-  if (uiPanelRefreshScheduled || (UI.inventoryEntryTab === UI.tab && UI_WORKER_STATE.panelRequests.inv)) return;
+  if (!inventoryBoxVisible() || uiPanelRefreshScheduled || (UI.inventoryEntryTab === UI.tab && UI_WORKER_STATE.panelRequests.inv)) return;
   var invSnapshot = uiInventoryPanelSnapshot();
   var headerSnapshot = uiHeaderPanelSnapshot();
   if (!invSnapshot || !headerSnapshot || !headerSnapshot.player) return;
@@ -5621,6 +5909,7 @@ function renderInventory(scrollOnly) {
      每次渲染都付。這裡先讀好再往下走。 */
   var gridBox = $id('inventory-grid');
   var opening = UI.inventoryEntryTab === UI.tab;
+  var paintedCells = null;
   UI.inventoryEntryTab = null;
   if (gridBox) gridBox._invPaintNext = null;
   var entryScrollTop = gridBox ? gridBox.scrollTop : 0;
@@ -5639,6 +5928,7 @@ function renderInventory(scrollOnly) {
     previousWindow.snapshot === invSnapshot && previousWindow.width === entryClientWidth &&
     previousWindow.columns === gridBox._invGridColumns &&
     previousWindow.visibleRows === UI.inventoryVisibleRows && previousWindow.tab === UI.tab &&
+    previousWindow.skillsVersion === UI_WORKER_STATE.panelVersions.skills &&
     previousWindow.forgeEquipment === UI.forgeEquipment &&
     previousWindow.forgeSnapshot === (inventoryForgeMode() ? uiForgePanelSnapshot() : null);
   if (scrollWindowOnly) {
@@ -5754,9 +6044,10 @@ function renderInventory(scrollOnly) {
          updateSelectionUI() 統一重貼（它是選取態的唯一權威，本來就會覆蓋這裡寫的值）。
          留在格子 HTML 裡會讓「換個選取」變成「整份格線指紋改變」，增量更新就失效了。 */
       var forgeMode = inventoryForgeMode();
+      var source = forgeMode ? 'forgeinv' : 'inv';
       var forgePendingKey = forgeMode ? nodePendingKey('forge') : null;
-      function cellHtml(ii) {
-        var it = displayedItems[ii];
+      function pendingKeyFor(item) { return forgePendingKey || itemPendingKey(item.id); }
+      function extraClassFor(it) {
         var dimClass = '';
         if (filterKeyword !== '') {
           var renderedItem = inventoryViewItem(invSnapshot, it.id, true);
@@ -5767,9 +6058,12 @@ function renderInventory(scrollOnly) {
         if (forgeMode) {
           // 神鑄頁：點擊放入法陣；不是傳說／神話／創世／混沌的置灰（見 mountInventoryBox）
           if (it.locked || (forgeFilter && forgeFilter.crafting) || !divineForgeItemEligible(it, forgeViewMode(forgeViewState(uiForgePanelSnapshot())))) dimClass += ' forge-na';
-          return itemCellHTML(it, 'forgeinv', dimClass, forgePendingKey);
         }
-        return itemCellHTML(it, 'inv', dimClass, itemPendingKey(it.id));
+        return dimClass;
+      }
+      function cellHtml(ii) {
+        var it = displayedItems[ii];
+        return itemCellHTML(it, source, extraClassFor(it), pendingKeyFor(it));
       }
       if (virtualize) {
         box.setAttribute('data-inventory-total-rows', String(totalRows));
@@ -5780,13 +6074,23 @@ function renderInventory(scrollOnly) {
         snapshot: invSnapshot, width: entryClientWidth, columns: window_.columns,
         visibleRows: UI.inventoryVisibleRows, tab: UI.tab, forgeEquipment: UI.forgeEquipment,
         forgeSnapshot: forgeMode ? uiForgePanelSnapshot() : null,
-        itemCount: displayedItems.length,
+        itemCount: displayedItems.length, displayedItems: displayedItems,
+        skillsVersion: UI_WORKER_STATE.panelVersions.skills,
         rows: inventoryVisibleRows(totalRows, UI.inventoryVisibleRows),
         first: firstItem, last: lastItem
       };
 
       var cellsHtml = [];
+      var reuseCells = scrollWindowOnly && previousWindow.displayedItems === displayedItems;
+      var reuseCellHtml = reuseCells && previousWindow.cellHtml;
       function paintWindow(first, last) {
+        if (virtualRender && typeof box.insertBefore === 'function' && supportsIncrementalCells(box)) {
+          paintedCells = syncInventoryCellPool(box, first, last, {
+            totalRows: totalRows, columns: virtualRender.columns, rows: virtualRender.rows
+          }, displayedItems, source, extraClassFor, pendingKeyFor, reuseCells);
+          if (first === firstItem && last === lastItem) box._invVirtualRender = virtualRender;
+          return;
+        }
         var cellKeys = [];
         var htmls = [];
         // 中途也用跨列墊片維持完整捲動高度。已畫的格子沿用 HTML 與節點。
@@ -5798,14 +6102,18 @@ function renderInventory(scrollOnly) {
         }
         for (var i = first; i < last; i++) {
           cellKeys.push(displayedItems[i].id);
-          htmls.push(cellsHtml[i - firstItem] || (cellsHtml[i - firstItem] = cellHtml(i)));
+          var retained = reuseCellHtml && reuseCellHtml[i - previousWindow.first];
+          htmls.push(cellsHtml[i - firstItem] || (cellsHtml[i - firstItem] = retained || cellHtml(i)));
         }
         if (skippedBottomRows > 0) {
           cellKeys.push('__inv-spacer-bottom');
           htmls.push(inventoryVirtualSpacerHTML(skippedBottomRows));
         }
         syncItemGridCells(box, cellKeys, htmls);
-        if (first === firstItem && last === lastItem) box._invVirtualRender = virtualRender;
+        if (first === firstItem && last === lastItem && virtualRender) {
+          virtualRender.cellHtml = cellsHtml;
+          box._invVirtualRender = virtualRender;
+        }
       }
 
       var alreadyPainted = previousWindow && virtualRender && previousWindow.tab === virtualRender.tab &&
@@ -5828,7 +6136,7 @@ function renderInventory(scrollOnly) {
           if (lastPainted < lastItem) lastPainted = Math.min(lastItem, lastPainted + batchSize);
           else firstPainted = Math.max(firstItem, firstPainted - batchSize);
           paintWindow(firstPainted, lastPainted);
-          if (!forgeMode) updateSelectionUI();
+          if (!forgeMode) updateSelectionUI(paintedCells);
           if (!box._invVirtualRender) requestAnimationFrame(paintNext);
           else {
             box._invPaintNext = null;
@@ -5858,7 +6166,7 @@ function renderInventory(scrollOnly) {
   }
   // 神鑄頁沒有詳情面板，格子也不套選取標示（updateSelectionUI 會跳過）
   if (inventoryForgeMode()) return;
-  if (UI.inventoryScrolling) updateSelectionUI();
+  if (UI.inventoryScrolling) updateSelectionUI(paintedCells);
   else renderDetail();
 }
 
@@ -6203,7 +6511,7 @@ function resolvePendingInventorySelection(snapshot) {
   if (requests.some(function (params) {
     return params && (params.full || (params.detailIds && params.detailIds.indexOf(id) >= 0));
   })) return;
-  requestPanelData('inv', true, { detailIds: [id] });
+  requestPanelData('inv', true, { items: false, detailIds: [id] });
 }
 
 function renderDetail() {
@@ -6531,7 +6839,7 @@ function selectFilledCell(cell) {
   rememberEquipmentSelection();
 }
 
-function updateSelectionUI() {
+function updateSelectionUI(cells) {
   var selItem = selectionItemForGrid();
   var selectedSlot = selectionSlotForItem(selItem);
   var selectedEquipSlots = selectionEquipSlotsForItem(selItem, selectedSlot);
@@ -6541,7 +6849,8 @@ function updateSelectionUI() {
   var forgeMode = UI.tab === 'forge';
   var forgedDimmingChanged = false;
 
-  document.querySelectorAll('.item-cell, .eq-slot').forEach(function (el) {
+  (cells || document.querySelectorAll('.item-cell, .eq-slot')).forEach(function (el) {
+    if (el.hidden) return;
     var isItem = el.classList.contains('item-cell');
     var selected = false, dimmed = false, match = false;
     if (!(forgeMode && isItem)) {
@@ -6671,6 +6980,7 @@ function detailAction(act, actBtn) {
   var panels = ['inv', 'equip', 'header'];
   if (act === 'equip') {
     commandName = 'item.equip';
+    panels = ['equip', 'header', 'inv'];
     var equipSnapshot = uiEquipPanelSnapshot();
     args.setIndex = equipSnapshot && typeof equipSnapshot.equipView === 'number' ? equipSnapshot.equipView : 0;
     // The Worker cannot see the main-thread selection state. Preserve the
@@ -6680,6 +6990,7 @@ function detailAction(act, actBtn) {
     if (selectedEquipSlot) args.slotKey = selectedEquipSlot;
   } else if (act === 'unequip') {
     commandName = 'item.unequip';
+    panels = ['equip', 'header', 'inv'];
     if (UI.sel && UI.sel.slot) args.slotKey = UI.sel.slot;
   } else if (act === 'salvage') {
     commandName = 'item.salvage';
@@ -6721,7 +7032,7 @@ function detailAction(act, actBtn) {
       UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };
       rememberEquipmentSelection();
       triggerEquipFlash(args.slotKey || it.slot, it);
-      renderDetail();
+      updateSelectionUI();
     }
     if (act === 'unequip') {
       UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };
@@ -7338,8 +7649,7 @@ function renderForge() {
   var f = forgeViewState(snap), player = header && header.player;
   if (!hex || !f || !gems || !player) return;
   var mode = f.operation, rc = Number(player.reincarnations) || 0;
-  // 永遠要有一頁被選中：存檔裡的模式不存在或尚未開放時，顯示第一頁
-  if (!DIVINE_FORGE_MODES[mode] || rc < divineForgeUnlock(mode)) mode = 'equip';
+  if (!DIVINE_FORGE_MODES[mode]) mode = 'ancient';
   var pending = isUiCommandPending(nodePendingKey('forge')) || !!f.crafting;
   Object.keys(DIVINE_FORGE_MODES).forEach(function (key) {
     var btn = $id('forge-mode-' + key), unlocked = rc >= divineForgeUnlock(key);
@@ -7404,7 +7714,7 @@ function renderForge() {
   setTextIfChanged(goBtn, f.crafting ? STR(2209) : STR(goLabelIds[mode]));
   setAttrIfChanged(goBtn, 'data-tip', STR(goTipIds[mode]) + (goRate ? '<br>' + STR(2222, fmt(goRate.cost)) : ''));
   $id('forge-auto').checked = !!f.auto;
-  $id('forge-auto').disabled = mode !== 'equip' || isUiCommandPending(nodePendingKey('forge'));
+  $id('forge-auto').disabled = mode !== 'equip' || rc < divineForgeUnlock(mode) || isUiCommandPending(nodePendingKey('forge'));
   setHtmlIfChanged($id('forge-log'), (f.log || []).slice(0,10).map(function (entry) { return '<div class="forge-log-line ' + entry.cls + '">' + esc(entry.msg) + '</div>'; }).join(''));
   if (mode !== 'ancient' && mode !== 'imprint') UI.forgeEquipment = false;
   var equippedForge = forgeShowsEquipped(f);
@@ -7860,7 +8170,6 @@ function renderTowerCanvasHud(battleSnapshot, view) {
   var fleeButton = $id('tch-flee');
   if (fleeButton) setStyleIfChanged(fleeButton, 'display', show ? '' : 'none');
   if (!show) return;
-  var b = tower.boss;
   setTextIfChanged($id('tch-floor'), STR(1888, (tower.floor || 0)));
   var enrageEl = $id('tch-enrage');
   if (enrageEl) {
@@ -7874,7 +8183,7 @@ function renderTowerCanvasHud(battleSnapshot, view) {
     if (tower.auto) setTextIfChanged(autoEl, '🔁 ' + (tower.auto.done + 1) + '/' + tower.auto.total);
   }
   var limit = towerTimeLimitWithTalents(tower.floor);
-  setTextIfChanged($id('tch-dps'), STR(1890, fmt(tower.elapsed > 1 ? tower.dmgDealt / tower.elapsed : 0), fmt(b.maxHp / limit)));
+  setTextIfChanged($id('tch-dps'), STR(1890, fmt(tower.elapsed > 1 ? tower.dmgDealt / tower.elapsed : 0), fmt(towerBossMaxHp(tower) / limit)));
   /* 倒數：在封魔塔分頁時由 renderTowerFight 管錨點（見 towerTimerRuntime 的說明）。 */
   if (UI.tab !== 'tower') {
     var paused = !!(view && view.paused);
@@ -7927,12 +8236,47 @@ function renderTowerFight() {
       autoEl.style.display = 'none';
     }
   }
+  var bosses = towerCombatBosses(runtime);
+  renderTowerBossCard(b, '');
+  renderTowerExtraBosses(bosses.slice(1));
+  setStyleIfChanged($id('tp-hp'), 'width', clamp(p.hp / st.hp * 100, 0, 100) + '%');
+  renderPlayerShieldBar('tp', p, st);
+  setHtmlIfChanged($id('tp-hptext'), fmt(Math.max(0, p.hp)) + playerShieldText(p) + ' / ' + fmt(st.hp));
+  setTextIfChanged($id('tp-status'), entStatus(p));
+  /* 狀態光環靠面板快照 reconcile，與野外及 Canvas 使用同一批實體。 */
+  if (typeof VFXTower !== 'undefined') VFXTower.sync(p, bosses);
+  renderMpSkill(p, 'tp', st, snapshot.gt);
+  setTextIfChanged($id('tw-dps'), STR(1894, fmt(runtime.elapsed > 1 ? runtime.dmgDealt / runtime.elapsed : 0), fmt(towerBossMaxHp(runtime) / towerTimeLimitWithTalents(runtime.floor))));
+}
+
+function renderTowerExtraBosses(bosses) {
+  var group = $id('tower-extra-bosses');
+  var template = $id('tower-extra-boss-card');
+  if (!group || !template) return;
+  group.hidden = !bosses.length;
+  while (group.children.length > bosses.length) group.lastElementChild.remove();
+  bosses.forEach(function (boss, index) {
+    var suffix = '-' + (index + 1);
+    var card = group.children[index];
+    if (!card) {
+      card = template.content.firstElementChild.cloneNode(true);
+      card.setAttribute('data-tower-boss-id', boss.floatSel);
+      card.querySelectorAll('[data-tower-id]').forEach(function (el) { el.id = el.dataset.towerId + suffix; });
+      group.appendChild(card);
+    }
+    card.classList.toggle('is-dead', boss.hp <= 0);
+    renderTowerBossCard(boss, suffix);
+  });
+}
+
+function renderTowerBossCard(b, suffix) {
+  var portrait = $id('tb-emoji' + suffix);
   if (b.img && !towerBossImageFailed(b.img)) {
     var bossImgSrc = 'images/' + b.img;
-    var tbImg = $id('tb-emoji').querySelector('img');
+    var tbImg = portrait.querySelector('img');
     if (!tbImg) {
-      $id('tb-emoji').innerHTML = '<img src="' + bossImgSrc + '" class="cb-icon boss" data-src="' + bossImgSrc + '">';
-      tbImg = $id('tb-emoji').querySelector('img');
+      portrait.innerHTML = '<img src="' + bossImgSrc + '" class="cb-icon boss" data-src="' + bossImgSrc + '">';
+      tbImg = portrait.querySelector('img');
       if (tbImg) tbImg.onerror = function () {
         markTowerBossImageFailed(b.img);
         UI.dirty.tower = true;
@@ -7949,24 +8293,17 @@ function renderTowerFight() {
       if (tbImg.className !== 'cb-icon boss') tbImg.className = 'cb-icon boss';
     }
   } else {
-    $id('tb-emoji').innerHTML = '<span style="font-size:48px;">' + (b.emoji || '👾') + '</span>';
+    setHtmlIfChanged(portrait, '<span style="font-size:48px;">' + (b.emoji || '👾') + '</span>');
   }
-  $id('tb-name').className = 'cb-name' + (b.purgatory ? ' purgatory-boss' : '');
-  setTextIfChanged($id('tb-name'), enemyNameText(b));
-  setStyleIfChanged($id('tb-hp'), 'width', clamp(b.hp / b.maxHp * 100, 0, 100) + '%');
+  var name = $id('tb-name' + suffix);
+  name.className = 'cb-name' + (b.purgatory ? ' purgatory-boss' : '');
+  setTextIfChanged(name, enemyNameText(b));
+  setStyleIfChanged($id('tb-hp' + suffix), 'width', clamp(b.hp / b.maxHp * 100, 0, 100) + '%');
   var bSh = (b.shield > 0.5) ? '<span style="color:var(--info)">+' + fmt(Math.max(0, b.shield)) + '</span>' : '';
-  setHtmlIfChanged($id('tb-hptext'), fmt(Math.max(0, b.hp)) + bSh + ' / ' + fmt(b.maxHp) + '（' + Math.round(b.hp / b.maxHp * 100) + '%）');
+  setHtmlIfChanged($id('tb-hptext' + suffix), fmt(Math.max(0, b.hp)) + bSh + ' / ' + fmt(b.maxHp) + '（' + Math.round(b.hp / b.maxHp * 100) + '%）');
   var bossAttr = typeof skill2CurrentEnemyAttr === 'function' ? skill2CurrentEnemyAttr(b) : b.attr;
   var bossElement = ELEM_INFO[bossAttr];
-  setHtmlIfChanged($id('tb-status'), entStatus(b) + (bossElement ? ' ' + STR(1892, '', bossElement.short || bossElement.name) : '')); // 屬性語境用 short（聖非光）
-  setStyleIfChanged($id('tp-hp'), 'width', clamp(p.hp / st.hp * 100, 0, 100) + '%');
-  renderPlayerShieldBar('tp', p, st);
-  setHtmlIfChanged($id('tp-hptext'), fmt(Math.max(0, p.hp)) + playerShieldText(p) + ' / ' + fmt(st.hp));
-  setTextIfChanged($id('tp-status'), entStatus(p));
-  /* 狀態光環要靠面板快照 reconcile（事件答不出「現在還在不在」）——與野外同一條規則。 */
-  if (typeof VFXTower !== 'undefined') VFXTower.sync(p, b);
-  renderMpSkill(p, 'tp', st, snapshot.gt);
-  setTextIfChanged($id('tw-dps'), STR(1894, fmt(runtime.elapsed > 1 ? runtime.dmgDealt / runtime.elapsed : 0), fmt(b.maxHp / towerTimeLimitWithTalents(runtime.floor))));
+  setHtmlIfChanged($id('tb-status' + suffix), entStatus(b) + (bossElement ? ' ' + STR(1892, '', bossElement.short || bossElement.name) : ''));
 }
 
 function uiRenderingSuspended() {
@@ -8061,6 +8398,7 @@ function bindInventoryRequestThrottle() {
 }
 
 function inventoryPassiveRequestAllowed() {
+  if (UI.inventoryScrolling) return false;
   bindInventoryRequestThrottle();
   return !_invReqAt || Date.now() - _invReqAt >= (_invReqPointerInGrid ? INV_REQ_HOVER_MS : INV_REQ_IDLE_MS);
 }
@@ -8151,12 +8489,7 @@ function uiTick() {
   }
   if (d.talents && UI.tab === 'talents') { renderTalents(); d.talents = false; }
 
-  // 本地測試服承傷顯示實時更新
-  var host = window.location.hostname;
-  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-  if (isLocal) {
-    updateDmgAbsorb();
-  }
+  updateDmgAbsorb();
   if (UI.tab === 'char') {
     updateCharCoreSummary();
   }
@@ -8164,7 +8497,7 @@ function uiTick() {
   refreshOpenStatTooltip();
 }
 
-// 本地測試服：實時更新物理與魔法傷害、總承傷及明細提示 (Tooltip)
+// 頂欄的攻防摘要固定採用戰鬥中的裝備方案。
 function updateDmgAbsorb() {
   var physEl = $id('r-phys-absorb');
   var magicEl = $id('r-magic-absorb');
@@ -8174,7 +8507,7 @@ function updateDmgAbsorb() {
 
   var headerSnapshot = uiHeaderPanelSnapshot() || {};
   var battleSnapshot = uiBattlePanelSnapshot() || {};
-  var st = headerSnapshot.viewStats || headerSnapshot.stats || {};
+  var st = headerSnapshot.stats || {};
   var summary = calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot);
 
   if (physDmgEl) {
@@ -8182,7 +8515,7 @@ function updateDmgAbsorb() {
     var physDmgParent = physDmgEl.parentNode;
     if (physDmgParent) {
       setAttrIfChanged(physDmgParent, 'data-tt-title', STR(428));
-      var physDmgDesc = STR(429, fmtFull(st.atk || 0), Math.round(summary.critMult * 100), (st.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.physDmgVal));
+      var physDmgDesc = STR(429, combatRatingOffenseRows(summary, 'physical'), fmtFull(summary.physDmgVal));
       setAttrIfChanged(physDmgParent, 'data-tt-desc', physDmgDesc);
       physDmgParent.removeAttribute('title');
     }
@@ -8192,7 +8525,7 @@ function updateDmgAbsorb() {
     var magicDmgParent = magicDmgEl.parentNode;
     if (magicDmgParent) {
       setAttrIfChanged(magicDmgParent, 'data-tt-title', STR(430));
-      var magicDmgDesc = STR(431, fmtFull(st.matk || 0), Math.round(summary.critMult * 100), (st.totalDmgPct || 0), summary.maxEnemyDmg, summary.maxVsElem.toFixed(1), summary.maxElemUp.toFixed(1), fmtFull(summary.magicDmgVal));
+      var magicDmgDesc = STR(431, combatRatingOffenseRows(summary, 'magic'), fmtFull(summary.magicDmgVal));
       setAttrIfChanged(magicDmgParent, 'data-tt-desc', magicDmgDesc);
       magicDmgParent.removeAttribute('title');
     }
@@ -8207,13 +8540,13 @@ function updateDmgAbsorb() {
   var magicParent = magicEl.parentNode;
   if (physParent) {
     setAttrIfChanged(physParent, 'data-tt-title', STR(432));
-    var physDesc = STR(433, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rPhysDef), formatReductionPercentage(summary.rPhysRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.physAbsorb === Infinity ? STR(420) : fmtFull(summary.physAbsorb)));
+    var physDesc = STR(433, combatRatingDefenseRows(summary, 'physical'), combatRatingFull(summary.physAbsorb));
     setAttrIfChanged(physParent, 'data-tt-desc', physDesc);
     physParent.removeAttribute('title');
   }
   if (magicParent) {
     setAttrIfChanged(magicParent, 'data-tt-title', STR(434));
-    var magicDesc = STR(435, fmtFull(summary.hp), fmtFull(summary.shield), formatReductionPercentage(summary.rMagicDef), formatReductionPercentage(summary.rMagicRes), formatReductionPercentage(summary.rSanctuary, 2), formatReductionPercentage(summary.rGlobal), formatReductionPercentage(summary.rElemAvg), formatReductionPercentage(summary.rTypeMax), summary.typeMaxLabel, (summary.magicAbsorb === Infinity ? STR(420) : fmtFull(summary.magicAbsorb)));
+    var magicDesc = STR(435, combatRatingDefenseRows(summary, 'magic'), combatRatingFull(summary.magicAbsorb));
     setAttrIfChanged(magicParent, 'data-tt-desc', magicDesc);
     magicParent.removeAttribute('title');
   }
@@ -10573,6 +10906,15 @@ function setGemTool(tool) {
   renderGems();
 }
 
+function paintGemsOnEntry() {
+  // 首次收到資料或切回已有快照的頁面時，直接更新可操作內容。
+  if (!UI.gemsEntryPending || !peekUiPanelData('gems') || !peekUiPanelData('header')) return;
+  if (uiTickStep('gems', renderGems)) {
+    UI.gemsEntryPending = false;
+    UI.dirty.gems = false;
+  }
+}
+
 function renderGems() {
   var box = $id('gem-table');
   if (!box) return;
@@ -11143,7 +11485,8 @@ function miniSnapshot() {
   var p, enemy;
   var s = { stage: '', lv: 'Lv.' + (header.player && header.player.level || 1), pHp: 0, pHpText: '', pMp: 0, pMpText: '', eName: '', eHp: 0, eHpText: '', info: '', logs: [] };
   if (view.towerActive && tower.boss) {
-    p = tower.player; enemy = tower.boss;
+    p = tower.player;
+    enemy = towerCombatBosses(tower).find(function (boss) { return boss.hp > 0; }) || tower.boss;
     s.stage = STR(1901, (tower.floor || 0));
     s.info = STR(177, fmt1(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))), (tower.enraged ? '　' + STR(176) : ''));
   } else {
@@ -11260,7 +11603,7 @@ function updateLiveTitle() {
   var t;
   if (view.towerActive && battle.tower && battle.tower.boss) {
     var tower = battle.tower;
-    t = STR(179, tower.floor, Math.round(tower.boss.hp / tower.boss.maxHp * 100), Math.ceil(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))));
+    t = STR(179, tower.floor, Math.round(towerBossHpPct(tower)), Math.ceil(Math.max(0, towerTimeLimitWithTalents(tower.floor) - (tower.elapsed || 0))));
   } else {
     var p = battle.field && battle.field.player;
     var hpPct = p ? Math.round(p.hp / st.hp * 100) : 100;
@@ -11338,6 +11681,7 @@ function reincarnationUnlockNotices(header) {
     [STR(874), TALENT_UNLOCK_LEVEL, TALENT_UNLOCK_REINCARNATION],
     [STR(66), FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION, !!(forge && forge.forge && forge.forge.unlocked)],
     [STR(2155), 1, DIVINE_FORGE.ancientUnlock],
+    [STR(2154), 1, DIVINE_FORGE.equipUnlock],
     [STR(2156), 1, DIVINE_FORGE.gemUnlock],
     [STR(2157), 1, DIVINE_FORGE.imprintUnlock],
     [STR(1511), GEM_RESONANCE_UNLOCK_LEVEL, GEM_RESONANCE_UNLOCK_REINCARNATION]
@@ -11579,9 +11923,10 @@ function bindStageHoldButton(id, delta) {
    畫布右上角、綜合紀錄與統計整組收進側拉抽屜（#battle-info-drawer），一顆 📊 按鈕開關。
    初始化失敗（?canvas=0、PIXI 缺檔、WebGL 不可用）時什麼都不動，原 DOM 戰鬥畫面照舊。 */
 function initBattleCanvasMode() {
-  if (typeof BattleRenderer === 'undefined') return;
+  if (UI.battleCanvasInitStarted || typeof BattleRenderer === 'undefined') return;
   var host = $id('battle-canvas-host');
   if (!host) return;
+  UI.battleCanvasInitStarted = true;
   ['battle-health-orb', 'battle-mana-orb', 'battle-xp-bar'].forEach(function (id) {
     var resource = $id(id);
     if (!resource) return;
@@ -11953,7 +12298,6 @@ function initUI() {
     UI.performanceEventsBound = true;
   }
   syncVfxQualityForTab();
-  initBattleCanvasMode();
   var battleInfoBtn = $id('btn-battle-info');
   if (battleInfoBtn) battleInfoBtn.addEventListener('click', toggleStatsPanel);
   initHero3dToggle();
@@ -11983,29 +12327,6 @@ function initUI() {
     });
   }
 
-  // 本地測試服傷害及承傷資訊放在版本更新提示前。
-  var host = window.location.hostname;
-  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-  if (isLocal) {
-    var updateBanner = $id('update-banner');
-    if (updateBanner && !$id('r-phys-absorb')) {
-      var wrap = document.createElement('span');
-      wrap.id = 'test-only-dmg-wrap';
-      wrap.style.marginLeft = '14px';
-      wrap.style.display = 'inline-flex';
-      wrap.style.gap = '10px';
-      wrap.style.verticalAlign = 'middle';
-      wrap.style.fontSize = '13px';
-      wrap.style.fontWeight = 'bold';
-      wrap.style.color = '#4ade80';
-      wrap.innerHTML =
-        '<span id="r-phys-dmg-span" style="cursor: pointer;">' + STR(188) + ' <b id="r-phys-dmg" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-magic-dmg-span" style="cursor: pointer;">' + STR(189) + ' <b id="r-magic-dmg" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-phys-span" style="cursor: pointer;">' + STR(190) + ' <b id="r-phys-absorb" style="color: #4ade80;">0</b></span>' +
-        '<span id="r-magic-span" style="cursor: pointer;">' + STR(191) + ' <b id="r-magic-absorb" style="color: #4ade80;">0</b></span>';
-      updateBanner.before(wrap);
-    }
-  }
   // 分頁
   document.querySelectorAll('.tab-btn').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -12378,6 +12699,20 @@ function initUI() {
   var inventoryGrid = $id('inventory-grid');
   if (inventoryGrid && !inventoryGrid.__virtualScrollBound) {
     inventoryGrid.__virtualScrollBound = true;
+    // 指標按下後，若捲動把同一個節點換成另一件裝備，該次點擊不能選到新物品。
+    var pressedInventoryCell = null;
+    inventoryGrid.addEventListener('pointerdown', function (e) {
+      var tile = e.target.closest('.item-cell[data-id]');
+      pressedInventoryCell = tile ? { tile: tile, id: tile.getAttribute('data-id'), source: tile.getAttribute('data-src') } : null;
+    });
+    inventoryGrid.addEventListener('click', function (e) {
+      var pressed = pressedInventoryCell;
+      pressedInventoryCell = null;
+      if (e.detail && pressed && pressed.tile.contains(e.target) &&
+        (pressed.id !== pressed.tile.getAttribute('data-id') || pressed.source !== pressed.tile.getAttribute('data-src'))) {
+        e.stopPropagation();
+      }
+    }, true);
     inventoryGrid.addEventListener('scroll', function () {
       if (!inventoryBoxVisible()) return;
       if (!inventoryGrid.hasAttribute('data-inventory-total-rows')) return;
@@ -12385,11 +12720,13 @@ function initUI() {
         inventoryGrid._invPaintNext = null;
         UI.inventoryEntryTab = UI.tab;
       }
+      if (!UI.inventoryScrolling && typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(inventoryGrid, true);
       UI.inventoryScrolling = true;
       if (UI.inventoryScrollTimer) clearTimeout(UI.inventoryScrollTimer);
       UI.inventoryScrollTimer = setTimeout(function () {
         UI.inventoryScrollTimer = null;
         UI.inventoryScrolling = false;
+        if (typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(inventoryGrid, false);
         if (UI.inventoryDetailRefreshPending) {
           UI.inventoryDetailRefreshPending = false;
           renderDetail();
@@ -12422,18 +12759,24 @@ function initUI() {
      錨點正在移動，留著只會畫在錯的位置。旗標只擋這個捲動區裡的目標，
      戰鬥區與左側屬性列的提示不受影響。 */
   var workspaceScroller = document.querySelector('#workspace-area main');
-  if (workspaceScroller && !workspaceScroller.__panelScrollBound) {
-    workspaceScroller.__panelScrollBound = true;
-    workspaceScroller.addEventListener('scroll', function () {
-      if (!UI.panelScrolling) hideTooltip();
-      UI.panelScrolling = true;
-      if (UI.panelScrollTimer) clearTimeout(UI.panelScrollTimer);
-      UI.panelScrollTimer = setTimeout(function () {
-        UI.panelScrollTimer = null;
-        UI.panelScrolling = false;
-      }, 120);
-    }, { passive: true });
+  var relicScroller = $id('relic-list');
+  function markPanelScrolling() {
+    if (!UI.panelScrolling) hideTooltip();
+    UI.panelScrolling = true;
+    if (UI.panelScrollTimer) clearTimeout(UI.panelScrollTimer);
+    UI.panelScrollTimer = setTimeout(function () {
+      UI.panelScrollTimer = null;
+      UI.panelScrolling = false;
+    }, 120);
   }
+  // 遺物清單有自己的捲動容器，scroll 不會冒泡到 main。
+  [workspaceScroller, relicScroller].forEach(function (scroller) {
+    if (!scroller || scroller.__panelScrollBound) return;
+    scroller.__panelScrollBound = true;
+    scroller.addEventListener('scroll', markPanelScrolling, { passive: true });
+    // 在滑過新卡片的 mouseover 之前先暫停提示。
+    if (scroller === relicScroller) scroller.addEventListener('wheel', markPanelScrolling, { passive: true });
+  });
   /* 捲動期間要略過的懸停事件：只認這個捲動區裡的目標。 */
   function panelScrollHoverSuppressed(e) {
     return !!(UI.panelScrolling && workspaceScroller && e && e.target &&
@@ -12634,7 +12977,7 @@ function initUI() {
         // inventory detail is being fetched for this anchor.
         hideTooltip();
         UI.pendingItemTooltip = { id: tooltipId, anchor: eqCell };
-        requestPanelData('inv', true, { detailIds: [tooltipId] });
+        requestPanelData('inv', true, { items: false, detailIds: [tooltipId] });
         return;
       }
     }
@@ -13867,17 +14210,18 @@ function stopTowerAutoFromResultModal() {
 }
 
 function showPendingTowerResultModalIfReady() {
-  if (!UI.pendingTowerResult) return;
+  var result = UI.pendingTowerResult;
+  if (!result) return;
   var towerSnapshot = uiTowerPanelSnapshot();
   var headerSnapshot = uiHeaderPanelSnapshot();
   var runtime = towerSnapshot && towerSnapshot.runtime;
-  if (!runtime || !headerSnapshot || !headerSnapshot.stats) return;
-  var result = UI.pendingTowerResult;
+  if (!runtime || !runtime.showingResult || runtime.floor !== result.floor ||
+      !headerSnapshot || !headerSnapshot.stats) return;
   UI.pendingTowerResult = null;
   showTowerResultModal(
     result,
     runtime.player,
-    runtime.boss,
+    towerCombatBosses(runtime),
     runtime.dmgDealt || 0,
     runtime.bossDmgDealt || 0,
     result.autoCountdown
@@ -13887,7 +14231,7 @@ function showPendingTowerResultModalIfReady() {
   );
 }
 
-function showTowerResultModal(r, p, b, myDmg, bDmg, options) {
+function showTowerResultModal(r, p, bosses, myDmg, bDmg, options) {
   var modal = $id('tower-result-modal');
   var title = $id('trm-title');
   var confirmBtn = $id('trm-confirm');
@@ -13907,15 +14251,14 @@ function showTowerResultModal(r, p, b, myDmg, bDmg, options) {
   if (!st) return;
   var pMax = st.hp;
   var pHp = p ? p.hp : 0;
-  var bMax = b ? b.maxHp : 1;
-  var bHp = b ? b.hp : 0;
-
   var pPct = Math.max(0, Math.round(pHp / pMax * 100));
-  var bPct = Math.max(0, Math.round(bHp / bMax * 100));
-
   var hpStatsHtml =
-    '<div style="display:flex; justify-content:space-between; margin-bottom: 4px;"><span>' + STR(1908) + '</span><span>' + fmt(Math.max(0, pHp)) + ' / ' + fmt(pMax) + ' (' + pPct + '%)</span></div>' +
-    '<div style="display:flex; justify-content:space-between;"><span>' + (b ? b.name : 'BOSS') + '：</span><span>' + fmt(Math.max(0, bHp)) + ' / ' + fmt(bMax) + ' (' + bPct + '%)</span></div>';
+    '<div style="display:flex; justify-content:space-between; margin-bottom: 4px;"><span>' + STR(1908) + '</span><span>' + fmt(Math.max(0, pHp)) + ' / ' + fmt(pMax) + ' (' + pPct + '%)</span></div>';
+  bosses.forEach(function (boss) {
+    var hp = Math.max(0, boss.hp);
+    var pct = Math.round(hp / boss.maxHp * 100);
+    hpStatsHtml += '<div style="display:flex; justify-content:space-between;"><span>' + esc(boss.name) + '：</span><span>' + fmt(hp) + ' / ' + fmt(boss.maxHp) + ' (' + pct + '%)</span></div>';
+  });
   $id('trm-hp-stats').innerHTML = hpStatsHtml;
 
   var dmgStatsHtml =

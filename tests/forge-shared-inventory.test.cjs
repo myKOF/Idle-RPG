@@ -47,7 +47,9 @@ test('SHINV-1 神鑄頁沒有第二份背包格線，只留借用插槽與寶石
 
 test('SHINV-2 四個功能切換位於法陣上方，寶石模式由功能決定', () => {
   const forge = forgeSection();
-  for (const mode of ['equip','ancient','gem','imprint']) assert.match(forge,new RegExp('id="forge-mode-'+mode+'"'));
+  const modeOrder = Array.from(forge.matchAll(/id="forge-mode-([^"]+)"/g), match => match[1]);
+  assert.deepEqual(modeOrder, ['ancient', 'equip', 'gem', 'imprint']);
+  assert.match(forge, /id="forge-mode-ancient" class="btn active"/);
   assert.ok(forge.indexOf('forge-mode-equip')<forge.indexOf('id="forge-stage"'));
   assert.doesNotMatch(forge,/forge-invtab-/);
 });
@@ -111,9 +113,10 @@ test('SHINV-4 switchTab 每次都決定背包框掛在哪一頁', () => {
 
 test('SHINV-5 神鑄頁的格子點擊是放入法陣、不可鑄造品質置灰，且不畫裝備詳情', () => {
   const body = functionBody('renderInventory');
-  assert.match(body, /itemCellHTML\(it, 'forgeinv', dimClass, forgePendingKey\)/);
+  assert.match(body, /source = forgeMode \? 'forgeinv' : 'inv'/);
+  assert.match(body, /syncInventoryCellPool\([\s\S]*?displayedItems, source, extraClassFor, pendingKeyFor/);
   assert.match(body, /divineForgeItemEligible\(it, forgeViewMode/);
-  assert.match(body, /if \(inventoryForgeMode\(\)\) return;\s*if \(UI\.inventoryScrolling\) updateSelectionUI\(\);/);
+  assert.match(body, /if \(inventoryForgeMode\(\)\) return;\s*if \(UI\.inventoryScrolling\) updateSelectionUI\(paintedCells\);/);
   // 寶石神鑄時背包框藏起來，裝備神鑄才畫背包
   assert.match(functionBody('renderForge'), /if \(!gemMode\) renderInventory\(\);/);
 });

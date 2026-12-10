@@ -257,6 +257,13 @@ function serveFileImpl(request) {
     if (request.method === 'HEAD' || st.size === 0) {
       return new Response(null, { status: range ? 206 : 200, headers: headers });
     }
+    // 開機會讀數十個小腳本。一次讀完這類檔案，省下每個檔案的串流橋接與分段傳輸。
+    if (!range && st.size <= 1024 * 1024 && /^text\/(?:javascript|css|html);/.test(info.mime)) {
+      return fs.promises.readFile(file).then(function (body) {
+        headers['Content-Length'] = String(body.length);
+        return new Response(body, { headers: headers });
+      }, notFound);
+    }
     var body = stream.Readable.toWeb(fs.createReadStream(file, { start: start, end: end }));
     return new Response(body, { status: range ? 206 : 200, headers: headers });
   }, notFound);

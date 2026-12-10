@@ -34,6 +34,8 @@ test('裝備套裝預設全解鎖（第 1/2/3 套開局即開放）', () => {
 test('神鑄需達 system_unlock 表的等級與轉生數，開放後永久保留', () => {
   const context = loadContext();
   // config/CSV/system_unlock.csv「神鑄系統」＝ 1/2
+  assert.equal(context.FORGE_UNLOCK_LEVEL, 1);
+  assert.equal(context.FORGE_UNLOCK_REINCARNATION, 2);
   context.G = { player: { level: 1, reincarnations: context.FORGE_UNLOCK_REINCARNATION - 1 }, forge: { unlocked: false } };
   assert.equal(context.forgeUnlocked(), false);
 

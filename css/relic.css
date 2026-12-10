@@ -29,6 +29,8 @@
   background:linear-gradient(100deg,#29231df5,#111114d9 68%),var(--af-stone) center / 320px;
 }
 #tab-relics .pg-title { margin-inline-end:auto; }
+#tab-relics .rl-batch-up { flex:none; }
+#tab-relics .rl-batch-up:disabled { cursor:default; }
 #tab-relics .pg-help { margin-left:0; }
 #tab-relics .pg-pill, #tab-relics .pg-help { border-color:#6c55364d; background:#101014b8; }
 #tab-relics .rl-buff { border-color:#6b5a2c; color:#f6dd9a; }
@@ -37,13 +39,13 @@
   flex:1 1 auto;
   min-height:0;
   overflow:auto;
+  contain:layout paint style;
   padding:9px 10px 22px;
   scrollbar-gutter:stable;
   border:1px solid #6f573955;
   background:
     radial-gradient(ellipse 90% 85% at 50% 2%,#1312179e,#0a0a0dd6),
     var(--af-stone) left top / 360px repeat #19181b;
-  background-attachment:scroll,local;
   box-shadow:inset 0 0 22px #050408af;
 }
 #tab-relics .rl-grid { display:grid; grid-template-columns:repeat(5,minmax(130px,1fr)); column-gap:4px; }
@@ -198,7 +200,7 @@
 .rl-ascension { position:relative; isolation:isolate; width:min(460px,100%); padding:28px 28px 24px; text-align:center; border:1px solid #b09252; border-radius:14px; background:radial-gradient(ellipse at 50% 35%,#51402366,transparent 60%),linear-gradient(160deg,#1b1915,#0a0d13); box-shadow:0 0 70px #e7bb5020,0 24px 80px #000b; animation:rl-arrive .45s ease-out both; }
 .rl-ascension-title { color:#d5b679; font-family:var(--af-serif); font-size:18px; letter-spacing:.35em; }
 .rl-ascension-art { position:relative; width:220px; height:220px; margin:8px auto; display:grid; place-items:center; }
-.rl-ascension .rl-icon { width:142px; height:142px; border-color:#f9dd95; animation:rl-icon-rise .8s cubic-bezier(.2,.8,.2,1) both; box-shadow:0 0 30px #e9c56b55; }
+.rl-ascension-art .rl-icon { width:142px; height:142px; border-color:#f9dd95; animation:rl-icon-rise .8s cubic-bezier(.2,.8,.2,1) both; box-shadow:0 0 30px #e9c56b55; }
 .rl-halo,.rl-orbit,.rl-rays { position:absolute; inset:13px; border-radius:50%; pointer-events:none; }
 .rl-halo { border:1px solid #ffdb8c80; box-shadow:0 0 25px #ffd26f70,inset 0 0 30px #f1b83935; animation:rl-halo 1.8s ease-out infinite; }
 .rl-orbit { inset:4px; border:1px dashed #f5d69080; animation:rl-orbit 14s linear infinite; }
@@ -209,10 +211,27 @@
 .rl-effect-before { color:#96938a; }
 .rl-effect-after { margin:8px 0 22px; color:#d2edbd; animation:rl-gain .75s .35s ease-out both; }
 .rl-ascension > .btn { min-width:118px; }
+.rl-batch-ascension {
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; justify-items:center; gap:12px;
+  width:min(690px,100%); max-height:min(640px,100%); min-height:0;
+}
+.rl-batch-list {
+  width:100%; min-height:0; margin:0; padding:4px 8px; overflow-y:auto; overscroll-behavior:contain;
+  scrollbar-gutter:stable; list-style:none;
+}
+.rl-batch-row {
+  display:grid; grid-template-columns:44px max-content minmax(0,1fr); align-items:center;
+  gap:clamp(6px,1.4vw,16px); padding:6px 0; text-align:left;
+}
+.rl-batch-row + .rl-batch-row { border-top:1px solid #a47b4533; }
+.rl-batch-icon { width:44px; height:44px; }
+.rl-batch-level { color:#ffe8b6; font-size:13px; font-variant-numeric:tabular-nums; }
+.rl-batch-effect { color:#d2edbd; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:reduce) { .rl-batch-icon .nfc-res-quality-fx i::before { animation:none; } }
 @keyframes rl-arrive { from { opacity:0; transform:translateY(15px) scale(.96); } to { opacity:1; transform:none; } }
 @keyframes rl-icon-rise { from { transform:translateY(12px) scale(.8); filter:brightness(2); } to { transform:none; filter:brightness(1); } }
 @keyframes rl-halo { from { transform:scale(.72); opacity:1; } to { transform:scale(1.17); opacity:0; } }
 @keyframes rl-orbit { to { transform:rotate(360deg); } }
 @keyframes rl-gain { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .rl-celebration *, #tab-relics * { animation:none !important; transition:none !important; } }
-@container game-ui (max-height:650px) { .rl-ascension { padding:18px; } .rl-ascension-art { width:170px; height:170px; } .rl-ascension .rl-icon { width:118px; height:118px; } .rl-level-rise { margin-bottom:12px; } }
+@container game-ui (max-height:650px) { .rl-ascension { padding:18px; } .rl-ascension-art { width:170px; height:170px; } .rl-ascension-art .rl-icon { width:118px; height:118px; } .rl-level-rise { margin-bottom:12px; } }

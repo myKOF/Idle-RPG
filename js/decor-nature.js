@@ -7,25 +7,31 @@ var DecorNature = (function () {
   Object.assign(SPRITE_FILES,{godBlade:'divine-god-blade',warCrown:'divine-war-crown',sunRelic:'divine-sun-relic',chainShard:'divine-chain-shard',voidGyre:'divine-void-gyre',voidPrism:'divine-void-prism',voidSpindle:'divine-void-spindle',voidLens:'divine-void-lens',seraphWing:'divine-seraph-wing',celestialHarp:'divine-celestial-harp',haloDais:'divine-halo-dais',lightLotus:'divine-light-lotus'});
   Object.assign(SPRITE_FILES,{'warRampart':'war-rampart','titanHelm':'titan-helm','charredStandard':'charred-standard','siegeWreck':'siege-wreck','emberCrater':'ember-crater','bladeGrave':'blade-grave','riftAnchor':'rift-anchor','voidArch':'void-arch','orbitCubes':'orbit-cubes','astralSpine':'astral-spine','nullBloom':'null-bloom','riftObelisk':'rift-obelisk','celestialArch':'celestial-arch','starDial':'star-dial','crystalFountain':'crystal-fountain','sanctumStairs':'sanctum-stairs','prismGarden':'prism-garden','fallenCapital':'fallen-capital'});
   var GROUND_FILES={god_battlefield:'ground_god_battlefield',god_chaos:'ground_god_chaos',god_sanctuary:'ground_god_sanctuary'};
-  var sprites={},loading=null;
+  var sprites={},loading=null,inFlight=Object.create(null);
   SPRITE_FILES.mistTree='mist-elder';SPRITE_FILES.lavaOutcrop='lava-outcrop';SPRITE_FILES.stormSpire='storm-spire';
   SPRITE_FILES.rootGate='root-arch';SPRITE_FILES.lavaVent='lava-vent';SPRITE_FILES.windPine='wind-pine';
   ['A','B','C'].forEach(function(v){SPRITE_FILES['magmaPool'+v]='magma-pool-'+v.toLowerCase();SPRITE_FILES['burningLog'+v]='burning-log-'+v.toLowerCase();SPRITE_FILES['slagBoulder'+v]='slag-boulder-'+v.toLowerCase();});
   var scriptRoot=typeof document!=='undefined'&&document.currentScript?new URL('../',document.currentScript.src).href:null;
   function registerImages(images){Object.keys(images).forEach(function(key){sprites[key]=images[key];});}
-  function loadImages(base,loader){
-    if(Object.keys(SPRITE_FILES).concat(Object.keys(GROUND_FILES)).every(function(key){return !!sprites[key];}))return Promise.resolve();
-    if(loading)return loading;
+  function loadImages(base,loader,keys){
+    var all=!keys;
+    keys=keys||Object.keys(SPRITE_FILES).concat(Object.keys(GROUND_FILES));
+    if(keys.every(function(key){return !!sprites[key];}))return Promise.resolve();
+    if(all&&loading)return loading;
     base=base||scriptRoot||(typeof location!=='undefined'?new URL('./',location.href).href:'');
     loader=loader||function(url){
       if(typeof createImageBitmap==='function')return fetch(url).then(function(response){if(!response.ok)throw new Error('Scene sprite HTTP '+response.status+': '+url);return response.blob();}).then(function(blob){return createImageBitmap(blob);});
       return new Promise(function(resolve,reject){var image=new Image();image.onload=function(){resolve(image);};image.onerror=function(){reject(new Error('Scene sprite load: '+url));};image.src=url;});
     };
-    loading=Promise.all(Object.keys(SPRITE_FILES).concat(Object.keys(GROUND_FILES)).map(function(key){
+    var batch=Promise.all(keys.map(function(key){
       if(sprites[key])return;
+      if(inFlight[key])return inFlight[key];
       var file=GROUND_FILES[key]?'images/ground/'+GROUND_FILES[key]+'.png?v=20261031-sanctuary-ornate':'images/scene/'+SPRITE_FILES[key]+'.png?v=20261030-painted-realms';
-      return loader(new URL(file,base).href).then(function(image){sprites[key]=image;});
-    })).then(function(){loading=null;},function(error){loading=null;throw error;});
+      inFlight[key]=loader(new URL(file,base).href).then(function(image){sprites[key]=image;}).finally(function(){delete inFlight[key];});
+      return inFlight[key];
+    }));
+    if(!all)return batch;
+    loading=batch.then(function(){loading=null;},function(error){loading=null;throw error;});
     return loading;
   }
   function wholeSprite(g,key,w,h){
@@ -313,13 +319,18 @@ var DecorNature = (function () {
       wrap(function(){stroke(g,pts,'rgba(0,0,0,.4)',1.5);});
     }
   }
+  function bodyImageKey(type,style,variant) {
+    if(type==='magmaPool'||type==='burningLog'||type==='slagBoulder')return type+['A','B','C'][(variant||0)%3];
+    if(type==='skullPile')return 'giantBones';
+    if(SPRITE_FILES[type]&&(type!=='stump'||!style.snow))return type;
+    if(type==='crystals'||type==='spire'&&(style.theme==='Icefield'||style.theme==='god_chaos'))return style.theme==='Icefield'?'ice':'void';
+    return null;
+  }
   function drawBody(g,type,x,y,w,h,seed,style,variant) {
     style=style||DEFAULT_STYLE;
     var r=rng(seed);g.save();g.translate(x,y);
-    if(type==='magmaPool'||type==='burningLog'||type==='slagBoulder')wholeSprite(g,type+['A','B','C'][(variant||0)%3],w,h);
-    else if(type==='skullPile')wholeSprite(g,'giantBones',w,h);
-    else if(SPRITE_FILES[type]&&(type!=='stump'||!style.snow))wholeSprite(g,type,w,h);
-    else if(type==='crystals'||type==='spire'&&(style.theme==='Icefield'||style.theme==='god_chaos'))wholeSprite(g,style.theme==='Icefield'?'ice':'void',w,h);
+    var imageKey=bodyImageKey(type,style,variant);
+    if(imageKey)wholeSprite(g,imageKey,w,h);
     else if(type==='rock')rock(g,r,w,h,style);
     else if(type==='fern')fern(g,r,w,h);
     else if(type==='reeds')reeds(g,r,w,h);
@@ -356,5 +367,5 @@ var DecorNature = (function () {
     } else throw new Error('Unknown nature ground: '+type);
     g.restore();
   }
-  return { drawGround:drawGround, groundFiles:GROUND_FILES, drawBody:drawBody, drawContact:drawContact, drawSurface:drawSurface, drawArenaFloor:drawArenaFloor, loadImages:loadImages, registerImages:registerImages, spriteSize:function(key){var image=sprites[key];if(!image)throw new Error("Scene sprite not loaded: "+key);return {width:image.width,height:image.height};}, spriteFiles:SPRITE_FILES };
+  return { drawGround:drawGround, groundFiles:GROUND_FILES, drawBody:drawBody, bodyImageKey:bodyImageKey, drawContact:drawContact, drawSurface:drawSurface, drawArenaFloor:drawArenaFloor, loadImages:loadImages, registerImages:registerImages, spriteSize:function(key){var image=sprites[key];if(!image)throw new Error("Scene sprite not loaded: "+key);return {width:image.width,height:image.height};}, spriteFiles:SPRITE_FILES };
 })();

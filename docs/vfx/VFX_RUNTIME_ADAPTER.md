@@ -699,3 +699,7 @@ Core內部play／setTransform可帶elevation（非負有限世界單位，預設
 ### 2026-11-30：火龍捲與水龍捲保持直立
 
 `field-fire-tornado`、`field-water-tornado`、`fire-tornado`、`fire-tornado-inferno`、`fire-tornado-infinite` 及 `ground-tornado-fire／water／wind` 的全部可繪圖層標記 `perspective:false`。沿用既有完整保形路由，整份退出場景透視網格，以柱腳共用遠近倍率；柱身、外暈與粒子維持作者相對位置及比例，左右兩側不再因高度被拉斜。`cameraDepth` 保留預設啟用，仍隨鏡頭遠近等比縮放，原有圖層投影／旋轉、動畫相位、權威位置／半徑／移動及壽命保持。新加可繪圖層也須標記，避免整份掉回場景層；怒海狂濤巨型水柱原已走同一保形後端，維持原路徑。
+
+### 隕石術分開派送爆炸與熔岩坑
+
+火球術第 7 階的 meteor-impact-burst 事件從受擊角色播放爆炸圖層，meteor-crater 從觸發地板角色播放坑痕圖層。只有一份角色專用圖層的 Preset 可直接填入對應欄位。熔岩坑事件攜帶傷害半徑與持續時間，會按該時長播放並獨立回收。雷隕天落、雷隕天地碎與天穹崩裂的火雷隕石使用相同分流。舊事件仍可使用合成 Preset 的相容播放。

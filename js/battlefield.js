@@ -121,7 +121,9 @@ function bfClampTowerPoint(pos, radius, arena) {
 function bfClampTowerCombatants() {
   if (!bfTowerArena()) return;
   bfClampTowerPoint(TOWER.playerPos, bfPlayerBodyRadius());
-  if (TOWER.boss) bfClampTowerPoint(bfPos(TOWER.boss), bfEntityRadius(TOWER.boss));
+  towerCombatBosses(TOWER).forEach(function (boss) {
+    bfClampTowerPoint(bfPos(boss), bfEntityRadius(boss));
+  });
 }
 
 /* ---- 地形障礙（js/battle-terrain.js）----

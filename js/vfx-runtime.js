@@ -981,6 +981,9 @@ var VFXRuntime = (function () {
       if (aimAttack && !isNum(spec.area.a)) { params.rotation = attackFacing(spec,presetId); params.facingBeforeOuterScale = true; }
       // Worker 以 0 表示未指定倍率；不能把原尺寸的範圍攻擊縮到消失。
       var sizeMult = aimAttack && Number(spec.sizeMult) > 0 ? Number(spec.sizeMult) : 1;
+      if (spec.variant === 'meteor-crater' && spec.dur > 0) {
+        params.timeScale = presetDurations[presetId] / spec.dur;
+      }
       return !!play(rt, presetId, params, profile.areaScale * sizeMult);
     }
 
@@ -1980,6 +1983,11 @@ var VFXRuntime = (function () {
         case 'hit':
           /* 整份標了不受畫面透視影響的走 billboard 層（見 fxRtFor），其餘維持場景層 */
           var hitRt = fxRtFor(presetId);
+          if (spec.variant === 'meteor-impact-burst' && spec.area) {
+            var burst = impactGroundParts[presetId] ? impactGroundParts[presetId].burst : presetId;
+            ok = !burst || playOnArea(hitRt, burst, spec);
+            break;
+          }
           if(spec.area && spec.area.knifeImpact) {
             ok=!!play(hitRt,presetId,Object.assign(defaultSize(presetId,hitScaleOf(spec,tuning(presetId,'hitScale'))),{position:areaCentre(spec.area)}));
             break;
@@ -1998,7 +2006,12 @@ var VFXRuntime = (function () {
           ok = playOnPlayer(fxRtFor(presetId), presetId, spec);
           break;
         case 'field': case 'ground':
-          ok = playGround(presetId, spec, role);
+          if (role === 'ground' && spec.variant === 'meteor-crater' && spec.area) {
+            var floor = impactGroundParts[presetId] ? impactGroundParts[presetId].ground : presetId;
+            ok = playOnArea(rtZone, floor, spec);
+          } else {
+            ok = playGround(presetId, spec, role);
+          }
           break;
         case 'attack':
           if (spec.variant === 'wind-chaser-slash' || spec.variant === 'wind-chaser-spin') {
@@ -2599,6 +2612,25 @@ var VFXRuntime = (function () {
     });
   }
 
+  function registerStartupPresets(adapter, presets) {
+    var next = 0;
+    var now = typeof performance !== 'undefined' ? function () { return performance.now(); } : Date.now;
+    function batch() {
+      var deadline = now() + 4;
+      var end = Math.min(presets.length, next + 8);
+      while (next < end) {
+        var preset = presets[next++];
+        // 保留逐份錯誤隔離與註冊順序。單份完成後才讓出畫格。
+        try { adapter.registerPresets([preset]); }
+        catch (e) { console.error('[vfx-runtime] preset「' + preset.id + '」註冊失敗，已略過：', e && e.message ? e.message : e); }
+        if (now() >= deadline) break;
+      }
+      if (next === presets.length) return adapter;
+      return new Promise(function (resume) { setTimeout(resume, 0); }).then(batch);
+    }
+    return batch();
+  }
+
   /* battle-renderer 在 init 成功之後呼叫；回傳 Promise<adapter | null>。
      任何一步失敗都回 null——顯示層會整批退回舊畫法，不會半殘。 */
   function boot(o) {
@@ -2633,13 +2665,8 @@ var VFXRuntime = (function () {
         });
         var ids = collectPresetIds();
         return loadPresets(ids, opts.presetBase).then(function (presets) {
-          /* 一份不合法的 preset 不該讓整場特效全部退回舊畫法（舊畫法不涵蓋新特效）：
-             逐份註冊，壞的大聲報錯並略過，只有那一個特效缺席。 */
-          presets.forEach(function (p) {
-            try { adapter.registerPresets([p]); }
-            catch (e) { console.error('[vfx-runtime] preset「' + p.id + '」註冊失敗，已略過：', e && e.message ? e.message : e); }
-          });
-          return adapter;
+          // 資料一次抵達時分批註冊，讓背包和戰場在批次之間繼續產生畫格。
+          return registerStartupPresets(adapter, presets);
         });
       })
       .catch(function (err) {

@@ -49,34 +49,37 @@ var SaveStorage = (function () {
         sessionStorage.removeItem(RESUME_KEY);
       } catch (e) {}
     }
-    var finish = function (folderBest, manualScan) {
+    var cache = new Promise(function (resolve) {
       idbGetAutoV2(function (raw) {
-        var cacheBest = null;
         var data = parseSaveTextV2(raw);
-        if (data) cacheBest = { data: data, savedAt: Number(data.savedAt) || 0 };
-        var resume = !!(resumeAt && cacheBest && cacheBest.savedAt === resumeAt);
-        var best = resume ? cacheBest : chooseNewestSaveV2(folderBest, cacheBest);
-        var info = bootSaveInfo(best, folderBest, cacheBest);
-        info.resume = resume;
-        info.cacheSave = cacheBest && cacheBest.data;
-        info.folderAuto = folderBest ? autoSaveMetaV2() : null;
-        info.manualScan = manualScan;
-        cb(best ? best.data : null, info);
+        resolve(data ? { data: data, savedAt: Number(data.savedAt) || 0 } : null);
       });
-    };
-    if (!window.showDirectoryPicker && !desktopDir()) { finish(null); return; }
-    idbGetDir(function (stored) {
-      if (!stored || !isValidSaveDirectoryV2(stored)) { finish(null); return; }
-      stored.requestPermission({ mode: 'readwrite' }).then(function (perm) {
-        if (perm !== 'granted') { finish(null); return; }
+    });
+    var folder = new Promise(function (resolve) {
+      if (!window.showDirectoryPicker && !desktopDir()) { resolve(null); return; }
+      idbGetDir(resolve);
+    }).then(function (stored) {
+      if (!stored || !isValidSaveDirectoryV2(stored)) return null;
+      return stored.requestPermission({ mode: 'readwrite' }).then(function (perm) {
+        if (perm !== 'granted') return null;
         _saveDir = stored;
-        /* 開機只需要目前自動存檔；逐一讀取所有手動存檔 metadata 會把
-           Worker 啟動與第一個背包面板一起阻塞數秒。手動存檔索引不影響
-           本次要載入的 auto save，改在回呼交回控制權後背景同步。 */
-        readFolderAutoV2(function (folderBest) {
-          finish(folderBest, scanManualMetadataV2().catch(function () {}));
-        });
-      }).catch(function () { finish(null); });
+        return new Promise(function (resolve) { readFolderAutoV2(resolve); });
+      });
+    }).catch(function () { return null; });
+    // 等兩種來源後才決定用哪份，避免把較新的桌面／雲端進度蓋掉。
+    Promise.all([cache, folder]).then(function (results) {
+      var cacheBest = results[0], folderBest = results[1];
+      var resume = !!(resumeAt && cacheBest && cacheBest.savedAt === resumeAt);
+      var best = resume ? cacheBest : chooseNewestSaveV2(folderBest, cacheBest);
+      var info = bootSaveInfo(best, folderBest, cacheBest);
+      info.resume = resume;
+      info.cacheSave = cacheBest && cacheBest.data;
+      info.folderAuto = folderBest ? autoSaveMetaV2() : null;
+      // 開始選單的手動檔索引只掃一次。繼續與 Worker 重啟都只需要自動檔。
+      if (allowResume && !resume && _saveDir) {
+        info.manualScan = Promise.resolve().then(scanManualMetadataV2).catch(function () {});
+      }
+      cb(best ? best.data : null, info);
     });
   }
 
@@ -105,9 +108,11 @@ var SaveStorage = (function () {
   function isDesktopFolder(dir) { return !!(dir && dir.isDesktop); }
   function desktopDir() { return (typeof DesktopSaveDir !== 'undefined' && DesktopSaveDir) ? DesktopSaveDir : null; }
   function thenAutoFolder(json, meta, done, strict) {
-    return function (err) {
+    return function (err, payload) {
       if (err || !_saveDir || (!strict && !isDesktopFolder(_saveDir))) { done(err); return; }
-      coalescedPersist('folder', writeFolderAuto, json, meta, function (folderErr) {
+      // 將同一份快照已完成的壓縮結果交給資料夾，避免大型存檔再做一次 gzip。
+      var write = function (raw, snapshotMeta, finish) { writeFolderAuto(raw, snapshotMeta, finish, payload); };
+      coalescedPersist('folder', write, json, meta, function (folderErr) {
         if (folderErr && !strict) console.error('[storage] 存檔檔寫入失敗（IndexedDB 已寫入，下次自動存檔會重試）:', folderErr);
         done(strict ? folderErr : null);
       }, true);
@@ -123,18 +128,18 @@ var SaveStorage = (function () {
         removeLegacyRecordPayloadsV2();
       }
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-      idbSetAutoV2(json, function (err) {
+      idbSetAutoV2(json, function (err, payload) {
         if (err) { done(err); return; }
         if (!_saveDir) writeAutoMetaV2(meta);
-        done(null);
+        done(null, payload);
       });
     } catch (e) { done(e); }
   }
 
   /* 存檔資料夾同步：把最新快照寫成實體檔案 */
-  function writeFolderAuto(json, meta, done) {
+  function writeFolderAuto(json, meta, done, payload) {
     if (!_saveDir) { done(null); return; } // 未連接資料夾不算失敗
-    writeRawToFolder(AUTO_FOLDER_FILE_V2, json).then(function (info) {
+    writeRawToFolder(AUTO_FOLDER_FILE_V2, json, payload).then(function (info) {
       var m = {};
       for (var k in meta) m[k] = meta[k];
       m.id = 'auto_current';
@@ -189,9 +194,9 @@ var SaveStorage = (function () {
     autoNow: function (json, meta, done) {
       done = thenAutoFolder(json, meta, done, true); // 關窗前必須確認所有已連接的儲存目標寫完
       // 明確操作需等到IndexedDB交易完成，不以主端鏡像或手動另存檔替代。
-      idbSetAutoV2(json, function (err) {
+      idbSetAutoV2(json, function (err, payload) {
         if (err) { done(err); return; }
-        try { writeAutoMetaV2(meta); done(null); } catch (error) { done(error); }
+        try { writeAutoMetaV2(meta); done(null, payload); } catch (error) { done(error); }
       }, { strict: true });
     },
     shutdown: writeAuto,
@@ -236,36 +241,49 @@ var SaveStorage = (function () {
      savedAt 才不會停在一個從未落地的時間點上。
 
      shutdown與autoNow同樣共用auto佇列並採嚴格立即寫入，舊auto不得在離頁快照之後覆寫。 */
-  var _writeSlots = {};   // kind -> { running, next:{json,meta}, waiters:[done] }
+  var _writeSlots = {};   // kind -> { running, startScheduled, next:{json,meta}, waiters:[done] }
 
   function coalescedPersist(kind, writer, json, meta, done, immediate) {
     var slot = _writeSlots[kind];
-    if (!slot) slot = _writeSlots[kind] = { running: false, next: null, waiters: [] };
+    if (!slot) slot = _writeSlots[kind] = { running: false, startScheduled: null, next: null, waiters: [] };
     // 玩家立即存檔與週期auto共用順序；不能讓已排程的舊auto在新進度之後覆蓋。
     var strict = !!immediate || !!(slot.next && slot.next.immediate);
     slot.next = { json: json, meta: meta, writer: strict && kind === 'auto' ? WRITERS.autoNow : writer, immediate: strict };
     slot.waiters.push(done);
-    if (slot.running) return;                 // 飛行中：等它寫完後由 pump 接續最新的一筆
+    if (slot.running) {
+      // 只接手仍在等 idle 的工作。已開始寫入時由 finish 保持順序。
+      if (strict && slot.startScheduled) slot.startScheduled();
+      return;
+    }
     slot.running = true;
 
-    var pump = function () {
+    function write() {
       var job = slot.next;
       var waiters = slot.waiters;
       slot.next = null;
       slot.waiters = [];
-      if (!job) { slot.running = false; return; }
       var finish = function (err) {
         for (var i = 0; i < waiters.length; i++) {
           try { waiters[i](err); } catch (e) {}
         }
         pump();   // 寫入期間若又有新的請求進來，這裡接著寫最新那份
       };
-      var write = function () {
-        try { job.writer(job.json, job.meta, finish); }
-        catch (e) { finish(e); }
+      try { job.writer(job.json, job.meta, finish); }
+      catch (e) { finish(e); }
+    }
+
+    function pump() {
+      if (!slot.next) { slot.running = false; return; }
+      if (slot.next.immediate) { write(); return; }
+      // 到 idle 才選快照，讓等待期間送來的新快照可以直接取代舊的。
+      var start = function () {
+        if (slot.startScheduled !== start) return;
+        slot.startScheduled = null;
+        write();
       };
-      if (job.immediate) write(); else runWhenIdle(write);
-    };
+      slot.startScheduled = start;
+      runWhenIdle(start);
+    }
     pump();
   }
 

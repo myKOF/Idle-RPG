@@ -123,7 +123,10 @@
 // v87：levelup新增count，傳遞本次連升級數；顯示端最多保留10次待播、每200ms一次。
 // v88：chest.open的rewards逐次保留，opening為零起算箱序；依箱／輪／掉落序排列，不合併。
 // v89：inv 可用 itemEvaluation:false 略過逐件 score／slots，預設仍包含兩欄。
-var WORKER_PROTOCOL_VERSION = 89;
+// v90：battle.tower 與 tower.runtime 投影 bosses；額外首領以 tb-float-N 定址。
+// v91：relic.upgradeAll 一次結算全部遺物，回傳各有變動的等級差（101 → 102）。
+/* v92：battle.combatRating 投影目前攻防數值及生效中的效果。 */
+var WORKER_PROTOCOL_VERSION = 92;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -266,7 +269,7 @@ var EVENT_KINDS = {
   /* { act, elId, target, lockMs, sfx? }  角色動作（v36）；sfx（v73）＝Skills2「施放音效」的 id，硬直結束那一刻播。模擬層只說「發生了什麼動作」，
      姿勢與播放時序完全由顯示層決定（js/battle-renderer.js onAct）。
      act     'cast'＝開始施放技能（js/skills.js beginSkillCast：施放硬直的起點，技能共用）。
-             v75 塔BOSS另送 attack／cast，elId=tb-float、target=tp-float；lockMs是完整動作鎖，傷害仍按原技能時序。
+             塔BOSS另送 attack／cast，elId=tb-float 或 tb-float-N、target=tp-float；lockMs是完整動作鎖。
              超神重複施放、暴風之舞化身這類自動連發不送：每一下都播施法姿勢會一直從頭抽搐。
      elId    施放者的浮字圖層（pv-float＝野外、tp-float＝高塔），定址同 FLOAT。
      target  主要目標的圖層 id（mv-float-N／tb-float），沒有就 null；顯示層據此面向目標。
@@ -397,6 +400,7 @@ var COMMANDS = {
   /* -- 遺物（js/relic.js）：升一級，消耗下一級的升級數量件同名遺物。成功回 null，失敗回錯誤字串。
      等級會改背包上限、高塔限時等兩端共算的數值，所以 inv／tower 一起標髒。 -- */
   'relic.upgrade':         { fn: 'relicUpgrade',     args: { relicId: 'int' }, limit: { relicId: { min: 1 } }, dirty: ['header', 'inv', 'tower'] },
+  'relic.upgradeAll':      { fn: 'relicUpgradeAll',  args: {},                                    dirty: ['header', 'inv', 'tower'] },
   /* -- 熔爐寶箱（js/chest.js）--
      開啟：開 count 個（超過持有數時開到持有數為止），成功回 { chestId, opened, doubled, rewards, equip }，失敗回錯誤字串。
      寶箱可開出遺物、裝備、寶石、符文與邀請券，所以 inv／gems／tower 一起標髒。升級：成功回 null，失敗回錯誤字串。 */

@@ -9,6 +9,39 @@ const Runtime = require('../js/vfx-runtime.js');
 const disc = require('../vfx/presets/orb-void-disc.json');
 const source = fs.readFileSync(require.resolve('../js/battle-renderer.js'), 'utf8');
 
+test('啟動時大量特效分批註冊，中間讓出執行權並保持順序', async () => {
+  let clock = 0;
+  const timers = [], attempted = [], errors = [];
+  const c = vm.createContext({
+    performance: { now: () => clock },
+    setTimeout: (fn, ms) => { assert.equal(ms, 0); timers.push(fn); },
+    console: { error: (...args) => errors.push(args) }
+  });
+  const runtime = fs.readFileSync(require.resolve('../js/vfx-runtime.js'), 'utf8');
+  vm.runInContext(extractFunction(runtime, 'registerStartupPresets'), c);
+  const presets = Array.from({ length: 12 }, (_, id) => ({ id }));
+  const adapter = { registerPresets([p]) {
+    attempted.push(p.id);
+    clock += 2;
+    if (p.id === 3) throw new Error('bad preset');
+  } };
+  let result;
+  const boot = Promise.resolve(c.registerStartupPresets(adapter, presets)).then(value => { result = value; });
+  assert.deepEqual(attempted, [0, 1]);
+  assert.equal(result, undefined);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(timers.length, 1);
+    timers.shift()();
+    await Promise.resolve();
+    assert.equal(attempted.length, 4 + 2 * i);
+  }
+  await boot;
+  assert.equal(result, adapter);
+  assert.equal(timers.length, 0);
+  assert.equal(errors.length, 1);
+  assert.deepEqual(attempted, presets.map(p => p.id));
+});
+
 function harness({ legacy = false, absent = false } = {}) {
   let resolve, reject, now = 0;
   const boot = new Promise((yes, no) => { resolve = yes; reject = no; });

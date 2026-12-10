@@ -98,6 +98,46 @@ test('CPU 預算用完時把剩餘欠帳留到下一次 loop，不在單次呼�
   assert.ok(context._catchupDebt < before, '後續 loop 應繼續消化欠帳');
 });
 
+test('前景欠帳以可讓出事件迴圈的批次加快補算，背景維持原排程', () => {
+  const { context, clock } = loadWorkerContext(100000, 1);
+  const timers = [];
+  context.setTimeout = (fn, ms) => timers.push({ fn, ms });
+  context._loopTimer = 1;
+  context._booted = true;
+  context._lastTickAt = clock.now;
+  context.onVisibility({ hidden: true });
+  driveLoop(context, clock, { advanceMs: 60000 });
+  assert.equal(timers.length, 0);
+  context.onVisibility({ hidden: false });
+  driveLoop(context, clock, { advanceMs: 100, times: 2 });
+  assert.equal(timers.length, 1);
+  const before = context._catchupDebt;
+  const batch = timers.shift();
+  assert.ok(batch.ms > 0 && batch.ms < context.TICK_MS);
+  clock.now += batch.ms;
+  batch.fn();
+  assert.ok(context._catchupDebt < before);
+  assert.equal(timers.length, 1);
+});
+
+test('刷新比恢復後第一步早到時，存檔保留尚未計入欠帳的背景時間', () => {
+  const { context, clock } = loadWorkerContext();
+  vm.runInContext(workerSrc.match(/^function requestPersist\([^]*?^}/m)[0], context);
+  context.G = { savedAt: 0 };
+  context._booted = true;
+  context._lastTickAt = clock.now;
+  context._catchupDebt = 12;
+  context.MSG_OUT = { PERSIST: 'persist' };
+  context.AUTO_FOLDER_FILE_V2 = 'IC_autosave.json';
+  context.saveRecMeta = () => ({});
+  let saved;
+  context.post = (_kind, msg) => { saved = JSON.parse(msg.payload.json); };
+  clock.now += 3600000;
+  context.requestPersist('shutdown');
+  assert.equal(saved.savedAt, clock.now - 3612000);
+  assert.equal(context._catchupDebt, 12, '存檔只讀取欠帳，不重複推進模擬');
+});
+
 test('欠帳上限與離線收益一致，背景掛機不比關掉遊戲更優待', () => {
   const { context, clock } = loadWorkerContext();
   context._booted = true;
@@ -121,6 +161,7 @@ test('分頁隱藏只落地存檔，不再結算離線收益', () => {
   context.applyOfflineProgress = () => { actions.push(['offline']); return { seconds: 61 }; };
   context._lastTickAt = clock.now;
 
+  context.onVisibility({ hidden: true, at: clock.now });
   context.onVisibility({ hidden: true, at: clock.now });
   assert.deepEqual(actions, [['persist', 'shutdown']]);
 
@@ -158,7 +199,7 @@ test('背景分頁跳過非必要渲染與輪詢，只保留最新傷害浮字',
   assert.match(uiSrc, /function handleVisibilityChange\(\)[\s\S]*?clearBackgroundEnemyFloats\(\)[\s\S]*?showBackgroundLatestEnemyFloat\(\)/);
   assert.match(shimSrc, /function shimSetBackground\(hidden\)/);
   assert.match(shimSrc, /kind === 'float' && _shimBackground/);
-  assert.match(workerSrc, /function onVisibility\([\s\S]*?shimSetBackground\(!!\(msg && msg\.hidden\)\)/);
+  assert.match(workerSrc, /function onVisibility\([\s\S]*?_backgroundHidden = !!msg\.hidden[\s\S]*?shimSetBackground\(_backgroundHidden\)/);
   assert.match(uiSrc, /function renderStatsPanel\([^)]*\) \{\s*if \(uiRenderingSuspended\(\)\) return;/);
   assert.match(mainSrc, /function checkForUpdates\(\) \{\s*if \(typeof document !== 'undefined' && document\.hidden\) return;/);
   assert.match(autoreloadSrc, /function poll\(\) \{\s*if \(document\.hidden\) return;/);
@@ -238,13 +279,14 @@ test('回前景與連續切頁合併成一次首畫後的可見面板請求', ()
   assert.deepEqual(requested, ['battle', 'equip', 'inv']);
 });
 
-test('背景停止被動面板請求，迷你戰況保留戰鬥與頂欄', () => {
-  const start = uiSrc.indexOf('WorkerBridge.on(MSG_OUT.TICK,');
+test('背景停止被動面板請求，前景補算時降低戰場請求頻率', () => {
+  const start = uiSrc.indexOf('var lastCatchupBattleRefreshAt');
   const body = uiSrc.slice(start, uiSrc.indexOf('WorkerBridge.on(MSG_OUT.VISUAL,', start));
   const requests = [];
-  let tick;
+  let tick, now = 100000;
   const c = vm.createContext({
     WorkerBridge: { on(_kind, fn) { tick = fn; } }, MSG_OUT: { TICK: 'tick' },
+    Date: { now: () => now },
     UI: { tab: 'gems', dirty: {} }, MINI: { desktop: false },
     uiPanelRefreshScheduled: false, hidden: true,
     UI_WORKER_STATE: { panelSubscriptions: { battle: true, gems: true, header: true } },
@@ -263,4 +305,54 @@ test('背景停止被動面板請求，迷你戰況保留戰鬥與頂欄', () =>
   c.uiPanelRefreshScheduled = true;
   tick({ dirty });
   assert.deepEqual(requests, ['battle', 'header']);
+  c.uiPanelRefreshScheduled = false;
+  requests.length = 0;
+  tick({ dirty, catchup: 400 });
+  now += 200;
+  tick({ dirty, catchup: 380 });
+  assert.deepEqual(requests, ['battle', 'gems', 'header', 'gems', 'header']);
+  requests.length = 0;
+  now += 800;
+  tick({ dirty, catchup: 100 });
+  now += 200;
+  tick({ dirty, catchup: 0 });
+  assert.deepEqual(requests, ['battle', 'gems', 'header', 'battle', 'gems', 'header']);
+});
+
+test('寶石頁在首畫後使用快照，缺少資料時等待面板回應', () => {
+  const frames = [], tasks = [], requested = [];
+  const cached = { header: {} };
+  let paints = 0;
+  const c = vm.createContext({
+    UI: { tab: 'gems', dirty: { gems: true }, gemsEntryPending: true },
+    UI_WORKER_STATE: { panelRequests: {} },
+    uiPanelRefreshScheduled: false, uiPanelRefreshOnResume: false,
+    uiRenderingSuspended: () => false, inventoryBoxVisible: () => false,
+    validUiPanelKey: () => true, requestPanelData: key => requested.push(key),
+    requestAnimationFrame: fn => frames.push(fn), setTimeout: fn => tasks.push(fn),
+    peekUiPanelData: key => cached[key], renderGems: () => paints++,
+    uiTickStep(_name, fn) { fn(); return true; }
+  });
+  for (const name of ['scheduleVisibleUiPanelRefresh', 'paintGemsOnEntry']) {
+    vm.runInContext(uiSrc.match(new RegExp('^function ' + name + '\\([^]*?^}', 'm'))[0], c);
+  }
+  function switchToGems() {
+    c.scheduleVisibleUiPanelRefresh(false);
+    frames.shift()();
+    frames.shift()();
+    tasks.shift()();
+  }
+  switchToGems();
+  assert.deepEqual(requested, ['gems']);
+  assert.equal(paints, 0);
+  assert.equal(c.UI.gemsEntryPending, true);
+  cached.gems = {};
+  c.paintGemsOnEntry();
+  c.paintGemsOnEntry();
+  assert.equal(paints, 1);
+  assert.equal(c.UI.dirty.gems, false);
+  c.UI.gemsEntryPending = true;
+  switchToGems();
+  assert.equal(paints, 2);
+  assert.equal(c.UI.gemsEntryPending, false);
 });

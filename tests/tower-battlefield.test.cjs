@@ -143,7 +143,7 @@ test('打不到時冷卻停在 ready 不累積：BOSS 走不過來就不出手�
   assert.equal(s.log.boss.length, 0);
   assert.equal(s.log.player.length, 0);
   assert.equal(b.atkCd, 0);
-  assert.equal(s.c.TOWER.specialCd, 0);
+  assert.equal(b.specialCd, 0);
   assert.equal(s.c.TOWER.player.atkCd, 0);
   // 走進射程先普攻，播完才接蓄力重擊；不能同時出兩個動作，也不累積欠債。
   b.pos.x = s.c.bfPlayerPos().x + 60;
@@ -173,14 +173,14 @@ test('登場：等黑幕消失後雙方立即互相靠近；黑幕中不移動�
   assert.ok(intro >= 2 && intro <= 3, '轉場約 2～3 秒（使用者要求）');
   const b = s.c.TOWER.boss;
   const start = { x: b.pos.x, y: b.pos.y };
-  const home = { ...s.c.TOWER.playerPos }, cooldowns = [b.atkCd, s.c.TOWER.player.atkCd, s.c.TOWER.specialCd];
+  const home = { ...s.c.TOWER.playerPos }, cooldowns = [b.atkCd, s.c.TOWER.player.atkCd, b.specialCd];
   s.tick(intro);
   assert.equal(s.c.TOWER.elapsed, 0);
   assert.equal(b.pos.x, start.x);
   assert.equal(b.pos.y, start.y);
   assert.equal(s.c.TOWER.playerPos.x, home.x);
   assert.equal(s.c.TOWER.playerPos.y, home.y);
-  assert.deepStrictEqual([b.atkCd, s.c.TOWER.player.atkCd, s.c.TOWER.specialCd], cooldowns);
+  assert.deepStrictEqual([b.atkCd, s.c.TOWER.player.atkCd, b.specialCd], cooldowns);
   assert.equal(s.log.player.length + s.log.boss.length, 0);
   s.tick(.1);
   assert.ok(Math.abs(b.pos.x - (start.x - b.runSpeed * .1)) < 1e-7);

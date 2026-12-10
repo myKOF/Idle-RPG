@@ -1748,7 +1748,7 @@ var BattleDecor = (function () {
   };
   /* 背景建圖 Worker（相對於 index.html）。改了 decor-sculpt／decor-nature／battle-decor 要一起更新
      這裡的版本與 Worker 檔內 importScripts 的版本字串，否則 Worker 會吃到快取的舊畫法。 */
-  var ATLAS_WORKER_URL = 'js/worker/decor-atlas.worker.js?v=1.0.26';
+  var ATLAS_WORKER_URL = 'js/worker/decor-atlas.worker.js?v=20261210-scene-images-v1';
   var VARIANTS = 3;          // 每種擺件／地面裝飾畫幾個變體
   var TEX_SCALE = 1.5;       // 圖集解析度（畫面放大或高 DPI 時仍清楚；開 mipmap 避免縮小時閃爍）
 
@@ -1876,6 +1876,19 @@ var BattleDecor = (function () {
 
   function buildAtlas(kitKey, deep) {
     var plan = planAtlas(kitKey, deep);
+    stepAtlas(plan, Infinity);
+    return plan;
+  }
+
+  async function buildLoadedAtlas(kitKey, deep, base) {
+    var plan = planAtlas(kitKey, deep);
+    var keys = new Set();
+    plan.specs.forEach(function (spec) {
+      if (spec.kind !== 'prop' || !spec.nature || spec.sharedFrame) return;
+      var key = DecorNature.bodyImageKey(spec.type, spec.natureStyle, spec.variant);
+      if (key) keys.add(key);
+    });
+    await DecorNature.loadImages(base, undefined, Array.from(keys));
     stepAtlas(plan, Infinity);
     return plan;
   }
@@ -2664,6 +2677,7 @@ var BattleDecor = (function () {
     KITS: KITS,
     // 給預覽頁與測試用：畫出某張地圖（地表／地下）的整張圖集
     buildAtlas: buildAtlas,
+    buildLoadedAtlas: buildLoadedAtlas,
     buildGround: buildGround,
     STAGE_BAND: STAGE_BAND,
     /* 程序化繪圖的小工具與共用畫法：封魔塔的魔王祭壇（js/battle-arena.js）沿用同一套筆觸，

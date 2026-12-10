@@ -11,7 +11,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    模擬層檔案一律原封不動載入，不得在此改寫其行為——那 17 支同時是 116 支
    既有測試的受測對象。 */
 
-  importScripts('protocol.js?v=20261207-inventory-ui-stall-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261207-resume-tab-stall-v1');
+  importScripts('protocol.js?v=20261210-combat-rating-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261207-resume-tab-stall-v1');
 // 離線結算等分批工作亦共用暫停時鐘；訊息與loop仍能回應存檔及PING。
 if (typeof GameClock !== 'undefined') {
   globalThis.setTimeout = GameClock.setTimeout;
@@ -20,12 +20,12 @@ if (typeof GameClock !== 'undefined') {
 /* String 表：資料檔版本由主執行緒（bridge.js）以網址 sv= 傳入，改文字不必動本檔。 */
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
-  '../util.js?v=20261023-str-fallback', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261210-merge-demo-boss11-v1', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261112-chest-v1', '../chest_data.js?v=20261206-chest-over100-v1', '../chest.js?v=20261208-sync-chest-strategy-v1', '../status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../formula.js?v=20261206-forge-affix-cap-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261204-develop-merge-55db77f-b5eadd8', '../stats.js?v=20261205-soul-origin-icon-v1',
+  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261210-config-balance-v1', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261208-sync-chest-strategy-v1', '../status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow', '../formula.js?v=20261210-merchant-upgrade-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
   '../item.js?v=20261208-merchant-equipment-forge-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261206-revive-invuln-v1',
-  '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261206-revive-invuln-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261204-develop-merge-55db77f-b5eadd8',
+  '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261210-config-balance-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
   '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261207-chest-equipment-routing-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
-  '../combat.js?v=20261208-demo-mist-forest-v1', '../elite.js?v=20261120-integrated-v1', '../elite_boss.js?v=20261110-boss-indomitable-ground-v1', '../elite_boss_recipes.js?v=20261023-str-battle', '../legendary.js?v=20261106-ai-integration', '../tower.js?v=20261206-revive-invuln-v1',
-  '../factory.js?v=20261204-gem-reward-level-v1', '../newforge.js?v=20261207-chest-equipment-routing-v1', '../forge.js?v=20261206-forge-affix-cap-v1', '../save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow',
+  '../combat.js?v=20261210-combat-rating-v1', '../elite.js?v=20261210-tower-multi-boss-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261210-tower-multi-boss-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
+  '../factory.js?v=20261204-gem-reward-level-v1', '../newforge.js?v=20261207-chest-equipment-routing-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow',
   '../tasks.js?v=20261204-gem-reward-level-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
@@ -72,6 +72,8 @@ var FOLDER_AUTOSAVE_SEC = 600;
 
 var _booted = false;
 var _loopTimer = 0;
+var _catchupTimer = 0;
+var _backgroundHidden = false;
 var _lastTickAt = 0;
 /* ---- 節流基準是真實時間，不是模擬出的遊戲時間 ----
    這三個原本是累加器，加的是「這次 loop 模擬掉的遊戲秒數」。正常運行時一次 loop
@@ -204,6 +206,7 @@ function dispatchGameCommand(msg) {
 var MAX_CATCHUP_DEBT_SEC = (typeof OFFLINE_MAX_HOURS === 'number' ? OFFLINE_MAX_HOURS : 24) * 3600;
 var CATCHUP_BUDGET_MS = 30;    // 單次 loop 最多花在補進度的 CPU 時間
 var MAX_CATCHUP_STEPS = 2000;  // 保險絲：單次 loop 的步數硬上限（200 秒遊戲時間）
+var CATCHUP_YIELD_MS = 24;     // 批次間讓 Worker 處理玩家指令與存檔
 
 /* 回報給主執行緒的「正在補進度」門檻。每次 loop 進來時 _catchupDebt 本來就有一個
    TICK_MS，那是正常節奏不是欠帳；超過一秒才代表真的落後了。
@@ -489,6 +492,13 @@ function loop() {
     reportError('loop', e);
   }
   slowLoopEnd(_lt0, steps);
+  // 進度大量落後時，不必每批都等下一個正常 tick。保留事件迴圈空檔，讓指令與存檔先進來。
+  if (_loopTimer && !_backgroundHidden && !_catchupTimer && _catchupDebt > CATCHUP_SILENT_LEAVE_SEC) {
+    _catchupTimer = setTimeout(function () {
+      _catchupTimer = 0;
+      loop();
+    }, CATCHUP_YIELD_MS);
+  }
 }
 
 /* ---- 高頻視圖 ----
@@ -626,12 +636,14 @@ function inventoryCellView(it, includeEvaluation) {
    ⚠️ 純讀取：只呼叫遊戲的查詢函式，一個欄位都不寫回 G。 */
 function buildForgePanel(params) {
   var f = forgeState();
-  var out = { forge: f, unlocked: !!f.unlocked || reincarnationCount() >= DIVINE_FORGE.equipUnlock,
+  var turn = reincarnationCount();
+  var unlocked = !!f.unlocked || progressReached(G.player.level, turn, FORGE_UNLOCK_LEVEL, FORGE_UNLOCK_REINCARNATION);
+  var out = { forge: f, unlocked: unlocked,
     rate: forgeRateInfo(), slotsNeeded: divineForgeSlotCount(f.operation),
     craftProgress: f.crafting ? { durationMs: f.crafting.durationMs,
       elapsedMs: Math.max(0, Math.min(f.crafting.durationMs, (_menuPaused ? _menuPausedAt : Date.now()) - f.crafting.startedAt)),
       paused: _menuPaused } : null,
-    modes: Object.keys(DIVINE_FORGE_MODES).filter(function (mode) { return reincarnationCount() >= divineForgeUnlock(mode); }) };
+    modes: unlocked ? Object.keys(DIVINE_FORGE_MODES).filter(function (mode) { return turn >= divineForgeUnlock(mode); }) : [] };
   if (params && params.craft) {
     out.equip = {};
     out.placed = f.slots.filter(Boolean).length;
@@ -817,6 +829,8 @@ function buildPanel(name, params) {
          而面板只在髒區時才更新——主執行緒若照著舊快照直接顯示，倒數會卡住好幾秒
          再突然歸零。有了 gt 就能扣掉「拍照到現在」經過的時間，變成真正的碼錶。 */
       return {
+        combatRating: typeof playerCombatRatingProjection === 'function' && typeof legendaryCurrentPlayer === 'function'
+          ? playerCombatRatingProjection(legendaryCurrentPlayer()) : null,
         skillTimers: (typeof skills2BattleTimers === 'function')
           ? skills2BattleTimers((G.tower && G.tower.active && typeof TOWER !== 'undefined' && TOWER && TOWER.player)
             || (typeof FIELD !== 'undefined' && FIELD && FIELD.player)) : {},
@@ -1057,7 +1071,12 @@ function requestPersist(kind, opts) {
        下次開機的離線結算會以為那幾小時已經結算過，整段掛機時間就此蒸發。
        往回扣掉欠帳，剩下的部分自然會由離線結算補回，不重複也不漏。
        （寫入時間本身仍記在 meta.savedAt 與檔案的 lastModified 上，存檔清單顯示不受影響。） */
-    if (state === G) G.savedAt = Date.now() - Math.round(_catchupDebt * 1000);
+    if (state === G) {
+      var now = Date.now();
+      // 存檔可能比恢復後第一個 loop 先到。上次 tick 後經過的時間也還沒模擬。
+      var uncounted = !_menuPaused && _lastTickAt ? Math.max(0, now - _lastTickAt) / 1000 : 0;
+      G.savedAt = now - Math.round(Math.min(_catchupDebt + uncounted, MAX_CATCHUP_DEBT_SEC) * 1000);
+    }
     /* 記下是哪個 origin 寫的。存檔資料夾是實體目錄、不分 origin，這個欄位讓開機流程
        能認出「這份不是我寫的」並先問過玩家，出事時也查得出檔案的來歷。
        typeof 保護的理由同 MAX_CATCHUP_DEBT_SEC：既有測試會以空的 importScripts 載入本檔。 */
@@ -1946,8 +1965,13 @@ function loadIntoRunningSim(msg) {
    **切回前景時刻意不重設 `_lastTickAt`。** 那正是背景期間累積的時間，
    要讓 loop 把它當成欠帳補完；重設等於把玩家掛機的時間丟掉。 */
 function onVisibility(msg) {
-  if (typeof shimSetBackground === 'function') shimSetBackground(!!(msg && msg.hidden));
-  if (msg.hidden) requestPersist(PERSIST_KINDS.SHUTDOWN);
+  if (_backgroundHidden === !!msg.hidden) return;
+  _backgroundHidden = !!msg.hidden;
+  if (typeof shimSetBackground === 'function') shimSetBackground(_backgroundHidden);
+  if (_backgroundHidden) {
+    if (_catchupTimer) { clearTimeout(_catchupTimer); _catchupTimer = 0; }
+    requestPersist(PERSIST_KINDS.SHUTDOWN);
+  }
 }
 
 self.onmessage = function (e) {

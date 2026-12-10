@@ -145,7 +145,7 @@ test('THUNDER-ORB-PATHS 正式滿階／雷爆事件繼承的雷球在每條路�
       adapter.clear();
     }
     // 真配置的飛行、預警與落地衝擊全部播過後，自然回收，不能靠 clear 掩蓋殘留。
-    for (const event of events.filter(e => ['thunder-fall', 'thunder-fall-impact'].includes(e.variant))) adapter.tryPlay(event);
+    for (const event of events.filter(e => ['thunder-fall', 'meteor-impact-burst', 'meteor-crater'].includes(e.variant))) adapter.tryPlay(event);
     for (let frame = 0; frame < 240; frame++) adapter.update(.05);
     const stats = adapter.stats();
     for (const tag of ['fx', 'zone', 'air', 'billboard']) assert.equal(stats[tag].activeEffects, 0, tag + ' 天落自然回收');
@@ -163,9 +163,13 @@ test('雷殞觸發角色與普通／環繞雷球分離，所有超神及永久�
     assert.deepEqual(Object.keys(trigger).sort(), ['ground', 'hit', 'projectile']);
     const p = playerEnt(), es = [enemy(1e9, 180, 0, 'a')];
     c.castSkill2(p, es, 'thunderorb', 'mv-float'); advance(c, p, es, 4);
-    const falls = events.filter(e => e.variant === 'thunder-fall'), impacts = events.filter(e => e.variant === 'thunder-fall-impact');
+    const falls = events.filter(e => e.variant === 'thunder-fall'), impacts = events.filter(e => e.variant === 'meteor-impact-burst');
     assert.ok(falls.length >= 2); assert.ok(impacts.length >= 2); assert.ok(hits.length > 0);
-    for (const e of [...falls, ...impacts]) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), trigger);
+    for (const e of falls) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {projectile:trigger.projectile,ground:'mark-blue'});
+    for (const e of impacts) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {hit:trigger.hit});
+    const craters = events.filter(e => e.variant === 'meteor-crater');
+    assert.ok(craters.length >= 2);
+    for (const e of craters) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {ground:trigger.ground});
     const ordinary = events.filter(e => ['thunder-orb', 'thunder-orbit'].includes(e.variant));
     assert.ok(ordinary.length); assert.ok(ordinary.some(e => e.vfx.projectile === 'orb-thunder'));
     for (const e of ordinary) for (const id of Object.values(e.vfx)) assert.ok(!Object.values(trigger).includes(id), e.variant + ' 不繼承天落外觀');

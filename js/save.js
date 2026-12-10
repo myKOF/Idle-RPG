@@ -1160,10 +1160,11 @@ function writeAllToFolder() {
 }
 
 // 單檔安全寫入：失敗時中止暫存寫入，避免資料夾留下 0 KB .crswap 假檔。
-function writeRawToFolder(fname, raw) {
+function writeRawToFolder(fname, raw, encoded) {
   if (!_saveDir) return Promise.reject(new Error('尚未連接存檔資料夾'));
   var writer = null;
-  return encodeSavePayloadV2(raw).then(function (payload) {
+  var payloadReady = encoded === undefined ? encodeSavePayloadV2(raw) : Promise.resolve(encoded);
+  return payloadReady.then(function (payload) {
     return _saveDir.getFileHandle(fname, { create: true })
       .then(function (fh) { return fh.createWritable({ keepExistingData: false }); })
       .then(function (w) {
@@ -1617,10 +1618,10 @@ function idbSetAutoV2(raw, done, opts) {
   var seq = ++_autoWriteSeqV2;
   _autoRawV2 = raw;
   var finished = false;
-  function finish(err) {
+  function finish(err, payload) {
     if (finished) return;
     finished = true;
-    if (done) done(err || null);
+    if (done) done(err || null, payload);
   }
   encodeSavePayloadV2(raw).then(function (payload) {
     // 依自動存檔間隔可能觸發存檔；只寫入最新快照，避免壓縮較慢時排隊保存大量舊快照。
@@ -1629,7 +1630,7 @@ function idbSetAutoV2(raw, done, opts) {
       if (!db) { finish(new Error('無法開啟自動存檔儲存空間')); return; }
       try {
         var tx = db.transaction('kv', 'readwrite');
-        tx.oncomplete = function () { finish(null); };
+        tx.oncomplete = function () { finish(null, payload); };
         tx.onerror = function () { finish(tx.error || new Error('自動存檔寫入失敗')); };
         tx.onabort = function () { finish(tx.error || new Error('自動存檔寫入已中止')); };
         tx.objectStore('kv').put(payload, AUTO_CACHE_KEY_V2);

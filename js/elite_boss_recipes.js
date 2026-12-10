@@ -756,7 +756,7 @@ BSK_RECIPES.thunderfallShatter = function (c) {
   var r = Math.min(bskRad(bskT(c, 6, 'm', 15) * (1 + bskU(c, 'scale', 50) / 100)), bskLen(10));
   bskSpots(c, {
     n: n, spread: bskLen(14), r: r, warn: 1.2, step: Math.max(0.6, bskU(c, 'gap', 1) * 0.8), pct: bskU(c, 'pct'),
-    fall: 'rain', fallPreset: bskTierTrig(c, 6, 'projectile'), burstPreset: bskTierTrig(c, 6, 'hit'), warnPreset: bskTierTrig(c, 6, 'ground'),
+    fall: 'rain', fallPreset: bskTierTrig(c, 6, 'projectile'), burstPreset: bskTierTrig(c, 6, 'hit'), warnPreset: sgMeteorLandingMark(c.gid, '7'),
     stun: bskT(c, 6, 'sec', 3) * 0.5, burstScale: 1.0
   });
 };
@@ -988,7 +988,8 @@ BSK_RECIPES.skyfallStars = function (c) {
         var n = Math.max(1, Math.min(3, Math.round(bskRand(bskU(c, 'min', 1), bskU(c, 'max', 3)))));
         bskSpots(c, {
           n: n, spread: bskLen(10), r: Math.min(bskRad(bskU(c, 'm', 8)), bskLen(6)), warn: 1.1, step: 0.3, pct: bskU(c, 'pct') * 0.4,
-          fall: 'rain', fallPreset: c.v.proj2, burstPreset: c.v.hit2, warnPreset: c.v.ground2, burstScale: 1.0, first: k === 0
+          fall: 'rain', fallPreset: c.v.proj2, burstPreset: c.v.hit2,
+          warnPreset: sgMeteorLandingMark(c.gid, 'skyfallStars'), burstScale: 1.0, first: k === 0
         });
       });
     })(w);

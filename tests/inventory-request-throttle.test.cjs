@@ -47,6 +47,7 @@ function loadGate() {
     Date: { now: () => clock.now },
     document: { addEventListener(ev, fn, capture) { doc[ev] = { fn, capture }; } },
     $id: (id) => (id === 'inventory-grid' ? box : null),
+    UI: { inventoryScrolling: false },
     INV_REQ_IDLE_MS: IDLE, INV_REQ_HOVER_MS: HOVER,
     _invReqAt: 0, _invReqPointerInGrid: false,
     _invReqPending: false, _invReqBound: false
@@ -100,6 +101,16 @@ test('指標停在背包格線上時拉長間隔，離開後恢復', () => {
   env.context.noteInventoryPanelRequested();
   env.grid.mouseleave();
   env.clock.now += IDLE;
+  assert.equal(env.context.inventoryPassiveRequestAllowed(), true);
+});
+
+test('拖曳捲動時延後被動背包刷新，捲動一停止就可補送', () => {
+  const env = loadGate();
+  env.settle();
+  env.clock.now += HOVER + IDLE;
+  env.context.UI.inventoryScrolling = true;
+  assert.equal(env.context.inventoryPassiveRequestAllowed(), false);
+  env.context.UI.inventoryScrolling = false;
   assert.equal(env.context.inventoryPassiveRequestAllowed(), true);
 });
 

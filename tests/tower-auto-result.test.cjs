@@ -17,7 +17,7 @@ test('tower auto challenge shows result modal with countdown before next fight',
   assert.match(tower, /function stopTowerAutoFromResult\(\)/);
   assert.match(tower, /TOWER\.result\.autoContinue = false/);
   assert.match(tower, /TOWER\.auto = null/);
-  assert.match(tower, /showTowerResultModal\(result, TOWER\.player, TOWER\.boss, TOWER\.dmgDealt, TOWER\.bossDmgDealt, \{/);
+  assert.match(tower, /showTowerResultModal\(result, TOWER\.player, towerCombatBosses\(TOWER\), TOWER\.dmgDealt, TOWER\.bossDmgDealt, \{/);
   assert.match(tower, /autoCountdown: result\.autoCountdown/);
   assert.match(tower, /countdown: TOWER_AUTO_RESULT_DELAY/);
   assert.match(tower, /function confirmTowerResult\(\)/);
@@ -30,7 +30,7 @@ test('tower auto challenge shows result modal with countdown before next fight',
   assert.ok(manualStart > autoStart);
   assert.doesNotMatch(autoBranch, /finishTowerFight\(\);/);
 
-  assert.match(ui, /function showTowerResultModal\(r, p, b, myDmg, bDmg, options\)/);
+  assert.match(ui, /function showTowerResultModal\(r, p, bosses, myDmg, bDmg, options\)/);
   assert.match(ui, /function stopTowerAutoFromResultModal\(\)/);
   assert.match(ui, /options && options\.autoCountdown/);
   assert.match(ui, /confirmBtn\.disabled = countdown > 0/);

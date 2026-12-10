@@ -33,15 +33,30 @@ function menu() {
   return { ctx, node, actions, state, timers, docEvents, winEvents, saves: () => saves, finish: error => finish(error) };
 }
 
-test('頂欄更新等權威快照落地後才顯示Loading與刷新；失敗保留選單供重試', async () => {
+test('配置更新只提示，玩家點擊頂欄才存檔及刷新，失敗可手動重試', async () => {
   const onclick = read('index.html').match(/id="update-banner"[^>]*onclick="([^"]+)"/)[1];
   const m = menu();
+  const banner = m.node('update-banner');
+  banner.hidden = true;
+  let poll, version = '1';
+  m.ctx.location.hostname = 'localhost';
+  m.ctx.setInterval = fn => { poll = fn; return 1; };
+  m.ctx.fetch = async () => ({ ok: true, text: async () => version });
+  vm.runInContext(read('js/param_autoreload.js'), m.ctx); await flush();
+  version = '2'; poll(); await flush();
+  assert.equal(banner.hidden, false);
+  assert.equal(m.saves(), 0);
+  assert.deepEqual(m.actions, []);
+
   vm.runInContext(onclick, m.ctx); await flush();
   assert.equal(m.saves(), 1); assert.ok(!m.actions.includes('reload')); assert.ok(!m.actions.includes('loading'));
   m.finish(new Error('disk full')); await flush();
   assert.equal(m.node('game-menu').style.display, 'flex');
   assert.match(m.node('game-menu-status').textContent, /disk full/);
   assert.ok(!m.actions.includes('reload'));
+  poll(); await flush();
+  assert.equal(m.saves(), 1);
+  assert.equal(banner.hidden, false);
   vm.runInContext(onclick, m.ctx); await flush(); m.finish(); await flush();
   assert.deepEqual(m.actions.slice(-2), ['loading', 'reload']);
 });
@@ -98,19 +113,19 @@ test('立即存檔在網頁／桌面都等待已連接資料夾；實體寫檔�
   }
 });
 
-test('離頁shutdown與已排程auto共用順序，最後落地必須是最新快照', async () => {
+test('離頁shutdown直接取代還在等idle的auto，兩筆請求等最新快照落地', async () => {
   const s = storage(false); s.persist('auto', 'older'); s.persist('shutdown', 'latest');
-  assert.equal(s.writes.length, 0, '新舊寫入不能競跑');
-  s.idle.shift()(); assert.equal(s.writes[0].json, 'older'); s.writes[0].done(null);
-  assert.equal(s.writes[1].json, 'latest'); assert.equal(s.writes[1].strict, true);
-  s.writes[1].done(null); assert.equal(s.results.length, 1);
+  assert.equal(s.writes[0].json, 'latest'); assert.equal(s.writes[0].strict, true);
+  s.idle.shift()(); assert.equal(s.writes.length, 1);
+  s.writes[0].done(null); assert.equal(s.results.length, 0);
   s.folder[0].resolve({ lastModified: 124 }); await flush(); assert.equal(s.results.length, 2);
 });
 
-test('先前排隊的資料夾同步不能在離開存檔成功後覆蓋新檔', async () => {
-  const s = storage(false); s.persist('folder', 'old-folder'); s.persist('autoNow', 'latest');
-  s.writes[0].done(null); assert.equal(s.folder.length, 0);
+test('資料夾同步已開始時，離開存檔等舊檔寫完再寫新檔', async () => {
+  const s = storage(false); s.persist('folder', 'old-folder');
   s.idle.shift()(); assert.equal(s.folder[0].json, 'old-folder');
+  s.persist('autoNow', 'latest');
+  s.writes[0].done(null); assert.equal(s.folder.length, 1);
   s.folder[0].resolve({ lastModified: 122 }); await flush();
   assert.equal(s.folder[1].json, 'latest'); assert.equal(s.results.length, 1);
   s.folder[1].resolve({ lastModified: 123 }); await flush(); assert.equal(s.results.length, 2);
@@ -179,17 +194,4 @@ test('Electron原生F5與Ctrl+R必須經過保存流程，不直接wc.reload', (
     assert.equal(prevented, true);
   }
   assert.equal(calls.length, 3); assert.ok(calls.every(code => code.includes("GameMenu.runAction('reload')")));
-});
-
-test('參數更新存檔失敗不吞掉版本差異，下一輪可重試保存再重載', async () => {
-  let poll, version = '1', saves = 0, reloaded = 0;
-  const ctx = { console: quiet, document: { hidden: false },
-    location: { hostname: 'localhost', reload() { reloaded++; } },
-    setInterval(fn) { poll = fn; return 1; }, clearInterval() {},
-    fetch: async () => ({ ok: true, text: async () => version }),
-    GameMenu: { async runAction(action) { assert.equal(action, 'reload'); saves++; return saves > 1; } }
-  };
-  vm.createContext(ctx); vm.runInContext(read('js/param_autoreload.js'), ctx); await flush();
-  version = '2'; poll(); await flush(); assert.equal(saves, 1); assert.equal(reloaded, 0);
-  poll(); await flush(); assert.equal(saves, 2); assert.equal(reloaded, 0, '刷新只由共用保存流程執行');
 });

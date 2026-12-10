@@ -24,7 +24,8 @@ const FILES = {
   data: path.join(ROOT, 'js', 'data.js'), formula: path.join(ROOT, 'js', 'formula.js'),
   combat: path.join(ROOT, 'js', 'combat.js'), item: path.join(ROOT, 'js', 'item.js'),
   player: path.join(ROOT, 'js', 'player.js'),
-  save: path.join(ROOT, 'js', 'save.js'), renderer: path.join(ROOT, 'js', 'battle-renderer.js')
+  save: path.join(ROOT, 'js', 'save.js'), renderer: path.join(ROOT, 'js', 'battle-renderer.js'),
+  chestUi: path.join(ROOT, 'js', 'ui-chest.js')
 };
 const WRITE = process.argv.includes('--write');
 
@@ -452,7 +453,8 @@ scalar('data', 'REINCARNATION_MAX', '1-成長經驗', '可轉生等級 / 最高�
     scalarValue('data', levelVar, u.level, levelVar + '（system_unlock）');
     scalarValue('data', reincVar, u.reinc, reincVar + '（system_unlock）');
   };
-  // 神鑄四功能（裝備神鑄／太古精鑄／神級寶石／神聖刻印）：只看轉生次數，等級欄必須填 1。
+  bind('神鑄系統', 'FORGE_UNLOCK_LEVEL', 'FORGE_UNLOCK_REINCARNATION');
+  // 神鑄四功能（太古精鑄／裝備神鑄／神級寶石／神聖刻印）：只看轉生次數，等級欄必須填 1。
   [['裝備神鑄', 'equipUnlock'], ['太古精鑄', 'ancientUnlock'], ['神級寶石', 'gemUnlock'], ['神聖刻印', 'imprintUnlock']].forEach(([sysName, field]) => {
     const u = systemUnlock(sysName);
     if (Number(u.level) !== 1) throw new Error('system_unlock.csv 「' + sysName + '」只支援轉生次數門檻，等級欄必須是 1（目前 ' + u.level + '）');
@@ -469,71 +471,66 @@ scalar('data', 'REINCARNATION_MAX', '1-成長經驗', '可轉生等級 / 最高�
     });
   });
 }
-// 新版神鑄的每一項數值皆由 game_parameters 的新版分類管理。
+// 新版神鑄以一列的參數欄對應同類設定，欄位順序與 Excel 的參數說明一致。
 {
-  const number = name => {
-    const v = Number(P('6-新版神鑄', name, 0));
-    if (!Number.isFinite(v) || v < 0) throw Error('新版神鑄參數必須為非負有限數值：' + name);
-    return v;
-  };
-  const equipment = number('裝備神鑄素材件數');
-  const gems = number('神級寶石每類顆數');
-  if (!Number.isInteger(equipment) || equipment < 1 || equipment > 6) throw Error('裝備神鑄素材件數必須為1～6整數');
-  if (!Number.isInteger(gems) || gems < 1 || gems > 3) throw Error('神級寶石每類顆數必須為1～3整數');
-  if (number('精鑄刻印素材件數') !== 1) throw Error('精鑄刻印素材件數必須為1');
-  if (!(number('太古精鑄第二條精華消耗倍率') >= 1)) throw Error('太古精鑄第二條精華消耗倍率必須大於或等於1');
-  const threshold1 = number('太古精鑄精華加倍成功率門檻'), threshold2 = number('太古精鑄精華四倍成功率門檻');
-  if (!(threshold1 < threshold2 && threshold2 <= 100)) throw Error('太古精鑄成功率門檻必須為遞增且不超過100');
-  const mult1 = number('太古精鑄第一門檻精華消耗倍率'), mult2 = number('太古精鑄第二門檻精華消耗倍率');
-  if (!(mult1 >= 1 && mult2 >= mult1)) throw Error('太古精鑄門檻消耗倍率必須大於或等於1且不遞減');
-  const min = number('裝備神鑄失敗最少損失'), max = number('裝備神鑄失敗最多損失');
-  if (!Number.isInteger(min) || !Number.isInteger(max) || min > max || max > equipment) throw Error('裝備神鑄失敗損失必須為整數，且最少≤最多≤素材件數');
-  for (const name of ['裝備神鑄每石成功率','精鑄寶石刻印每石成功率']) if (!(number(name) > 0)) throw Error('每石成功率必須大於0：' + name);
-  for (const name of ['裝備神鑄神話成功率','裝備神鑄創世成功率','裝備神鑄混沌成功率','精鑄刻印神話成功率','精鑄刻印創世成功率','精鑄刻印混沌成功率','神級寶石成功率']) if (number(name) > 100) throw Error('成功率不可超過100：' + name);
-  if (number('無效果神性之石返還率') > 1) throw Error('神性之石返還率不可超過1');
-  const weights = ['神聖詞條刻印權重','太古詞條刻印權重','神聖鑲孔刻印權重','額外普通詞條刻印權重','額外太古詞條刻印權重','額外傳奇特效刻印權重','無效果刻印權重'];
-  if (!(weights.reduce((sum, name) => sum + number(name), 0) > 0)) throw Error('刻印權重總和必須大於0');
+  const category = '6-新版神鑄';
+  const rows = [
+    ['裝備神鑄基礎成功率', 'equipMythicRate', 'equipGenesisRate', 'equipChaosRate'],
+    ['太古精鑄與神聖刻印基礎成功率', 'singleMythicRate', 'singleGenesisRate', 'singleChaosRate'],
+    ['神級寶石基礎成功率', 'gemRate'],
+    ['裝備神鑄每顆神性之石增加的成功率', 'equipStoneRate'],
+    ['神級寶石、神聖刻印與太古精鑄的材料加成', 'singleStoneRate'],
+    ['裝備神鑄金幣消耗', 'equipMythicGold', 'equipGenesisGold', 'equipChaosGold'],
+    ['太古精鑄金幣消耗', 'ancientMythicGold', 'ancientGenesisGold', 'ancientChaosGold'],
+    ['神聖刻印金幣消耗', 'imprintMythicGold', 'imprintGenesisGold', 'imprintChaosGold'],
+    ['神級寶石金幣消耗', 'gemGold'],
+    ['神鑄配方所需素材數量', 'equipCount', 'singleCount', 'gemPerType'],
+    ['裝備神鑄失敗損失的裝備件數', 'failMin', 'failMax'],
+    ['神級寶石屬性保留比例', 'gemValue'],
+    ['神聖刻印效果倍率', 'sacredValue', 'socketValue'],
+    ['神聖刻印無效果時的神性之石返還比例', 'refundRate'],
+    ['神聖刻印各結果的抽選權重', 'sacredAffixWeight', 'ancientAffixWeight', 'sacredSocketWeight', 'extraAffixWeight', 'extraAncientWeight', 'legendaryWeight', 'refundWeight'],
+    ['第二條太古精鑄詞條的太古精華消耗倍率', 'ancientSecondEssenceMult'],
+    ['太古精鑄最終成功率門檻', 'ancientEssenceThreshold1', 'ancientEssenceThreshold2'],
+    ['太古精鑄各門檻的太古精華消耗倍率', 'ancientEssenceMult1', 'ancientEssenceMult2'],
+  ];
+  const values = {};
+  for (const [name, ...fields] of rows) {
+    for (const [index, field] of fields.entries()) {
+      const raw = P(category, name, index);
+      const value = Number(raw);
+      if (raw == null || raw === '' || !Number.isFinite(value) || value < 0) {
+        throw Error('新版神鑄參數必須為非負有限數值：' + name + '，參數 ' + String.fromCharCode(97 + index));
+      }
+      values[field] = value;
+      objFieldML('data', 'DIVINE_FORGE = {', field, category, name, index, '神鑄.' + field);
+    }
+  }
+  const {
+    equipCount, singleCount, gemPerType, failMin, failMax,
+    ancientSecondEssenceMult, ancientEssenceThreshold1, ancientEssenceThreshold2,
+    ancientEssenceMult1, ancientEssenceMult2, equipStoneRate, singleStoneRate,
+    equipMythicRate, equipGenesisRate, equipChaosRate,
+    singleMythicRate, singleGenesisRate, singleChaosRate, gemRate, refundRate,
+    sacredAffixWeight, ancientAffixWeight, sacredSocketWeight, extraAffixWeight,
+    extraAncientWeight, legendaryWeight, refundWeight,
+  } = values;
+  if (!Number.isInteger(equipCount) || equipCount < 1 || equipCount > 6) throw Error('裝備神鑄所需裝備件數必須為1～6整數');
+  if (!Number.isInteger(gemPerType) || gemPerType < 1 || gemPerType > 3) throw Error('神級寶石每種素材寶石顆數必須為1～3整數');
+  if (singleCount !== 1) throw Error('太古精鑄與神聖刻印所需裝備件數必須為1');
+  if (ancientSecondEssenceMult < 1) throw Error('第二條太古精鑄詞條的太古精華消耗倍率必須大於或等於1');
+  if (ancientEssenceThreshold1 >= ancientEssenceThreshold2 || ancientEssenceThreshold2 > 100) throw Error('太古精鑄成功率門檻必須為遞增且不超過100');
+  if (ancientEssenceMult1 < 1 || ancientEssenceMult2 < ancientEssenceMult1) throw Error('太古精鑄門檻消耗倍率必須大於或等於1且不遞減');
+  if (!Number.isInteger(failMin) || !Number.isInteger(failMax) || failMin > failMax || failMax > equipCount) throw Error('裝備神鑄失敗損失必須為整數，且最少≤最多≤素材件數');
+  if (equipStoneRate <= 0 || singleStoneRate <= 0) throw Error('材料增加的成功率必須大於0');
+  if (Math.max(equipMythicRate, equipGenesisRate, equipChaosRate, singleMythicRate, singleGenesisRate, singleChaosRate, gemRate) > 100) {
+    throw Error('神鑄基礎成功率不可超過100');
+  }
+  if (refundRate > 1) throw Error('神性之石返還比例不可超過1');
+  if (sacredAffixWeight + ancientAffixWeight + sacredSocketWeight + extraAffixWeight + extraAncientWeight + legendaryWeight + refundWeight <= 0) {
+    throw Error('神聖刻印權重總和必須大於0');
+  }
 }
-objFieldML('data', 'DIVINE_FORGE = {', 'equipMythicRate', '6-新版神鑄', '裝備神鑄神話成功率', 0, '神鑄.equipMythicRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipGenesisRate', '6-新版神鑄', '裝備神鑄創世成功率', 0, '神鑄.equipGenesisRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipChaosRate', '6-新版神鑄', '裝備神鑄混沌成功率', 0, '神鑄.equipChaosRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'singleMythicRate', '6-新版神鑄', '精鑄刻印神話成功率', 0, '神鑄.singleMythicRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'singleGenesisRate', '6-新版神鑄', '精鑄刻印創世成功率', 0, '神鑄.singleGenesisRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'singleChaosRate', '6-新版神鑄', '精鑄刻印混沌成功率', 0, '神鑄.singleChaosRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'gemRate', '6-新版神鑄', '神級寶石成功率', 0, '神鑄.gemRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipStoneRate', '6-新版神鑄', '裝備神鑄每石成功率', 0, '神鑄.equipStoneRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'singleStoneRate', '6-新版神鑄', '精鑄寶石刻印每石成功率', 0, '神鑄.singleStoneRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientSecondEssenceMult', '6-新版神鑄', '太古精鑄第二條精華消耗倍率', 0, '神鑄.ancientSecondEssenceMult');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientEssenceThreshold1', '6-新版神鑄', '太古精鑄精華加倍成功率門檻', 0, '神鑄.ancientEssenceThreshold1');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientEssenceMult1', '6-新版神鑄', '太古精鑄第一門檻精華消耗倍率', 0, '神鑄.ancientEssenceMult1');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientEssenceThreshold2', '6-新版神鑄', '太古精鑄精華四倍成功率門檻', 0, '神鑄.ancientEssenceThreshold2');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientEssenceMult2', '6-新版神鑄', '太古精鑄第二門檻精華消耗倍率', 0, '神鑄.ancientEssenceMult2');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipMythicGold', '6-新版神鑄', '裝備神鑄神話金幣', 0, '神鑄.equipMythicGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipGenesisGold', '6-新版神鑄', '裝備神鑄創世金幣', 0, '神鑄.equipGenesisGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipChaosGold', '6-新版神鑄', '裝備神鑄混沌金幣', 0, '神鑄.equipChaosGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientMythicGold', '6-新版神鑄', '太古精鑄神話金幣', 0, '神鑄.ancientMythicGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientGenesisGold', '6-新版神鑄', '太古精鑄創世金幣', 0, '神鑄.ancientGenesisGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientChaosGold', '6-新版神鑄', '太古精鑄混沌金幣', 0, '神鑄.ancientChaosGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'imprintMythicGold', '6-新版神鑄', '神聖刻印神話金幣', 0, '神鑄.imprintMythicGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'imprintGenesisGold', '6-新版神鑄', '神聖刻印創世金幣', 0, '神鑄.imprintGenesisGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'imprintChaosGold', '6-新版神鑄', '神聖刻印混沌金幣', 0, '神鑄.imprintChaosGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'gemGold', '6-新版神鑄', '神級寶石金幣', 0, '神鑄.gemGold');
-objFieldML('data', 'DIVINE_FORGE = {', 'equipCount', '6-新版神鑄', '裝備神鑄素材件數', 0, '神鑄.equipCount');
-objFieldML('data', 'DIVINE_FORGE = {', 'singleCount', '6-新版神鑄', '精鑄刻印素材件數', 0, '神鑄.singleCount');
-objFieldML('data', 'DIVINE_FORGE = {', 'gemPerType', '6-新版神鑄', '神級寶石每類顆數', 0, '神鑄.gemPerType');
-objFieldML('data', 'DIVINE_FORGE = {', 'failMin', '6-新版神鑄', '裝備神鑄失敗最少損失', 0, '神鑄.failMin');
-objFieldML('data', 'DIVINE_FORGE = {', 'failMax', '6-新版神鑄', '裝備神鑄失敗最多損失', 0, '神鑄.failMax');
-objFieldML('data', 'DIVINE_FORGE = {', 'gemValue', '6-新版神鑄', '神級寶石屬性保留率', 0, '神鑄.gemValue');
-objFieldML('data', 'DIVINE_FORGE = {', 'sacredValue', '6-新版神鑄', '神聖詞條倍率', 0, '神鑄.sacredValue');
-objFieldML('data', 'DIVINE_FORGE = {', 'socketValue', '6-新版神鑄', '神聖鑲孔倍率', 0, '神鑄.socketValue');
-objFieldML('data', 'DIVINE_FORGE = {', 'refundRate', '6-新版神鑄', '無效果神性之石返還率', 0, '神鑄.refundRate');
-objFieldML('data', 'DIVINE_FORGE = {', 'sacredAffixWeight', '6-新版神鑄', '神聖詞條刻印權重', 0, '神鑄.sacredAffixWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'ancientAffixWeight', '6-新版神鑄', '太古詞條刻印權重', 0, '神鑄.ancientAffixWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'sacredSocketWeight', '6-新版神鑄', '神聖鑲孔刻印權重', 0, '神鑄.sacredSocketWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'extraAffixWeight', '6-新版神鑄', '額外普通詞條刻印權重', 0, '神鑄.extraAffixWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'extraAncientWeight', '6-新版神鑄', '額外太古詞條刻印權重', 0, '神鑄.extraAncientWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'legendaryWeight', '6-新版神鑄', '額外傳奇特效刻印權重', 0, '神鑄.legendaryWeight');
-objFieldML('data', 'DIVINE_FORGE = {', 'refundWeight', '6-新版神鑄', '無效果刻印權重', 0, '神鑄.refundWeight');
 // 魔塵掉落（野外與封魔塔 BOSS）都由 Zone_Stage_Drops.csv 管理。
 // 高塔（2026-07-23 起三塔獨立：每列參數欄依「試煉→地獄→煉獄」順序攤平，
 // 錨定 data.js 的 TOWER_BOSS_TRIAL / TOWER_BOSS_HELL / TOWER_BOSS_PURGATORY 物件欄位）
@@ -548,6 +545,7 @@ if (towerCtrlLegacy) {
 }
 [['TOWER_BOSS_TRIAL', '試煉', 0], ['TOWER_BOSS_HELL', '地獄', 1], ['TOWER_BOSS_PURGATORY', '煉獄', 2]].forEach(([anchor, tag, t]) => {
   const L = (f) => '高塔' + tag + '-' + f;
+  objFieldML('data', anchor, 'bossCount', '4-高塔BOSS', '同時出場首領數', t, L('bossCount'), anchor);
   objFieldML('data', anchor, 'refStageBase', '4-高塔BOSS', '對應野外階段', t * 2, L('refStageBase'));
   objFieldML('data', anchor, 'refStagePerFloor', '4-高塔BOSS', '對應野外階段', t * 2 + 1, L('refStagePerFloor'));
   objFieldML('data', anchor, 'levelBonus', '4-高塔BOSS', 'BOSS 等級', t, L('levelBonus'));
@@ -596,7 +594,7 @@ objFieldML('data', 'MYSTERY_MERCHANT_SETTINGS', 'relicMaxTier', '神祕商人', 
 // 升級費用：參數表早就有「8-寶石商店／升級費用」這一列（a + 等級^b × c），但一直沒接上，
 // 於是係數寫死在 formula.js 裡，改參數表不會生效。2026-08-10 補接。
 scalar('data', 'GEM_SHOP_UPGRADE_BASE', '8-寶石商店', '升級費用', 0);
-scalar('data', 'GEM_SHOP_UPGRADE_EXPONENT', '8-寶石商店', '升級費用', 1);
+scalar('data', 'GEM_SHOP_UPGRADE_GROWTH_BASE', '8-寶石商店', '升級費用', 1);
 scalar('data', 'GEM_SHOP_UPGRADE_COEF', '8-寶石商店', '升級費用', 2);
 // 其他 data.js 常數
 scalar('data', 'ENCHANT_ESSENCE_COST', '6-裝備', '手動附魔費用', 1);
@@ -612,6 +610,7 @@ scalarOrList('data', 'FIELD_WAVE_SPAWN_INTERVAL', '表-固定參數', '出怪間
 scalar('data', 'FIELD_STAGE_SWITCH_DELAY', '表-固定參數', '出怪間隔', 1);
 scalar('data', 'REVIVE_DELAY', '表-固定參數', '死亡復活時間', 0);
 scalar('data', 'PLAYER_REVIVE_INVULN_SEC', '表-固定參數', '復活無敵時間', 0);
+scalar('chestUi', 'CHEST_REVEAL_ROW_MS', '表-固定參數', '寶箱掉落物顯示間隔', 0);
 /* 換目標間隔：這一列是後加的，Excel 主檔補上之前用 scalarOpt 跳過（0 是有效值，要 allowZero）。 */
 scalarOpt('data', 'TARGET_SWITCH_DELAY', '表-固定參數', '換目標間隔', 0, true);
 scalar('data', 'CONVEYOR_CAP', '7-容量', '輸送帶容量', 0);
@@ -1440,9 +1439,9 @@ try {
   changes.slice().sort((a, b) => b.pos - a.pos).forEach(r => r.apply());
   Object.keys(FILES).forEach(f => fs.writeFileSync(FILES[f], src(f), 'utf8'));
   Object.keys(FILES).forEach(f => execFileSync(process.execPath, ['--check', FILES[f]]));
-  // 更新重載權杖：遊戲頁面（本機）偵測到此檔變動即自動重新整理，套用後不必手動 F5。
+  // 本機遊戲偵測到版本變動後顯示頂欄更新按鈕。
   try { fs.writeFileSync(path.join(ROOT, 'params_version.txt'), String(Date.now())); } catch (e) { }
-  console.log('\n✔ 已寫入並通過語法檢查，共套用 ' + changes.length + ' 項變更。遊戲頁面將自動重新整理。');
+  console.log('\n✔ 已寫入並通過語法檢查，共套用 ' + changes.length + ' 項變更。請在遊戲頂欄點擊更新。');
 } catch (err) {
   Object.keys(FILES).forEach(f => fs.writeFileSync(FILES[f], backups[f], 'utf8'));
   console.log('\n✗ 寫入後驗證失敗，已還原所有檔案。錯誤：' + err.message);

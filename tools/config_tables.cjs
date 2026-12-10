@@ -1048,7 +1048,7 @@ function parseJsonCell(s, label) {
    同步流程只讀第一頁（readXlsxRows 取第一張表），本頁不影響管線。 */
 const TASK_GLOSSARY_ROWS = [
   ['任務表（Task）欄位與參數定義'],
-  ['本頁為說明頁，程式不讀取；第一頁「Task」才是資料來源。改完存檔（Ctrl+S）後雙擊「套用參數.bat」套用，本機開著的遊戲約 2 秒自動重載。'],
+  ['本頁為說明頁，程式不讀取；第一頁「Task」才是資料來源。改完存檔（Ctrl+S）後雙擊「套用參數.bat」套用，在本機遊戲頂欄點擊更新。'],
   [''],
   ['── 各欄位 ──'],
   ['順序：任務編號（1 起）。玩家依此順序逐一領取，只有當前任務可領。⚠️ 鑰匙欄：請勿變動既有列的順序值，改了會被當成新任務。'],
@@ -1990,7 +1990,7 @@ const RUNE_TIER_NAMES_FOR_TABLE = ['', '普通', '精良', '史詩', '傳說']; 
 /* Runes 表的「欄位說明」頁（xlsx 第二頁；程式不讀取，僅供編表者查閱）。 */
 const RUNE_GLOSSARY_ROWS = [
   ['符文表（Runes）欄位與規則說明'],
-  ['本頁為說明頁，程式不讀取；第一頁「Runes」才是資料來源。改完存檔（Ctrl+S）後雙擊「套用參數.bat」套用，本機開著的遊戲約 2 秒自動重載。'],
+  ['本頁為說明頁，程式不讀取；第一頁「Runes」才是資料來源。改完存檔（Ctrl+S）後雙擊「套用參數.bat」套用，在本機遊戲頂欄點擊更新。'],
   ['套用時會檢查：詞條鍵、符文名稱、適用裝備、效果鍵、事件觸發 JSON、孔數上限等；任何一格打錯都會整次中止並指出是哪一列哪一格，遊戲程式不會被改到。'],
   [''],
   ['── 三種列（「類型」欄；用篩選看各自的那一段）──'],
@@ -3049,7 +3049,7 @@ function cmdApply(only) {
     touched.forEach(f => fs.writeFileSync(JS[f], newSrc[f], 'utf8'));
     existingJsKeys().forEach(f => execFileSync(process.execPath, ['--check', JS[f]]));
     try { fs.writeFileSync(path.join(ROOT, 'params_version.txt'), String(pseudoStamp())); } catch (e) {}
-    console.log('\n✔ 已寫回 JS 並通過語法檢查。遊戲頁面將自動重新整理。');
+    console.log('\n✔ 已寫回 JS 並通過語法檢查。請在遊戲頂欄點擊更新。');
   } catch (err) {
     Object.keys(backups).forEach(f => fs.writeFileSync(JS[f], backups[f], 'utf8'));
     console.log('\n✗ 寫入後驗證失敗，已還原所有 JS。錯誤：' + err.message);
@@ -3069,7 +3069,7 @@ function deepEqual(a, b) {
   return false;
 }
 function pseudoStamp() {
-  // params_version.txt 只需在每次寫入時「變動」即可觸發本機自動重載；用檔案內容自增避免依賴 Date.now
+  // 本機更新提示只比較版本檔內容，用自增避免依賴 Date.now。
   try { const cur = Number(fs.readFileSync(path.join(ROOT, 'params_version.txt'), 'utf8').trim()) || 0; return cur + 1; }
   catch (e) { return 1; }
 }

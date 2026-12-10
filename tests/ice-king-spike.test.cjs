@@ -71,3 +71,20 @@ test('冰皇冰錐：根部留在地面，前0.15秒逐步向上刺出且不重�
  assert.ok(samples[3].tip<samples[2].tip&&samples[2].tip<samples[1].tip);assert.ok(samples.every(s=>Math.abs(s.width-samples[0].width)<1e-8));
  rt.update(1.5);assert.equal(rt.stats().activeEffects,0);rt.destroy();
 });
+
+test('冰皇領域依技能表的段間隔派送，寒冰衝擊沿用原間隔',()=>{
+ const {h,c,p}=setup(),es=[h.enemy(1e9,40,0,'target')];
+ c.G.player.level=2000;c.G.tower={highest:999999};
+ const u=c.sgUlt('frostnova','iceKingDomain');assert.ok(u);
+ assert.equal(u.def.fx.spikeGap,.35);
+ u.def.fx.spikeGap=.24;
+ const st=c.getStats(),g=c.SKILLS2.frostnova;
+ c.sgSpawnBlizzard(p,st,g,c.skills2Levels('frostnova'),'mv-float',{});
+ c.GT=c.SKILL2_RT.iceKingAt=1;
+ c.sgTickIceKing({pEnt:p,getEnemies:()=>es,floatSel:'mv-float'},.05);
+ const spikes=c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike');
+ assert.ok(spikes.length>0);
+ assert.ok(spikes.every(f=>f.gap===.24&&f.hits===c.sgUltVal(u,'hits')));
+ assert.equal(c.sgIceSpikeSpec(g,st,{pct:100,hits:4,m:8}).gap,.35);
+ assert.match(c.describeSkill2Ult('frostnova',c.sgUltIndexOfId('frostnova','iceKingDomain'),1),/段傷害間隔 0\.24 秒/);
+});

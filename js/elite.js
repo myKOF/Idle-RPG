@@ -103,7 +103,7 @@ function elitePlayer() {
 }
 function elitePF() { return eliteTowerOn() ? 'tp-float' : 'pv-float'; }       // 我方的浮字／特效定址
 function eliteEnemies() {
-  if (eliteTowerOn()) return (TOWER.boss && TOWER.boss.hp > 0) ? [TOWER.boss] : [];
+  if (eliteTowerOn()) return towerCombatBosses(TOWER).filter(function (boss) { return boss.hp > 0; });
   return (typeof fieldEnemyList === 'function') ? fieldEnemyList() : [];
 }
 function elitePos() { return (typeof bfPlayerPos === 'function') ? bfPlayerPos() : { x: 0, y: 0 }; }
