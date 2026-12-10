@@ -11,11 +11,11 @@ const flush = () => new Promise(setImmediate);
 
 function setup({ save = null, info = {}, records = [], files = [], background, deferBoot = false, host, introPlayback, stored, displayReset } = {}) {
   const nodes = new Map();
-  const launches = [], timers = [];
+  const launches = [], idleCallbacks = [];
   const audio = [];
   let confirm, finishBoot;
   let nextSave = save;
-  const state = { reloads: 0, damageNumbers: false, perfMode: true, cameraResets: 0 };
+  const state = { reloads: 0, damageNumbers: false, perfMode: true, cameraResets: 0, prepared: 0 };
   const store = new Map(stored ? [['idle-rpg.gameSettings.v1', JSON.stringify(stored)]] : []);
   function node(id) {
     if (!nodes.has(id)) nodes.set(id, {
@@ -32,8 +32,7 @@ function setup({ save = null, info = {}, records = [], files = [], background, d
     setDamageNumbersEnabled(on, quiet) { state.damageNumbers = on; assert.equal(quiet, true); },
     setPerfModeEnabled(on, quiet) { state.perfMode = on; assert.equal(quiet, true); },
     BattleRenderer: { setCameraLocked() { state.cameraResets++; } },
-    setTimeout(fn, ms) { const timer = { fn, ms, cancelled: false }; timers.push(timer); return timer; },
-    clearTimeout(timer) { timer.cancelled = true; },
+    requestIdleCallback(fn) { idleCallbacks.push(fn); },
     document: { getElementById: node },
     IntroPlayer: { play: introPlayback },
     INTRO_REPLAY_TIMELINE: introPlayback && { video: 'opening_animation/shots-01-05-replay.mp4' },
@@ -77,18 +76,36 @@ function setup({ save = null, info = {}, records = [], files = [], background, d
   vm.runInContext(stringData, ctx);
   vm.runInContext(strings, ctx);
   vm.runInContext(source, ctx);
-  ctx.StartMenu.init((snapshot, runId) => { launches.push({ snapshot, runId }); return true; });
+  ctx.StartMenu.init((snapshot, runId) => { launches.push({ snapshot, runId }); return true; }, () => { state.prepared++; });
   return {
     state, launches, audio, menu: ctx.StartMenu, gs: ctx.GameSettings, store, node,
     finishBoot,
     click: name => node('start-menu-' + name).click(),
     confirm: () => confirm(),
     updateAuto(snapshot) { nextSave = snapshot; },
-    timers
+    idleCallbacks
   };
 }
 
-test('新玩家先完成存檔檢查，背景在等待上限內就緒則正常揭幕', async () => {
+test('選單可操作後才預載 Worker，仍等玩家確認才開局', () => {
+  const e = setup({ save: { runId: 3 }, deferBoot: true });
+  assert.equal(e.idleCallbacks.length, 0);
+  e.finishBoot();
+  assert.equal(e.state.loadingHidden, true);
+  assert.equal(e.state.prepared, 0);
+  e.idleCallbacks.shift()();
+  assert.equal(e.state.prepared, 1);
+  assert.deepEqual(e.launches, []);
+  e.click('continue');
+  assert.equal(e.launches.length, 1);
+
+  const early = setup({ save: { runId: 3 } });
+  early.click('continue');
+  early.idleCallbacks.shift()();
+  assert.equal(early.state.prepared, 0);
+});
+
+test('新玩家完成存檔檢查就能操作選單，背景可以稍後就緒', async () => {
   let finishBackground;
   const background = new Promise(resolve => { finishBackground = resolve; });
   const e = setup({ background, deferBoot: true });
@@ -97,12 +114,6 @@ test('新玩家先完成存檔檢查，背景在等待上限內就緒則正常�
   assert.deepEqual(e.audio, ['preload']);
   e.finishBoot();
   await flush();
-  assert.equal(e.node('start-menu').style.display, 'none');
-  assert.equal(e.state.loadingHidden, false);
-  assert.deepEqual(e.launches, []);
-  finishBackground(true);
-  await flush();
-  assert.equal(e.timers[0].cancelled, true);
   assert.equal(e.state.introStarted, undefined);
   assert.equal(e.state.loadingHidden, true);
   assert.equal(e.node('start-menu').style.display, 'flex');
@@ -118,24 +129,22 @@ test('新玩家先完成存檔檢查，背景在等待上限內就緒則正常�
   assert.deepEqual(e.audio, ['preload', true]);
   e.click('new');
   assert.deepEqual(e.launches, [{ snapshot: null, runId: 3 }]);
+  finishBackground(true);
+  await flush();
   assert.equal(e.menu.isActive(), false);
   assert.deepEqual(e.audio, ['preload', true, false]);
 });
 
-test('背景解碼無回覆時，一秒後可繼續遊戲，較晚就緒不會重開選單', async () => {
+test('背景解碼無回覆時可立即繼續遊戲，較晚就緒不會重開選單', async () => {
   let finishBackground;
   const background = new Promise(resolve => { finishBackground = resolve; });
   const save = { runId: 3 };
   const e = setup({ save, background });
   await flush();
-  assert.equal(e.state.loadingHidden, false);
-  assert.deepEqual(e.launches, []);
-  assert.equal(e.timers[0].ms, 1000);
-  e.timers[0].fn();
   assert.equal(e.state.loadingHidden, true);
   assert.equal(e.node('start-menu').style.display, 'flex');
   assert.equal(e.state.focus, 'start-menu-continue');
-  assert.deepEqual(e.launches, [], '背景逾時只放行選單，不啟動模擬或存檔');
+  assert.deepEqual(e.launches, [], '背景未完成時可以操作選單，但尚未啟動模擬');
   e.click('continue');
   assert.equal(e.state.gated, save);
   assert.equal(e.launches.length, 1);
@@ -147,15 +156,13 @@ test('背景解碼無回覆時，一秒後可繼續遊戲，較晚就緒不會�
   assert.deepEqual(e.audio, ['preload', true, false]);
 });
 
-test('背景等待上限不會跳過尚未完成的讀檔檢查', async () => {
+test('自動存檔尚未確認時仍保留開機畫面', async () => {
   const e = setup({ save: { runId: 3 }, background: new Promise(() => {}), deferBoot: true });
   await flush();
-  assert.equal(e.timers.length, 0, '讀檔完成前不開始背景揭幕倒數');
   assert.equal(e.state.loadingHidden, false);
   assert.equal(e.node('start-menu').style.display, 'none');
   assert.deepEqual(e.launches, []);
   e.finishBoot();
-  e.timers[0].fn();
   assert.equal(e.state.loadingHidden, true);
   assert.equal(e.state.focus, 'start-menu-continue');
 });

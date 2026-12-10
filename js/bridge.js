@@ -16,7 +16,7 @@ var WorkerBridge = (function () {
   /* Worker 與其模擬層不是由 bundler 產生，瀏覽器可能把舊的 Worker
      腳本留在快取裡。每次修改 Worker 啟動／核心邏輯時更新這個鍵，避免
      使用者刷新後仍執行舊版升級公式。 */
-  var WORKER_ASSET_VERSION = '20261210-tower-multi-boss-v1';
+  var WORKER_ASSET_VERSION = '20261210-responsiveness-v1';
   var _menuPaused = false;
   /* 開機等待：Loading 黑幕期間 Worker 不開始戰鬥，揭幕那一刻才放行。
      否則 Loading 期間模擬照跑、視覺事件堆在佇列，揭幕後一次播出（特效暴增、FPS 掉到個位數）。
@@ -79,6 +79,7 @@ var WorkerBridge = (function () {
   }
 
   var _worker = null;
+  var _preparedWorker = null;
   var _seq = 0;
   var _pending = {};      // cmd id -> { resolve, reject, name, at }
   var _handlers = {};     // type -> [fn]
@@ -432,6 +433,31 @@ var WorkerBridge = (function () {
     return /[?&]seed=\d+(&|$)/.test(loc.search || '');
   }
 
+  function workerScriptUrl() {
+    // 量測、種子與語言都由既有網址設定傳給 Worker，預載與正式啟動使用同一個 URL。
+    var query = ['v=' + WORKER_ASSET_VERSION, 'chain=20260929-thunder-single'];
+    if (MEASURE) query.push('measure=1');
+    var seedMatch = /[?&]seed=(\d+)(&|$)/.exec((typeof location !== 'undefined' && location.search) || '');
+    if (seedMatch) query.push('seed=' + seedMatch[1]);
+    if (typeof STRING_DATA_VERSION !== 'undefined') query.push('sv=' + STRING_DATA_VERSION);
+    if (typeof Strings !== 'undefined' && Strings.getLang() !== 'zh-TW') query.push('lang=' + Strings.getLang());
+    return WORKER_URL + '?' + query.join('&');
+  }
+
+  function prepare() {
+    if (_started || _preparedWorker) return;
+    try {
+      var url = workerScriptUrl();
+      var worker = new Worker(url);
+      _preparedWorker = { url: url, worker: worker };
+      // 只載入腳本；收到正式 BOOT 之前不讀檔、不啟動模擬。
+      worker.onerror = function () {
+        if (_preparedWorker && _preparedWorker.worker === worker) _preparedWorker = null;
+        worker.terminate();
+      };
+    } catch (e) { /* 真正開局時會照常重試並顯示失敗原因。 */ }
+  }
+
   function start(opts) {
     if (_started) return true;
     opts = opts || {};
@@ -448,20 +474,13 @@ var WorkerBridge = (function () {
        誤判自我修復分支，對玩家喊「先前的失效判定為誤判」——這次不是誤判。 */
     if (isRestart) { stats.alive = true; stats.deadReason = null; }
     try {
-      // 量測模式要讓 Worker 那側也知道，透過 Worker URL 的 query 傳遞（免動協議）
-      /* 頁面網址的 seed 參數要一路帶到 Worker——決定論測試模式是在 Worker 內生效的
-         （見 js/worker/sim.worker.js 檔頭 installTestSeed），它讀的是自己的 URL。 */
-      var qs = [];
-      if (MEASURE) qs.push('measure=1');
-      var seedMatch = /[?&]seed=(\d+)(&|$)/.exec((typeof location !== 'undefined' && location.search) || '');
-      if (seedMatch) qs.push('seed=' + seedMatch[1]);
-      /* String 表：Worker 要載入同一份 strings_data.js（版本字串由主執行緒已載入的檔案決定，
-         改文字後不必動 sim.worker.js），也要用同一種語言（Worker 的日誌文字在 Worker 內組好）。 */
-      if (typeof STRING_DATA_VERSION !== 'undefined') qs.push('sv=' + STRING_DATA_VERSION);
-      if (typeof Strings !== 'undefined' && Strings.getLang() !== 'zh-TW') qs.push('lang=' + Strings.getLang());
-      // 獨立雷鏈版本避免與同期NPC的Worker快取更新互相覆蓋。
-      var workerQuery = ['v=' + WORKER_ASSET_VERSION, 'chain=20260929-thunder-single'].concat(qs);
-      _worker = new Worker(WORKER_URL + '?' + workerQuery.join('&'));
+      var url = workerScriptUrl();
+      if (_preparedWorker && _preparedWorker.url !== url) {
+        _preparedWorker.worker.terminate();
+        _preparedWorker = null;
+      }
+      _worker = _preparedWorker ? _preparedWorker.worker : new Worker(url);
+      _preparedWorker = null;
     } catch (e) {
       console.error('[bridge] 無法建立 Worker（以 file:// 開啟時瀏覽器會封鎖，請用開發伺服器）：', e);
       return false;
@@ -519,6 +538,7 @@ var WorkerBridge = (function () {
   }
 
   function stop() {
+    if (_preparedWorker) { _preparedWorker.worker.terminate(); _preparedWorker = null; }
     if (_watchdogTimer) { clearInterval(_watchdogTimer); _watchdogTimer = 0; }
     if (_restartTimer) { clearTimeout(_restartTimer); _restartTimer = 0; }
     if (_worker) { _worker.terminate(); _worker = null; }
@@ -634,6 +654,7 @@ var WorkerBridge = (function () {
   return {
     start: start, stop: stop, send: send, on: on, loadSave: loadSave, handoff: handoff,
     requestPanel: requestPanel, status: status, enabled: enabled, safeMode: safeMode, isDeterministicTest: isDeterministicTest,
-    whenWritesDrained: whenWritesDrained, saveAutoNow: saveAutoNow, setMenuPaused: setMenuPaused, releaseStartupHold: releaseStartupHold
+    prepare: prepare, whenWritesDrained: whenWritesDrained, saveAutoNow: saveAutoNow,
+    setMenuPaused: setMenuPaused, releaseStartupHold: releaseStartupHold
   };
 })();

@@ -49,34 +49,37 @@ var SaveStorage = (function () {
         sessionStorage.removeItem(RESUME_KEY);
       } catch (e) {}
     }
-    var finish = function (folderBest, manualScan) {
+    var cache = new Promise(function (resolve) {
       idbGetAutoV2(function (raw) {
-        var cacheBest = null;
         var data = parseSaveTextV2(raw);
-        if (data) cacheBest = { data: data, savedAt: Number(data.savedAt) || 0 };
-        var resume = !!(resumeAt && cacheBest && cacheBest.savedAt === resumeAt);
-        var best = resume ? cacheBest : chooseNewestSaveV2(folderBest, cacheBest);
-        var info = bootSaveInfo(best, folderBest, cacheBest);
-        info.resume = resume;
-        info.cacheSave = cacheBest && cacheBest.data;
-        info.folderAuto = folderBest ? autoSaveMetaV2() : null;
-        info.manualScan = manualScan;
-        cb(best ? best.data : null, info);
+        resolve(data ? { data: data, savedAt: Number(data.savedAt) || 0 } : null);
       });
-    };
-    if (!window.showDirectoryPicker && !desktopDir()) { finish(null); return; }
-    idbGetDir(function (stored) {
-      if (!stored || !isValidSaveDirectoryV2(stored)) { finish(null); return; }
-      stored.requestPermission({ mode: 'readwrite' }).then(function (perm) {
-        if (perm !== 'granted') { finish(null); return; }
+    });
+    var folder = new Promise(function (resolve) {
+      if (!window.showDirectoryPicker && !desktopDir()) { resolve(null); return; }
+      idbGetDir(resolve);
+    }).then(function (stored) {
+      if (!stored || !isValidSaveDirectoryV2(stored)) return null;
+      return stored.requestPermission({ mode: 'readwrite' }).then(function (perm) {
+        if (perm !== 'granted') return null;
         _saveDir = stored;
-        /* 開機只需要目前自動存檔；逐一讀取所有手動存檔 metadata 會把
-           Worker 啟動與第一個背包面板一起阻塞數秒。手動存檔索引不影響
-           本次要載入的 auto save，改在回呼交回控制權後背景同步。 */
-        readFolderAutoV2(function (folderBest) {
-          finish(folderBest, scanManualMetadataV2().catch(function () {}));
-        });
-      }).catch(function () { finish(null); });
+        return new Promise(function (resolve) { readFolderAutoV2(resolve); });
+      });
+    }).catch(function () { return null; });
+    // 等兩種來源後才決定用哪份，避免把較新的桌面／雲端進度蓋掉。
+    Promise.all([cache, folder]).then(function (results) {
+      var cacheBest = results[0], folderBest = results[1];
+      var resume = !!(resumeAt && cacheBest && cacheBest.savedAt === resumeAt);
+      var best = resume ? cacheBest : chooseNewestSaveV2(folderBest, cacheBest);
+      var info = bootSaveInfo(best, folderBest, cacheBest);
+      info.resume = resume;
+      info.cacheSave = cacheBest && cacheBest.data;
+      info.folderAuto = folderBest ? autoSaveMetaV2() : null;
+      // 開始選單的手動檔索引只掃一次。繼續與 Worker 重啟都只需要自動檔。
+      if (allowResume && !resume && _saveDir) {
+        info.manualScan = Promise.resolve().then(scanManualMetadataV2).catch(function () {});
+      }
+      cb(best ? best.data : null, info);
     });
   }
 

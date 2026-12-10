@@ -828,11 +828,7 @@ var BattleRenderer = (function () {
           speeds[key] = hasDur ? 1 : (a.fps || 8) / 60;
         }
         S.sheets[name] = { manifest: manifest, anims: anims, speeds: speeds, outline: null };
-        if (name === 'boss') {
-          Object.keys(anims).forEach(function (key) {
-            anims[key].forEach(function (frame) { buildNpcRankMasks(frame.texture || frame); });
-          });
-        }
+        // 階級輪廓沿用顯示時的逐幀快取，開機不掃描尚未出場的首領全圖集。
         /* 輪廓貼圖是從這份序列幀推出來的，所以在同一個地方一起備好。 */
         if (opts && opts.outline) S.sheets[name].outline = buildOutlineFrames(S.sheets[name], tex);
       });
@@ -8901,18 +8897,19 @@ var BattleRenderer = (function () {
          並且記得那一次要付的代價就是上面這段。 */
       eventFeatures: { move: false, globalMove: false, click: false, wheel: false }
     }).then(function () {
+      // 命中特效有程序化後備；貼圖可與戰場首畫並行。
+      loadFireFlare().catch(function (err) { console.warn('[battle-renderer] flare preload:', err); });
+      PIXI.Assets.load('images/vfx/assets/codex-authored/thrust/thrust_lance.png?v=20260815-narrow-rect').then(function (tex) {
+        S.thrustLanceTex = tex;
+        tex.source.scaleMode = 'linear';
+      }).catch(function () { S.thrustLanceTex = null; });
       return Promise.all([
         DecorNature.loadImages(),
         /* 2026-09-22 主角換成 8 方向的騎士（Clarice 的 player.png／player.json 留在原處沒刪）。
            圖集與幀定義由 tools/build_character_sprites.cjs 從素材庫 characters/knight-hd 產生。 */
         loadSheet('player', 'images/sprites/knight/knight', { outline: true }),
         loadSheet('boss', 'images/sprites/boss_generic', { assetVersion: NPC_SPRITE_VER }),
-        loadHero3d(),
-        loadFireFlare(),
-        PIXI.Assets.load('images/vfx/assets/codex-authored/thrust/thrust_lance.png?v=20260815-narrow-rect').then(function (tex) {
-          S.thrustLanceTex = tex;
-          tex.source.scaleMode = 'linear';
-        }).catch(function () { S.thrustLanceTex = null; })
+        loadHero3d()
       ]);
     }).then(function () {
       S.app = app;

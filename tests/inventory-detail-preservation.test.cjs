@@ -107,3 +107,51 @@ test('selected inventory item survives an ordinary panel refresh with detail dat
   assert.equal(context.selectionSaved, null);
   assert.equal(context.UI_WORKER_STATE.panelQueued.inv, undefined);
 });
+
+test('懸停明細沿用大量背包的格線，排隊的完整快照仍會送出', () => {
+  const items = Array.from({ length: 650 }, (_, i) => ({ id: 'gear-' + i }));
+  const snapshot = { items, count: items.length, cap: 800 };
+  const sent = [];
+  let receivePanel;
+  const context = vm.createContext({
+    UI: { tab: 'equip', dirty: {}, sel: { source: 'inv', id: items[0].id } },
+    UI_WORKER_STATE: {
+      panels: { inv: snapshot }, panelVersions: { inv: 6 }, panelRequests: {}, panelQueued: {},
+      panelRequestSeq: {}, panelResponseSeq: {}
+    },
+    MSG_OUT: { PANEL: 'panel' },
+    WorkerBridge: {
+      on(_type, fn) { receivePanel = fn; },
+      requestPanel(_key, params) { sent.push(params); return true; }
+    },
+    activeUiPanelParams: () => ({ detailIds: [items[0].id] }),
+    validUiPanelKey: key => key === 'inv',
+    uiPanelRefreshScheduled: false,
+    uiRenderingSuspended: () => false,
+    renderInventory: () => assert.fail('只取明細不需要重畫格線'),
+    inventoryGridSnapshotEqual: () => assert.fail('只取明細不需要比對整包裝備'),
+    renderDetail() {}, releaseUiPendingByPanel() {}
+  });
+  const sourceStart = uiSource.indexOf('WorkerBridge.on(MSG_OUT.PANEL,');
+  const sourceEnd = uiSource.indexOf("WorkerBridge.on('workerDead'", sourceStart);
+  vm.runInContext([
+    extractFunction(uiSource, 'mergeUiPanelParams'),
+    extractFunction(uiSource, 'requestPanelData'),
+    uiSource.slice(sourceStart, sourceEnd)
+  ].join('\n'), context);
+
+  context.requestPanelData('inv', true, { items: false, detailIds: [items[1].id] });
+  assert.equal(sent[0].items, false);
+  assert.deepEqual(Array.from(sent[0].detailIds), [items[0].id, items[1].id]);
+  assert.equal(context.requestPanelData('inv', true), 2, '裝備指令須等待下一份完整快照');
+  context.requestPanelData('inv', true, { items: false, detailIds: [items[2].id] });
+  const details = { [items[0].id]: { ...items[0], affixes: [] } };
+  receivePanel({ name: 'inv', data: { items: [], details } });
+  assert.equal(context.UI_WORKER_STATE.panels.inv, snapshot);
+  assert.equal(snapshot.items, items);
+  assert.equal(snapshot.details, details);
+  assert.equal(context.UI_WORKER_STATE.panelVersions.inv, 6);
+  assert.equal(context.UI_WORKER_STATE.panelResponseSeq.inv, 1);
+  assert.notEqual(sent[1].items, false);
+  assert.ok(sent[1].detailIds.includes(items[2].id));
+});

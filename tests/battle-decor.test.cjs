@@ -55,7 +55,7 @@ function fakeContext() {
   });
 }
 
-function loadDecor(extra) {
+function loadDecor(extra, { preloadFixtures = true } = {}) {
   const warnings = [];
   const ctx = Object.assign({
     console: { warn: (...a) => warnings.push(a.join(' ')), log() {}, info() {} },
@@ -67,11 +67,40 @@ function loadDecor(extra) {
   // 載入順序同 index.html：浮雕繪圖（decor-sculpt）在前
   vm.runInContext(readExpanded(path.join(root, 'js/decor-sculpt.js')), ctx);
   vm.runInContext(readExpanded(path.join(root, 'js/decor-nature.js')), ctx);
-  ctx.DecorNature.registerImages(Object.fromEntries(Object.keys(ctx.DecorNature.spriteFiles).concat(Object.keys(ctx.DecorNature.groundFiles)).map(key=>[key,{width:128,height:192}])));
+  if (preloadFixtures) {
+    ctx.DecorNature.registerImages(Object.fromEntries(Object.keys(ctx.DecorNature.spriteFiles).concat(Object.keys(ctx.DecorNature.groundFiles)).map(key=>[key,{width:128,height:192}])));
+  }
   vm.runInContext(readExpanded(path.join(root, 'js/battle-terrain.js')), ctx);   // 擺件位置清單（battle-decor 的 buildChunk 依它擺）
   vm.runInContext(readExpanded(path.join(root, 'js/battle-decor.js')), ctx);
   return { BattleDecor: ctx.BattleDecor, DecorSculpt: ctx.DecorSculpt, warnings, ctx };
 }
+
+test('圖集 Worker 只載入實際使用的地貌圖，同場景與相鄰階段共用已載入素材', async () => {
+  const requests = [];
+  const { BattleDecor, warnings } = loadDecor({
+    URL,
+    async fetch(url) {
+      requests.push(url);
+      return { ok: true, blob: async () => ({ width: 128, height: 192 }) };
+    },
+    createImageBitmap: async image => image
+  }, { preloadFixtures: false });
+  const atlas = deep => BattleDecor.buildLoadedAtlas('desert', deep, 'https://game.test/');
+  const [surface, underground] = await Promise.all([atlas(false), atlas(true)]);
+  assert.ok(surface.done && underground.done);
+  assert.ok(requests.length > 0 && requests.length < 20, '荒漠圖集所需素材應遠少於全部 68 份');
+  assert.ok(requests.every(url => url.includes('/images/scene/')));
+  assert.equal(new Set(requests).size, requests.length, '並行地表／地下只讀各自缺的貼圖');
+  const cached = requests.length;
+  await atlas(false);
+  assert.equal(requests.length, cached);
+
+  for (const kit of Object.keys(BattleDecor.KITS)) {
+    await BattleDecor.buildLoadedAtlas(kit, false, 'https://game.test/');
+    await BattleDecor.buildLoadedAtlas(kit, true, 'https://game.test/');
+  }
+  assert.deepEqual(warnings, [], '各地圖與變體的圖集都應有完整素材');
+});
 
 /* 最小的假 PIXI：只要 Container／Sprite／Texture／CanvasSource／Rectangle。 */
 function fakePixi() {

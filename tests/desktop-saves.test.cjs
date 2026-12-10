@@ -199,6 +199,38 @@ test('桌面版：開機從存檔資料夾讀回最新進度（即使環境沒�
   assert.equal(reader._saveDir, reader.DesktopSaveDir);
 });
 
+test('開機並行讀取快取和資料夾，繼續遊戲只複查自動檔', async () => {
+  const c = loadGame({ host: hostFor(tempDir()) });
+  let finishCache, finishFolder, scans = 0;
+  c.idbGetAutoV2 = cb => { finishCache = cb; };
+  c.readFolderAutoV2 = cb => { finishFolder = cb; };
+  c.scanManualMetadataV2 = async () => { scans++; };
+  const folder = { data: { version: 1, savedAt: 120, savedBy: 'elsewhere' }, savedAt: 120, source: 'own' };
+  const cached = { version: 1, savedAt: 100 };
+  const read = first => new Promise(resolve => c.SaveStorage.readBootSave((save, info) => resolve({ save, info }), first));
+  const boot = read(true);
+  await new Promise(setImmediate);
+  assert.equal(typeof finishCache, 'function');
+  assert.equal(typeof finishFolder, 'function', '快取仍在等待時已開始讀取資料夾');
+  finishFolder(folder);
+  finishCache(JSON.stringify(cached));
+  const result = await boot;
+  assert.equal(result.save, folder.data);
+  assert.equal(result.info.source, 'foreign');
+  assert.equal(result.info.fallback.savedAt, 100);
+  await result.info.manualScan;
+  assert.equal(scans, 1);
+
+  const continuing = read(false);
+  await new Promise(setImmediate);
+  finishCache(JSON.stringify({ ...cached, savedAt: 140 }));
+  finishFolder(folder);
+  const latest = await continuing;
+  assert.equal(latest.save.savedAt, 140);
+  assert.equal(latest.info.source, 'own');
+  assert.equal(scans, 1);
+});
+
 test('替身把手：不存在的檔案回 NotFoundError；values() 列出全部存檔；removeEntry 刪得掉', async () => {
   const dir = tempDir();
   const ctx = loadGame({ host: hostFor(dir) });

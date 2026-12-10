@@ -72,6 +72,8 @@ var FOLDER_AUTOSAVE_SEC = 600;
 
 var _booted = false;
 var _loopTimer = 0;
+var _catchupTimer = 0;
+var _backgroundHidden = false;
 var _lastTickAt = 0;
 /* ---- 節流基準是真實時間，不是模擬出的遊戲時間 ----
    這三個原本是累加器，加的是「這次 loop 模擬掉的遊戲秒數」。正常運行時一次 loop
@@ -204,6 +206,7 @@ function dispatchGameCommand(msg) {
 var MAX_CATCHUP_DEBT_SEC = (typeof OFFLINE_MAX_HOURS === 'number' ? OFFLINE_MAX_HOURS : 24) * 3600;
 var CATCHUP_BUDGET_MS = 30;    // 單次 loop 最多花在補進度的 CPU 時間
 var MAX_CATCHUP_STEPS = 2000;  // 保險絲：單次 loop 的步數硬上限（200 秒遊戲時間）
+var CATCHUP_YIELD_MS = 24;     // 批次間讓 Worker 處理玩家指令與存檔
 
 /* 回報給主執行緒的「正在補進度」門檻。每次 loop 進來時 _catchupDebt 本來就有一個
    TICK_MS，那是正常節奏不是欠帳；超過一秒才代表真的落後了。
@@ -489,6 +492,13 @@ function loop() {
     reportError('loop', e);
   }
   slowLoopEnd(_lt0, steps);
+  // 進度大量落後時，不必每批都等下一個正常 tick。保留事件迴圈空檔，讓指令與存檔先進來。
+  if (_loopTimer && !_backgroundHidden && !_catchupTimer && _catchupDebt > CATCHUP_SILENT_LEAVE_SEC) {
+    _catchupTimer = setTimeout(function () {
+      _catchupTimer = 0;
+      loop();
+    }, CATCHUP_YIELD_MS);
+  }
 }
 
 /* ---- 高頻視圖 ----
@@ -1057,7 +1067,12 @@ function requestPersist(kind, opts) {
        下次開機的離線結算會以為那幾小時已經結算過，整段掛機時間就此蒸發。
        往回扣掉欠帳，剩下的部分自然會由離線結算補回，不重複也不漏。
        （寫入時間本身仍記在 meta.savedAt 與檔案的 lastModified 上，存檔清單顯示不受影響。） */
-    if (state === G) G.savedAt = Date.now() - Math.round(_catchupDebt * 1000);
+    if (state === G) {
+      var now = Date.now();
+      // 存檔可能比恢復後第一個 loop 先到。上次 tick 後經過的時間也還沒模擬。
+      var uncounted = !_menuPaused && _lastTickAt ? Math.max(0, now - _lastTickAt) / 1000 : 0;
+      G.savedAt = now - Math.round(Math.min(_catchupDebt + uncounted, MAX_CATCHUP_DEBT_SEC) * 1000);
+    }
     /* 記下是哪個 origin 寫的。存檔資料夾是實體目錄、不分 origin，這個欄位讓開機流程
        能認出「這份不是我寫的」並先問過玩家，出事時也查得出檔案的來歷。
        typeof 保護的理由同 MAX_CATCHUP_DEBT_SEC：既有測試會以空的 importScripts 載入本檔。 */
@@ -1946,8 +1961,13 @@ function loadIntoRunningSim(msg) {
    **切回前景時刻意不重設 `_lastTickAt`。** 那正是背景期間累積的時間，
    要讓 loop 把它當成欠帳補完；重設等於把玩家掛機的時間丟掉。 */
 function onVisibility(msg) {
-  if (typeof shimSetBackground === 'function') shimSetBackground(!!(msg && msg.hidden));
-  if (msg.hidden) requestPersist(PERSIST_KINDS.SHUTDOWN);
+  if (_backgroundHidden === !!msg.hidden) return;
+  _backgroundHidden = !!msg.hidden;
+  if (typeof shimSetBackground === 'function') shimSetBackground(_backgroundHidden);
+  if (_backgroundHidden) {
+    if (_catchupTimer) { clearTimeout(_catchupTimer); _catchupTimer = 0; }
+    requestPersist(PERSIST_KINDS.SHUTDOWN);
+  }
 }
 
 self.onmessage = function (e) {

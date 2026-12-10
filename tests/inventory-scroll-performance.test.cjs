@@ -70,7 +70,7 @@ test('700／1200件：同一虛擬區間的逐像素捲動不重建格子或寫�
     m.box.scrollTop = 64 * 5; m.c.renderInventory(true);
     assert.equal(m.calls.grid, 1); assert.equal(m.box.keys[0], '__inv-spacer-top');
     assert.equal(m.box.keys[1], 'i10');
-    assert.equal(m.calls.html, 110); assert.equal(m.box.scrollTop, 320);
+    assert.equal(m.calls.html, 10, '只替進入視窗的一排建立格子內容'); assert.equal(m.box.scrollTop, 320);
     assert.equal(m.calls.detail, 0, '捲動不重繪詳情');
   }
 });

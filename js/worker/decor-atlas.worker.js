@@ -15,14 +15,13 @@ self.document = {
   createElement: function () { return new OffscreenCanvas(1, 1); }
 };
 
-importScripts('../decor-sculpt.js?v=1.0.0', '../decor-nature.js?v=1.0.16', '../battle-terrain.js?v=1.0.6', '../battle-decor.js?v=1.0.35');
+importScripts('../decor-sculpt.js?v=1.0.0', '../decor-nature.js?v=20261210-scene-images-v1', '../battle-terrain.js?v=1.0.6', '../battle-decor.js?v=20261210-scene-images-v1');
 
 self.onmessage = async function (e) {
   var m = e.data || {};
   var key = (m.kitKey || '') + (m.deep ? '#deep' : '');
   try {
-    await DecorNature.loadImages(new URL('../../',self.location.href).href);
-    var plan = BattleDecor.buildAtlas(m.kitKey, !!m.deep);
+    var plan = await BattleDecor.buildLoadedAtlas(m.kitKey, !!m.deep, new URL('../../',self.location.href).href);
     var bitmap = plan.canvas.transferToImageBitmap();
     self.postMessage({ id: m.id, key: plan.key, bitmap: bitmap }, [bitmap]);
   } catch (err) {

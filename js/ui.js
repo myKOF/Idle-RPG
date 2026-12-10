@@ -33,6 +33,7 @@ var UI = {
   equipFlashTimer: null,
   statsPanelOpen: false,
   battleLayoutDirty: true,
+  battleCanvasInitStarted: false,
   zoneBarSignature: null,
   performanceEventsBound: false,
   lastInteractionAt: 0,
@@ -641,15 +642,23 @@ function requestPanelData(key, force, params) {
     return false;
   }
   var requestParams = mergeUiPanelParams(activeUiPanelParams(key), params);
-  if (key === 'inv') requestParams = Object.assign({ itemEvaluation: false }, requestParams);
+  if (key === 'inv') {
+    requestParams = Object.assign({ itemEvaluation: false }, requestParams);
+    if (requestParams.items === false && (requestParams.full || !UI_WORKER_STATE.panels.inv)) delete requestParams.items;
+  }
 
   if (!force && hasOwnUiState(UI_WORKER_STATE.panels, key)) {
     return UI_WORKER_STATE.panelResponseSeq[key] || 1;
   }
   if (UI_WORKER_STATE.panelRequests[key]) {
     if (force) {
+      var queued = UI_WORKER_STATE.panelQueued[key];
       UI_WORKER_STATE.panelQueued[key] =
         mergeUiPanelParams(UI_WORKER_STATE.panelQueued[key], requestParams) || {};
+      // 指令或掉落要求的完整清單優先，之後的懸停不得把它降成明細請求。
+      if (key === 'inv' && queued && (queued.items !== false || requestParams.items !== false)) {
+        delete UI_WORKER_STATE.panelQueued[key].items;
+      }
     }
     return force
       ? UI_WORKER_STATE.panelRequests[key] + 1
@@ -1370,6 +1379,7 @@ function bindWorkerUiState() {
   WorkerBridge.on(MSG_OUT.FULL, function (msg) {
     applyUiSnapshot(msg.snapshot);
   });
+  var lastCatchupBattleRefreshAt = -Infinity;
   WorkerBridge.on(MSG_OUT.TICK, function (msg) {
     if (msg.view) applyUiBossFightView(msg.view);
     uiSyncGameTime(msg.view); // 對時：讓畫面上的倒數與狀態到期判定有正確基準
@@ -1378,18 +1388,25 @@ function bindWorkerUiState() {
     // 主畫面隱藏時，只為正在顯示的迷你戰況保留它需要的兩個面板。
     if (suspended && !(typeof MINI !== 'undefined' && (MINI.desktop || MINI.win ||
       (MINI.video && document.pictureInPictureElement === MINI.video)))) return;
+    // 補算期間的戰場會快速過期。以較低頻率更新，讓玩家指令優先取得面板。
+    var now = Date.now();
+    var catchingUp = msg.catchup > 4;
+    var refreshBattle = !catchingUp || now - lastCatchupBattleRefreshAt >= 1000;
+    if (refreshBattle) lastCatchupBattleRefreshAt = catchingUp ? now : -Infinity;
     if (UI_WORKER_STATE.viewSubscribed) {
       UI.dirty.header = true;
-      UI.dirty.battle = true;
+      if (refreshBattle) UI.dirty.battle = true;
     }
 
-    if (!suspended && !uiPanelRefreshScheduled && UI.tab === 'tower' && msg.view && msg.view.towerActive) {
+    var liveTower = !suspended && !uiPanelRefreshScheduled && UI.tab === 'tower' && msg.view && msg.view.towerActive;
+    if (liveTower && refreshBattle) {
       requestPanelData('tower', true);
     }
 
     var dirty = msg.dirty || [];
     for (var i = 0; i < dirty.length; i++) {
       var key = dirty[i];
+      if ((key === 'battle' && !refreshBattle) || (key === 'tower' && liveTower)) continue;
       if ((suspended || uiPanelRefreshScheduled) && key !== 'battle' && key !== 'header') continue;
       if (!validUiPanelKey(key) ||
         !UI_WORKER_STATE.panelSubscriptions[key]) {
@@ -1417,8 +1434,10 @@ function bindWorkerUiState() {
     var previousPanel = UI_WORKER_STATE.panels[msg.name];
     var paintEquip = UI.tab === 'equip' && !uiPanelRefreshScheduled && !uiRenderingSuspended();
     var inventoryRenderPending = msg.name === 'inv' && UI.tab === 'equip' && UI.dirty.inv;
-    var inventoryGridUnchanged = msg.name === 'inv' && !inventoryRenderPending &&
-      inventoryGridSnapshotEqual(previousPanel, msg.data);
+    var invParams = UI_WORKER_STATE.invRequestParams;
+    var detailsOnly = msg.name === 'inv' && invParams && invParams.items === false;
+    var inventoryGridUnchanged = detailsOnly || (msg.name === 'inv' && !inventoryRenderPending &&
+      inventoryGridSnapshotEqual(previousPanel, msg.data));
     var responseSeq = UI_WORKER_STATE.panelRequests[msg.name] ||
       UI_WORKER_STATE.panelResponseSeq[msg.name] || 0;
     if (msg.name === 'skills' &&
@@ -1426,19 +1445,23 @@ function bindWorkerUiState() {
       UI.optimisticSkillLoadout.acknowledged) {
       UI.optimisticSkillLoadout = null;
     }
-    UI_WORKER_STATE.panels[msg.name] = msg.data;
-    UI_WORKER_STATE.panelVersions[msg.name] =
-      (UI_WORKER_STATE.panelVersions[msg.name] || 0) + 1;
+    if (detailsOnly) {
+      // 明細只補入既有格線。完整背包快照與虛擬捲動視窗可以繼續共用。
+      previousPanel.details = msg.data.details;
+    } else {
+      UI_WORKER_STATE.panels[msg.name] = msg.data;
+      UI_WORKER_STATE.panelVersions[msg.name] = (UI_WORKER_STATE.panelVersions[msg.name] || 0) + 1;
+      UI.dirty[msg.name] = true;
+    }
     UI_WORKER_STATE.panelResponseSeq[msg.name] = responseSeq;
     delete UI_WORKER_STATE.panelRequests[msg.name];
     if (msg.name === 'inv') UI_WORKER_STATE.invRequestParams = null;
-    UI.dirty[msg.name] = true;
     // detailIds responses contain the same inventory cell summaries but add
     // one full item in `details`.  Rebuilding the whole grid here replaces
     // the cell under the mouse, which emits mouseout/mouseover again and can
     // start an endless tooltip request/repaint loop.
-    if (inventoryGridUnchanged && !inventoryRenderPending && (UI.tab === 'equip' || UI.tab === 'forge')) {
-      UI.dirty.inv = false;
+    if (inventoryGridUnchanged && (UI.tab === 'equip' || UI.tab === 'forge')) {
+      if (!detailsOnly) UI.dirty.inv = false;
       // A hover-only detail response must not refresh selection classes.  The
       // selected pane needs a refresh only when its own full item arrived.
       if (paintEquip && UI.sel && UI.sel.source === 'inv' && UI.sel.id &&
@@ -1449,7 +1472,7 @@ function bindWorkerUiState() {
     }
     /* 平時收到指令的快照立即更新格線與裝備。切頁時保留 dirty 旗標，
        讓頁面先呈現；指令仍依原本的快照序號解鎖。 */
-    if (paintEquip && msg.name === 'inv' && (inventoryRenderPending || !inventoryGridUnchanged)) {
+    if (paintEquip && msg.name === 'inv' && !detailsOnly && (inventoryRenderPending || !inventoryGridUnchanged)) {
       renderInventory();
       UI.dirty.inv = false;
     } else if (paintEquip && msg.name === 'equip') {
@@ -1489,7 +1512,10 @@ function bindWorkerUiState() {
         document.documentElement.contains(pendingTooltip.anchor)) {
         showItemTooltip(pendingTooltipItem, pendingTooltip.anchor);
       }
-      UI.pendingItemTooltip = null;
+      var pendingDetails = UI_WORKER_STATE.invRequestParams;
+      var waitingForHoveredItem = !pendingTooltipItem && stillHoveringPending && pendingDetails &&
+        (pendingDetails.full || (pendingDetails.detailIds && pendingDetails.detailIds.indexOf(pendingTooltip.id) >= 0));
+      if (!waitingForHoveredItem) UI.pendingItemTooltip = null;
     }
     if (msg.name === 'tower' || msg.name === 'header') showPendingTowerResultModalIfReady();
     if (msg.name === 'battle' && UI.statsPanelOpen) renderStatsPanel();
@@ -1910,6 +1936,15 @@ function divineStoneTextHTML(text) {
   return text;
 }
 
+// 重用時間格式器，避免背景大量戰報送回時逐筆建立 Intl 格式器。
+var logTimeFormat;
+function formatLogTime(now) {
+  if (!logTimeFormat) logTimeFormat = new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  return logTimeFormat.format(now);
+}
+
 function addLog(elId, msg, cls, cap, cat) {
   msg = divineStoneTextHTML(msg);
   // 戰鬥與高塔 BOSS 共用同一個日誌視窗；保留舊事件 box 名稱的相容轉送。
@@ -1923,7 +1958,7 @@ function addLog(elId, msg, cls, cap, cat) {
     NEWFORGE_LOG_HISTORY.unshift({
       msg: msg,
       cls: cls || '',
-      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      time: formatLogTime(now)
     });
     if (NEWFORGE_LOG_HISTORY.length > 250) NEWFORGE_LOG_HISTORY.pop();
     if (window.newForgeLogPaused) return;
@@ -1938,7 +1973,7 @@ function addLog(elId, msg, cls, cap, cat) {
       msg: msg,
       cls: cls || '',
       cat: cat || 'system',
-      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      time: formatLogTime(now)
     });
     if (DETAIL_LOG_HISTORY.length > DETAIL_LOG_CAP) DETAIL_LOG_HISTORY.pop();
     DETAIL_LOG_RENDER_DIRTY = true;
@@ -5646,6 +5681,7 @@ function renderInventory(scrollOnly) {
     previousWindow.snapshot === invSnapshot && previousWindow.width === entryClientWidth &&
     previousWindow.columns === gridBox._invGridColumns &&
     previousWindow.visibleRows === UI.inventoryVisibleRows && previousWindow.tab === UI.tab &&
+    previousWindow.skillsVersion === UI_WORKER_STATE.panelVersions.skills &&
     previousWindow.forgeEquipment === UI.forgeEquipment &&
     previousWindow.forgeSnapshot === (inventoryForgeMode() ? uiForgePanelSnapshot() : null);
   if (scrollWindowOnly) {
@@ -5787,12 +5823,14 @@ function renderInventory(scrollOnly) {
         snapshot: invSnapshot, width: entryClientWidth, columns: window_.columns,
         visibleRows: UI.inventoryVisibleRows, tab: UI.tab, forgeEquipment: UI.forgeEquipment,
         forgeSnapshot: forgeMode ? uiForgePanelSnapshot() : null,
-        itemCount: displayedItems.length,
+        itemCount: displayedItems.length, displayedItems: displayedItems,
+        skillsVersion: UI_WORKER_STATE.panelVersions.skills,
         rows: inventoryVisibleRows(totalRows, UI.inventoryVisibleRows),
         first: firstItem, last: lastItem
       };
 
       var cellsHtml = [];
+      var reuseCellHtml = scrollWindowOnly && previousWindow.displayedItems === displayedItems && previousWindow.cellHtml;
       function paintWindow(first, last) {
         var cellKeys = [];
         var htmls = [];
@@ -5805,14 +5843,18 @@ function renderInventory(scrollOnly) {
         }
         for (var i = first; i < last; i++) {
           cellKeys.push(displayedItems[i].id);
-          htmls.push(cellsHtml[i - firstItem] || (cellsHtml[i - firstItem] = cellHtml(i)));
+          var retained = reuseCellHtml && reuseCellHtml[i - previousWindow.first];
+          htmls.push(cellsHtml[i - firstItem] || (cellsHtml[i - firstItem] = retained || cellHtml(i)));
         }
         if (skippedBottomRows > 0) {
           cellKeys.push('__inv-spacer-bottom');
           htmls.push(inventoryVirtualSpacerHTML(skippedBottomRows));
         }
         syncItemGridCells(box, cellKeys, htmls);
-        if (first === firstItem && last === lastItem) box._invVirtualRender = virtualRender;
+        if (first === firstItem && last === lastItem && virtualRender) {
+          virtualRender.cellHtml = cellsHtml;
+          box._invVirtualRender = virtualRender;
+        }
       }
 
       var alreadyPainted = previousWindow && virtualRender && previousWindow.tab === virtualRender.tab &&
@@ -6210,7 +6252,7 @@ function resolvePendingInventorySelection(snapshot) {
   if (requests.some(function (params) {
     return params && (params.full || (params.detailIds && params.detailIds.indexOf(id) >= 0));
   })) return;
-  requestPanelData('inv', true, { detailIds: [id] });
+  requestPanelData('inv', true, { items: false, detailIds: [id] });
 }
 
 function renderDetail() {
@@ -6678,6 +6720,7 @@ function detailAction(act, actBtn) {
   var panels = ['inv', 'equip', 'header'];
   if (act === 'equip') {
     commandName = 'item.equip';
+    panels = ['equip', 'header', 'inv'];
     var equipSnapshot = uiEquipPanelSnapshot();
     args.setIndex = equipSnapshot && typeof equipSnapshot.equipView === 'number' ? equipSnapshot.equipView : 0;
     // The Worker cannot see the main-thread selection state. Preserve the
@@ -6687,6 +6730,7 @@ function detailAction(act, actBtn) {
     if (selectedEquipSlot) args.slotKey = selectedEquipSlot;
   } else if (act === 'unequip') {
     commandName = 'item.unequip';
+    panels = ['equip', 'header', 'inv'];
     if (UI.sel && UI.sel.slot) args.slotKey = UI.sel.slot;
   } else if (act === 'salvage') {
     commandName = 'item.salvage';
@@ -6728,7 +6772,7 @@ function detailAction(act, actBtn) {
       UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };
       rememberEquipmentSelection();
       triggerEquipFlash(args.slotKey || it.slot, it);
-      renderDetail();
+      updateSelectionUI();
     }
     if (act === 'unequip') {
       UI.sel = { source: 'equip-slot', slot: args.slotKey || it.slot };
@@ -8095,6 +8139,7 @@ function bindInventoryRequestThrottle() {
 }
 
 function inventoryPassiveRequestAllowed() {
+  if (UI.inventoryScrolling) return false;
   bindInventoryRequestThrottle();
   return !_invReqAt || Date.now() - _invReqAt >= (_invReqPointerInGrid ? INV_REQ_HOVER_MS : INV_REQ_IDLE_MS);
 }
@@ -11614,9 +11659,10 @@ function bindStageHoldButton(id, delta) {
    畫布右上角、綜合紀錄與統計整組收進側拉抽屜（#battle-info-drawer），一顆 📊 按鈕開關。
    初始化失敗（?canvas=0、PIXI 缺檔、WebGL 不可用）時什麼都不動，原 DOM 戰鬥畫面照舊。 */
 function initBattleCanvasMode() {
-  if (typeof BattleRenderer === 'undefined') return;
+  if (UI.battleCanvasInitStarted || typeof BattleRenderer === 'undefined') return;
   var host = $id('battle-canvas-host');
   if (!host) return;
+  UI.battleCanvasInitStarted = true;
   ['battle-health-orb', 'battle-mana-orb', 'battle-xp-bar'].forEach(function (id) {
     var resource = $id(id);
     if (!resource) return;
@@ -11988,7 +12034,6 @@ function initUI() {
     UI.performanceEventsBound = true;
   }
   syncVfxQualityForTab();
-  initBattleCanvasMode();
   var battleInfoBtn = $id('btn-battle-info');
   if (battleInfoBtn) battleInfoBtn.addEventListener('click', toggleStatsPanel);
   initHero3dToggle();
@@ -12669,7 +12714,7 @@ function initUI() {
         // inventory detail is being fetched for this anchor.
         hideTooltip();
         UI.pendingItemTooltip = { id: tooltipId, anchor: eqCell };
-        requestPanelData('inv', true, { detailIds: [tooltipId] });
+        requestPanelData('inv', true, { items: false, detailIds: [tooltipId] });
         return;
       }
     }

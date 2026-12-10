@@ -3,8 +3,6 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
 /* 載入開始選單時只讀存檔。玩家選好本局後，才交給 Worker 遷移、結算與寫入。 */
 var StartMenu = (function () {
-  // Decorative decoding must not hold usable saves behind Loading indefinitely.
-  var BACKGROUND_WAIT_MS = 1000;
   var active = true, ready = false, busy = false, modes = false;
   var startGame, bootSave = null, bootInfo = {}, folderAuto = null;
   var returnFocus = null, folderCheck = 0, backdrop = null;
@@ -102,6 +100,8 @@ var StartMenu = (function () {
     setBusy(true);
     SaveStorage.readBootSave(function (save, info) {
       bootSave = save;
+      // 保留開機掃描；繼續遊戲只重新確認自動存檔。
+      if (!info.manualScan) info.manualScan = bootInfo.manualScan;
       bootInfo = info;
       SaveOrigin.gate(save, info, function (approved) {
         if (approved && begin(approved, SaveStorage.maxRunId())) return;
@@ -172,7 +172,7 @@ var StartMenu = (function () {
     showMenu(false);
     open();
   }
-  function init(start) {
+  function init(start, prepareGame) {
     startGame = start;
     el('btn-save').disabled = true;
     el('btn-export-save').disabled = true;
@@ -196,7 +196,6 @@ var StartMenu = (function () {
     });
 
     var deterministic = WorkerBridge.isDeterministicTest();
-    var backdropReady;
     function prepare(save, info) {
       /* 存檔比遊戲新（js/save-schema.js）：不顯示選單——「新遊戲」會覆寫那份較新的存檔。
          攔截畫面在 js/save_origin.js，只能離開遊戲。 */
@@ -208,22 +207,15 @@ var StartMenu = (function () {
       bootInfo = info;
       folderAuto = info.folderAuto;
       if (info.resume && begin(save, SaveStorage.maxRunId())) return;
-      var revealed = false, backgroundTimer = null;
-      function reveal() {
-        if (revealed) return;
-        revealed = true;
-        if (backgroundTimer !== null) clearTimeout(backgroundTimer);
-        ready = true;
-        if (deterministic && begin(null, 1)) return;
-        show();
-        if (typeof UISound !== 'undefined') UISound.setStartScreenActive(true);
-        hideLoadingScreen();
+      ready = true;
+      if (deterministic && begin(null, 1)) return;
+      show();
+      if (typeof UISound !== 'undefined') UISound.setStartScreenActive(true);
+      hideLoadingScreen();
+      // 選單已可操作，再利用空檔預載模擬與戰場；正式開局仍由玩家選擇。
+      if (typeof requestIdleCallback === 'function' && prepareGame) {
+        requestIdleCallback(function () { if (active) prepareGame(); }, { timeout: 1500 });
       }
-      if (backdropReady) {
-        backgroundTimer = setTimeout(reveal, BACKGROUND_WAIT_MS);
-        backdropReady.then(reveal);
-      }
-      else reveal();
     }
     if (deterministic) prepare(null, {});
     else {
@@ -231,7 +223,7 @@ var StartMenu = (function () {
       if (typeof UISound !== 'undefined') UISound.preloadStartMenuAudio();
       if (typeof StartMenuBackground !== 'undefined') {
         backdrop = StartMenuBackground.mount(el('start-menu'));
-        backdropReady = backdrop.ready.catch(function () { /* 背景載入失敗仍可操作選單 */ });
+        backdrop.ready.catch(function () { /* 背景載入失敗仍可操作選單 */ });
       }
       SaveStorage.readBootSave(prepare, true);
     }
