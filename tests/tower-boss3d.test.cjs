@@ -6,6 +6,17 @@ const vm=require('node:vm');
 const cfg=require('../tools/config_tables.cjs');
 const data=fs.readFileSync(require.resolve('../js/data.js'),'utf8');
 const bosses=cfg.evalLiteral(cfg.extractLiteral(data,'BOSS_LIST').literal);
+
+test('each Skeleton King model uses its material-specific portrait', () => {
+  for (const [floor, suffix] of [[1, ''], [19, '_lv2'], [37, '_lv3']]) {
+    const boss = bosses[floor - 1];
+    const portrait = `sprites/boss/boss_skeleton_king${suffix}.png`;
+    assert.equal(boss.model3d.file, `images/models/npc3d/boss1${suffix}.glb`);
+    assert.equal(boss.img, portrait, `tower floor ${floor}`);
+    assert.ok(fs.existsSync(`${__dirname}/../images/${portrait}`), portrait);
+  }
+});
+
 test('first tower boss becomes Skeleton King without changing stats; floor 11 is the axe demon (18 bosses × 3 materials)',()=>{
   const stats={level:5,hp:1234,atk:45,def:23,mdef:15,aspd:.8,dodge:4,hit:95,xp:12};
   const context={BOSS_LIST:bosses,STR:(_id,floor,name)=>floor+' '+name,bossStatsFor:()=>stats,
