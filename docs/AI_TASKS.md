@@ -1,3 +1,15 @@
+## DISPLAY-TOPBAR-TOGGLE-20261210 — 修復資訊列雙擊切換視窗
+
+- Owner：Codex；Done，單人處理。使用者要求修復置頂資訊列雙擊切換最大化／視窗化。前置為既有顯示設定、桌面 display.toggle IPC 與資訊列攻防摘要；fetch 與逐檔衝突預檢乾淨。
+- 允許範圍：js/display-settings-ui.js、index.html 對應快取、tests/fullscreen-toggle.test.cjs、LV_upgrade_system.md 及本段。使用者補充以目前可見空白判定，包含品牌、資訊及資源外層容器內的空白；隱藏項目不阻擋，可見文字、資訊及按鈕保留原操作。沿桌面既有 toggle 保留上次全螢幕模式；網頁使用既有全螢幕 API。
+- 禁止修改玩法、配置表、玩家文案、Worker 協議、存檔、素材及其他功能。驗收容器空白、隱藏項目、雙向切換、可見內容／非左鍵排除、連續操作與失敗重試、桌面／網頁路徑，並執行相關回歸、Build、String 與 Git 差異檢查。完成後獨立提交，交使用者審閱整合。
+- 原因與修正：原事件僅接受 header 自身，且以包含大段空白的 brand／res-bar 容器邊界限制範圍，因此看似空白的格內空間也被排除。改由瀏覽器實際命中的元素判斷頂欄、品牌、攻防及資源容器的空白，隱藏內容自然不佔用命中區。桌面沿既有 toggle 記住上次模式；網頁沿全螢幕 API 雙向切換，保留既有忙碌保護及失敗提示。只更新顯示設定程式的主頁快取。
+- 回歸：`node --test --test-reporter=spec tests/fullscreen-toggle.test.cjs tests/battle-fullscreen.test.cjs tests/desktop-window-bounds.test.cjs tests/new-game-settings.test.cjs tests/settings-tabs.test.cjs tests/desktop-ship-rules.test.cjs` 49 項通過。新增需求修前失敗、修後通過。另跑共用快取 3 項中 2 過，唯一 String 快取落差（主頁 f607d8fd／編輯器 50bf13d1）以唯讀 HEAD 主頁重跑仍失敗；未改既有來源或斷言掩蓋問題。原頂欄結構斷言同步為現有攻防資訊、更新按鈕及資源順序。
+- 實機：隔離的 Electron 44.10.1 載入正式頂欄、樣式、UI 縮放、顯示設定與原生主程式／preload IPC，以真實滑鼠輸入完成 29 項檢查。修前命中 brand 空白時不切換；修後四種容器空白、兩種全螢幕模式往返、普通視窗位置尺寸還原、窄視窗、單擊／右鍵及可見內容排除皆通過。更新按鈕先顯示可操作、再隱藏後同座標命中 res-bar 空白並切換；攻防資訊隱藏後同座標命中 brand 空白並切換。頁面錯誤／警告 0。測試使用專屬設定檔與透明視窗，未啟動完整遊戲或讀取玩家存檔，未建立螢幕擷取工作階段。
+- 唯讀查核：共通規範、AGENTS、Workflow、Codex 規範、桌面視窗切換／權限／IPC／視窗記憶、攻防摘要及頂欄樣式、顯示／戰鬥全螢幕回歸與建置／String 工具。無配置、玩家文字或素材異動，無素材庫提交。本項可供審閱合併，未合併或推送 develop／main；完整遊戲及安裝包未驗收，共用 String 快取落差列為既有問題。
+- 清理限制：測試 Electron 與 HTTP 伺服器已退出，`node tools/kill-test-browsers.cjs` 確認沒有無畫面測試瀏覽器。自動核准審查以「blocked by policy」拒絕刪除 tmp/display-topbar-toggle-20261210.cjs 及六份本次專用 TEMP/idle-topbar-native-* 設定檔，整段清理未執行；原位保留、不提交，不換工具或重試刪除。
+- 交接：`npm.cmd run build` 820 檔通過；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 及完整差異自我審查通過。提交為 `[Codex] fix: 修復置頂資訊列空白雙擊切換視窗`（SHA 見交付）。功能無未完成項，可由使用者合併後重新載入實際啟動工作區；暫存清理受上述審查限制。
+
 ## SYNC-ALL-AI-20261210 — 整合最新配置、效能與瓦爾格分支歷史
 
 - Owner：Codex，整合。使用者輸入 `1`；起點 develop `0a9664696a9bcfa720f96ef72c20a63cc679f27d`，三個固定AI工作區皆乾淨，先前Claude比較腳本已不再阻擋。合併 ai/codex `5249b51b442b7b4ce2815c1f977bb5068493cef5` 的20筆提交，建立 `b63af0b8`；來源包括首領材質／多首領塔戰、啟動／存讀與背包效能、遺物操作、神鑄及平衡來源同步。合併樹與原來源樹 `deff9936506a3dd7ecf9eab421dca3cdd199616b` 完全一致。
