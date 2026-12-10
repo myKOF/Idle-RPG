@@ -396,3 +396,19 @@ test('BPS-15 整體強度旋鈕在參數表「封魔塔BOSS玩家技能」一列
     assert.equal(Number(m[1]), want, suffix + ' 程式預設值要與參數表一致');
   });
 });
+
+test('BPS 隕石警示讀本體地板，雷隕天地碎與天穹崩裂保留預告圈', () => {
+  const c = loadEliteEnv(), warnings = [];
+  c.bskBusy = () => {};
+  c.bskSpots = (_, spot) => warnings.push(spot.warnPreset);
+  c.bskAlive = () => true;
+  c.eliteLater = (_, fire) => fire();
+  for (const [gid, id, marker, count] of [['thunderorb','thunderfallShatter','mark-blue',1],
+      ['stormbarrier','skyfallStars','mark-red',3]]) {
+    warnings.length = 0;
+    const group = c.SKILLS2[gid], ult = group.ult.find(u => u.id === id);
+    const d = c.ELITE_AFFIXES[c.bskIdOf(id)];
+    c.BSK_RECIPES[id]({gid, tiers:group.tiers, fx:ult.fx, lv:1, m:{}, v:d.v});
+    assert.deepEqual(warnings, Array(count).fill(marker));
+  }
+});

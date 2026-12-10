@@ -151,7 +151,7 @@ for(const kind of ['blade','thunder','fire'])test(`天穹崩裂 ${kind}：固定
   assert.equal(roles.projectile,'proj-meteor-inferno');assert.equal(roles.hit,'burst-meteor-inferno');
   assert.equal(rain.vfx.projectile,meteorVfx.projectile);assert.equal(rain.vfx.ground,meteorVfx.ground);
   assert.equal(rain.hit,false);assert.equal(rain.vfx.hit,undefined);
-  const impact=events.find(e=>e.variant==='meteor-impact');assert.ok(impact);assert.equal(impact.vfx.hit,meteorVfx.hit);
+  const impact=events.find(e=>e.variant==='meteor-impact-burst');assert.ok(impact);assert.equal(impact.vfx.hit,meteorVfx.hit);
  }
  assert.ok(events.some(e=>e.variant==='skyfall-impact'&&e.vfx.attack===roles.attack));
 });
