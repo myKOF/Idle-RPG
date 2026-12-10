@@ -1607,7 +1607,8 @@ var BattleRenderer = (function () {
     function canvas() {
       var c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; return c;
     }
-    var mask = canvas(), mc = mask.getContext('2d');
+    // 兩張遮罩都會讀回像素。留在 CPU 可避免在 Pixi 的幀回呼內等待 GPU 指令佇列。
+    var mask = canvas(), mc = mask.getContext('2d', { willReadFrequently: true });
     if (!mc) return null;
     mc.imageSmoothingEnabled = false;
     var trim = tex.trim, r = tex.source.resolution || 1;
@@ -1615,7 +1616,7 @@ var BattleRenderer = (function () {
       pad + (trim ? trim.x : 0) * k, pad + (trim ? trim.y : 0) * k, f.width * k, f.height * k);
     /* 黑色描邊維持黑色：內部混色遮罩略過黑色像素。只在貼圖首次快取時讀取，
        不在Ticker逐幀掃描，也不改外側階級光暈的完整輪廓。 */
-    var inner = canvas(), ic = inner.getContext('2d');
+    var inner = canvas(), ic = inner.getContext('2d', { willReadFrequently: true });
     if (ic && typeof ic.getImageData === 'function') {
       try {
         ic.drawImage(mask, 0, 0);

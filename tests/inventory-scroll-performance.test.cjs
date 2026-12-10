@@ -202,9 +202,12 @@ test('神鑄共用捲動快取，切換操作或穿戴裝備來源時必須刷�
 
 test('正式scroll繫結合併同幀事件並走捲動路徑，停止後仍補選取詳情', () => {
   const frames = [], timers = new Map(), calls = [];
-  let handler, serial = 0;
+  const listeners = {};
+  let serial = 0;
   const box = { hasAttribute: () => true, addEventListener(name, fn, options) {
-    assert.equal(name, 'scroll'); assert.equal(options.passive, true); handler = fn;
+    if (name === 'scroll') assert.equal(options.passive, true);
+    if (name === 'click') assert.equal(options, true);
+    listeners[name] = fn;
   } };
   const c = { UI: { tab: 'equip' }, $id: () => box, inventoryBoxVisible: () => true,
     setTimeout(fn) { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id),
@@ -213,7 +216,7 @@ test('正式scroll繫結合併同幀事件並走捲動路徑，停止後仍補�
   vm.createContext(c); vm.runInContext(source.slice(source.indexOf("  var inventoryGrid = $id('inventory-grid');"),
     source.indexOf('  /* 主捲動區捲動期間')), c);
   box._invPaintNext = () => {};
-  handler(); handler(); assert.equal(frames.length, 1); assert.equal(c.UI.inventoryScrolling, true);
+  listeners.scroll(); listeners.scroll(); assert.equal(frames.length, 1); assert.equal(c.UI.inventoryScrolling, true);
   assert.equal(box._invPaintNext, null);
   assert.equal(c.UI.inventoryEntryTab, 'equip');
   frames.shift()(); assert.deepEqual(calls, [true]);
@@ -221,6 +224,58 @@ test('正式scroll繫結合併同幀事件並走捲動路徑，停止後仍補�
   assert.equal(timers.size, 1); [...timers.values()][0]();
   assert.equal(c.UI.inventoryScrolling, false); assert.equal(c.UI.inventoryDetailRefreshPending, false);
   assert.deepEqual(calls, [true, 'detail']);
+
+  const attrs = { 'data-id': 'before', 'data-src': 'inv' };
+  const cell = { getAttribute: key => attrs[key], contains: () => true };
+  const target = { closest: () => cell };
+  let prevented = false;
+  const click = { detail: 1, target, stopPropagation: () => { prevented = true; } };
+  listeners.pointerdown({ target });
+  attrs['data-id'] = 'after';
+  listeners.click(click);
+  assert.equal(prevented, true, '節點已換裝備時，原本按下的點擊不能選中另一件');
+  prevented = false;
+  listeners.pointerdown({ target });
+  listeners.click(click);
+  assert.equal(prevented, false, '同一件裝備的點擊正常送往操作委派');
+});
+
+test('1000 件虛擬背包重用同一批實際格子，跨列只重綁進入視窗的格子', () => {
+  const children = [], writes = [], created = [];
+  const box = {
+    insertBefore(node) { children.push(node); },
+    removeChild(node) { children.splice(children.indexOf(node), 1); }
+  };
+  const context = {
+    INVENTORY_GRID_ROW_HEIGHT: 58, INVENTORY_GRID_ROW_GAP: 6, INVENTORY_VIRTUAL_BUFFER_ROWS: 1,
+    uiAsuraDualWield: () => false, clearInventoryPoolHover() {},
+    syncItemGridCellsCore() {},
+    bindInventoryPoolCell(cell, it, source, extra, pending) { cell.item = it.id; writes.push([cell, it.id, source, extra, pending]); },
+    document: { createElement() { const node = { style: {}, setAttribute() {}, removeAttribute() {} }; created.push(node); return node; } }
+  };
+  vm.createContext(context);
+  vm.runInContext(source.match(/^function syncInventoryCellPool\([^]*?^}/m)[0], context);
+  const items = Array.from({ length: 1000 }, (_, n) => ({ id: 'item-' + n }));
+  const grid = { totalRows: 100, columns: 10, rows: 4 };
+  const paint = (first, last, source, reuse) => context.syncInventoryCellPool(box, first, last, grid,
+    items, source, () => '', it => it.id, reuse);
+
+  paint(0, 60, 'inv', false);
+  const original = [...children];
+  assert.equal(original.length, 61, '60 個格子及一個維持捲軸高度的墊片');
+  assert.equal(children[0].style.gridRowEnd, 'span 100');
+  writes.length = 0;
+  paint(10, 70, 'inv', true);
+  assert.equal(created.length, 61, '沒有建立新的格子');
+  assert.deepEqual(children, original, '沒有移除或搬動已掛載的節點');
+  assert.equal(writes.length, 10);
+  assert.equal(writes[0][1], 'item-60');
+  assert.equal(writes[0][0].style.transform, 'translateY(384px)');
+
+  paint(940, 1000, 'forgeinv', false);
+  assert.equal(created.length, 61);
+  assert.deepEqual(children, original);
+  assert.deepEqual(writes.at(-1).slice(1), ['item-999', 'forgeinv', '', 'item-999']);
 });
 
 test('視窗跨排只移除離開的格子並新增進入的格子，不搬動所有保留節點', () => {

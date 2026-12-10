@@ -111,9 +111,10 @@ test('SHINV-4 switchTab 每次都決定背包框掛在哪一頁', () => {
 
 test('SHINV-5 神鑄頁的格子點擊是放入法陣、不可鑄造品質置灰，且不畫裝備詳情', () => {
   const body = functionBody('renderInventory');
-  assert.match(body, /itemCellHTML\(it, 'forgeinv', dimClass, forgePendingKey\)/);
+  assert.match(body, /source = forgeMode \? 'forgeinv' : 'inv'/);
+  assert.match(body, /syncInventoryCellPool\([\s\S]*?displayedItems, source, extraClassFor, pendingKeyFor/);
   assert.match(body, /divineForgeItemEligible\(it, forgeViewMode/);
-  assert.match(body, /if \(inventoryForgeMode\(\)\) return;\s*if \(UI\.inventoryScrolling\) updateSelectionUI\(\);/);
+  assert.match(body, /if \(inventoryForgeMode\(\)\) return;\s*if \(UI\.inventoryScrolling\) updateSelectionUI\(paintedCells\);/);
   // 寶石神鑄時背包框藏起來，裝備神鑄才畫背包
   assert.match(functionBody('renderForge'), /if \(!gemMode\) renderInventory\(\);/);
 });

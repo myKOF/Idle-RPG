@@ -1551,7 +1551,7 @@ var INVENTORY_GRID_ROW_GAP = 6;
    也不必為了少數格子承擔視窗計算的風險；後期才需要。 */
 var INVENTORY_VIRTUAL_MIN_ITEMS = 150;
 /* 可視範圍上下各多掛幾排，讓一般速度的捲動不會先看到空白再補上。 */
-var INVENTORY_VIRTUAL_BUFFER_ROWS = 4;
+var INVENTORY_VIRTUAL_BUFFER_ROWS = 1;
 
 /* ---- 日誌 ---- */
 var DETAIL_LOG_HISTORY = [];
@@ -5246,9 +5246,163 @@ function supportsIncrementalCells(box) {
    兩個陣列等長，順序即畫面順序。 */
 function syncItemGridCells(box, keys, htmls) {
   if (!box) return;
+  box._inventoryCellPool = null;
   var fx = box.id === 'inventory-grid' && typeof ForgedFx !== 'undefined' ? ForgedFx : null;
   var changed = syncItemGridCellsCore(box, keys, htmls, fx && fx.canvasFor(box));
   if (fx && changed) fx.invalidate(box);
+}
+
+function inventoryCellPart(cell, name, tag) {
+  var part = cell._inventoryParts[name];
+  if (part) return part;
+  part = document.createElement(tag || 'span');
+  part.className = name;
+  cell.appendChild(part);
+  cell._inventoryParts[name] = part;
+  return part;
+}
+
+function updateInventoryCellText(cell, name, value) {
+  var part = cell._inventoryParts[name];
+  if (value) {
+    part = part || inventoryCellPart(cell, name);
+    setTextIfChanged(part, value);
+  }
+  if (part && part.hidden !== !value) part.hidden = !value;
+}
+
+function bindInventoryPoolCell(cell, item, source, extraClass, pendingKey, asura) {
+  var baseRarity = divineForgeBaseRarity(item.rarity);
+  var forged = baseRarity !== item.rarity;
+  var classes = 'item-cell inventory-pooled-cell' + itemRarityEffectClass(item.rarity) + (forged ? ' item-forged' : '') + extraClass;
+  var rebound = cell.getAttribute('data-id') !== String(item.id) || cell.getAttribute('data-src') !== source;
+  if (rebound) clearInventoryPoolHover(cell);
+  if (cell._inventoryBaseClass !== classes || rebound) {
+    cell.className = classes;
+    cell._inventoryBaseClass = classes;
+  }
+  setAttrIfChanged(cell, 'data-id', item.id);
+  setAttrIfChanged(cell, 'data-slot', item.slot);
+  setAttrIfChanged(cell, 'data-src', source);
+  setAttrIfChanged(cell, 'data-eqslots', typeof equipSlotsForItem === 'function' ? equipSlotsForItem(item, asura).join(',') : item.slot);
+  setAttrIfChanged(cell, 'data-ui-pending-key', pendingKey);
+  if (isUiCommandPending(pendingKey)) setAttrIfChanged(cell, 'disabled', '');
+  else removeAttrIfPresent(cell, 'disabled');
+
+  var color = itemFrameColor(item.rarity);
+  if (cell._inventoryColor !== color || cell._inventoryForged !== forged) {
+    cell.style.setProperty('--item-frame-color', color);
+    cell.style.borderColor = 'var(--item-frame-color)';
+    cell.style.boxShadow = 'inset 0 0 12px ' + color + '33' + (forged ? ',inset 0 0 5px ' + color + '8c' : '');
+    cell._inventoryColor = color;
+    cell._inventoryForged = forged;
+  }
+
+  var info = SLOT_INFO[item.slot];
+  var iconFile = itemIconFile(item, info);
+  var icon = cell._inventoryParts['item-icon'];
+  if (iconFile) {
+    icon = icon || inventoryCellPart(cell, 'item-icon', 'img');
+    setAttrIfChanged(icon, 'src', 'images/' + iconFile);
+  }
+  if (icon && icon.hidden !== !iconFile) icon.hidden = !iconFile;
+  updateInventoryCellText(cell, 'ic-emoji', iconFile ? '' : info.emoji);
+
+  var count = getItemAncientCount(item);
+  var stars = cell._inventoryParts['ancient-star-badge'];
+  if (count) {
+    stars = stars || inventoryCellPart(cell, 'ancient-star-badge');
+    setClassIfChanged(stars, 'ancient-star-badge ancient-star-lite ancient-star-lite-' + Math.min(7, count));
+    setAttrIfChanged(stars, 'aria-label', STR(1184, count));
+  }
+  if (stars && stars.hidden !== !count) stars.hidden = !count;
+
+  var enchants = itemEnchants(item);
+  var enchant = enchants.length && (ENCHANTS[enchants[0].key] || {}).emoji;
+  updateInventoryCellText(cell, 'ic-enc', enchant ? enchant + (enchants.length > 1 ? '×' + enchants.length : '') : '');
+  var runeHtml = itemRuneBadgeHTML(item);
+  if (cell._inventoryRuneHtml !== runeHtml) {
+    var rune = cell._inventoryParts['inventory-rune-badge'];
+    if (runeHtml || rune) (rune || inventoryCellPart(cell, 'inventory-rune-badge')).innerHTML = runeHtml;
+    cell._inventoryRuneHtml = runeHtml;
+  }
+  updateInventoryCellText(cell, 'ic-up', item.upgrade ? '+' + item.upgrade : '');
+  updateInventoryCellText(cell, 'ic-lock', item.locked ? '🔒' : '');
+  updateInventoryCellText(cell, 'ic-syn', item.synthesized ? '✦' : '');
+  updateInventoryCellText(cell, 'ic-lv', String(item.level));
+}
+
+function clearInventoryPoolHover(cell) {
+  if (UI.hoveredItemTooltip && UI.hoveredItemTooltip.anchor === cell) UI.hoveredItemTooltip = null;
+  if (UI.pendingItemTooltip && UI.pendingItemTooltip.anchor === cell) UI.pendingItemTooltip = null;
+  if (UI.tooltipAnchor === cell) hideTooltip();
+}
+
+// 固定數量的格子按邏輯索引循環使用；只移動離開視窗的格子。單一墊片負責捲軸總高度。
+function syncInventoryCellPool(box, first, last, grid, items, source, extraClassFor, pendingKeyFor, reuse) {
+  var fx = typeof ForgedFx !== 'undefined' ? ForgedFx : null;
+  var overlay = fx && fx.canvasFor(box);
+  var pool = box._inventoryCellPool;
+  if (!pool) {
+    syncItemGridCellsCore(box, [], [], overlay);
+    var spacer = document.createElement('div');
+    spacer.className = 'inventory-pool-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    box.insertBefore(spacer, overlay);
+    pool = box._inventoryCellPool = { spacer: spacer, slots: [] };
+  }
+  if (pool.totalRows !== grid.totalRows) {
+    pool.spacer.style.gridRowEnd = 'span ' + grid.totalRows;
+    pool.totalRows = grid.totalRows;
+  }
+  var columns = grid.columns;
+  var capacity = Math.min(items.length, columns * (grid.rows + 2 * INVENTORY_VIRTUAL_BUFFER_ROWS));
+  while (pool.slots.length > capacity) {
+    var extra = pool.slots.pop();
+    if (extra) box.removeChild(extra);
+  }
+  var keep = new Set();
+  var changed = [];
+  var asura = uiAsuraDualWield();
+  for (var i = first; i < last; i++) {
+    var slot = i % capacity;
+    var cell = pool.slots[slot];
+    if (!cell) {
+      cell = document.createElement('div');
+      cell._inventoryParts = Object.create(null);
+      pool.slots[slot] = cell;
+      box.insertBefore(cell, overlay);
+    }
+    keep.add(cell);
+    var col = i % columns + 1;
+    if (cell._inventoryColumn !== col) {
+      cell._inventoryColumn = col;
+      cell.style.gridColumn = col + ' / span 1';
+    }
+    var top = Math.floor(i / columns) * (INVENTORY_GRID_ROW_HEIGHT + INVENTORY_GRID_ROW_GAP);
+    if (cell._inventoryTop !== top) {
+      cell._inventoryTop = top;
+      cell.style.transform = 'translateY(' + top + 'px)';
+    }
+    cell._inventoryIndex = i;
+    if (!reuse || cell._inventoryItem !== items[i] || cell.hidden) {
+      bindInventoryPoolCell(cell, items[i], source, extraClassFor(items[i]), pendingKeyFor(items[i]), asura);
+      cell._inventoryItem = items[i];
+      cell.hidden = false;
+      changed.push(cell);
+    }
+  }
+  pool.slots.forEach(function (cell) {
+    if (!keep.has(cell) && !cell.hidden) {
+      clearInventoryPoolHover(cell);
+      cell.hidden = true;
+      cell.removeAttribute('data-id');
+      cell.removeAttribute('data-src');
+      changed.push(cell);
+    }
+  });
+  if (fx && changed.length) fx.invalidate(box);
+  return changed;
 }
 
 function syncItemGridCellsCore(box, keys, htmls, overlay) {
@@ -5663,6 +5817,7 @@ function renderInventory(scrollOnly) {
      每次渲染都付。這裡先讀好再往下走。 */
   var gridBox = $id('inventory-grid');
   var opening = UI.inventoryEntryTab === UI.tab;
+  var paintedCells = null;
   UI.inventoryEntryTab = null;
   if (gridBox) gridBox._invPaintNext = null;
   var entryScrollTop = gridBox ? gridBox.scrollTop : 0;
@@ -5797,9 +5952,10 @@ function renderInventory(scrollOnly) {
          updateSelectionUI() 統一重貼（它是選取態的唯一權威，本來就會覆蓋這裡寫的值）。
          留在格子 HTML 裡會讓「換個選取」變成「整份格線指紋改變」，增量更新就失效了。 */
       var forgeMode = inventoryForgeMode();
+      var source = forgeMode ? 'forgeinv' : 'inv';
       var forgePendingKey = forgeMode ? nodePendingKey('forge') : null;
-      function cellHtml(ii) {
-        var it = displayedItems[ii];
+      function pendingKeyFor(item) { return forgePendingKey || itemPendingKey(item.id); }
+      function extraClassFor(it) {
         var dimClass = '';
         if (filterKeyword !== '') {
           var renderedItem = inventoryViewItem(invSnapshot, it.id, true);
@@ -5810,9 +5966,12 @@ function renderInventory(scrollOnly) {
         if (forgeMode) {
           // 神鑄頁：點擊放入法陣；不是傳說／神話／創世／混沌的置灰（見 mountInventoryBox）
           if (it.locked || (forgeFilter && forgeFilter.crafting) || !divineForgeItemEligible(it, forgeViewMode(forgeViewState(uiForgePanelSnapshot())))) dimClass += ' forge-na';
-          return itemCellHTML(it, 'forgeinv', dimClass, forgePendingKey);
         }
-        return itemCellHTML(it, 'inv', dimClass, itemPendingKey(it.id));
+        return dimClass;
+      }
+      function cellHtml(ii) {
+        var it = displayedItems[ii];
+        return itemCellHTML(it, source, extraClassFor(it), pendingKeyFor(it));
       }
       if (virtualize) {
         box.setAttribute('data-inventory-total-rows', String(totalRows));
@@ -5830,8 +5989,16 @@ function renderInventory(scrollOnly) {
       };
 
       var cellsHtml = [];
-      var reuseCellHtml = scrollWindowOnly && previousWindow.displayedItems === displayedItems && previousWindow.cellHtml;
+      var reuseCells = scrollWindowOnly && previousWindow.displayedItems === displayedItems;
+      var reuseCellHtml = reuseCells && previousWindow.cellHtml;
       function paintWindow(first, last) {
+        if (virtualRender && typeof box.insertBefore === 'function' && supportsIncrementalCells(box)) {
+          paintedCells = syncInventoryCellPool(box, first, last, {
+            totalRows: totalRows, columns: virtualRender.columns, rows: virtualRender.rows
+          }, displayedItems, source, extraClassFor, pendingKeyFor, reuseCells);
+          if (first === firstItem && last === lastItem) box._invVirtualRender = virtualRender;
+          return;
+        }
         var cellKeys = [];
         var htmls = [];
         // 中途也用跨列墊片維持完整捲動高度。已畫的格子沿用 HTML 與節點。
@@ -5877,7 +6044,7 @@ function renderInventory(scrollOnly) {
           if (lastPainted < lastItem) lastPainted = Math.min(lastItem, lastPainted + batchSize);
           else firstPainted = Math.max(firstItem, firstPainted - batchSize);
           paintWindow(firstPainted, lastPainted);
-          if (!forgeMode) updateSelectionUI();
+          if (!forgeMode) updateSelectionUI(paintedCells);
           if (!box._invVirtualRender) requestAnimationFrame(paintNext);
           else {
             box._invPaintNext = null;
@@ -5907,7 +6074,7 @@ function renderInventory(scrollOnly) {
   }
   // 神鑄頁沒有詳情面板，格子也不套選取標示（updateSelectionUI 會跳過）
   if (inventoryForgeMode()) return;
-  if (UI.inventoryScrolling) updateSelectionUI();
+  if (UI.inventoryScrolling) updateSelectionUI(paintedCells);
   else renderDetail();
 }
 
@@ -6580,7 +6747,7 @@ function selectFilledCell(cell) {
   rememberEquipmentSelection();
 }
 
-function updateSelectionUI() {
+function updateSelectionUI(cells) {
   var selItem = selectionItemForGrid();
   var selectedSlot = selectionSlotForItem(selItem);
   var selectedEquipSlots = selectionEquipSlotsForItem(selItem, selectedSlot);
@@ -6590,7 +6757,8 @@ function updateSelectionUI() {
   var forgeMode = UI.tab === 'forge';
   var forgedDimmingChanged = false;
 
-  document.querySelectorAll('.item-cell, .eq-slot').forEach(function (el) {
+  (cells || document.querySelectorAll('.item-cell, .eq-slot')).forEach(function (el) {
+    if (el.hidden) return;
     var isItem = el.classList.contains('item-cell');
     var selected = false, dimmed = false, match = false;
     if (!(forgeMode && isItem)) {
@@ -12458,6 +12626,20 @@ function initUI() {
   var inventoryGrid = $id('inventory-grid');
   if (inventoryGrid && !inventoryGrid.__virtualScrollBound) {
     inventoryGrid.__virtualScrollBound = true;
+    // 指標按下後，若捲動把同一個節點換成另一件裝備，該次點擊不能選到新物品。
+    var pressedInventoryCell = null;
+    inventoryGrid.addEventListener('pointerdown', function (e) {
+      var tile = e.target.closest('.item-cell[data-id]');
+      pressedInventoryCell = tile ? { tile: tile, id: tile.getAttribute('data-id'), source: tile.getAttribute('data-src') } : null;
+    });
+    inventoryGrid.addEventListener('click', function (e) {
+      var pressed = pressedInventoryCell;
+      pressedInventoryCell = null;
+      if (e.detail && pressed && pressed.tile.contains(e.target) &&
+        (pressed.id !== pressed.tile.getAttribute('data-id') || pressed.source !== pressed.tile.getAttribute('data-src'))) {
+        e.stopPropagation();
+      }
+    }, true);
     inventoryGrid.addEventListener('scroll', function () {
       if (!inventoryBoxVisible()) return;
       if (!inventoryGrid.hasAttribute('data-inventory-total-rows')) return;
@@ -12465,11 +12647,13 @@ function initUI() {
         inventoryGrid._invPaintNext = null;
         UI.inventoryEntryTab = UI.tab;
       }
+      if (!UI.inventoryScrolling && typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(inventoryGrid, true);
       UI.inventoryScrolling = true;
       if (UI.inventoryScrollTimer) clearTimeout(UI.inventoryScrollTimer);
       UI.inventoryScrollTimer = setTimeout(function () {
         UI.inventoryScrollTimer = null;
         UI.inventoryScrolling = false;
+        if (typeof ForgedFx !== 'undefined') ForgedFx.setScrolling(inventoryGrid, false);
         if (UI.inventoryDetailRefreshPending) {
           UI.inventoryDetailRefreshPending = false;
           renderDetail();
