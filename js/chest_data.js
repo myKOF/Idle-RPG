@@ -14,7 +14,7 @@
        drops  [{ k, p?, p2?, q, w }]：k 項目鍵、p 參數範圍（寶石／符文階級、裝備品質、遺物編號）、
               p2 裝備太古條數範圍、q 每次掉落的數量範圍、w 每輪獨立機率（%，完整百分比份數保底掉落，餘數再判定） */
 var CHESTS = [
-  { id: 1, name: '青銅寶箱', quality: 'common', init: true, a: 1000, b: 1.5, levels: [
+  { id: 1, name: '青銅寶箱', quality: 'common', init: true, a: 1000, b: 1.38, levels: [
     { need: 100, xp: [0.1, 0.3, 1, 1.5, 2, 3, 5, 7, 20, 40, 20, 80], rolls: 1, drops: [
       { k: 'gold', q: [10000, 20000], w: 100 },
       { k: 'scrap', q: [50, 100], w: 100 },
@@ -908,7 +908,7 @@ var CHESTS = [
       { k: 'relic', q: [1, 1], w: 5 }
     ] }
   ] },
-  { id: 2, name: '精良寶箱', quality: 'rare', init: false, a: 10000, b: 1.6, levels: [
+  { id: 2, name: '精良寶箱', quality: 'rare', init: false, a: 10000, b: 1.392, levels: [
     { need: 150, xp: [0, 0, 0.1, 0.35, 1.5, 2, 3, 4, 15, 30, 15, 60], rolls: 1, drops: [
       { k: 'gold', q: [7150, 14300], w: 100 },
       { k: 'scrap', q: [35, 70], w: 100 },
@@ -2225,7 +2225,7 @@ var CHESTS = [
       { k: 'relic', q: [1, 1], w: 20 }
     ] }
   ] },
-  { id: 3, name: '史詩寶箱', quality: 'epic', init: false, a: 100000, b: 1.7000000000000002, levels: [
+  { id: 3, name: '史詩寶箱', quality: 'epic', init: false, a: 100000, b: 1.402, levels: [
     { need: 200, xp: [0, 0, 0, 0, 0.2, 0.5, 2, 3.5, 12, 24, 12, 48], rolls: 1, drops: [
       { k: 'essence', q: [2, 4], w: 100 },
       { k: 'gem', p: [1, 2], q: [1, 1], w: 60 },
@@ -3627,7 +3627,7 @@ var CHESTS = [
       { k: 'relic', q: [1, 1], w: 100 }
     ] }
   ] },
-  { id: 4, name: '傳說寶箱', quality: 'legendary', init: false, a: 1000000, b: 1.8000000000000003, levels: [
+  { id: 4, name: '傳說寶箱', quality: 'legendary', init: false, a: 1000000, b: 1.42, levels: [
     { need: 250, xp: [0, 0, 0, 0, 0.01, 0.1, 0.5, 1.5, 2, 8, 4, 20], rolls: 2, drops: [
       { k: 'gem', p: [2, 3], q: [1, 1], w: 70 },
       { k: 'rune', p: [3, 6], q: [1, 1], w: 70 },
@@ -5029,7 +5029,7 @@ var CHESTS = [
       { k: 'relic', q: [1, 1], w: 200 }
     ] }
   ] },
-  { id: 5, name: '神話寶箱', quality: 'mythic', init: false, a: 10000000, b: 1.9000000000000004, levels: [
+  { id: 5, name: '神話寶箱', quality: 'mythic', init: false, a: 10000000, b: 1.44, levels: [
     { need: 500, xp: [0, 0, 0, 0, 0, 0.01, 0.2, 0.5, 1.2, 3, 1.2, 10], rolls: 5, drops: [
       { k: 'gold', q: [55000, 110000], w: 100 },
       { k: 'scrap', q: [275, 550], w: 100 },

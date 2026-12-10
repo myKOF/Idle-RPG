@@ -172,7 +172,7 @@ test('新局與舊進度缺欄退回有效到達關卡，刷新才重算商品�
 test('商人太古數依獨立機率表；零／三／四及超額截斷，不影響野外設定',()=>{
   const e=game(),c=e.ctx,g=e.state();
   const fieldWeights=JSON.stringify(c.ANCIENT_COUNT_WEIGHTS);
-  assert.deepEqual(plain(c.MERCHANT_EQUIPMENT_ANCIENT_COUNT_TABLE),[[0,75],[3,20],[4,5]]);
+  assert.deepEqual(plain(c.MERCHANT_EQUIPMENT_ANCIENT_COUNT_TABLE),Array.from({length:8},(_,count)=>[count,20]));
   c.MERCHANT_CATEGORY_TABLE[0]=[['equipment',100]];
   c.MYSTERY_MERCHANT_SETTINGS.equipmentMinRarity=5;c.MYSTERY_MERCHANT_SETTINGS.equipmentMaxRarity=5;
   g.player.level=100;
@@ -296,7 +296,7 @@ test('遺物非法編號與過期會話拒絕交易；不扣款、不發放、�
 test('召喚與升級各讀該商店等級的類別、裝備品質與部位、太古條數及符文',()=>{
   const e=game(), c=e.ctx, g=e.state();
   g.player.level=100;
-  g.player.gold=1000055;
+  g.player.gold=c.gemShopUpgradeCost(1);
   g.tower.highest=1;
   c.MERCHANT_CATEGORY_TABLE[0]=[['gem',0],['equipment',50],['rune',50]];
   c.MERCHANT_CATEGORY_TABLE[1]=[['gem',20],['equipment',40],['rune',40]];
