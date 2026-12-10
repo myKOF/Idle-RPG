@@ -124,7 +124,8 @@
 // v88：chest.open的rewards逐次保留，opening為零起算箱序；依箱／輪／掉落序排列，不合併。
 // v89：inv 可用 itemEvaluation:false 略過逐件 score／slots，預設仍包含兩欄。
 // v90：battle.tower 與 tower.runtime 投影 bosses；額外首領以 tb-float-N 定址。
-var WORKER_PROTOCOL_VERSION = 90;
+// v91：relic.upgradeAll 一次結算全部遺物，回傳各有變動的等級差（101 → 102）。
+var WORKER_PROTOCOL_VERSION = 91;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -398,6 +399,7 @@ var COMMANDS = {
   /* -- 遺物（js/relic.js）：升一級，消耗下一級的升級數量件同名遺物。成功回 null，失敗回錯誤字串。
      等級會改背包上限、高塔限時等兩端共算的數值，所以 inv／tower 一起標髒。 -- */
   'relic.upgrade':         { fn: 'relicUpgrade',     args: { relicId: 'int' }, limit: { relicId: { min: 1 } }, dirty: ['header', 'inv', 'tower'] },
+  'relic.upgradeAll':      { fn: 'relicUpgradeAll',  args: {},                                    dirty: ['header', 'inv', 'tower'] },
   /* -- 熔爐寶箱（js/chest.js）--
      開啟：開 count 個（超過持有數時開到持有數為止），成功回 { chestId, opened, doubled, rewards, equip }，失敗回錯誤字串。
      寶箱可開出遺物、裝備、寶石、符文與邀請券，所以 inv／gems／tower 一起標髒。升級：成功回 null，失敗回錯誤字串。 */

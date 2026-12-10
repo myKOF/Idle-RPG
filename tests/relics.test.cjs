@@ -11,6 +11,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const { SCHEMAS, csvParse, readXlsxRows, RELIC_EFFECT_KEYS: TABLE_KEYS, evalLiteral, extractLiteral } = require('../tools/config_tables.cjs');
+const { createEngine } = require('../scripts/sim/engine.js');
 
 function loadGameContext() {
   const context = { console, UI: { dirty: {} }, GT: 0 };
@@ -32,6 +33,35 @@ function loadGameContext() {
 }
 const relicOf = (c, key) => c.RELIC_BY_EFFECT[key];
 const valueAt = (c, key, lv) => relicOf(c, key).levels[lv - 1].value;
+
+test('Worker 一鍵升級逐級扣同名件數，回傳有升級的遺物與實際等級差', () => {
+  const engine = createEngine({ seed: 18 }).boot(null), c = engine.ctx;
+  const [partial, full, short, unowned, maxed] = c.RELICS;
+  const cap = full.levels.length;
+  const partialCost = partial.levels[1].cost + partial.levels[2].cost;
+  const fullCost = full.levels[cap - 2].cost + full.levels[cap - 1].cost;
+  const state = {
+    [partial.id]: { lv: 1, n: partialCost },
+    [full.id]: { lv: cap - 2, n: fullCost + 7 },
+    [short.id]: { lv: 1, n: short.levels[1].cost - 1 },
+    [unowned.id]: { lv: 0, n: 9 },
+    [maxed.id]: { lv: maxed.levels.length, n: 9 }
+  };
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const original = plain(state);
+  c.G.player.relics = state;
+  let statsRefreshes = 0;
+  c.markStatsDirty = () => { statsRefreshes++; };
+  assert.deepEqual(plain(engine.cmd('relic.upgradeAll')), { ok: true, result: [
+    { relicId: partial.id, before: 1, after: 3 },
+    { relicId: full.id, before: cap - 2, after: cap }
+  ] });
+  const expected = { ...original, [partial.id]: { lv: 3, n: 0 }, [full.id]: { lv: cap, n: 7 } };
+  assert.deepEqual(plain(engine.panel('header').player.relics), expected);
+  assert.deepEqual(plain(engine.cmd('relic.upgradeAll')), { ok: true, result: [] });
+  assert.deepEqual(plain(c.G.player.relics), expected);
+  assert.equal(statsRefreshes, 1);
+});
 /* 直接把某效果的遺物設成指定等級（測數值換算時不必走升級流程） */
 /* 把某效果每一級的數值強度都改成 100（折扣達 100% 的邊界測試用；表上現行最高只有 50%） */
 function forceFullValue(c, key) { relicOf(c, key).levels.forEach((l) => { l.value = 100; }); }

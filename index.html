@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="css/brass-and-slate.css?v=20261119-inventory-dim-hide-frames">
   <link rel="stylesheet" href="css/battle-hud.css?v=1.0.19">
   <link rel="stylesheet" href="css/runeword.css?v=20261130-slot-bulk-v1">
-  <link rel="stylesheet" href="css/relic.css?v=20261210-relic-scroll-v1">
+  <link rel="stylesheet" href="css/relic.css?v=20261210-relic-batch-v1">
   <link rel="stylesheet" href="css/chest.css?v=20261130-mythic-ancient-color-v1">
   <link rel="stylesheet" href="css/gems.css?v=20261203-compose-brighten-v1">
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
@@ -448,6 +448,7 @@
         <section id="tab-relics" class="tab">
           <div class="pg-top">
             <h2 class="pg-title" data-str="2455"></h2>
+            <button type="button" class="btn sm rl-batch-up" id="relic-upgrade-all" data-str="2598" disabled></button>
             <span class="pg-pill"><span data-str="2456"></span> <b id="relic-owned">0/0</b></span>
             <span class="pg-pill"><span data-str="2457"></span> <b id="relic-levels">0/0</b></span>
             <span id="relic-buff" class="pg-pill rl-buff" hidden></span>
@@ -1277,7 +1278,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261210-background-first-frame-v1"></script>
   <script src="js/util.js?v=20261210-tower-multi-boss-v1"></script>
-  <script src="js/strings_data.js?v=4a576641"></script>
+  <script src="js/strings_data.js?v=50bf13d1"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1287,7 +1288,7 @@
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
   <script src="js/achievement_data.js?v=20261103-equipment-rarity-v3"></script>
   <script src="js/relic_data.js?v=20261114-oni-relic-sync-v1"></script>
-  <script src="js/relic.js?v=20261112-chest-v1"></script>
+  <script src="js/relic.js?v=20261210-relic-batch-v1"></script>
   <script src="js/chest_data.js?v=20261206-chest-over100-v1"></script>
   <script src="js/chest.js?v=20261208-sync-chest-strategy-v1"></script>
   <script src="js/formula.js?v=20261210-merchant-upgrade-v1"></script>
@@ -1352,8 +1353,8 @@
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
   <script src="js/ui-runeword.js?v=20261201-rune-compose-hold-v1"></script>
-  <script src="js/ui-relic.js?v=20261210-relic-dismiss-v1"></script>
-  <script src="js/ui-chest.js?v=20261206-chest-unmerged-results-v1"></script>
+  <script src="js/ui-relic.js?v=20261210-relic-batch-v1"></script>
+  <script src="js/ui-chest.js?v=20261210-relic-batch-v1"></script>
   <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>
   <script src="js/ui-gem-resonance.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-gem-workshop.js?v=20261127-gem-compose-max-v1"></script>
@@ -1365,7 +1366,7 @@
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
-  <script src="js/worker/protocol.js?v=20261210-tower-multi-boss-v1"></script>
+  <script src="js/worker/protocol.js?v=20261210-relic-batch-v1"></script>
   <script src="js/storage.js?v=20261210-desktop-autosave-v1"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
@@ -1375,7 +1376,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261210-forge-tabs-v1"></script>
+  <script src="js/bridge.js?v=20261210-relic-batch-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

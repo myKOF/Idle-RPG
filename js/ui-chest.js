@@ -205,6 +205,9 @@ function chestRewardFrameColor(rw) {
   if (rw.k === 'rune') return RUNE_BY_ID[rw.id] && RUNE_BY_ID[rw.id].color;
   return CHEST_RESOURCE_FRAME_COLORS[rw.k];
 }
+function chestRewardGlowHTML() {
+  return '<span class="nfc-res-quality-fx" aria-hidden="true"><i></i></span>';
+}
 
 function chestResultSlots(rewards) {
   var slots = [], end = 0;
@@ -212,8 +215,7 @@ function chestResultSlots(rewards) {
     var frameColor = chestRewardFrameColor(rw);
     var color = frameColor ? ' style="--nfc-rarity:' + frameColor + '"' : '';
     var cls = 'nfc-res-slot' + (rw.k === 'relic' ? ' is-relic' : '');
-    var glow = frameColor && (rw.k !== 'equip' || rw.r >= 6)
-      ? '<span class="nfc-res-quality-fx" aria-hidden="true"><i></i></span>' : '';
+    var glow = frameColor && (rw.k !== 'equip' || rw.r >= 6) ? chestRewardGlowHTML() : '';
     if (rw.k === 'equip') cls += itemRarityEffectClass(rw.r);
     var label = chestRewardName(rw), icon, badge = '';
     if (item) {

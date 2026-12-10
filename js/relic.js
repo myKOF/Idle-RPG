@@ -7,7 +7,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
    存檔：G.player.relics = { 編號: { lv: 目前等級（0＝尚未解鎖）, n: 尚未用掉的件數 } }。
    取得第一件固定消耗一件並解鎖 Lv.1；之後重複件累積，按配置表升級。
-   之後升級由玩家在遺物頁按下（relic.upgrade），消耗下一級的「升級數量」。滿級後件數照樣累積，不會消失。
+   遺物頁支援單次升級和一鍵升級，皆消耗各級的「升級數量」。滿級後件數照樣累積，不會消失。
 
    各系統一律透過 relicValue(效果鍵) 讀「目前等級的數值強度」（沒有這件遺物＝0），
    不得自己翻 RELICS 或存檔。效果鍵的單位與接線位置見下方 RELIC_EFFECT_KEYS 的說明。
@@ -121,14 +121,40 @@ function relicUpgrade(id) {
   var store = relicStore(), cur = relicEntry(id, store);
   if (cur.lv === 0) return STR(2451);
   if (cur.lv >= relicMaxLevel(relic)) return STR(2452);
-  var cost = relic.levels[cur.lv].cost;
-  if (cur.n < cost) return STR(2453, cost, cur.n);
-  cur.n -= cost; cur.lv += 1;
+  var before = cur.lv;
+  relicSpendLevels(relic, cur, before + 1);
+  if (cur.lv === before) return STR(2453, relic.levels[before].cost, cur.n);
   store[id] = cur;
   relicEffectChanged();
   if (typeof blog === 'function') blog(STR(2454, relic.name, cur.lv), 'good');
   if (typeof UI !== 'undefined' && UI.dirty) UI.dirty.header = true;
   return null;
+}
+function relicSpendLevels(relic, entry, targetLevel) {
+  while (entry.lv < targetLevel) {
+    var cost = relic.levels[entry.lv].cost;
+    if (entry.n < cost) break;
+    entry.n -= cost;
+    entry.lv++;
+  }
+}
+function relicUpgradeAll() {
+  var store = relicStore(), upgrades = [];
+  RELICS.forEach(function (relic) {
+    var cur = relicEntry(relic.id, store), before = cur.lv;
+    if (before === 0) return;
+    relicSpendLevels(relic, cur, relicMaxLevel(relic));
+    if (cur.lv === before) return;
+    store[relic.id] = cur;
+    upgrades.push({ relicId: relic.id, before: before, after: cur.lv });
+  });
+  if (upgrades.length) {
+    relicEffectChanged();
+    if (typeof blog === 'function') upgrades.forEach(function (upgrade) {
+      blog(STR(2454, RELIC_BY_ID[upgrade.relicId].name, upgrade.after), 'good');
+    });
+  }
+  return upgrades;
 }
 /* 等級變動後：會進屬性的效果（晨鐘）要重算屬性，背包上限要重畫。 */
 function relicEffectChanged() {
@@ -215,5 +241,5 @@ function relicChestRelicChanceMult() { return 1 + relicPct('chestRelicChance'); 
 function relicChestDoubleChance() { return relicValue('chestDouble'); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { RELIC_EFFECT_KEYS: RELIC_EFFECT_KEYS, relicValue: relicValue, relicGrant: relicGrant, relicUpgrade: relicUpgrade };
+  module.exports = { RELIC_EFFECT_KEYS: RELIC_EFFECT_KEYS, relicValue: relicValue, relicGrant: relicGrant, relicUpgrade: relicUpgrade, relicUpgradeAll: relicUpgradeAll };
 }

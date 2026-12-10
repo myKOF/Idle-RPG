@@ -1,9 +1,11 @@
 # 遺物系統（2026-11-09）
 
-遺物是**永久生效、不需裝備**的被動效果，全部由熔爐寶箱開出（docs/CHEST_SYSTEM.md）。每件遺物 10 級，
+遺物是**永久生效、不需裝備**的被動效果，熔爐寶箱可開出遺物（docs/CHEST_SYSTEM.md）。每件遺物的等級上限依 Relics 表。
 同名遺物重複取得會累積件數，件數足夠時在遺物頁按「升級」。
 
-升級成功會顯示昇華展示。點擊卡片或背景任意處皆可關閉，也可按 Esc 或等候 4.5 秒自動關閉。
+單次升級成功會顯示昇華展示。點擊卡片或背景任意處皆可關閉，也可按 Esc 或等候 4.5 秒自動關閉。
+
+表頭「一鍵升級」會讓已取得的遺物各自消耗同名件數，逐級升到材料所能負擔的最高等級。Worker 一次結算全部遺物。有升級的遺物以每秒十件依序出現在畫面中央，顯示帶寶箱流光外框的圖示、原等級至新等級，以及升級後效果。列表可捲動閱讀，點擊任意處或按 Esc 關閉。提早關閉仍保有本次已結算的升級。
 
 ## 資料流
 
@@ -27,7 +29,7 @@ config/Excel/Relics.xlsx（使用者編輯）
 
 - 存檔：`G.player.relics = { 編號: { lv, n } }`、`G.player.relicReturnUntil`（晨鐘到期毫秒）。舊存檔由 mergeDefaults 補空。
 - 主執行緒沒有 `G`，`relicStore()` 改讀 header 面板的 `player.relics`，所以強化碎片、洗煉精華、背包上限／費用、商人售價、封魔塔限時在介面上顯示的數字與 Worker 扣款同一支函式。
-- 協議 v77：新增 `relic.upgrade({relicId})`。
+- 協議 v77 提供 `relic.upgrade({relicId})`，v91 新增 `relic.upgradeAll({})`，回傳每件升級遺物的 `{ relicId, before, after }`。
 - GM：`relic 編號|all [數量]`、`relic max`、`relic reset`（見 GM_command.md）。
 
 ## 寶箱介面（熔爐寶箱 js/chest.js 使用中）

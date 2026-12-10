@@ -126,6 +126,10 @@
       "類別": "never",
       "理由": "純顯示排序，不影響遊戲結果"
     },
+    "relic.upgradeAll": {
+      "類別": "noRule",
+      "理由": "遺物一鍵升級沒有對應的模擬策略，批量扣件及效果更新由 Worker 回歸驗證"
+    },
     "rune.composeAll": {
       "類別": "redundant",
       "理由": "符文要保留 5 顆，不能全部合光；planRunes 逐次算好才送 rune.compose"

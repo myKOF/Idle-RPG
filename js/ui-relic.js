@@ -3,23 +3,31 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 /* 只讀 header.player；Worker 原子扣件。選取與昇華演出為本機暫態。 */
 var _relicUiSig = '', _relicUiBound = false, _relicUiSelected = 0;
 var _relicUiBusy = {}, _relicCelebrationTimer = 0, _relicCelebrationReturn = 0;
+var _relicUiBatchBusy = false;
 var _relicUpgradeBadgeBound = false;
+var RELIC_BATCH_REVEAL_STEP_MS = 100;
 function relicUiPlayer() {
   var h = typeof peekUiPanelData === 'function' ? peekUiPanelData('header') : null;
   return (h && h.player) || null;
 }
+function relicBatchUiPending() {
+  return _relicUiBatchBusy || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:all')));
+}
 function relicUiPending(id) {
-  return !!_relicUiBusy[id] || (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
+  return relicBatchUiPending() || !!_relicUiBusy[id] ||
+    (typeof isUiCommandPending === 'function' && isUiCommandPending(nodePendingKey('relic:' + id)));
 }
 function updateRelicUpgradeBadge(player) {
-  var badge = $id('relic-upgrade-badge');
-  if (!badge) return;
+  var badge = $id('relic-upgrade-badge'), button = $id('relic-upgrade-all');
+  if (!badge && !button) return;
   var store = (player && player.relics) || {};
-  badge.hidden = !RELICS.some(function (relic) {
+  var ready = RELICS.some(function (relic) {
     var cur = relicEntry(relic.id, store);
     return cur.lv > 0 && cur.lv < relicMaxLevel(relic) &&
       cur.n >= relicNextCost(relic.id, store) && !relicUiPending(relic.id);
   });
+  if (badge) badge.hidden = !ready;
+  if (button) button.disabled = !ready || Object.keys(_relicUiBusy).length > 0;
 }
 function bindRelicUpgradeBadge() {
   if (_relicUpgradeBadgeBound || typeof WorkerBridge === 'undefined' ||
@@ -114,8 +122,8 @@ function relicCloseCelebration() {
   var anchor = $id('relic-list').querySelector('[data-relic-select="' + _relicCelebrationReturn + '"]');
   if (anchor && UI.tab === 'relics') anchor.focus({ preventScroll: true });
 }
-function relicCelebrate(relic, before) {
-  if (UI.tab !== 'relics' || document.hidden) return;
+function relicOpenCelebration(html, returnId) {
+  if (UI.tab !== 'relics' || document.hidden) return null;
   hideTooltip();
   var overlay = $id('relic-celebration');
   if (!overlay) {
@@ -126,18 +134,81 @@ function relicCelebrate(relic, before) {
       e.stopPropagation();
       relicCloseCelebration();
     });
-    overlay.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); relicCloseCelebration(); } if (e.key === 'Tab') { e.preventDefault(); overlay.querySelector('button').focus(); } });
+    overlay.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); relicCloseCelebration(); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var list = overlay.querySelector('.rl-batch-list');
+        (list && document.activeElement !== list ? list : overlay.querySelector('button')).focus();
+      }
+    });
   }
-  clearTimeout(_relicCelebrationTimer); _relicCelebrationReturn = relic.id;
-  overlay.innerHTML = '<div class="rl-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' + STR(2477) + '</span>' +
+  clearTimeout(_relicCelebrationTimer);
+  _relicCelebrationReturn = returnId;
+  overlay.innerHTML = html;
+  overlay.hidden = false;
+  overlay.querySelector('button').focus({ preventScroll: true });
+  return overlay;
+}
+function relicCelebrate(relic, before) {
+  var html = '<div class="rl-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' + STR(2477) + '</span>' +
     '<div class="rl-ascension-art"><span class="rl-halo"></span><span class="rl-orbit"></span><span class="rl-rays"></span>' + relicIconHTML(relic) + '</div>' +
     '<h3>' + relicUiEsc(relic.name) + '</h3><div class="rl-level-rise">' + relicUiEsc(STR(2478, before, before + 1)) + '</div>' +
     '<div class="rl-effect-before">' + relicUiEsc(STR(2479, relicDescAt(relic, before))) + '</div>' +
     '<div class="rl-effect-after">' + relicUiEsc(STR(2480, relicDescAt(relic, before + 1))) + '</div>' +
     '<button type="button" class="btn" data-relic-dismiss>' + STR(155) + '</button></div>';
-  overlay.hidden = false;
-  overlay.querySelector('button').focus({ preventScroll: true });
-  _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
+  if (relicOpenCelebration(html, relic.id)) _relicCelebrationTimer = setTimeout(relicCloseCelebration, 4500);
+}
+function relicBatchRowHTML(upgrade) {
+  var relic = RELIC_BY_ID[upgrade.relicId];
+  var frameColor = chestRewardFrameColor({ k: 'relic' });
+  return '<li class="rl-batch-row"><span class="nfc-res-slot is-relic rl-batch-icon" role="img" aria-label="' +
+    relicUiEsc(relic.name) + '" style="--nfc-rarity:' + frameColor + '">' + chestRewardGlowHTML() +
+    '<span class="nfc-res-ico" aria-hidden="true">' + relicIconHTML(relic) + '</span></span>' +
+    '<span class="rl-batch-level">' + relicUiEsc(STR(2478, upgrade.before, upgrade.after)) + '</span>' +
+    '<span class="rl-batch-effect">' + relicUiEsc(relicDescAt(relic, upgrade.after)) + '</span></li>';
+}
+function relicCelebrateBatch(upgrades) {
+  var html = '<div class="rl-ascension rl-batch-ascension"><span class="rl-ascension-title" id="rl-celebration-title">' +
+    STR(2477) + '</span><ul class="rl-batch-list" tabindex="0" aria-labelledby="rl-celebration-title"></ul>' +
+    '<button type="button" class="btn" data-relic-dismiss>' + STR(155) + '</button></div>';
+  var overlay = relicOpenCelebration(html, upgrades[0].relicId);
+  if (!overlay) return;
+  var list = overlay.querySelector('.rl-batch-list'), revealed = 0;
+  var started = performance.now();
+  function revealNext() {
+    var elapsed = performance.now() - started;
+    var due = Math.min(upgrades.length, 1 + Math.floor(elapsed / RELIC_BATCH_REVEAL_STEP_MS));
+    if (revealed < due) {
+      var follow = list.scrollHeight - list.scrollTop - list.clientHeight <= 2;
+      var rows = '';
+      while (revealed < due) rows += relicBatchRowHTML(upgrades[revealed++]);
+      list.insertAdjacentHTML('beforeend', rows);
+      if (follow) list.scrollTop = list.scrollHeight;
+    }
+    if (revealed < upgrades.length) {
+      var delay = revealed * RELIC_BATCH_REVEAL_STEP_MS - (performance.now() - started);
+      _relicCelebrationTimer = setTimeout(revealNext, Math.max(1, Math.ceil(delay)));
+    }
+  }
+  revealNext();
+}
+function relicUpgradeAllFromUi() {
+  if (this.disabled || relicBatchUiPending()) return;
+  var panels = ['header', 'inv', 'tower'];
+  _relicUiBatchBusy = true;
+  var action = sendUiCommand('relic.upgradeAll', {}, { keys: nodePendingKey('relic:all'), panels: panels });
+  renderRelics(true);
+  action.then(function (upgrades) {
+    if (!Array.isArray(upgrades) || !upgrades.length) return;
+    if (typeof UISound !== 'undefined') UISound.relicUpgraded();
+    relicCelebrateBatch(upgrades);
+  }, function (error) {
+    reportUiCommandFailure(STR(2598), error, panels);
+  }).finally(function () {
+    _relicUiBatchBusy = false;
+    renderRelics(true);
+  });
 }
 function bindRelicDragScroll(list) {
   var drag = null, suppressClick = false, scrollFrame = 0;
@@ -199,6 +270,8 @@ function bindRelicUi() {
   if (_relicUiBound) return;
   var list = $id('relic-list'); if (!list) return;
   _relicUiBound = true;
+  var batch = $id('relic-upgrade-all');
+  if (batch) batch.addEventListener('click', relicUpgradeAllFromUi);
   bindRelicDragScroll(list);
   list.addEventListener('click', function (e) {
     var up = e.target.closest('[data-relic-up]');
@@ -225,6 +298,6 @@ function bindRelicUi() {
   list.addEventListener('focusout', function (e) { if (e.target.matches('[data-relic-select]')) hideTooltip(); });
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUpgradeBadge, { once: true });
-  else bindRelicUpgradeBadge();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRelicUi, { once: true });
+  else bindRelicUi();
 }
