@@ -597,7 +597,7 @@ objFieldML('data', 'MYSTERY_MERCHANT_SETTINGS', 'relicMaxTier', '神祕商人', 
 // 升級費用：參數表早就有「8-寶石商店／升級費用」這一列（a + 等級^b × c），但一直沒接上，
 // 於是係數寫死在 formula.js 裡，改參數表不會生效。2026-08-10 補接。
 scalar('data', 'GEM_SHOP_UPGRADE_BASE', '8-寶石商店', '升級費用', 0);
-scalar('data', 'GEM_SHOP_UPGRADE_EXPONENT', '8-寶石商店', '升級費用', 1);
+scalar('data', 'GEM_SHOP_UPGRADE_GROWTH_BASE', '8-寶石商店', '升級費用', 1);
 scalar('data', 'GEM_SHOP_UPGRADE_COEF', '8-寶石商店', '升級費用', 2);
 // 其他 data.js 常數
 scalar('data', 'ENCHANT_ESSENCE_COST', '6-裝備', '手動附魔費用', 1);

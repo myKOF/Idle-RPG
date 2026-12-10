@@ -2625,12 +2625,12 @@ function gemDismantlePlan(slots) {
 function fusedGemL1Worth(fg) { return gemL1Worth(GEM_MAX_LEVEL) * (fg.leaves || ((fg.fusions || 0) + 1)); }
 function fusedGemDismantleYield(fg) { return fg.divine ? 0 : Math.floor(fusedGemL1Worth(fg) * GEM_DISMANTLE_KEEP); }
 
-// 寶石商店升級費用 = GEM_SHOP_UPGRADE_BASE + 商店目前等級^GEM_SHOP_UPGRADE_EXPONENT
+// 寶石商店升級費用 = GEM_SHOP_UPGRADE_BASE + GEM_SHOP_UPGRADE_GROWTH_BASE^商店目前等級
 //                     × GEM_SHOP_UPGRADE_COEF；達 GEM_SHOP_MAX_LEVEL 時為 0
 function gemShopUpgradeCost(level) {
   level = clamp(level || 1, 1, GEM_SHOP_MAX_LEVEL);
   if (level >= GEM_SHOP_MAX_LEVEL) return 0;
-  return GEM_SHOP_UPGRADE_BASE + Math.pow(level, GEM_SHOP_UPGRADE_EXPONENT) * GEM_SHOP_UPGRADE_COEF;
+  return GEM_SHOP_UPGRADE_BASE + Math.pow(GEM_SHOP_UPGRADE_GROWTH_BASE, level) * GEM_SHOP_UPGRADE_COEF;
 }
 
 /* ============================================================

@@ -296,7 +296,7 @@ test('遺物非法編號與過期會話拒絕交易；不扣款、不發放、�
 test('召喚與升級各讀該商店等級的類別、裝備品質與部位、太古條數及符文',()=>{
   const e=game(), c=e.ctx, g=e.state();
   g.player.level=100;
-  g.player.gold=1e15;
+  g.player.gold=1000055;
   g.tower.highest=1;
   c.MERCHANT_CATEGORY_TABLE[0]=[['gem',0],['equipment',50],['rune',50]];
   c.MERCHANT_CATEGORY_TABLE[1]=[['gem',20],['equipment',40],['rune',40]];
@@ -316,6 +316,7 @@ test('召喚與升級各讀該商店等級的類別、裝備品質與部位、�
   assert.ok(stock.filter(it=>it.kind==='rune').every(it=>it.runeId==='r01'));
   success(e,'gem.shopUpgrade');
   assert.equal(c.gemShop().level,2);
+  assert.equal(g.player.gold,0);
   stock=c.gemShop().items;
   assert.deepEqual(Array.from(new Set(stock.map(it=>it.kind))),['gem','equipment','rune']);
   const equipment=stock.filter(it=>it.kind==='equipment');
