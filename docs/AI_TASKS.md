@@ -1,3 +1,36 @@
+## EQUIP-KEEP-ACTION-PAGE-20261211 — 換裝備保留養成功能頁
+
+- Owner：Codex；Done，單人處理。使用者要求在強化、洗煉、寶石、符文等功能中換選另一件裝備時，保留目前功能，無須再次切頁。前置為既有裝備選取與詳情、功能狀態、鑲嵌／刻印指令；fetch 及逐檔衝突預檢乾淨。
+- 允許：js/ui.js 的詳情功能狀態銜接及註釋、index.html 對應快取、tests/equip-socket-ui.test.cjs、tests/equip-reroll-ui.test.cjs、LV_upgrade_system.md 及本段。保留功能種類，依新裝備重選有效詞條／孔位，清除舊裝備的暫放、確認、跳孔與等待狀態，保留既有鎖定與門檻。洗煉既有「換件退出」期待依使用者需求改為保留，並驗證冷卻後僅操作新裝備；該測試逐檔預檢乾淨。
+- 禁止修改配置表、費用／數值、解鎖、Worker 協議、存檔、素材與其他工作。驗收四種功能、身上與背包選取、空格／無詞條／無孔、舊回覆晚到及刻印中途換件、強化／洗煉冷卻及重繪保持，相關回歸、Build、String 與 Git 檢查後獨立提交；由使用者接手整合。
+- 修改：renderDetail 在新裝備完整詳情到齊後保留洗煉／寶石／符文頁種類，為新裝備建立操作狀態；同件刷新保留原操作。洗煉重選第一條有效詞條，鑲嵌沿既有規則選空孔，舊符文草稿／抹除確認／跳孔／刻印鎖不移植。舊非同步操作沿模式實例與裝備 ID 檢查停止，不會操作新件。強化本來就是預設頁，保持原流程。首頁 UI 快取同步，沒有新增偏好／存檔欄位。
+- 驗證：`node --test --test-reporter=spec tests/equip-socket-ui.test.cjs tests/equip-reroll-ui.test.cjs tests/cooldown-repaint.test.cjs tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/inventory-detail-preservation.test.cjs tests/equipment-detail-layout.test.cjs` 共 80 項全過。需求專項修前 33 項中 6 項失敗、修後全過；兩種來源均驗四種頁，包含無孔／無詞條、空格中轉、晚到寶石 ACK、刻印中途換件停止後續指令、無自動扣款、同件重繪與洗煉新目標及冷卻。
+- 其他：`npm.cmd run build` 820 檔通過，`node tools/string-table/build_string_csv.cjs --check` 寫死文字 0 條，`git diff --check` 及完整差異自我 Review 通過。唯讀檢查規範／AGENTS／Workflow／Codex、裝備選取記憶與格線、詳情與功能事件／鎖定／快照、寶石／符文及刻印、洗煉／強化指令與相關回歸。無素材異動或素材庫提交，本次沒有新增暫存腳本、開啟遊戲／玩家存檔或建立螢幕擷取；kill-test-browsers 確認沒有無畫面測試瀏覽器，舊案被拒清理的暫存保持原位。
+- 交接：本段所在 `[Codex] feat: 切換裝備時保留養成功能頁`（SHA 見交付）可供使用者審閱合併，未合併或推送 develop／main。無本項未完成修改或已知新增風險；實際遊戲點擊與安裝包未驗收。整合至實際啟動工作區並重新載入即可使用。
+
+## CHEST-BRONZE-SFX-20261210 — 青銅寶箱專用開啟音效與精良五款試聽
+
+- Owner：Codex；Done，單人處理。使用者選定先前第 3 款魔法水晶音效，只用於青銅寶箱（Chest ID 1）；搖晃動畫結束、開始掀蓋時播放一次。另製作 5 款精良寶箱候選供試聽，待選定後接入。
+- 前置為核准原音檔、既有開箱動畫與 UISound 界面音效通道。fetch 與逐檔衝突預檢乾淨。允許 ui-chest／ui-sound、對應主頁快取、寶箱與界面音效回歸、素材匯入工具及青銅音檔／來源、寶箱／聲音文件、LV 與本段；精良候選只輸出專案外試聽目錄。
+- 禁止修改掉落、解鎖、配置表、Worker／存檔／協議、其他寶箱播放規則及其他任務。驗收僅 ID 1 有聲、實際搖晃結束時序、重複事件不重播、預載／冷載入、關閉清理、背景與音量／靜音、音檔雜湊、雙庫一致及相關回歸／Build／String。青銅素材先保存素材庫並提交，再提交遊戲；後續由使用者審閱整合。
+- 完成：ui-chest 在箱圖解碼及動畫之前預載，實際搖晃完成／掀蓋起播時呼叫一次；CSS 事件及計時器共用防重入，等待未完成或暫停的動畫。UISound 只接受數值 ID 1，沿既有界面音量與 0.65 混音；關閉停止尾音，晚到解碼用存活檢查取消，背景／靜音／過期不補播。主頁兩支快取同步，寶箱／聲音說明與 LV 更新，沒有新增玩家文案。
+- 素材：核准 WAV 逐位元保留（SHA-256 `5936657e803cd11fe6f0a6d801ffe29930076f56212cc390829aa1e82b9de225`），48 kHz／16-bit／雙聲道／1.85 秒。原創程序合成，不引用外部錄音或音色庫。素材庫 `codex-authored/chest-bronze-crystal-20261210` 保存原檔、製作腳本、來源及匯入工具，Commit `29fe5033`；`node tools/audio/import-chest-bronze.cjs --check` 通過。精良「湛藍晶簇／銀鈴迴響／秘法解封／寶石瀑布／星光寶藏」五款保存於本聊天專案外試聽目錄，1.8～2.15 秒，-21 LUFS，均通過 WAV 雜湊、起音、尾音、真峰值與 MP3 解碼；未作為正式素材接入或提交。
+- 回歸：`node --test --test-reporter=spec tests/chest.test.cjs tests/chest-opening.test.cjs tests/chest-preview.test.cjs tests/task-chest-relic.test.cjs tests/ui-sound.test.cjs tests/ui-achievement-sound.test.cjs tests/intro-game-audio.test.cjs tests/vfx-editor-cache-versions.test.cjs` 共 93 項、91 過；新增五項修前失敗、修後通過。兩項失敗為既有任務遷移索引 61≠54，以及 String 主頁 f607d8fd／編輯器 50bf13d1 快取差異；以唯讀 HEAD 主頁重跑兩份未改測試 8 項、6 過、同樣 2 敗，未更改來源或放寬斷言。直接開箱／界面音效／成就三套 55 項全過。
+- 實機：IAB 無後端，依 Browser／Cloud desktop 指引改專案隔離 Edge。正式開箱 UI／CSS／配置與 UISound，在真實滑鼠點擊後由真 Web Audio 解碼／播放，青銅起音時搖晃時間 1500 ms、與掀蓋起播事件差 0 ms；ID 2～5 均無開箱聲，確認關閉可停止青銅尾音，頁面例外／警告 0。使用獨立設定檔、靜音輸出、不啟動 Worker 或讀取玩家存檔；finally 關閉瀏覽器／HTTP，kill-test-browsers 確認無殘留，沒有螢幕擷取工作階段。
+- 交接：`npm.cmd run build` 820 檔、String 寫死文字 0 條、匯入工具語法、雙庫及 Git 差異檢查通過。唯讀查核共通規範／Workflow／Codex、Chest 資料／掉落、既有音效通道及成就／序章、素材庫解析、Build 與無畫面瀏覽器工具。遊戲 Commit 為本段所在 `[Codex] feat: 加入青銅寶箱專用開啟音效`，SHA 見交付。青銅可供審閱合併；精良待使用者選音，未合併或推送 develop／main，未驗收完整遊戲存檔或安裝包。
+
+## DISPLAY-TOPBAR-TOGGLE-20261210 — 修復資訊列雙擊切換視窗
+
+- Owner：Codex；Done，單人處理。使用者要求修復置頂資訊列雙擊切換最大化／視窗化。前置為既有顯示設定、桌面 display.toggle IPC 與資訊列攻防摘要；fetch 與逐檔衝突預檢乾淨。
+- 允許範圍：js/display-settings-ui.js、index.html 對應快取、tests/fullscreen-toggle.test.cjs、LV_upgrade_system.md 及本段。使用者補充以目前可見空白判定，包含品牌、資訊及資源外層容器內的空白；隱藏項目不阻擋，可見文字、資訊及按鈕保留原操作。沿桌面既有 toggle 保留上次全螢幕模式；網頁使用既有全螢幕 API。
+- 禁止修改玩法、配置表、玩家文案、Worker 協議、存檔、素材及其他功能。驗收容器空白、隱藏項目、雙向切換、可見內容／非左鍵排除、連續操作與失敗重試、桌面／網頁路徑，並執行相關回歸、Build、String 與 Git 差異檢查。完成後獨立提交，交使用者審閱整合。
+- 原因與修正：原事件僅接受 header 自身，且以包含大段空白的 brand／res-bar 容器邊界限制範圍，因此看似空白的格內空間也被排除。改由瀏覽器實際命中的元素判斷頂欄、品牌、攻防及資源容器的空白，隱藏內容自然不佔用命中區。桌面沿既有 toggle 記住上次模式；網頁沿全螢幕 API 雙向切換，保留既有忙碌保護及失敗提示。只更新顯示設定程式的主頁快取。
+- 回歸：`node --test --test-reporter=spec tests/fullscreen-toggle.test.cjs tests/battle-fullscreen.test.cjs tests/desktop-window-bounds.test.cjs tests/new-game-settings.test.cjs tests/settings-tabs.test.cjs tests/desktop-ship-rules.test.cjs` 49 項通過。新增需求修前失敗、修後通過。另跑共用快取 3 項中 2 過，唯一 String 快取落差（主頁 f607d8fd／編輯器 50bf13d1）以唯讀 HEAD 主頁重跑仍失敗；未改既有來源或斷言掩蓋問題。原頂欄結構斷言同步為現有攻防資訊、更新按鈕及資源順序。
+- 實機：隔離的 Electron 44.10.1 載入正式頂欄、樣式、UI 縮放、顯示設定與原生主程式／preload IPC，以真實滑鼠輸入完成 29 項檢查。修前命中 brand 空白時不切換；修後四種容器空白、兩種全螢幕模式往返、普通視窗位置尺寸還原、窄視窗、單擊／右鍵及可見內容排除皆通過。更新按鈕先顯示可操作、再隱藏後同座標命中 res-bar 空白並切換；攻防資訊隱藏後同座標命中 brand 空白並切換。頁面錯誤／警告 0。測試使用專屬設定檔與透明視窗，未啟動完整遊戲或讀取玩家存檔，未建立螢幕擷取工作階段。
+- 唯讀查核：共通規範、AGENTS、Workflow、Codex 規範、桌面視窗切換／權限／IPC／視窗記憶、攻防摘要及頂欄樣式、顯示／戰鬥全螢幕回歸與建置／String 工具。無配置、玩家文字或素材異動，無素材庫提交。本項可供審閱合併，未合併或推送 develop／main；完整遊戲及安裝包未驗收，共用 String 快取落差列為既有問題。
+- 清理限制：測試 Electron 與 HTTP 伺服器已退出，`node tools/kill-test-browsers.cjs` 確認沒有無畫面測試瀏覽器。自動核准審查以「blocked by policy」拒絕刪除 tmp/display-topbar-toggle-20261210.cjs 及六份本次專用 TEMP/idle-topbar-native-* 設定檔，整段清理未執行；原位保留、不提交，不換工具或重試刪除。
+- 交接：`npm.cmd run build` 820 檔通過；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 及完整差異自我審查通過。提交為 `[Codex] fix: 修復置頂資訊列空白雙擊切換視窗`（SHA 見交付）。功能無未完成項，可由使用者合併後重新載入實際啟動工作區；暫存清理受上述審查限制。
+
 ## SYNC-ALL-AI-20261210 — 整合最新配置、效能與瓦爾格分支歷史
 
 - Owner：Codex，整合。使用者輸入 `1`；起點 develop `0a9664696a9bcfa720f96ef72c20a63cc679f27d`，三個固定AI工作區皆乾淨，先前Claude比較腳本已不再阻擋。合併 ai/codex `5249b51b442b7b4ce2815c1f977bb5068493cef5` 的20筆提交，建立 `b63af0b8`；來源包括首領材質／多首領塔戰、啟動／存讀與背包效能、遺物操作、神鑄及平衡來源同步。合併樹與原來源樹 `deff9936506a3dd7ecf9eab421dca3cdd199616b` 完全一致。
@@ -19510,3 +19543,12 @@ Worker 存活且頁面正常完成載入。
 - `node tools/apply_params.cjs` 619 個數值一致，`--check-anchors` 擾動後 619 個錨點皆命中一次。神鑄及相關回歸 141 項中 127 項通過，剩餘 14 項在修改前重現。相關失敗涉及混沌掉落、刻印舊斷言、介面測試預期、太古精鑄按鈕測試缺少依賴、熔爐提示與既有共用 String 快取差異。
 - `npm.cmd run build` 通過 820 檔。Worker 語法、String 顯示文字掃描與 Git 差異檢查通過。另以四項神鑄功能核對 100% 成功率的材料種類及實際消耗。
 - 唯讀查核神鑄扣款、神聖刻印、Worker 協議及物品生成。提交只涵蓋本項參數表、衍生資料、驗證及文件，可由使用者審閱整合。
+
+## INVENTORY-EQUIP-CLEAR-SELECTION-20261210 — 背包穿戴後清除裝備焦點
+
+- Owner：Codex；Done，單人處理。使用者要求從背包穿上裝備後恢復沒有選取任何裝備的狀態。前置為既有穿戴指令成功回覆、選取記憶及裝備詳情流程；fetch 與逐檔衝突預檢乾淨。
+- 允許範圍：js/ui.js、index.html 對應快取、tests/equipment-slot-selection.test.cjs、LV_upgrade_system.md 及本段。禁止修改玩法數值、Worker 協議、存檔、配置表、素材及其他任務；後續由使用者審閱整合。
+- 驗收：成功後清除選取、記憶、選取框、部位高亮、背包灰化與詳情；保留原目標部位及穿戴閃光。失敗沿原流程保留選取。執行裝備選取／記憶、背包及共用 UI 回歸、Build、String 與 Git 差異檢查。
+- 回歸指令：`node --test --test-reporter=spec tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/equip-selection-outline-instant.test.cjs tests/equip-set-move.test.cjs tests/equip-set-preview-stats.test.cjs tests/equip-socket-ui.test.cjs tests/inventory-detail-preservation.test.cjs tests/inventory-command-pending.test.cjs tests/inventory-request-throttle.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs`，86 項中 84 過。兩項失敗為 ui-worker-panels 的舊 inventoryGridUnchanged 靜態斷言及共用 strings_data.js 快取版本落差；唯讀載入 HEAD 的 UI／主頁重跑這兩份測試，11 項中同樣 9 過 2 敗，確認不是本次新增。
+- 本項穿戴回歸修前失敗、修後通過。另以正式 detailAction、renderDetail、updateSelectionUI 及記憶函式在 VM／最小 DOM 驗證成功、模擬層拒絕與傳輸失敗：成功清空詳情／素材／操作狀態與三種格線樣式、重新讀取選取偏好仍為空，兩種失敗均保留選取與詳情且不閃光。未開啟真人存檔或實機瀏覽器。
+- `npm.cmd run build` 通過 820 檔；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 通過。唯讀檢查共通規範、工作流程、Codex 規範及上述其他回歸；無素材異動。已知限制為兩項既有回歸失敗及尚未實機點擊驗收；沒有本項未完成的程式修改，可由使用者審閱合併。

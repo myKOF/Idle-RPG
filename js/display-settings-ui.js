@@ -91,11 +91,16 @@ var DisplaySettingsUI = (function () {
     }
     var topbar = el('topbar'), resources = el('res-bar');
     var brand = topbar && topbar.querySelector('.brand');
-    if (brand && resources) {
+    var stats = topbar && topbar.querySelector('.topbar-combat-stats');
+    if (topbar) {
       topbar.addEventListener('dblclick', function (event) {
-        if (event.button !== 0 || event.target !== topbar || currentMode() === 'windowed') return;
-        if (event.clientX < brand.getBoundingClientRect().right || event.clientX >= resources.getBoundingClientRect().left) return;
-        run(function () { return setMode('windowed'); });
+        var target = event.target;
+        // 容器裡的空白也可操作；可見內容由瀏覽器命中子節點，隱藏項目不佔用點擊區。
+        if (event.button !== 0 || (target !== topbar && target !== brand && target !== stats && target !== resources)) return;
+        run(async function () {
+          if (host) readNativeState(await host.toggle());
+          else await setMode(currentMode() === 'windowed' ? 'fullscreen' : 'windowed');
+        });
       });
     }
     pane.addEventListener('change', function (event) {

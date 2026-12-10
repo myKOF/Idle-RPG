@@ -160,11 +160,21 @@ test('沒有可洗詞條禁用按鈕，下架詞條會改選有效位置，換�
   c.it.affixes.push({ key: 'str', roll: 1 });
   c.renderDetail();
   assert.equal(c.UI.equipRerollMode.selIdx, 1);
+  const oldMode = c.UI.equipRerollMode;
+  c.advance(400);
   c.it.id = 'other-gear';
+  c.UI.sel.id = 'other-gear';
   c.renderDetail();
   c.detailAction('reroll-affix', {});
   assert.equal(c.commands.length, 0);
-  assert.match(c.elements['equip-action-bar'].innerHTML, /data-act="toggle-reroll"/);
+  assert.match(c.elements['equip-action-bar'].innerHTML, /btn-primary act-btn-tooltip" data-act="reroll-affix"/);
+  assert.notEqual(c.UI.equipRerollMode, oldMode);
+  assert.equal(c.UI.equipRerollMode.itemId, 'other-gear');
+  assert.equal(c.UI.equipRerollMode.selIdx, 1);
+  assert.equal(c.UI.equipActionCooldown.until, 1400, '換件沿用洗煉頁並重新計算操作冷卻');
+  c.advance(1000);
+  c.detailAction('reroll-affix', {});
+  assert.deepEqual(c.commands.map(x => [x.name, x.args]), [['item.rerollAffix', { itemId: 'other-gear', affixKey: 'str' }]]);
 });
 
 test('切入洗煉後完整1秒只提示不送指令，選屬性／重繪／重點不延長冷卻', () => {

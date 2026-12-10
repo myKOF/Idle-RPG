@@ -378,6 +378,56 @@ test('界面音效獨立於戰鬥及背景音樂音量，調整時更新現有�
   s.setPreference('mute', true); assert.equal(s.voices[1].stopped, true);
 });
 
+test('青銅開箱預載與播放只接受 ID 1，沿界面音量並可獨立停止', async () => {
+  const s = mount();
+  s.c.UISound.prepareChestOpening(1);
+  s.c.UISound.chestOpened(1); await settle();
+  assert.equal(s.created(), 0);
+  s.fire('pointerdown'); await settle();
+  const requests = s.requests.length;
+  for (const id of [2, 3, 4, 5, 0, '1']) {
+    s.c.UISound.prepareChestOpening(id);
+    s.c.UISound.chestOpened(id);
+  }
+  await settle();
+  assert.equal(s.requests.length, requests);
+  assert.equal(s.played.length, 0);
+  s.c.UISound.prepareChestOpening(1); await settle();
+  assert.equal(s.requests.length, requests + 1);
+  assert.match(s.requests.at(-1), /audio\/chests\/bronze-open.wav\?v=/);
+  assert.equal(s.played.length, 0);
+  s.setPreference('sfxVolume', 0);
+  s.c.UISound.chestOpened(1, () => true); await settle();
+  assert.equal(s.played.length, 1);
+  assert.equal(s.voices.at(-1).gain.gain.value, .65);
+  s.setPreference('uiSfxVolume', 25);
+  assert.equal(s.voices.at(-1).gain.gain.value, .325);
+  s.c.UISound.stopChestOpening(2); assert.ok(!s.voices.at(-1).stopped);
+  s.c.UISound.stopChestOpening(1); assert.ok(s.voices.at(-1).stopped);
+  s.advance(1000); s.c.UISound.chestOpened(1, () => false); await settle();
+  assert.equal(s.played.length, 1);
+});
+
+test('青銅開箱冷載入過期、關閉、背景、靜音與零界面音量不補播', async () => {
+  for (const mode of ['late', 'dismissed', 'hidden', 'mute', 'zero']) {
+    const s = mount(); s.fire('pointerdown'); await settle();
+    let release, active = true;
+    s.c.fetch = url => new Promise(resolve => { release = () => resolve({ ok: true, arrayBuffer: async () => ({ url }) }); });
+    s.c.UISound.prepareChestOpening(1); await settle();
+    s.c.UISound.chestOpened(1, () => active); await settle();
+    if (mode === 'late') s.advance(181);
+    if (mode === 'dismissed') { active = false; s.c.UISound.stopChestOpening(1); }
+    if (mode === 'hidden') { s.c.document.hidden = true; s.fire('visibilitychange'); }
+    if (mode === 'mute') s.setPreference('mute', true);
+    if (mode === 'zero') s.setPreference('uiSfxVolume', 0);
+    release(); await settle();
+    assert.equal(s.played.length, 0, mode);
+    s.c.document.hidden = false; s.fire('visibilitychange');
+    s.setPreference('mute', false); s.setPreference('uiSfxVolume', 50);
+    await settle(); assert.equal(s.played.length, 0, '恢復狀態不補播：' + mode);
+  }
+});
+
 test('runtime loads only approved immutable originals and the versioned sound module precedes UI', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(html.indexOf('js/ui-sound.js?v=') < html.indexOf('js/ui.js?v='));
@@ -387,6 +437,11 @@ test('runtime loads only approved immutable originals and the versioned sound mo
   const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'audio/ui-preview', success))).digest('hex');
   assert.equal(digest, manifest.files.find(file => file.file === success).sha256);
   assert.ok(source.includes(success + '?v=' + digest.slice(0, 12)));
+  const bronze = JSON.parse(fs.readFileSync(path.join(root, 'audio/chests/bronze-source.json')));
+  const bronzeHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'audio/chests', bronze.file))).digest('hex');
+  assert.equal(bronzeHash, '5936657e803cd11fe6f0a6d801ffe29930076f56212cc390829aa1e82b9de225');
+  assert.equal(bronzeHash, bronze.sha256);
+  assert.ok(source.includes('audio/chests/' + bronze.file + '?v=' + bronzeHash.slice(0, 12)));
   for (const name of ['01-hover.wav', '02-click.wav', '03-reroll.wav', '04-divine-forge.wav', '06-failure.wav', '00-all-preview.wav']) assert.ok(!source.includes(name));
   const h10 = fs.readFileSync(path.join(root, 'audio/ui-preview/hover-options-v5/H10.wav'));
   const h10Hash = crypto.createHash('sha256').update(h10).digest('hex');

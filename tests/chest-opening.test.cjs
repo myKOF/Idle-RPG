@@ -203,6 +203,60 @@ test('搖晃結束1500ms先出光效，1650ms才出獎勵與確認，Esc及點�
   assert.equal(h.timers.size, 0);
 });
 
+test('開箱音效在1500ms掀蓋時攜帶寶箱ID，只觸發一次，關閉取消待播並停止尾音', async () => {
+  for (const def of harness().c.CHESTS) {
+    const h = harness(), c = h.c, prepared = [], heard = [], stopped = [];
+    let current;
+    c.UISound = { prepareChestOpening: id => prepared.push(id),
+      chestOpened(id, guard) { heard.push(id); current = guard; }, stopChestOpening: id => stopped.push(id) };
+    c.chestShowResult(result(c, 1, def.id)); await h.flush();
+    const el = h.current();
+    assert.deepEqual(prepared, [def.id]); assert.deepEqual(heard, []);
+    h.advance(1499); assert.deepEqual(heard, []);
+    h.advance(1); assert.deepEqual(heard, [def.id]); assert.equal(current(), true);
+    el.emit('animationstart', { animationName: 'nfc-open-sheet' });
+    el.emit('animationend', { animationName: 'nfc-chest-charge' });
+    h.advance(150); assert.deepEqual(heard, [def.id]);
+    el.confirm.emit('click');
+    assert.equal(current(), false); assert.deepEqual(stopped, [def.id]);
+  }
+});
+
+test('實際搖晃仍在執行或暫停時，計時器與重複CSS事件不提前播放開箱音效', async () => {
+  for (const state of ['running', 'paused']) {
+    const h = harness(), c = h.c, heard = [];
+    c.UISound = { prepareChestOpening() {}, chestOpened(id) { heard.push(id); }, stopChestOpening() {} };
+    c.chestShowResult(result(c, 1));
+    const el = h.current();
+    let finish;
+    const charge = { animationName: 'nfc-chest-charge', currentTime: 0, playState: state,
+      ready: Promise.resolve(), finished: new Promise(resolve => { finish = resolve; }), cancel() {} };
+    el.getAnimations = () => [charge];
+    await h.flush();
+    h.advance(1500); await h.flush(); assert.deepEqual(heard, [], state);
+    el.emit('animationstart', { animationName: 'nfc-open-sheet' });
+    await h.flush(); assert.deepEqual(heard, [], state);
+    charge.currentTime = 1500; charge.playState = 'finished'; finish();
+    await h.flush(); assert.deepEqual(heard, [1]);
+    el.emit('animationend', { animationName: 'nfc-chest-charge' });
+    await h.flush(); assert.deepEqual(heard, [1]);
+  }
+});
+
+test('搖晃結束前關閉寶箱，晚到的動畫完成不播放音效', async () => {
+  const h = harness(), c = h.c, heard = [], stopped = [];
+  c.UISound = { prepareChestOpening() {}, chestOpened: id => heard.push(id), stopChestOpening: id => stopped.push(id) };
+  c.chestShowResult(result(c, 1));
+  const el = h.current();
+  let finish;
+  const charge = { animationName: 'nfc-chest-charge', currentTime: 0, playState: 'running',
+    ready: Promise.resolve(), finished: new Promise(resolve => { finish = resolve; }), cancel() {} };
+  el.getAnimations = () => [charge];
+  await h.flush(); h.advance(1500); el.close();
+  charge.playState = 'finished'; finish(); await h.flush();
+  assert.deepEqual(heard, []); assert.deepEqual(stopped, [1]); assert.equal(h.timers.size, 0);
+});
+
 test('虛擬格捲動或縮放不會提前顯示尚未揭示的物品，離屏物品仍依全域次序揭示', () => {
   const h = harness(), { viewport, grid } = h.gridNodes();
   const ctrl = h.c.chestBindResultGrid(viewport, { total: 100000, slots: [{ end: 100000, html: '<li class="nfc-res-slot">item</li>' }] });

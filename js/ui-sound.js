@@ -5,10 +5,11 @@ var UISound = (function () {
     click: 'audio/ui-preview/hover-options-v5/H10.wav?v=338a16bc9ce9',
     menuHover: 'audio/ui-preview/hover-10-moon-glow.wav?v=9b2ad705476a',
     success: 'audio/ui-preview/05-success.wav?v=4821e4b49aad',
-    achievement: 'audio/achievements/mixkit-game-level-completed-2059.wav?v=8da83b49ceb5'
+    achievement: 'audio/achievements/mixkit-game-level-completed-2059.wav?v=8da83b49ceb5',
+    chestBronze: 'audio/chests/bronze-open.wav?v=5936657e803c'
   };
   /* 2026-11-10 使用者要求音效整體縮成 65%；選單 hover 本來就很小聲，維持原音量 */
-  var LEVELS = { click: 0.65, menuHover: 1, success: 0.65, achievement: 0.65 };
+  var LEVELS = { click: 0.65, menuHover: 1, success: 0.65, achievement: 0.65, chestBronze: 0.65 };
   var MENU_MUSIC = 'audio/start-menu/tutti-impact.mp3?v=3b01a74c3094';
   var TOWER_MUSIC = 'audio/zones/blades-of-the-rising-sun.mp3';
   // 有提示的可操作控制項仍有點擊音，純提示不列入操作目標。
@@ -422,6 +423,13 @@ var UISound = (function () {
   }
   init();
   return { commandResult: commandResult, preloadStartMenuAudio: preloadStartMenuAudio,
+    prepareChestOpening: function (chestId) {
+      if (chestId === 1 && context && gestureReceived && !document.hidden) load('chestBronze');
+    },
+    chestOpened: function (chestId, stillCurrent) {
+      if (chestId === 1) play('chestBronze', stillCurrent);
+    },
+    stopChestOpening: function (chestId) { if (chestId === 1) stop('chestBronze'); },
     setIntroActive: setIntroActive,
     setScene: setScene, setSceneReady: setSceneReady,
     beginTowerChallenge: beginTowerChallenge, finishTowerChallenge: finishTowerChallenge,

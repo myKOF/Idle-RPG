@@ -91,8 +91,10 @@ test('two-hand main/off-hand clicks transfer selection', () => {
   assert.equal(context.UI.sel, null);
 });
 
-test('inventory equip command preserves the destination slot after equipping', async () => {
+test('inventory equip command targets the chosen slot and clears selection after success', async () => {
+  const failures = [];
   const context = {
+    STR: (id) => String(id),
     UI: { sel: { id: 'ring-new', source: 'inv' } },
     uiHeaderPanelSnapshot: () => ({ player: {} }),
     uiEquipPanelSnapshot: () => ({ equipView: 0 }),
@@ -113,8 +115,8 @@ test('inventory equip command preserves the destination slot after equipping', a
     },
     uiCommandResultError: () => null,
     hasOwnUiState: () => false,
-    reportUiCommandFailure: () => {},
-    rememberEquipmentSelection: () => {}
+    reportUiCommandFailure: (...args) => failures.push(args),
+    rememberEquipmentSelection: () => { context.savedSelection = context.UI.sel; }
   };
   vm.createContext(context);
   vm.runInContext(
@@ -131,8 +133,10 @@ test('inventory equip command preserves the destination slot after equipping', a
   });
   assert.equal(context.flash.slot, 'ring2');
   assert.equal(context.flash.item.id, 'ring-new');
-  assert.deepEqual(JSON.parse(JSON.stringify(context.UI.sel)), { source: 'equip-slot', slot: 'ring2' });
+  assert.equal(context.UI.sel, null);
+  assert.equal(context.savedSelection, null);
   assert.equal(context.detailRendered, true);
+  assert.deepEqual(failures, []);
 });
 
 test('選取空部位時，同部位背包保持正常、不同部位背包灰化', () => {

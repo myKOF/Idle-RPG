@@ -170,7 +170,7 @@ test('刻印晚到的 ACK 不清除新模式或新裝備；換頁後不再送下
   const c=mount();c.uiGemsPanelSnapshot=()=>({runes:{r01:3,r10:3}});c.click({act:'toggle-rune'});
   c.click({'rune-socket':'r01'});c.click({'rune-socket':'r10'});
   const oldMode=c.UI.equipMatMode,run=c.engraveRuneDrafts();await tick();
-  c.it={...c.it,id:'other',runes:[null,null,null,null]};c.UI.sel.id='other';c.click({act:'toggle-rune'});
+  c.it={...c.it,id:'other',runes:[null,null,null,null]};c.UI.sel.id='other';c.renderDetail();
   const newMode=c.UI.equipMatMode,html=c.elements['detail-pane'].holes.innerHTML;
   c.finish(null);await run;
   assert.equal(oldMode.engraving,false);assert.equal(c.UI.equipMatMode,newMode);
@@ -191,7 +191,7 @@ test('等待面板逾時停止後續刻印、保留草稿並回報；晚到快�
   assert.match(c.elements['detail-pane'].holes.innerHTML,/data-rune-erase="1"/);
   assert.deepEqual(Object.keys(c.UI.equipMatMode.draft),['2']);
 });
-test('已刻印的孔不能暫放；換件裝備或按強化退出，暫放就丟掉；沒有符文孔時說明原因；寶石⇄符文互切整頁重建',()=>{
+test('已刻印的孔不能暫放；切換寶石／符文時丟掉暫放；沒有符文孔時說明原因；互切整頁重建',()=>{
   const c=mount(),stock={gems:{ruby:{5:1}},fusedGems:[],runes:{r01:2}};c.uiGemsPanelSnapshot=()=>stock;const p=c.elements['detail-pane'];
   c.click({act:'toggle-rune'});c.click({'socket-pick':'0'});c.click({'rune-socket':'r01'});assert.deepEqual(Object.keys(c.UI.equipMatMode.draft),[],'孔 1 已刻印，不能暫放');
   c.click({'socket-pick':'1'});c.click({'rune-socket':'r01'});assert.equal(Object.keys(c.UI.equipMatMode.draft).length,1);
@@ -201,6 +201,61 @@ test('已刻印的孔不能暫放；換件裝備或按強化退出，暫放就�
   c.it.rarity=0;c.it.runes=[];c.renderDetail();
   assert.match(p.holes.innerHTML,/沒有符文孔/);assert.doesNotMatch(p.holes.innerHTML,/data-socket-pick/);assert.ok(p.gems.buttons.length>0&&p.gems.buttons.every(b=>b.disabled));
   c.socketRuneToSelected('r01');assert.equal(Object.keys(c.UI.equipMatMode.draft).length,0,'沒有符文孔時暫放不了');assert.equal(c.commands.length,0);
+});
+
+for(const action of ['upgrade','toggle-reroll','toggle-socket','toggle-rune']) test('換選裝備保留功能頁：'+action,()=>{
+  for(const source of ['equip','inv']){
+    const c=mount();c.rememberEquipmentSelection=()=>{};
+    if(action==='upgrade'){c.click({act:'toggle-socket'});c.click({act:'upgrade'});}
+    else c.click({act:action});
+    const oldMode=c.UI.equipMatMode||c.UI.equipRerollMode;
+    if(c.UI.equipMatMode){c.UI.equipMatMode.selIdx=3;c.UI.equipMatMode.advanceFrom=3;c.UI.equipMatMode.eraseConfirm=0;}
+    if(action==='toggle-rune')c.UI.equipMatMode.draft={3:'r01'};
+    c.selectFilledCell({getAttribute:key=>({'data-id':'other','data-src':source,'data-slot':'helmet'})[key]});
+    c.it={...c.it,id:'other',slot:'helmet',name:'新頭盔',affixes:[{key:'unused',roll:1},{key:'str',roll:1}],
+      sockets:[{type:'ruby',level:1},null],runes:[null,null]};
+    c.renderDetail();
+    const bar=c.elements['equip-action-bar'].innerHTML;
+    const active=action==='toggle-reroll'?'reroll-affix':action==='upgrade'&&source==='inv'?'equip':action;
+    assert.match(bar,new RegExp('class="btn btn-primary[^\"]*" data-act="'+active+'"'));
+    assert.equal(c.UI.sel.id,'other');assert.equal(c.commands.length,0,'換件不執行養成或扣款');
+    if(action==='upgrade'){assert.equal(c.UI.equipMatMode,null);assert.equal(c.UI.equipRerollMode,null);}
+    else if(action==='toggle-reroll'){
+      assert.equal(c.UI.equipRerollMode.itemId,'other');assert.equal(c.UI.equipRerollMode.selIdx,1,'改選新裝備第一條有效詞條');
+      assert.notEqual(c.UI.equipRerollMode,oldMode);
+    }else{
+      const mode=c.UI.equipMatMode;assert.notEqual(mode,oldMode);assert.equal(mode.itemId,'other');
+      assert.equal(mode.selIdx,action==='toggle-socket'?1:0,'依新裝備重選空孔');
+      assert.equal(mode.advanceFrom,undefined);assert.equal(mode.eraseConfirm,undefined);assert.equal(mode.engraving,undefined);
+      if(action==='toggle-rune')assert.deepEqual(Object.keys(mode.draft),[],'舊裝備暫放不移植到新裝備');
+      c.renderDetail();assert.equal(c.UI.equipMatMode,mode,'同件重繪不重設操作');
+    }
+  }
+});
+
+test('寶石指令晚到只更新舊裝備，換件自動保留寶石頁且不跳新裝備的孔',async()=>{
+  const c=mount();c.click({act:'toggle-socket'});c.click({'gem-socket':'ruby','gem-level':'5'});
+  assert.equal(c.commands.length,1);assert.equal(c.commands[0].args.itemId,'gear');
+  c.it={...c.it,id:'other',sockets:[null,null]};c.UI.sel.id='other';c.renderDetail();
+  const mode=c.UI.equipMatMode;c.finish(null);await tick();
+  assert.equal(mode.itemId,'other');assert.equal(c.UI.equipMatMode,mode);assert.equal(mode.selIdx,0);
+  assert.equal(mode.advanceFrom,undefined);assert.equal(c.commands.length,1);
+});
+
+test('換到空裝備格再選無孔裝備仍保留功能，洗煉無詞條時停用原操作',()=>{
+  for(const action of ['toggle-reroll','toggle-socket','toggle-rune']){
+    const c=mount();c.click({act:action});const old=c.it;
+    c.it=null;c.UI.sel={source:'equip-slot',slot:'helmet'};c.renderDetail();
+    c.it={...old,id:'other',rarity:0,affixes:[],sockets:[],runes:[]};c.UI.sel={id:'other',source:'equip',slot:'helmet'};c.renderDetail();
+    if(action==='toggle-reroll'){
+      assert.equal(c.UI.equipRerollMode.itemId,'other');assert.equal(c.UI.equipRerollMode.selIdx,-1);
+      assert.match(c.elements['equip-action-bar'].innerHTML,/data-act="reroll-affix" disabled/);
+    }else{
+      assert.equal(c.UI.equipMatMode.itemId,'other');assert.equal(c.UI.equipMatMode.selIdx,-1);
+      assert.ok(c.elements['detail-pane'].classList.contains('is-socket-page'));
+    }
+    assert.equal(c.commands.length,0);
+  }
 });
 test('鑲嵌頁有標題、孔及每類最高級寶石與數量，只有鑲嵌紅色且重按不退出',()=>{
   const c=mount();c.click({act:'toggle-socket'});
