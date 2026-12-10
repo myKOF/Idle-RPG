@@ -18,11 +18,12 @@ function mount() {
   const ui=fs.readFileSync(path.join(root,'js/ui.js'),'utf8');
   vm.runInContext(ui.slice(ui.indexOf('function isSuccessfulUpgradeResult('),ui.indexOf('/* ---- 生產線與合成 ---- */')),c);
   for (const f of ['strings_data','strings','relic_data','relic','ui-relic']) vm.runInContext(fs.readFileSync(path.join(root,'js',f+'.js'),'utf8'),c);
+  const celebrate = c.relicCelebrate;
   c.renderRelics=()=>{};c.relicCelebrate=(r,before)=>played.push([r.id,before]);
   c.bindRelicUi();
   const btn={disabled:false,getAttribute:()=> '1',getClientRects:()=>[{}]};
   const target={closest:selector=>selector==='[data-relic-up]'?btn:null};
-  return {c,player,heard,played,floats,handlers,click:()=>handlers.click({target})};
+  return {c,player,heard,played,floats,handlers,celebrate,click:()=>handlers.click({target})};
 }
 test('藏品只顯示圖標／名稱／等級，效果在tips，升級操作預設收起',()=>{
   const {c}=mount(), r=c.RELICS[0];
@@ -55,6 +56,37 @@ test('Worker拒絕或傳輸失敗不觸發演出／音效並釋放本機等待�
   s.c.sendGemUiCommand=()=>Promise.resolve(null);s.click();await new Promise(setImmediate);
   assert.deepEqual(s.heard,[]);assert.deepEqual(s.played,[]);assert.equal(s.c.relicUiPending(1),false);
   assert.equal(s.floats.length,0);
+});
+test('點擊昇華卡片、關閉鈕或遮罩會關閉展示並把焦點還給遺物', () => {
+  const {c, celebrate} = mount();
+  const listeners = {};
+  const button = { closest: () => button, focus() {} };
+  const overlay = {
+    setAttribute() {},
+    addEventListener: (name, fn) => { listeners[name] = fn; },
+    querySelector: () => button
+  };
+  let attached = false, restored = 0, scheduled = false;
+  c.document.createElement = () => overlay;
+  c.document.getElementById = () => null;
+  c.document.body = { appendChild: () => { attached = true; } };
+  c.$id = id => id === 'relic-celebration' ? (attached ? overlay : null) : {
+    querySelector: () => ({ focus: () => { restored++; } })
+  };
+  c.setTimeout = () => { scheduled = true; return 1; };
+  c.clearTimeout = () => { scheduled = false; };
+
+  for (const target of [{ closest: () => null }, button, overlay]) {
+    celebrate(c.RELICS[0], 1);
+    assert.equal(overlay.hidden, false);
+    assert.equal(scheduled, true);
+    let stopped = false;
+    listeners.click({ target, stopPropagation: () => { stopped = true; } });
+    assert.equal(overlay.hidden, true);
+    assert.equal(scheduled, false);
+    assert.equal(stopped, true);
+  }
+  assert.equal(restored, 3);
 });
 test('35件均有獨立圖標，主端與Worker配置快取一致',()=>{
   const {c}=mount();for(const r of c.RELICS) assert.ok(fs.statSync(path.join(root,c.relicIconPath(r.id).split('?')[0])).size>2000);

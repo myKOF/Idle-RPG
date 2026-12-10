@@ -1,3 +1,10 @@
+## RELIC-CELEBRATION-DISMISS-20261210 — 遺物昇華展示任意處點擊關閉
+
+- Codex 處理遺物升級展示的點擊關閉，範圍為展示事件、首頁快取、遺物文件與回歸。
+- Codex 已完成。展示由遮罩統一處理點擊，卡片及背景任意處都關閉展示並返回遺物焦點，點擊不傳到外層。關閉按鈕、Esc 及 4.5 秒自動關閉亦可使用。
+- 隔離 Edge 原生點擊標題、圖示、效果文字、按鈕及背景。修正前的標題點擊無法關閉，修正後全部通過，並確認返回焦點、無底層點擊和頁面例外。Esc 及逾時也通過。
+- `node --test tests/relics.test.cjs tests/relic-ui.test.cjs tests/relic-drag-scroll.test.cjs tests/relic-upgrade-badge.test.cjs tests/panel-scroll-hover-suppress.test.cjs tests/background-idle.test.cjs` 47 項通過。建置 820 檔、String 檢查與 Git 差異檢查通過。唯讀檢查遺物樣式及 Worker 升級回覆，可供審閱整合。
+
 ## FORGE-TAB-UNLOCK-20261210 — 對調太古精鑄與裝備神鑄的開放轉數及頁籤
 
 - 範圍：解鎖及字串來源、匯出與套用、神鑄選頁及門檻、轉生預告、主端與 Worker 快取、相關文件及回歸。配方、資源數值、素材及協議排除於本項。
