@@ -91,6 +91,10 @@ test('角色切頁共用紅色驚嘆號，投完即消失、退點重現，可�
   const body=src.slice(src.indexOf('  var canReincarnate = canReincarnateAt('),src.indexOf("  var reincarnationControls = $id("));
   vm.runInContext('function refresh(p){var currentLevel=p.level,reinc=p.reincarnations;'+body+'}',c);
   c.refresh(p);
+  assert.equal(badge.hidden,false);
+  assert.match(badge['aria-label'],/可用屬性點\s+1$/);
+  c.adjustAttributePoints('str',1);
+  c.refresh(p);
   assert.equal(badge.hidden,true);
   c.gainXp(c.xpForLevel(1));
   c.refresh(p);
@@ -119,8 +123,8 @@ test('全部 74 項可投點，定值、百分比單位與轉生確認文字取�
   const keys=Array.from(rows.filter(r=>c.attributePointControls(r[3])),r=>r[3]);
   assert.equal(keys.length,74);
   assert.deepEqual(keys.sort(), Object.keys(c.AFFIX_POOL).filter(k=>!c.affixIsAllLocked(k)).sort());
-  assert.equal(c.attributePointText('blockRate',1),'1%');
-  assert.equal(c.attributePointText('globalDmgRed',1),'1');
+  assert.equal(c.attributePointText('blockRate',1),'0.1%');
+  assert.equal(c.attributePointText('globalDmgRed',1),'0.1');
   assert.equal(c.attributePointControls('castSpeed'),'');
   delete c.AFFIX_POOL.str.pointValue;
   assert.equal(c.attributePointControls('str'),'');
@@ -129,7 +133,8 @@ test('全部 74 項可投點，定值、百分比單位與轉生確認文字取�
   c.AFFIX_POOL.hpFlat.pointValue=2.5;
   assert.match(c.attributePointControls(rows[0][3]),/data-point-key="hpFlat"/);
   assert.equal(c.attributePointText('hpFlat',3),'7.5');
-  const confirm=c.STR(2146,...Array(13).fill(''),123,7);
-  assert.match(confirm,/本次轉生獲得 123 點屬性點/);
+  const confirm=c.STR(2146,...Array(13).fill(''),123,7,130);
+  assert.match(confirm,/本次轉生共獲得 130 點屬性點/);
+  assert.match(confirm,/轉生獎勵 123 點，1 級獲得 7 點/);
   assert.match(confirm,/每升 1 級獲得 7 點屬性點/);
 });

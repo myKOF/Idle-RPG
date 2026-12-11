@@ -49,7 +49,7 @@ function canReincarnateAt(level, reincarnations) {
   return lv >= REINCARNATION_LEVEL && rc < REINCARNATION_MAX;
 }
 
-// 每輪從 1 級開始。以進度計總額，同時涵蓋舊檔、連升與離線升級，免存第二份餘額。
+// 每輪的 1 級也給點，包含新角色。以進度計總額，舊檔補足、連升與離線升級不需另記餘額。
 function attributePointsPerLevel(turn) {
   return ATTRIBUTE_POINTS['level' + Math.min(turn, 10)] || 0;
 }
@@ -59,9 +59,9 @@ function attributePointsForTurn(turn) {
 function attributePointBudget(p) {
   var turns = clamp(Math.floor(Number(p.reincarnations) || 0), 0, REINCARNATION_MAX);
   var level = clamp(Math.floor(Number(p.level) || 1), 1, MAX_LEVEL);
-  var total = (level - 1) * attributePointsPerLevel(turns);
+  var total = level * attributePointsPerLevel(turns);
   for (var i = 0; i < turns; i++) {
-    total += (REINCARNATION_LEVEL - 1) * attributePointsPerLevel(i) + attributePointsForTurn(i + 1);
+    total += REINCARNATION_LEVEL * attributePointsPerLevel(i) + attributePointsForTurn(i + 1);
   }
   return total;
 }

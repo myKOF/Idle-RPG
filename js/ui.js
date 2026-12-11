@@ -12516,6 +12516,8 @@ function initUI() {
         return;
       }
       var nextCount = count + 1;
+      var turnReward = attributePointsForTurn(nextCount);
+      var levelReward = attributePointsPerLevel(nextCount);
       var isGodAction = count >= 10;
       var actTitle = isGodAction ? STR(193) : STR(436);
       // 與公式層的轉生定值強化共用係數；此處只預告額外加成，不當作最終攻防倍率。
@@ -12532,7 +12534,7 @@ function initUI() {
           flatBonusPct('def', count), flatBonusPct('def', nextCount),
           flatBonusPct('mdef', count), flatBonusPct('mdef', nextCount),
           reincUpPct(reincarnationMpMultiplier), reincUpPct(reincarnationStatMultiplier),
-          fmtFull(attributePointsForTurn(nextCount)), fmtFull(attributePointsPerLevel(nextCount))),
+          fmtFull(turnReward), fmtFull(levelReward), fmtFull(turnReward + levelReward)),
         function () {
           sendUiCommand('player.reincarnate', {}, {
             silentResultError: true,  // 下方 .then 自行回報
