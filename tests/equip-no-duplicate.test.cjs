@@ -153,3 +153,25 @@ test('策略不會把同一件背包裝備同時送去兩個欄位', () => {
   assert.deepEqual(ids.sort(), ['other', 'same-ring'],
     'same-ring 只能送一次，否則第二條會把第一條的成果搬走');
 });
+
+test('主手換雙手武器的那一批不再換副手（否則兩條互相擠掉、每輪來回換裝）', () => {
+  /* 實測 2026-12-11 全天手動 12 小時：同一批先把雙手戰斧裝進主手（副手被卸），再裝新副手（戰斧被卸），
+     主手由自動穿裝塞雜魚武器，下一輪重來——最長持續 9 小時、魔攻掉到 1/6。 */
+  const { createPolicy } = require('../scripts/sim/policy.js');
+  const mk = () => createPolicy({
+    name: 'test-equip-twohand', decideEveryGameSec: 10, needPanels: ['eval'],
+    rules: [{ id: 'equip', cmd: 'item.equip', equipByPower: { source: 'panels.eval.slotUpgrades', minGainPct: 1 } }]
+  });
+  const run = (weapon2) => mk().decide({
+    gameTimeSec: 10, view: {},
+    panels: { eval: { slotUpgrades: {
+      weapon: { itemId: 'axe2h', gain: 80, worth: true, candTwoHand: true },
+      weapon2: weapon2,
+      ring: { itemId: 'ring', gain: 5, worth: true }
+    } } }
+  }).filter((c) => c.name === 'item.equip').map((c) => c.args.slotKey + ':' + c.args.itemId).sort();
+  assert.deepEqual(run({ itemId: 'book', gain: 30, worth: true, candTwoHand: false }), ['ring:ring', 'weapon:axe2h'],
+    '雙手武器進主手時，副手那條不送');
+  assert.deepEqual(run({ itemId: 'axe2h-b', gain: 30, worth: true, candTwoHand: true }), ['ring:ring', 'weapon2:axe2h-b', 'weapon:axe2h'],
+    '副手候選也是雙手武器（修羅雙持）時照送');
+});

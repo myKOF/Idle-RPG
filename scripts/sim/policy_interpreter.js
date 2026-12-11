@@ -5278,10 +5278,19 @@ function decide(state, policy, memo) {
             out.push({ name: r.cmd, args: { itemId: jbest.id, slotKey: jsk }, ruleId: r.id });
           }
         }
+        /* ---- 主手換雙手武器的那一批，不再換副手 ----
+           評估器逐部位獨立精算，副手的候選是以「主手維持現狀」算出來的。同一批若先把雙手武器裝進主手
+           （遊戲會卸下副手），再把新副手裝上，遊戲會把剛裝上的雙手武器卸下（js/player.js），主手空了由
+           自動穿裝塞進背包裡的雜魚武器；下一輪又提議同樣兩條，無限循環。
+           實測 2026-12-11 全天手動 12 小時 6 個 seed：來回 3～116 次，最長持續 9 小時，循環期間魔攻掉到 1/6；
+           來回越多的 seed 前期進度越慢。修羅雙持只允許「雙手＋雙手」，所以副手候選也是雙手武器時照送。
+           排序保證 weapon 在 weapon2 之前處理。 */
+        var epMainTwoHand = false;
         for (var epi = 0; epi < epSlots.length && epQuota > 0; epi++) {
           var ep = epTable[epSlots[epi]];
           if (!ep || !ep.itemId || !ep.worth) continue;
           if (epUsed[ep.itemId]) continue;
+          if (epSlots[epi] === 'weapon2' && epMainTwoHand && !ep.candTwoHand) continue;
           if (epKeep.length && epKeepBlocks(epSlots[epi])) continue;
           if (jr && jrSlotOf[epSlots[epi]]) {
             var jcur2 = jrEquip[epSlots[epi]];
@@ -5301,6 +5310,7 @@ function decide(state, policy, memo) {
             && typeof epCfg.minGainPct === 'number' && ep.gain < epCfg.minGainPct) continue;
           epQuota--;
           epUsed[ep.itemId] = true;
+          if (epSlots[epi] === 'weapon' && ep.candTwoHand) epMainTwoHand = true;
           out.push({ name: r.cmd, args: { itemId: ep.itemId, slotKey: epSlots[epi] }, ruleId: r.id });
         }
       }

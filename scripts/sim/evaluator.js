@@ -702,6 +702,11 @@ function evalRankCandidates(cands, score) {
   });
 }
 
+/* 候選是不是雙手武器：策略那邊用來避免同一批指令「主手裝雙手、副手又裝新副手」互相擠掉（見 policy_interpreter.js equipByPower）。 */
+function evalIsTwoHand(it) {
+  return !!(typeof isTwoHandItem === 'function' && it && isTwoHandItem(it));
+}
+
 function evalSlotUpgrades(foe, base, cfg, sweep) {
   cfg = cfg || {};
   var out = {};
@@ -821,7 +826,8 @@ function evalSlotUpgrades(foe, base, cfg, sweep) {
           worth: gain > need,
           /* 揭露用：讓 run_summary 看得出來換裝是被什麼擋下的 */
           candRarity: cand.rarity, candLevel: cand.level,
-          curRarity: cur ? cur.rarity : -1, curLevel: cur ? cur.level : 0
+          curRarity: cur ? cur.rarity : -1, curLevel: cur ? cur.level : 0,
+          candTwoHand: evalIsTwoHand(cand)
         };
       }
     }
@@ -884,7 +890,8 @@ function evalSlotUpgrades(foe, base, cfg, sweep) {
             dEhpPct: (base.ehp > 0 && isFinite(base.ehp)) ? (fP.ehp / base.ehp - 1) * 100 : 0,
             need: 0,
             candRarity: forced.rarity, candLevel: forced.level,
-            curRarity: cur.rarity, curLevel: cur.level
+            curRarity: cur.rarity, curLevel: cur.level,
+            candTwoHand: evalIsTwoHand(forced)
           };
         }
         best.worth = true;
