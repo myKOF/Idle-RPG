@@ -6,6 +6,7 @@ var QuestGuide = (function () {
   var highlightObserver = null, highlighted = null;
   var highlightInputEvents = ['pointerdown', 'click', 'keydown', 'wheel'];
   var destinations = {
+    attributePoints: { tab: 'char', target: '#attribute-points' },
     equipSlots: { tab: 'equip' },
     upgradeCount: { tab: 'equip', target: '[data-act="upgrade"]' },
     rerollCount: { tab: 'equip', target: '[data-act="toggle-reroll"], [data-act="reroll-affix"]' },

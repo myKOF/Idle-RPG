@@ -19633,3 +19633,13 @@ Worker 存活且頁面正常完成載入。
 - 回歸指令：`node --test --test-reporter=spec tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/equip-selection-outline-instant.test.cjs tests/equip-set-move.test.cjs tests/equip-set-preview-stats.test.cjs tests/equip-socket-ui.test.cjs tests/inventory-detail-preservation.test.cjs tests/inventory-command-pending.test.cjs tests/inventory-request-throttle.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs`，86 項中 84 過。兩項失敗為 ui-worker-panels 的舊 inventoryGridUnchanged 靜態斷言及共用 strings_data.js 快取版本落差；唯讀載入 HEAD 的 UI／主頁重跑這兩份測試，11 項中同樣 9 過 2 敗，確認不是本次新增。
 - 本項穿戴回歸修前失敗、修後通過。另以正式 detailAction、renderDetail、updateSelectionUI 及記憶函式在 VM／最小 DOM 驗證成功、模擬層拒絕與傳輸失敗：成功清空詳情／素材／操作狀態與三種格線樣式、重新讀取選取偏好仍為空，兩種失敗均保留選取與詳情且不閃光。未開啟真人存檔或實機瀏覽器。
 - `npm.cmd run build` 通過 820 檔；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 通過。唯讀檢查共通規範、工作流程、Codex 規範及上述其他回歸；無素材異動。已知限制為兩項既有回歸失敗及尚未實機點擊驗收；沒有本項未完成的程式修改，可由使用者審閱合併。
+
+## TASK-ATTRIBUTE-POINTS-20261211 — 第二項屬性投點任務
+
+- Owner：Codex；Done，單人處理。使用者要求在第1項後新增「使用10個屬性投點」，獎勵100000金幣。依既有有效分配資料計進度，退點即回落，循序且只領一次；導引前往角色屬性頁。
+- 前置為現行屬性投點與Task流程，fetch及逐檔衝突預檢乾淨。允許Task.xlsx／CSV、TASKS衍生、任務進度及導引、存檔格式13插入遷移、必要快取、配置說明、相關回歸、LV與遷移登錄及本段；其餘玩法數值、協議、素材與其他任務排除。
+- 驗收來源表正常重開、格式與原列保持、三份資料一致；真Worker投點邊界、退點、發獎與存讀；格式12全部62個合法索引及歷史鏈不重領，相關回歸、Build、String與Git差異檢查。後續由使用者審閱整合。
+- 交付：Task.xlsx／CSV、data／tasks／quest-guide／save-schema、主頁／Bridge／Worker快取、config_tables參數說明、LV／ONE_TIME_MIGRATIONS與本段，以及新增投點任務專項與12份既有任務／格式回歸。Excel 16.0原生插列、儲存並正常重開兩次；唯讀核對631個原有儲存格的型別、公式與樣式保持，styles.xml逐位元一致，只平移既有任務順序。原有61項內容與相對順序保持，共62項，Excel／CSV／TASKS一致，Task套用試跑語意變更0。
+- 驗證指令：`node --test --test-concurrency=4 --test-reporter=tap tests/task-*.test.cjs tests/gm-task.test.cjs tests/save-schema.test.cjs tests/attribute-points.test.cjs tests/quest-guide-input.test.cjs tests/vfx-editor-cache-versions.test.cjs`，130項104過26敗；修改前124項96過28敗，逐名比對沒有新增失敗。6項新增專項全過，涵蓋真Worker 9／10點、跨屬性、退點／重置、十萬金幣一次領取、存讀、全部格式12索引及0～11歷史鏈、導引與資料純讀。保留既有獎勵／順序／上限等失敗斷言，未修改來源配合測試。
+- `npm.cmd run build`826檔通過，String寫死顯示文字0、Worker語法及Git差異檢查通過。唯讀檢查共通規範、Workflow／Codex、屬性公式與指令、任務／存檔／配置管線及相關回歸；沒有素材異動或素材庫提交，未操作真人存檔或實機瀏覽器。測試瀏覽器無殘留，本次Excel背景執行個體已清理。
+- 協作：同副本神話傳奇特效任務於本案開始後寫入不同程式／參數及文件段落；data同檔不同區段且沒有語意相依，三方合併試跑退出0。本案僅提交自己的Task區塊、快取與文件段落，其餘保留；以Git暫存來源隔離其他進行中修改重跑130項，結果同為104過26項既有失敗。已知限制為26項來源既有測試失敗與尚未實機點擊驗收；本項無未完成程式修改，可供使用者審閱整合。Commit為本段所在`[Codex] feat: 新增第二項屬性投點任務`。

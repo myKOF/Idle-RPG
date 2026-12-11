@@ -109,7 +109,7 @@ test('socketCount / ancientCount / forgeParts 依現況計算', () => {
 test('taskClaim：未達成拒絕；達成發獎、idx 前進、日誌', () => {
   const c = loadContext();
   // 跳到任務 3（強化裝備10次，使用者Task來源設定獎勵500碎片）
-  c.G.taskState.idx = 2;
+  c.G.taskState.idx = 3;
   c.G.factory.stats.upgraded = 9;
   assert.equal(c.taskQuickView().ready, false);
   let r = c.taskClaim();
@@ -119,9 +119,9 @@ test('taskClaim：未達成拒絕；達成發獎、idx 前進、日誌', () => {
   assert.equal(c.taskQuickView().ready, true);
   const scrapBefore = c.G.player.scrap;
   r = c.taskClaim();
-  assert.equal(r.claimed, 3);
+  assert.equal(r.claimed, 4);
   assert.equal(c.G.player.scrap, scrapBefore + 500);
-  assert.equal(c.G.taskState.idx, 3);
+  assert.equal(c.G.taskState.idx, 4);
   assert.equal(c.UI.dirty.task, true);
 });
 
@@ -149,16 +149,16 @@ test('taskClaim：最後一個任務領完後 quick view 回 idx -1', () => {
 
 test('taskPanelData：已領/進行中/未來任務的狀態欄位', () => {
   const c = loadContext();
-  c.G.taskState.idx = 2;
+  c.G.taskState.idx = 3;
   c.G.factory.stats.upgraded = 10;
   const data = c.taskPanelData();
   assert.equal(data.tasks.length, c.TASKS.length);
   assert.equal(data.tasks[0].claimed, true);
   assert.equal(data.tasks[0].prog, c.TASKS[0].count); // 已領一律顯示滿進度
-  assert.equal(data.tasks[2].current, true);
-  assert.equal(data.tasks[2].ready, true);
-  assert.equal(data.tasks[3].claimed, false);
-  assert.equal(data.tasks[3].current, false);
+  assert.equal(data.tasks[3].current, true);
+  assert.equal(data.tasks[3].ready, true);
+  assert.equal(data.tasks[4].claimed, false);
+  assert.equal(data.tasks[4].current, false);
   /* 未來任務也回報即時進度：找第一個「強化裝備 20 次」（統計已累計 10 次 → 10/20）。
      位置由 TASKS 反推而不寫死序號——企劃增刪任務（例如 2026-09-29 移除兩個舊技能任務）就會位移。 */
   const upgrade20 = c.TASKS.findIndex((t) => t.type === 'upgradeCount' && t.count === 20);

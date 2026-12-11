@@ -41,10 +41,10 @@ function loadGame() {
 
 /* ---- 1. 登錄表 ---- */
 
-test('目前格式12含雙防任務與既有排序遷移，登錄表自我檢查通過', () => {
+test('目前格式13含屬性投點任務與既有排序遷移，登錄表自我檢查通過', () => {
   const s = loadSchemaOnly();
-  assert.equal(s.SAVE_SCHEMA_VERSION, 12);
-  assert.equal(s.SAVE_SCHEMA_MIGRATIONS.length, 11);
+  assert.equal(s.SAVE_SCHEMA_VERSION, 13);
+  assert.equal(s.SAVE_SCHEMA_MIGRATIONS.length, 12);
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[0].name, 'taskInsertSkillEvolutionV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[1].name, 'taskInsertChestUpgradeV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[2].name, 'taskInsertTowerBossV1');
@@ -56,6 +56,7 @@ test('目前格式12含雙防任務與既有排序遷移，登錄表自我檢查
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[8].name, 'taskMoveEnhance10V1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[9].name, 'taskInsertDefenseBothV1');
   assert.equal(s.SAVE_SCHEMA_MIGRATIONS[10].name, 'taskInsertDefense200V1');
+  assert.equal(s.SAVE_SCHEMA_MIGRATIONS[11].name, 'taskInsertAttributePointsV1');
   assert.equal(s.saveSchemaRegistryErrors(s.SAVE_SCHEMA_MIGRATIONS, s.SAVE_SCHEMA_VERSION).length, 0);
 });
 
