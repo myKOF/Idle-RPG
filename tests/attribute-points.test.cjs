@@ -16,7 +16,9 @@ function adjust(e, key, delta) {
 test('升級、離線連升與轉生依轉數取不同欄位，不計起始等級', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   assert.equal(c.attributePointBudget(p), 0);
-  assert.deepEqual(Object.keys(c.AFFIX_POOL).filter(k => c.attributePointValue(k)), ['str','agi','int','vit']);
+  assert.equal(Object.keys(c.AFFIX_POOL).length, 79);
+  assert.ok(Object.values(c.AFFIX_POOL).every(a => a.pointValue === 1));
+  assert.equal(Object.keys(c.AFFIX_POOL).filter(k => c.attributePointValue(k)).length, 74);
   for (let turn = 0; turn <= 10; turn++) {
     assert.equal(c.attributePointsPerLevel(turn), 1);
     if (turn) assert.equal(c.attributePointsForTurn(turn), 100);
@@ -76,7 +78,13 @@ test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵�
   assert.equal(adjust(e, 'int', 4).allocated, 4);
   assert.equal(c.getStats().int - start.int, 20 * c.reincarnationStatMultiplier(2));
   assert.ok(c.getStats().mp > start.mp);
+  delete c.AFFIX_POOL.hpFlat.pointValue;
   for (const key of ['hpFlat','unknown','constructor','__proto__']) assert.equal(typeof adjust(e, key, 1), 'string');
+  for (const key of ['castSpeed','moveSpeed','decomposeYield','hybridMutation','enrageThreshold']) {
+    assert.equal(c.AFFIX_POOL[key].pointValue, 1);
+    assert.equal(c.attributePointValue(key), 0);
+    assert.equal(typeof adjust(e, key, 1), 'string');
+  }
   assert.equal(e.cmd('player.adjustAttribute', {key:'int',delta:0.5}).ok, false);
   assert.equal(typeof c.adjustAttributePoints('int', Infinity), 'string');
   e.state().tower.active = true;
@@ -86,11 +94,9 @@ test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵�
   assert.equal(c.attributePointState(p).available, 2198);
 });
 
-test('表格日後開放其他詞條時各有唯一操作列，百分比與全抗走原公式和解鎖門檻', () => {
+test('所有開放詞條各有唯一操作列，百分比與全抗走原公式和解鎖門檻', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   const keys = Object.keys(c.AFFIX_POOL).filter(key => !c.affixIsAllLocked(key));
-  for (const key of keys) c.AFFIX_POOL[key].pointValue = 1;
-  c.addPointStatRows(c.STAT_GROUPS);
   const rows = c.STAT_GROUPS.flatMap(group => group.rows);
   const shown = Array.from(rows, row => row[3]).filter(key => c.attributePointValue(key));
   assert.deepEqual(shown.sort(), keys.sort());
@@ -113,6 +119,73 @@ test('表格日後開放其他詞條時各有唯一操作列，百分比與全�
   assert.match(all[1](after), /10/);
 });
 
+test('格擋率按穿戴中的小數加成精算，批次與重複指令只收能完整生效的點數', () => {
+  const e = boot(), c = e.ctx, p = e.state().player;
+  p.level = 600;
+  const chest = c.makeEquipment(10, { rarity: 2, slot: 'chest' });
+  chest.affixes = [{key:'blockRate',roll:5000}];
+  e.state().equipment.chest = chest;
+  c.markStatsDirty();
+  const bonus = c.getStats().blockRate;
+  assert.ok(bonus > 0 && !Number.isInteger(bonus));
+  const max = Math.floor(c.STAT_CAPS.blockRate - bonus);
+  assert.equal(adjust(e, 'blockRate', 10000).allocated, max);
+  assert.equal(c.getStats().blockRate, bonus + max);
+  assert.equal(c.attributePointRoom('blockRate', e.panel('header').stats), 0);
+  assert.equal(adjust(e, 'blockRate', 1).available, 599 - max);
+  assert.equal(adjust(e, 'blockRate', -2).allocated, max - 2);
+  assert.equal(adjust(e, 'blockRate', 500).allocated, max);
+  delete e.state().equipment.chest;
+  c.markStatsDirty();
+  assert.equal(adjust(e, 'blockRate', 500).allocated, 50);
+  assert.equal(adjust(e, 'blockRate', 1).available, 549);
+  e.state().equipment.chest = chest;
+  c.markStatsDirty();
+  assert.equal(adjust(e, 'blockRate', 1).available, 549);
+  assert.equal(adjust(e, 'blockRate', 0).available, 599);
+  assert.equal(c.getStats().blockRate, bonus);
+});
+
+test('各種上限依公式換算，格擋減傷含基礎值、攻速按百分比，無上限不誤擋', () => {
+  const e = boot(), c = e.ctx, p = e.state().player;
+  p.level = 1000;
+  c.markStatsDirty();
+  for (const [key, cap] of Object.entries({blockRate:50,blockDmgRed:50,cdr:60,tenacity:80,ccRed:60})) {
+    const budget = c.attributePointState(p).available;
+    assert.equal(adjust(e,key,10000).allocated,cap,key);
+    assert.equal(c.attributePointRoom(key,c.getStats()),0,key);
+    assert.equal(adjust(e,key,1).available,budget-cap,key);
+    assert.equal(adjust(e,key,0).available,budget,key);
+  }
+  const initial = c.getStats();
+  const attackLimit = Math.floor((c.ASPD_CAP - initial.aspd) * 100 / c.ASPD_BASE);
+  assert.equal(adjust(e,'aspd',9999).allocated,attackLimit);
+  assert.equal(c.attributePointRoom('aspd',c.getStats()),0);
+  assert.ok(c.getStats().aspd <= c.ASPD_CAP);
+  adjust(e,'aspd',0);
+  assert.equal(c.attributePointRoom('blockDmgRed',{blockDmgRedCap:90,blockDmgRed:42}),18);
+  assert.equal(c.attributePointRoom('ccRed',{ccRed:56.5}),3);
+  assert.equal(adjust(e,'critRate',120).allocated,120);
+  assert.ok(c.getStats().critRate > 100);
+  c.STAT_CAPS.blockRate = 0;
+  assert.equal(adjust(e,'blockRate',125).allocated,125);
+  c.GLOBAL_DMG_RED_CAP = 50;
+  assert.equal(c.attributePointRoom('globalDmgRed',{globalDmgRed:4994,talent:{globalDmgRed:50}}),4);
+});
+
+test('每點小數不因浮點尾差少投或超收，調低上限後保留可退回的舊投入', () => {
+  const e = boot(), c = e.ctx, p = e.state().player;
+  p.level = 100;
+  c.AFFIX_POOL.blockRate.pointValue = 0.1;
+  c.STAT_CAPS.blockRate = 1;
+  assert.equal(adjust(e,'blockRate',9).available,90);
+  assert.equal(adjust(e,'blockRate',30).allocated,10);
+  c.STAT_CAPS.blockRate = 0.5;
+  c.markStatsDirty();
+  assert.equal(adjust(e,'blockRate',10).available,89);
+  assert.equal(adjust(e,'blockRate',0).available,99);
+});
+
 test('舊檔依進度補足，存讀不重複，移除不合法或超額的分配', () => {
   const saved = JSON.parse(boot().saveJson());
   saved.player.level = 390;
@@ -125,7 +198,7 @@ test('舊檔依進度補足，存讀不重複，移除不合法或超額的分�
   assert.equal(restored.ctx.attributePointState(restored.state().player).available, 8681);
   assert.equal(restored.state().player.attributeAllocations.agi, 500);
   const broken = JSON.parse(restored.saveJson());
-  broken.player.attributeAllocations = { hpFlat: 42, str: -5, agi: 1.2, int: 999999999, vit: 32 };
+  broken.player.attributeAllocations = { castSpeed: 42, str: -5, agi: 1.2, int: 999999999, vit: 32 };
   const repaired = boot(broken);
   assert.deepEqual({...repaired.state().player.attributeAllocations}, {int: 9181});
   assert.equal(repaired.ctx.attributePointState(repaired.state().player).available, 0);

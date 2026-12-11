@@ -835,85 +835,85 @@ var GODFORGE_POOL = {
    lv: 每裝備等級成長係數, pct: 是否百分比顯示,
    weight: 出現權重, minR: 最低稀有度, slots: 限定部位（省略=全部）      */
 var AFFIX_POOL = {
-  atkFlat: { name: '物理攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  atkPct: { name: '物理攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'] },
-  matkFlat: { name: '魔法攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  matkPct: { name: '魔法攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'] },
-  hpFlat: { name: '生命值', base: 40, lv: 10, pct: false, weight: 8, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  hpPct: { name: '生命值%', base: 3, lv: 0.03, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
+  atkFlat: { name: '物理攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  atkPct: { name: '物理攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'], pointValue: 1 },
+  matkFlat: { name: '魔法攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  matkPct: { name: '魔法攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'], pointValue: 1 },
+  hpFlat: { name: '生命值', base: 40, lv: 10, pct: false, weight: 8, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  hpPct: { name: '生命值%', base: 3, lv: 0.03, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
   str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
   agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
   int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
   vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
-  defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  globalDmgRed: { name: '全局減傷', base: 3, lv: 0.5, pct: false, weight: 9, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  normalDmgRed: { name: '普通敵人傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  eliteDmgRed: { name: '菁英傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  bossDmgRed: { name: 'BOSS傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  aspd: { name: '攻擊速度%', base: 2, lv: 0.15, pct: true, weight: 6, slots: ['weapon', 'gloves', 'ring', 'amulet'] },
-  critRate: { name: '暴擊率%', base: 1, lv: 0.02, pct: true, weight: 6, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  critDmg: { name: '暴擊傷害%', base: 5, lv: 0.2, pct: true, weight: 5, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  pPen: { name: '物理穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'] },
-  mPen: { name: '魔法穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'] },
-  hit: { name: '命中率%', base: 3, lv: 0.03, pct: true, weight: 5, minR: 4, slots: ['helmet', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  cdr: { name: '冷卻縮減%', base: 0.5, lv: 0.0025, pct: true, weight: 3, minR: 4, slots: ['helmet', 'belt', 'ring', 'amulet'] },
-  castSpeed: { name: '施法速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'] },
-  lifesteal: { name: '吸血', base: 3, lv: 0.08, pct: false, weight: 4, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'] },
-  manaSteal: { name: '吸魔', base: 1, lv: 0.03, pct: false, weight: 3, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'] },
-  eliteDmg: { name: '對菁英傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  bossDmg: { name: '對BOSS傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  normalDmg: { name: '對普通敵人傷害%', base: 2, lv: 0.03, pct: true, weight: 7, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  dmgVsFire: { name: '對火屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsIce: { name: '對冰屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsLightning: { name: '對雷屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsPoison: { name: '對毒屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsLight: { name: '對聖屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsDark: { name: '對暗屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsEarth: { name: '對地屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsWind: { name: '對風屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  elemDmgFire: { name: '火屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgIce: { name: '冰屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgLightning: { name: '雷屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgPoison: { name: '毒屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgLight: { name: '聖屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgDark: { name: '暗屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgEarth: { name: '地屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgWind: { name: '風屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  aoeDmg: { name: '範圍傷害%', base: 2, lv: 0.01, pct: true, weight: 4, minR: 4, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  blockRate: { name: '格擋率%', base: 1, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['weapon', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
-  blockDmgRed: { name: '格擋減傷%', base: 2, lv: 0.02, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
-  evasion: { name: '閃避率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['helmet', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  tenacity: { name: '韌性%', base: 4, lv: 0.08, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  shieldEff: { name: '護盾效率%', base: 4, lv: 0.01, pct: true, weight: 2, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  pRes: { name: '物理抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  mRes: { name: '魔法抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resFire: { name: '火焰抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resIce: { name: '冰霜抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resLightning: { name: '雷電抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resPoison: { name: '劇毒抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resLight: { name: '聖光抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resDark: { name: '暗影抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resEarth: { name: '大地抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resWind: { name: '疾風抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resAll: { name: '全屬性抗性%', base: 15, lv: 0.12, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  ccRed: { name: '控制時間縮減%', base: 10, lv: 0.05, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  moveSpeed: { name: '移動速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'] },
-  loot: { name: '掉寶率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'] },
-  xpBonus: { name: '經驗加成%', base: 2, lv: 0.004, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'] },
-  goldBonus: { name: '金幣加成%', base: 2, lv: 0.045, pct: true, weight: 4, minR: 4, slots: ['ring', 'amulet'] },
-  luck: { name: '幸運值', base: 3, lv: 0.5, pct: false, weight: 3, minR: 5, slots: ['helmet', 'ring', 'amulet'] },
-  enhanceSuccess: { name: '強化成功率%', base: 3, lv: 0.02, pct: true, weight: 3, minR: 5, slots: ['ring', 'amulet'] },
-  decomposeYield: { name: '分解高產率%', base: 3, lv: 0.045, pct: true, weight: 3, slots: ['all_lock'] },
-  hybridMutation: { name: '合成變異率%', base: 2.5, lv: 0.03, pct: true, weight: 2, slots: ['all_lock'] },
-  enrageThreshold: { name: '狂暴閾值+', base: 2, lv: 0.16, pct: false, weight: 2, slots: ['all_lock'] },
-  affixCap: { name: '詞條上限率%', base: 3, lv: 0.06, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'] },
-  gemEff: { name: '寶石鑲嵌效率%', base: 2, lv: 0.03, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'] }
+  defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  globalDmgRed: { name: '全局減傷', base: 3, lv: 0.5, pct: false, weight: 9, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  normalDmgRed: { name: '普通敵人傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  eliteDmgRed: { name: '菁英傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  bossDmgRed: { name: 'BOSS傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  aspd: { name: '攻擊速度%', base: 2, lv: 0.15, pct: true, weight: 6, slots: ['weapon', 'gloves', 'ring', 'amulet'], pointValue: 1 },
+  critRate: { name: '暴擊率%', base: 1, lv: 0.02, pct: true, weight: 6, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 1 },
+  critDmg: { name: '暴擊傷害%', base: 5, lv: 0.2, pct: true, weight: 5, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 1 },
+  pPen: { name: '物理穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  mPen: { name: '魔法穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  hit: { name: '命中率%', base: 3, lv: 0.03, pct: true, weight: 5, minR: 4, slots: ['helmet', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  cdr: { name: '冷卻縮減%', base: 0.5, lv: 0.0025, pct: true, weight: 3, minR: 4, slots: ['helmet', 'belt', 'ring', 'amulet'], pointValue: 1 },
+  castSpeed: { name: '施法速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'], pointValue: 1 },
+  lifesteal: { name: '吸血', base: 3, lv: 0.08, pct: false, weight: 4, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'], pointValue: 1 },
+  manaSteal: { name: '吸魔', base: 1, lv: 0.03, pct: false, weight: 3, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'], pointValue: 1 },
+  eliteDmg: { name: '對菁英傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 1 },
+  bossDmg: { name: '對BOSS傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 1 },
+  normalDmg: { name: '對普通敵人傷害%', base: 2, lv: 0.03, pct: true, weight: 7, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsFire: { name: '對火屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsIce: { name: '對冰屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsLightning: { name: '對雷屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsPoison: { name: '對毒屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsLight: { name: '對聖屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsDark: { name: '對暗屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsEarth: { name: '對地屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  dmgVsWind: { name: '對風屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgFire: { name: '火屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgIce: { name: '冰屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgLightning: { name: '雷屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgPoison: { name: '毒屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgLight: { name: '聖屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgDark: { name: '暗屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgEarth: { name: '地屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  elemDmgWind: { name: '風屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 1 },
+  aoeDmg: { name: '範圍傷害%', base: 2, lv: 0.01, pct: true, weight: 4, minR: 4, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 1 },
+  blockRate: { name: '格擋率%', base: 1, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['weapon', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'], pointValue: 1 },
+  blockDmgRed: { name: '格擋減傷%', base: 2, lv: 0.02, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'], pointValue: 1 },
+  evasion: { name: '閃避率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['helmet', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  tenacity: { name: '韌性%', base: 4, lv: 0.08, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  shieldEff: { name: '護盾效率%', base: 4, lv: 0.01, pct: true, weight: 2, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  pRes: { name: '物理抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  mRes: { name: '魔法抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resFire: { name: '火焰抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resIce: { name: '冰霜抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resLightning: { name: '雷電抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resPoison: { name: '劇毒抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resLight: { name: '聖光抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resDark: { name: '暗影抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resEarth: { name: '大地抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resWind: { name: '疾風抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  resAll: { name: '全屬性抗性%', base: 15, lv: 0.12, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  ccRed: { name: '控制時間縮減%', base: 10, lv: 0.05, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  moveSpeed: { name: '移動速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'], pointValue: 1 },
+  loot: { name: '掉寶率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'], pointValue: 1 },
+  xpBonus: { name: '經驗加成%', base: 2, lv: 0.004, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'], pointValue: 1 },
+  goldBonus: { name: '金幣加成%', base: 2, lv: 0.045, pct: true, weight: 4, minR: 4, slots: ['ring', 'amulet'], pointValue: 1 },
+  luck: { name: '幸運值', base: 3, lv: 0.5, pct: false, weight: 3, minR: 5, slots: ['helmet', 'ring', 'amulet'], pointValue: 1 },
+  enhanceSuccess: { name: '強化成功率%', base: 3, lv: 0.02, pct: true, weight: 3, minR: 5, slots: ['ring', 'amulet'], pointValue: 1 },
+  decomposeYield: { name: '分解高產率%', base: 3, lv: 0.045, pct: true, weight: 3, slots: ['all_lock'], pointValue: 1 },
+  hybridMutation: { name: '合成變異率%', base: 2.5, lv: 0.03, pct: true, weight: 2, slots: ['all_lock'], pointValue: 1 },
+  enrageThreshold: { name: '狂暴閾值+', base: 2, lv: 0.16, pct: false, weight: 2, slots: ['all_lock'], pointValue: 1 },
+  affixCap: { name: '詞條上限率%', base: 3, lv: 0.06, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'], pointValue: 1 },
+  gemEff: { name: '寶石鑲嵌效率%', base: 2, lv: 0.03, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'], pointValue: 1 }
 };
 
 // ---- 詞條顯示分類（裝備詳情/滑過提示分色用；未列入者一律視為 util 功能類） ----
@@ -2870,22 +2870,26 @@ var STAT_GROUPS = [
 
 // 平時併入其他面板數值的詞條，僅在配置開放投點時才需要獨立列。
 function addPointStatRows(groups) {
-  function extra(group, key, read) {
+  function extra(group, key, after, read) {
     var def = AFFIX_POOL[key];
     if (!def || !def.pointValue || affixIsAllLocked(key)) return;
-    groups[group].rows.push([esc(def.name), function (st) {
+    var rows = groups[group].rows;
+    var index = rows.findIndex(function (row) { return row[3] === after; });
+    // 百分比列緊接定值列，沿用相同圖示與翻譯。
+    var label = key.endsWith('Pct') ? rows[index][0] + '%' : def.name;
+    rows.splice(index + 1, 0, [label, function (st) {
       return statFmt(read ? read(st) : st.A && st.A[key] || 0, null, '%', true);
     }, '', key]);
   }
-  extra(0, 'hpPct');
-  extra(1, 'atkPct');
-  extra(1, 'matkPct');
-  extra(1, 'dmgVsWind', function (st) { return st.dmgVsElem.wind; });
-  extra(1, 'elemDmgWind', function (st) { return passivePanelElement(st, 'wind'); });
-  extra(2, 'defPct');
-  extra(2, 'mdefPct');
-  extra(2, 'resWind', function (st) { return st.resist.wind; });
-  extra(2, 'resAll');
+  extra(0, 'hpPct', 'hpFlat');
+  extra(1, 'atkPct', 'atkFlat');
+  extra(1, 'matkPct', 'matkFlat');
+  extra(1, 'dmgVsWind', 'dmgVsEarth', function (st) { return st.dmgVsElem.wind; });
+  extra(1, 'elemDmgWind', 'elemDmgEarth', function (st) { return passivePanelElement(st, 'wind'); });
+  extra(2, 'defPct', 'defFlat');
+  extra(2, 'mdefPct', 'mdefFlat');
+  extra(2, 'resAll', 'resEarth');
+  extra(2, 'resWind', 'resEarth', function (st) { return st.resist.wind; });
 }
 addPointStatRows(STAT_GROUPS);
 

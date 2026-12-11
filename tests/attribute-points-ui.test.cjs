@@ -9,7 +9,7 @@ const {createEngine} = require('../scripts/sim/engine.js');
 
 function controls() {
   const handlers = {}, calls = [];
-  let now = 0, timer = null;
+  let now = 0, timer = null, used = 10000;
   const listen = (key, f) => { handlers[key] = f; };
   const panel = { dataset: {}, addEventListener: listen };
   const button = { closest: () => button, getClientRects: () => [1], setPointerCapture() {},
@@ -23,7 +23,8 @@ function controls() {
     sendUiCommand(name,args) {
       assert.equal(name,'player.adjustAttribute');
       calls.push({at:now,delta:args.delta});
-      return Promise.resolve({available:10000,allocated:10000});
+      used = args.delta ? used + args.delta : 0;
+      return Promise.resolve({available:10000,allocated:used});
     }
   });
   vm.runInContext(src.slice(src.indexOf('function attributePointText('),src.indexOf('function renderAttrPanel(')),c);
@@ -82,12 +83,48 @@ test('長按減點可批量退回，失去捕獲、失焦、取消、切頁與�
   }
 });
 
-test('初始僅四維顯示操作，增加值與轉生確認文字取自配置',()=>{
+test('角色切頁共用紅色驚嘆號，投完即消失、退點重現，可轉生時保留',()=>{
+  const e=createEngine({seed:12}).boot(null), c=e.ctx, p=e.state().player;
+  const badge={};
+  c.$id=id=>id==='char-reincarnation-alert'?badge:null;
+  c.setAttrIfChanged=(node,k,v)=>{node[k]=v;};
+  const body=src.slice(src.indexOf('  var canReincarnate = canReincarnateAt('),src.indexOf("  var reincarnationControls = $id("));
+  vm.runInContext('function refresh(p){var currentLevel=p.level,reinc=p.reincarnations;'+body+'}',c);
+  c.refresh(p);
+  assert.equal(badge.hidden,true);
+  c.gainXp(c.xpForLevel(1));
+  c.refresh(p);
+  assert.equal(badge.hidden,false);
+  assert.match(badge['aria-label'],/可用屬性點/);
+  assert.doesNotMatch(badge['aria-label'],/可轉生/);
+  c.adjustAttributePoints('str',1);
+  c.refresh(p);
+  assert.equal(badge.hidden,true);
+  c.adjustAttributePoints('str',0);
+  c.refresh(p);
+  assert.equal(badge.hidden,false);
+  p.level=c.REINCARNATION_LEVEL;
+  c.refresh(p);
+  assert.match(badge['aria-label'],/可轉生.*可用屬性點/);
+  c.adjustAttributePoints('str',9999);
+  c.refresh(p);
+  assert.equal(badge.hidden,false);
+  assert.equal(badge['aria-label'],c.STR(126));
+});
+
+test('全部 74 項可投點，定值、百分比單位與轉生確認文字取自配置',()=>{
   const e=createEngine({seed:12}).boot(null), c=e.ctx;
   vm.runInContext(src.slice(src.indexOf('function attributePointText('),src.indexOf('function renderAttributePoints(')),c);
   const rows=c.STAT_GROUPS.flatMap(g=>g.rows);
   const keys=Array.from(rows.filter(r=>c.attributePointControls(r[3])),r=>r[3]);
-  assert.deepEqual(keys,['str','agi','int','vit']);
+  assert.equal(keys.length,74);
+  assert.deepEqual(keys.sort(), Object.keys(c.AFFIX_POOL).filter(k=>!c.affixIsAllLocked(k)).sort());
+  assert.equal(c.attributePointText('blockRate',1),'1%');
+  assert.equal(c.attributePointText('globalDmgRed',1),'1');
+  assert.equal(c.attributePointControls('castSpeed'),'');
+  delete c.AFFIX_POOL.str.pointValue;
+  assert.equal(c.attributePointControls('str'),'');
+  c.AFFIX_POOL.str.pointValue=1;
   assert.equal(c.attributePointText('str',200000000),'200M');
   c.AFFIX_POOL.hpFlat.pointValue=2.5;
   assert.match(c.attributePointControls(rows[0][3]),/data-point-key="hpFlat"/);

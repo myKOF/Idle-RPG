@@ -304,7 +304,8 @@ function adjustAttributePoints(key, delta) {
       !affixAvailableAtLevel(key, zeroRebirthLevel(p.level, p.reincarnations))) return STR(2639);
   var state = attributePointState(p);
   var before = state.allocated[key] || 0;
-  var next = delta === 0 ? 0 : before + clamp(delta, -before, state.available);
+  var limit = delta > 0 ? Math.min(state.available, attributePointRoom(key, getStats())) : 0;
+  var next = delta === 0 ? 0 : before + clamp(delta, -before, limit);
   if (next !== before) {
     if (next) state.allocated[key] = next;
     else delete state.allocated[key];

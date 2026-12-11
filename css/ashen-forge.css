@@ -2625,7 +2625,7 @@ html *::-webkit-scrollbar-corner {
   pointer-events: auto;
 }
 
-#tab-char #attr-panel.hide-zero .stat-row.is-zero:not(.has-points) {
+#tab-char #attr-panel.hide-zero .stat-row.is-zero {
   display: none;
 }
 

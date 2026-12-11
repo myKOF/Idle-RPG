@@ -70,6 +70,31 @@ function attributePointValue(key) {
   var value = AFFIX_POOL[key].pointValue;
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
+
+// 只計能完整生效的點數。用穿戴中的最終屬性扣掉裝備、天賦和既有投點占用的空間。
+// 裝備切換造成的溢出不自動洗點，仍可手動退回。上限 0 沿用原公式的無上限語意。
+function attributePointRoom(key, st) {
+  var step = attributePointValue(key);
+  if (!step || !st) return 0;
+  var cap = STAT_CAPS[key], current = st[key];
+  if (key === 'blockDmgRed') {
+    cap = st.blockDmgRedCap;
+    current = BLOCK_DMG_RED_BASE + st.blockDmgRed;
+  } else if (key === 'aspd') {
+    // 投點單位是攻速加成百分比，上限則以每秒攻擊次數設定。
+    cap = ASPD_CAP;
+    step *= ASPD_BASE / 100;
+  } else if (key === 'globalDmgRed' && GLOBAL_DMG_RED_CAP > 0 && GLOBAL_DMG_RED_CAP < 100) {
+    // 反解全局減傷曲線，並計入天賦對每點定值的乘算。
+    cap = Math.max(1, GLOBAL_DMG_RED_DENOMINATOR) * GLOBAL_DMG_RED_CAP / (100 - GLOBAL_DMG_RED_CAP);
+    step *= 1 + (st.talent && st.talent.globalDmgRed || 0) / 100;
+  }
+  if (!(cap > 0)) return Infinity;
+  if (!(step > 0) || !(current < cap)) return 0;
+  // 消除十進位小數加總後的浮點尾差，不能因此少投整整一點。
+  return Math.floor((cap - current + Number.EPSILON * cap * 8) / step);
+}
+
 function attributePointState(p) {
   var available = attributePointBudget(p);
   var allocated = {};

@@ -3259,10 +3259,14 @@ function renderHeader() {
   updateCharacterPortrait(reinc);
   var currentLevel = Math.max(0, Math.floor(Number(p.level) || 0));
   var canReincarnate = canReincarnateAt(currentLevel, reinc);
+  var pointState = attributePointState(p);
   var reincarnationAlert = $id('char-reincarnation-alert');
   if (reincarnationAlert) {
-    reincarnationAlert.hidden = !canReincarnate;
-    setAttrIfChanged(reincarnationAlert, 'aria-label', reinc >= 10 ? STR(125) : STR(126));
+    var alerts = [];
+    if (canReincarnate) alerts.push(reinc >= 10 ? STR(125) : STR(126));
+    if (pointState.available) alerts.push(STR(2634, fmtFull(pointState.available)));
+    reincarnationAlert.hidden = !alerts.length;
+    setAttrIfChanged(reincarnationAlert, 'aria-label', alerts.join(' '));
   }
   var reincarnationControls = $id('reincarnation-controls');
   if (reincarnationControls) {
@@ -3310,7 +3314,7 @@ function renderHeader() {
   if (UI.tooltipAnchor === battleXp) refreshOpenStatTooltip();
 
   // 屬性面板顯示「檢視中」裝備套的預覽屬性（切頁即變，不需確定切換）；header 其他區塊維持穿著中數值
-  renderAttrPanel(headerSnapshot.viewStats || st, headerSnapshot);
+  renderAttrPanel(headerSnapshot.viewStats || st, headerSnapshot, pointState);
 
   // 更新側欄硬編碼的屬性
   if ($id('s-hp')) {
@@ -3615,24 +3619,34 @@ function attributePointControls(key) {
     button(1, 2643, STR(2637, label, attributePointText(key, 1))) + '<output></output></div>';
 }
 
-function renderAttributePoints(panel, player) {
+function renderAttributePoints(panel, player, activeStats, points) {
   var balance = $id('attribute-points');
   if (!balance || !player) return;
-  var points = attributePointState(player);
   var locked = bossFightConfigLocked();
   balance.hidden = false;
   setTextIfChanged(balance, STR(2634, fmtFull(points.available)));
   setAttrIfChanged(balance, 'title', STR(2638, attributePointsPerLevel(player.reincarnations || 0)));
-  panel.querySelectorAll('[data-point-key]').forEach(function (box) {
+  panel.pointControls.forEach(function (box) {
     var key = box.dataset.pointKey;
     var used = points.allocated[key] || 0;
     var hidden = !points.available && !used;
+    var capped = !hidden && attributePointRoom(key, activeStats) === 0;
+    // 面板每秒更新多次。裝備變更只需重繪受上限影響的列，長按時只更新變動項。
+    var disabled = locked || !points.available || capped;
+    if (box.hidden === hidden && box.pointCount === used && box.pointLocked === locked &&
+        box.pointDisabled === disabled && box.pointCapped === capped) return;
+    box.pointCount = used;
+    box.pointLocked = locked;
+    box.pointDisabled = disabled;
+    box.pointCapped = capped;
     if (box.hidden !== hidden) box.hidden = hidden;
     box.parentElement.classList.toggle('has-points', !hidden);
     if (hidden) return;
     var buttons = box.querySelectorAll('button');
     buttons[0].disabled = buttons[1].disabled = locked || !used;
-    buttons[2].disabled = locked || !points.available;
+    buttons[2].disabled = disabled;
+    setAttrIfChanged(buttons[2], 'title', capped
+      ? STR(2644, AFFIX_POOL[key].name.replace(/%$/, '')) : buttons[2].getAttribute('aria-label'));
     var output = box.querySelector('output');
     var gain = attributePointText(key, used);
     setTextIfChanged(output, used ? '+' + gain : '');
@@ -3660,6 +3674,8 @@ function sendAttributeDelta(key, delta, hold) {
   }).then(function (result) {
     if (!hold || hold !== attributeHold) return;
     if (!result || typeof result !== 'object') { stopAttributeHold(); return; }
+    if (delta > 0 && hold.previous === result.allocated) { stopAttributeHold(); return; }
+    hold.previous = result.allocated;
     hold.remaining = delta > 0 ? result.available : result.allocated;
     hold.waiting = false;
     if (!hold.remaining) stopAttributeHold();
@@ -3720,7 +3736,7 @@ function bindAttributePoints(panel) {
   document.addEventListener('visibilitychange', stopAttributeHold);
 }
 
-function renderAttrPanel(st, headerSnapshot) {
+function renderAttrPanel(st, headerSnapshot, pointState) {
   var panel = $id('attr-panel');
   if (!panel) return;
   if (!_charCoreBuilt) buildCharCoreTiles();
@@ -3734,16 +3750,17 @@ function renderAttrPanel(st, headerSnapshot) {
         if (typeof statPanelRowIsAllLocked === 'function' && statPanelRowIsAllLocked(row)) return;
         var descStr = typeof row[2] === 'function' ? row[2](st) : row[2];
         var tip = descStr ? ' data-tt-title="' + esc(row[0].replace(/<[^>]+>/g, '')) + '" data-tt-desc="' + esc(descStr) + '"' : '';
-        h += '<div class="stat-row"' + tip + '><span>' + row[0] + '</span>' +
+        h += '<div class="stat-row"' + tip + '><span>' + esc(row[0]) + '</span>' +
           attributePointControls(row[3]) + '<b data-attr="' + gi + '-' + ri + '"></b></div>';
       });
       h += '</details>';
     });
     panel.innerHTML = h;
+    panel.pointControls = panel.querySelectorAll('[data-point-key]');
     bindAttributePoints(panel);
     _attrPanelBuilt = true;
   }
-  renderAttributePoints(panel, headerSnapshot && headerSnapshot.player);
+  renderAttributePoints(panel, headerSnapshot.player, headerSnapshot.stats, pointState);
   // 預覽提示：檢視非穿著中的裝備套時，標明面板為該套的預覽屬性
   var previewNote = $id('attr-preview-note');
   if (previewNote) {

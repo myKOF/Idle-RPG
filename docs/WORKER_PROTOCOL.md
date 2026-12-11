@@ -1,6 +1,6 @@
 # Worker 協議 v93
 
-v93（2026-12-11 角色屬性投點）新增 `player.adjustAttribute({ key, delta })`。key 是 Equipment_Affix 詞條池的 id。delta 為正整數時投入、負整數時退回，0 重置該項。Worker 依餘額或已投點數限制每批數量。空白、全鎖定、未達詞條門檻或無效詞條不可操作，塔戰沿用配置鎖。成功回傳 `{ available, allocated }`，分別是未分配總點數與該項已投點數。更新 `header.player.attributeAllocations`（詞條 id 對應已投整數點數）與實際、預覽屬性。重新讀檔按進度和現行配置計算總額，無效分配自動退還。指令數從 102 增至 103。
+v93（2026-12-11 角色屬性投點）新增 `player.adjustAttribute({ key, delta })`。key 是 Equipment_Affix 詞條池的 id。delta 為正整數時投入、負整數時退回，0 重置該項。Worker 依餘額或已投點數限制每批數量。增加時另依穿戴中屬性與實際上限限制為可完整生效的點數，已達上限則不扣點。空白、全鎖定、未達詞條門檻或無效詞條不可操作，塔戰沿用配置鎖。成功回傳 `{ available, allocated }`，分別是未分配總點數與該項已投點數。更新 `header.player.attributeAllocations`（詞條 id 對應已投整數點數）與實際、預覽屬性。重新讀檔按進度和現行配置計算總額，無效分配自動退還。指令數從 102 增至 103。
 
 v92（戰鬥評估）在 `battle.combatRating` 投影實際攻防與生效中的效果。
 
