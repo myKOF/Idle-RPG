@@ -130,6 +130,95 @@
 .gem-ico-fused.is-pair .gem-ico-part:first-child { left: 0; top: 0; }
 .gem-ico-fused.is-pair .gem-ico-part:last-child { left: auto; right: 0; top: auto; bottom: 0; }
 
+/* 神級寶石：原創 CSS 稜面七彩圓石包覆雙寶石；各尺寸沿同一組百分比縮放。 */
+.gem-ico-fused.is-divine { isolation: isolate; overflow: visible; }
+.gem-divine-frame, .gem-divine-orb, .gem-divine-sparks {
+  position: absolute; pointer-events: none; box-sizing: border-box;
+}
+.gem-divine-frame {
+  z-index: 0; inset: -8%;
+  background: conic-gradient(from 22deg, #fff1bc, #aa782e 13%, #8ffbff 24%, #fff8ce 34%, #c58aff 46%, #ffdc89 59%, #a56a26 70%, #e2fcff 82%, #ffd172 94%, #fff1bc);
+  clip-path: polygon(0 24%, 16% 24%, 16% 8%, 38% 8%, 50% 0, 62% 8%, 84% 8%, 84% 24%, 100% 24%, 94% 50%, 100% 76%, 84% 76%, 84% 92%, 62% 92%, 50% 100%, 38% 92%, 16% 92%, 16% 76%, 0 76%, 6% 50%);
+  filter: drop-shadow(0 0 3px #c2c6ffb0);
+}
+.gem-divine-frame::after {
+  content: ''; position: absolute; inset: 5%; border-radius: 22%;
+  background: radial-gradient(circle, #10192bd9 48%, #1b2944 70%, #5a3b19 76%, #fff0b6 81%, #10162b 85%);
+}
+.gem-divine-orb {
+  z-index: 1; inset: 5%; border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 29% 20%, #fff 0, #fff9 6%, #fff0 33%),
+    conic-gradient(from -20deg, #ff8de3, #bda5ff, #7fcfff, #8ffff4, #a9ff9c, #fff49c, #ffb080, #ff83c3, #ff8de3);
+  border: 1px solid #e6faff;
+  box-shadow: inset 0 0 3px #fff, inset -3px -4px 5px #321e7870, 0 0 5px #acbaffb0;
+}
+.gem-divine-orb::before, .gem-divine-orb::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+}
+.gem-divine-orb::before {
+  background: repeating-conic-gradient(from 15deg, #fff5 0deg 28deg, #1a225b30 28deg 30deg, #fff0 30deg 58deg, #fff9 58deg 60deg);
+  clip-path: polygon(50% 0, 75% 7%, 93% 25%, 100% 50%, 93% 75%, 75% 93%, 50% 100%, 25% 93%, 7% 75%, 0 50%, 7% 25%, 25% 7%);
+}
+.gem-divine-orb::after {
+  inset: 17%; transform: rotate(22.5deg); border-radius: 26%;
+  border: 1px solid #ffffff85; background: linear-gradient(135deg, #fff6, #fff0 48%, #5b2d9e28);
+}
+.gem-ico-fused.is-divine .gem-ico-part {
+  z-index: 2; width: 62%; height: 62%;
+  filter: drop-shadow(0 1px 1px #10102cba);
+}
+.gem-ico-fused.is-divine .gem-ico-part:first-of-type { left: 8%; top: 6%; }
+.gem-ico-fused.is-divine .gem-ico-part:last-of-type { left: auto; right: 7%; top: auto; bottom: 6%; }
+.gem-divine-sparks { z-index: 3; inset: -9%; animation: divine-gem-shimmer 4s ease-in-out infinite; }
+.gem-divine-sparks::before, .gem-divine-sparks::after {
+  content: ''; position: absolute; width: 21%; height: 21%;
+  background: #fff7d6; filter: drop-shadow(0 0 2px #fff);
+  clip-path: polygon(50% 0, 60% 37%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 37%);
+}
+.gem-divine-sparks::before { top: 0; left: 13%; }
+.gem-divine-sparks::after { bottom: 3%; right: 10%; width: 15%; height: 15%; }
+@keyframes divine-gem-shimmer { 0%, 100% { opacity: .58; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gem-divine-sparks { animation: none; } }
+
+/* 神級庫存逐顆呈現；選取只查看雙屬性，不進入一般寶石加工。 */
+#tab-gems .gx-item.gx-divine-item {
+  position: relative; min-height: 90px; gap: 15px; padding: 15px 14px;
+  border: 1px solid #b99b61;
+  background: linear-gradient(125deg, #253149, #252036 48%, #352a21);
+  box-shadow: inset 0 0 0 2px #0b13266b, inset 0 0 21px #bda8ff13;
+}
+#tab-gems .gx-item.gx-divine-item:hover, #tab-gems .gx-item.gx-divine-item.is-sel {
+  border-color: #fff0b1; background: linear-gradient(125deg, #334861, #392c50 50%, #493721);
+  box-shadow: inset 0 0 0 1px #efd6a66b, 0 0 13px #ad88ff40;
+}
+#tab-gems .gx-divine-item .gx-item-top b { color: #ffe9b4; }
+#tab-gems .gx-ico.gx-divine-ico { display: grid; place-items: center; width: 54px; height: 54px; flex: 0 0 54px; border: 0; background: none; }
+#tab-gems .gx-divine-ico .gi-lib { width: 46px; height: 46px; }
+#tab-gems .gx-divine-types { color: #c6c8f6; font-size: 12px; line-height: 1.5; }
+#tab-gems .gx-divine-item .gx-item-stat { white-space: normal; color: #e8ddbf; line-height: 1.5; }
+#tab-gems.has-divine-selection .gx-tabs,
+#tab-gems.has-divine-selection .gx-panel { display: none !important; }
+#tab-gems .gx-divine-focus {
+  padding: 28px; border: 1px solid #b7a072; border-radius: 10px;
+  background: radial-gradient(ellipse at 18% 20%, #6c52942c, #12243530 52%, #17151e);
+  box-shadow: inset 0 0 36px #bd9fff0d;
+}
+.gi-divine-focus { width: 108px; height: 108px; }
+.gx-divine-hero { display: flex; align-items: center; gap: 34px; padding: 8px 12px 26px; }
+.gx-divine-title { color: #ffe9b4; font-size: 23px; letter-spacing: 2px; margin-bottom: 10px; }
+.gx-divine-count { color: #bcb8c7; font-size: 13px; }
+.gx-divine-stats { display: grid; gap: 10px; }
+.gx-divine-stat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 13px; border: 1px solid #77678b80; background: #0b112447; border-radius: 5px; }
+.gx-divine-stat > span { display: flex; gap: 10px; align-items: center; color: #d6d3eb; }
+.gx-divine-stat strong { color: #fff0b8; font-size: 15px; }
+.gx-divine-note { padding-top: 18px; color: #aaa2b7; font-size: 13px; line-height: 1.6; }
+@media (max-width: 650px) {
+  #tab-gems .gx-divine-focus { padding: 20px 14px; }
+  .gx-divine-hero { gap: 20px; padding-inline: 4px; }
+  .gi-divine-focus { width: 86px; height: 86px; }
+}
+
 /* 寶石頁十階列：每一階一個按鈕（圖＋階名＋數值＋持有量）。合成工具下，目前選的那一階描亮。 */
 .gi-curve { width: 40px; height: 40px; margin-bottom: 1px; }
 

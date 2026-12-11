@@ -1,3 +1,15 @@
+## DIVINE-GEM-LIBRARY-20261212 — 神級寶石入庫顯示與七彩外觀
+
+- Owner：Codex；Done，單人處理。使用者要求神級寶石加入寶石介面，保留融合雙圖示並包覆較大的七彩圓形底石與高級外框。依既有fusedGems快照顯示，不改庫存及合成規則。
+- 允許js/ui.js寶石庫及選取區段、js/item.js共用神級圖示、css/gems.css、index及Bridge／Worker必要快取、tests/divine-gem-library.test.cjs、tests/gem-icons.test.cjs、tests/gem-resonance-ui.test.cjs必要DOM替身、LV及本段。前置為成功合成的divine實體及寶石面板；唯讀實測入庫／存讀／鑲拆正常。禁止更改數值、玩法、存檔／協議、配置、其他任務及develop／main。採原創CSS繪製底石／框，不引入外部素材。
+- 已fetch及逐檔預檢。Claude50582b8c的ui效能函式與本項寶石區段無重疊，三方試跑退出0後分段編修；本副本附魔選單／背包與使用者配置全部保留。index的ui.js快取與Claude同一行，使用者已明確同意合併快取版本；另一同副本任務已設為涵蓋附魔／神級寶石／效能的20261212-ui-enchant-divine-gems-auto-perf-v1，沿用較完整版本，不回退。其他快取／CSS／item無其他來源，必要快取與素材庫規則維持。
+- 驗收：寶石庫逐顆顯示／雙屬性篩選／選取明細／數量及空庫存更新、與一般寶石切換、不能誤操作普通合成／轉換／拆解／共鳴；神級圖示在寶石庫／裝備／行內等尺寸一致，普通融合保持原圖。跑真Worker合成／存讀／鑲拆及正式渲染回歸、String、Build、快取／Git與瀏覽器畫面驗證；完成後獨立Commit供使用者審閱整合。
+- 實作：按divine實體逐顆列出、雙屬性任一分類可見，點選顯示實際雙屬性與1顆持有量；只高亮目前神級選取，隱藏一般加工，選一般寶石恢復。庫存消失／分類排除／切共鳴清除選取，製作中不切來源，共鳴仍只用原一般寶石清單。所有神級圖示共用七彩稜面圓石、金色幾何框與星光，兩顆原寶石在上層；普通融合維持原圖，減少動態時停止閃光。沿用String2192／2185／2098及既有材料名稱，不新增玩家字串。
+- 測試：新增tests/divine-gem-library.test.cjs六項全過，含真Worker三秒神鑄100%成功、庫存／存讀、鑲入移出／卸下返回、正式點擊明細、分類與過期選取／原圖／加工保護。`node --test --test-concurrency=4 --test-reporter=spec tests/divine-gem-library.test.cjs tests/gem-icons.test.cjs tests/gem-tooltip.test.cjs tests/gem-workshop.test.cjs tests/equip-socket-ui.test.cjs tests/divine-forge.test.cjs tests/gem-resonance-ui.test.cjs tests/vfx-editor-cache-versions.test.cjs`104項103過1敗；修正共鳴測試DOM替身缺少classList.toggle後，沒有本項新增失敗。唯一失敗為gem-icons舊靜態斷言要求2處emoji，目前來源只剩下拉選單1處；唯讀從HEAD載入原UI同樣重現1!==2，未放寬該斷言。最後選取高亮修正另跑6項全過與node --check js/ui.js通過。
+- 畫面：browser技能初始化回報無IAB後，以專案launchHeadless入口啟動隔離靜音Edge，正式寶石HTML／CSS與渲染函式搭配測試庫存；1240與650寬度、原生滑鼠點選、3組雙圖、雙屬性明細、無橫向溢出、減少動態與圖片載入均通過。七彩圓石實測97.2px、原寶石67px，底石確實較大；頁面例外0。預覽保存在本聊天visualizations資料夾，不屬遊戲素材。finally關閉本案瀏覽器／WebSocket／HTTP；清理工具保留另一附魔任務的在用瀏覽器，本案沒有殘留或擷取session。
+- 建置與範圍：`npm.cmd run build`834檔通過，`node tools/string-table/build_string_csv.cjs --check`顯示文字寫死0，Git差異檢查通過。唯讀查核共通規範／Workflow／Codex、forge／data／player／save、Worker協議與面板、ui-gem-workshop／ui-gem-resonance、ashen-forge樣式、上述既有回歸與Build／衝突／瀏覽器工具。修改10檔為ui／item／gems.css、首頁／Bridge／Worker快取、新專項與共鳴DOM替身、LV與本段；分段提交，不納入附魔／配置／圖示等另一案未完成內容。純CSS繪圖沿用既有寶石PNG，沒有新增素材檔，無素材庫提交。
+- 交接：已知限制為上述1項來源既有靜態測試失敗、未跑全庫／真人存檔完整遊戲或安裝包。程式與專項已完成，待獨立提交後可由使用者審閱合併；建議重載後從寶石庫點神級卡片，或於裝備寶石頁查看新框。不合併或推送develop／main；Commit為本段所在`[Codex] feat: 顯示神級寶石並新增七彩外框`，SHA見交付。
+
 ## GM-DIVINITY-STONE-20261212 — GM辨識神性之石
 
 - Owner：Codex；Done，單人處理。使用者要求GM指令辨識神性之石；前置為既有dust庫存、白話材料解析與Worker執行流程。

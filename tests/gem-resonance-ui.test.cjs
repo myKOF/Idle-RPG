@@ -20,7 +20,7 @@ function ui(gems={diamond:{3:8,4:2,7:1},ruby:{10:3}}){
  // 使用正式 renderGems／類型列／十階列，只有無關的工坊面板採空實作。
  vm.runInContext(source.slice(source.indexOf('var GEM_LIB_FILTERS ='),source.indexOf('function gemAbilityText(')),c);
  for(const name of ['fillGemTypeSelect','renderFuseInfo','renderGemConvert','renderGemDismantle','renderGemFusion','renderGemShop'])c[name]=()=>{};
- const nodes={};function element(attrs={}){return {attrs,innerHTML:'',handlers:{},getClientRects:()=>[{}],addEventListener(k,f){this.handlers[k]=f;},getAttribute(k){return this.attrs[k];},setAttribute(k,v){this.attrs[k]=v;},closest(k){const key=k.slice(1,-1);return this.attrs[key]!==undefined?this:null;},classList:{add(){},remove(){}},querySelector(){return null;},querySelectorAll(){return [];},contains(){return true;}};}
+ const nodes={};function element(attrs={}){return {attrs,innerHTML:'',handlers:{},getClientRects:()=>[{}],addEventListener(k,f){this.handlers[k]=f;},getAttribute(k){return this.attrs[k];},setAttribute(k,v){this.attrs[k]=v;},closest(k){const key=k.slice(1,-1);return this.attrs[key]!==undefined?this:null;},classList:{add(){},remove(){},toggle(){}},querySelector(){return null;},querySelectorAll(){return [];},contains(){return true;}};}
  const documentEvents={};c.document={addEventListener(k,f){documentEvents[k]=f;}};
  for(const id of ['gres-board','gres-detail','gres-total','gres-help','gem-table','gres-library-note','gem-focus','gem-filter','gem-owned-only','tab-gems','gem-total','gem-kinds'])nodes[id]=element();
  c.$id=id=>nodes[id]||null;c.uiGemsPanelSnapshot=()=>({gems:c.G.player.gems,resonance:c.G.player.resonance});

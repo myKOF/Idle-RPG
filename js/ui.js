@@ -11017,7 +11017,7 @@ function gemLibItemHTML(gemsSnapshot, type, total) {
       ? '<span class="gx-lv has" style="--c:' + GEM_TIER_COLORS[lv] + '" data-tip="' + esc(GEM_NAMES[lv] + gt.name + ' ×' + fmtFull(n)) + '">' + (n > 99 ? '99+' : n) + '</span>'
       : '<span class="gx-lv"></span>';
   }
-  return '<button type="button" class="gx-item' + (UI.gemBrowse.sel === type ? ' is-sel' : '') + (total ? '' : ' is-empty') + '" data-gem-pick="' + type + '">' +
+  return '<button type="button" class="gx-item' + (!UI.gemBrowse.divineSel && UI.gemBrowse.sel === type ? ' is-sel' : '') + (total ? '' : ' is-empty') + '" data-gem-pick="' + type + '">' +
     '<span class="gx-ico" style="--c:' + (top ? GEM_TIER_COLORS[top] : '#3a3d44') + '">' + gemIconHTML(type, top || GEM_MAX_LEVEL, 'gi-lib') + '</span>' +
     '<span class="gx-item-main">' +
       '<span class="gx-item-top"><b>' + esc(gt.name) + (isGemEnabled(type) ? '' : STR(1594)) + '</b><span class="gx-item-total">×' + fmt(total) + '</span></span>' +
@@ -11030,6 +11030,41 @@ function gemSourcesLocked() {
   var tool = UI.gemBrowse.tool;
   return (tool === 'convert' && !!UI.gemConvertFx) ||
     (typeof gemWorkshopBusy === 'function' && gemWorkshopBusy(tool));
+}
+
+function divineGemMatchesFilter(gem, filter) {
+  return filter === 'all' || (gem.stats || []).some(function (stat) { return gemCategoryOf(stat.type) === filter; });
+}
+
+function divineGemLibraryHTML(gemsSnapshot) {
+  return gemsViewFused(gemsSnapshot).filter(function (gem) {
+    return gem.divine && divineGemMatchesFilter(gem, UI.gemBrowse.filter);
+  }).map(function (gem) {
+    var selected = UI.gemBrowse.divineSel === gem.id;
+    return '<button type="button" class="gx-item gx-divine-item' + (selected ? ' is-sel' : '') + '" data-divine-gem-pick="' + esc(gem.id) + '" aria-pressed="' + selected + '" data-tip="' + esc(fusedGemLabel(gem)) + '">' +
+      '<span class="gx-ico gx-divine-ico">' + fusedGemIconHTML(gem, 'gi-lib') + '</span><span class="gx-item-main">' +
+      '<span class="gx-item-top"><b>' + esc(STR(2192)) + '</b><span class="gx-item-total">×1</span></span>' +
+      '<span class="gx-divine-types">' + (gem.stats || []).map(function (stat) { return esc(GEM_TYPES[stat.type] ? GEM_TYPES[stat.type].name : stat.type); }).join(' · ') + '</span>' +
+      '<span class="gx-item-stat">' + esc(fusedGemStatText(gem)) + '</span></span></button>';
+  }).join('');
+}
+
+function divineGemFocusHTML(gem) {
+  return '<div class="gx-divine-focus"><div class="gx-divine-hero">' + fusedGemIconHTML(gem, 'gi-divine-focus') +
+    '<div><div class="gx-divine-title">' + esc(STR(2192)) + '</div><span class="gx-divine-count">' + STR(2098, fmtFull(1)) + '</span></div></div>' +
+    '<div class="gx-divine-stats">' + (gem.stats || []).map(function (stat) {
+      var type = GEM_TYPES[stat.type];
+      return '<div class="gx-divine-stat"><span>' + gemIconHTML(stat.type, gem.level || GEM_FORGE_MAX_LEVEL, 'gi-row') + esc(type ? type.name : stat.type) +
+        '</span><strong>' + esc(fusedGemStatText({ stats: [stat] })) + '</strong></div>';
+    }).join('') + '</div><div class="gx-divine-note">' + esc(STR(2185)) + '</div></div>';
+}
+
+function selectDivineGem(id) {
+  if (gemSourcesLocked() || UI.gemBrowse.tool === 'resonance') return;
+  var gem = gemsViewFindFused(uiGemsPanelSnapshot(), id);
+  if (!gem || !gem.divine) return;
+  UI.gemBrowse.divineSel = id;
+  renderGems();
 }
 
 function gemFocusHTML(gemsSnapshot, type, total) {
@@ -11076,6 +11111,7 @@ function selectGemType(type) {
   if (gemSourcesLocked()) return;
   UI.gemComposeSuccess = false;
   if (!GEM_TYPES[type]) return;
+  UI.gemBrowse.divineSel = null;
   UI.gemBrowse.sel = type;
   renderGems();
 }
@@ -11100,6 +11136,7 @@ function gemResonanceUiUnlocked(headerSnapshot) {
 function setGemTool(tool) {
   if (GEM_TOOLS.indexOf(tool) < 0) return;
   if (tool === 'resonance' && !gemResonanceUiUnlocked()) return;   // 未解鎖不可查看；條件由頁籤 tips 顯示
+  UI.gemBrowse.divineSel = null;
   UI.gemBrowse.dismantleDrag = null;
   UI.gemBrowse.convertDrag = null;
   if (tool === 'resonance' && UI.gemBrowse.tool !== tool && typeof gresResetSelection === 'function') gresResetSelection();
@@ -11135,6 +11172,13 @@ function renderGems() {
   var headerSnapshot = uiHeaderPanelSnapshot();
   if (!gemsSnapshot || !headerSnapshot) return;
   var st = UI.gemBrowse;
+  var divine = st.divineSel ? gemsViewFindFused(gemsSnapshot, st.divineSel) : null;
+  if (!divine || !divine.divine || st.tool === 'resonance' || !divineGemMatchesFilter(divine, st.filter)) {
+    st.divineSel = null;
+    divine = null;
+  }
+  var gemsTab = $id('tab-gems');
+  if (gemsTab) gemsTab.classList.toggle('has-divine-selection', !!divine);
   var holdConvertSources = gemSourcesLocked();
   var totals = {}, owned = 0, kinds = 0, typeCount = 0, firstOwned = null, firstType = null;
   for (var t in GEM_TYPES) {
@@ -11170,12 +11214,13 @@ function renderGems() {
       if (st.ownedOnly && !totals[t2] && t2 !== st.sel) continue;
       h += gemLibItemHTML(gemsSnapshot, t2, totals[t2]);
     }
+    h += divineGemLibraryHTML(gemsSnapshot);
     if (!h) h = '<div class="gx-empty">' + STR(1603) + '</div>';
     if (!holdConvertSources && box._lastH !== h) { box._lastH = h; box.innerHTML = h; }
   }
 
   var focus = $id('gem-focus');
-  var focusH = gemFocusHTML(gemsSnapshot, st.sel, totals[st.sel] || 0);
+  var focusH = divine ? divineGemFocusHTML(divine) : gemFocusHTML(gemsSnapshot, st.sel, totals[st.sel] || 0);
   // 原生拖曳持有十階列的來源節點；庫存更新不得中途移除它，放開後再刷新。
   if (focus && !st.resDrag && !st.convertDrag && !st.dismantleDrag && !holdConvertSources && focus._lastH !== focusH) { focus._lastH = focusH; focus.innerHTML = focusH; }
 
@@ -13335,6 +13380,11 @@ function initUI() {
       var pick = t.closest('[data-gem-pick]');
       if (pick) {
         selectGemType(pick.getAttribute('data-gem-pick'));
+        return;
+      }
+      var divinePick = t.closest('[data-divine-gem-pick]');
+      if (divinePick) {
+        selectDivineGem(divinePick.getAttribute('data-divine-gem-pick'));
         return;
       }
       var toolBtn = t.closest('[data-gem-tool-btn]');

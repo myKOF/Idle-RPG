@@ -215,7 +215,8 @@ function gemIconHTML(type, level, cls) {
 function fusedGemIconHTML(fg, cls) {
   var stats = fg.stats || [];
   var two = stats.length > 1;
-  return '<span class="gem-ico-fused' + (two ? ' is-pair' : '') + (cls ? ' ' + cls : '') + '">' +
+  return '<span class="gem-ico-fused' + (two ? ' is-pair' : '') + (fg.divine ? ' is-divine' : '') + (cls ? ' ' + cls : '') + '">' +
+    (fg.divine ? '<span class="gem-divine-frame" aria-hidden="true"></span><span class="gem-divine-orb" aria-hidden="true"></span><span class="gem-divine-sparks" aria-hidden="true"></span>' : '') +
     stats.map(function (s) { return gemIconHTML(s.type, fg.level || GEM_MAX_LEVEL, 'gem-ico-part'); }).join('') + '</span>';
 }
 function fusedGemLabel(fg) {
