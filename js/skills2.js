@@ -168,9 +168,8 @@ function skills2IsPassive(gid) { return !!SG_PASSIVE[gid]; }
    主動群組也用得到：岩甲術【護盾增幅】是「主動技裡的主動型被動階」，
    生效前提同樣是佔著一個技能格。 */
 function skills2Equipped(gid) {
-  if (!skills2Castable(gid)) return false;
   var lo = (typeof G !== 'undefined' && G && G.player && G.player.loadout) ? G.player.loadout : null;
-  return !!lo && lo.indexOf(SG_PREFIX + gid) >= 0;
+  return !!lo && lo.indexOf(SG_PREFIX + gid) >= 0 && skills2Castable(gid);
 }
 
 /* 主動型被動目前是否生效：已學習且已裝配在技能列。 */
@@ -510,12 +509,13 @@ function skills2Levels(gid) {
 }
 function clearSkills2LevelsCache() {
   SG_LEVELS_CACHE = Object.create(null);
+  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = null;
 }
 var _gSkills = (typeof self !== 'undefined') ? self
   : ((typeof window !== 'undefined') ? window : ((typeof globalThis !== 'undefined') ? globalThis : null));
 if (_gSkills) _gSkills.clearSkills2LevelsCache = clearSkills2LevelsCache;
 function skills2Castable(gid) {
-  var l = skills2Levels(gid);
+  var l = SG_STEP_ATTACKS ? sgStepSkill(gid).levels : skills2Levels(gid);
   return !!l && l[0] >= 1;
 }
 
@@ -624,7 +624,7 @@ function skills2ManaCost(gid, lvs, ultRaw, prog) {
 }
 /* 施放端的判定入口：這個群組現在生效的終極進化是不是指定的那一個。 */
 function sgUlt(gid, id) {
-  var u = skills2Ult(gid);
+  var u = SG_STEP_ATTACKS ? sgStepSkill(gid).ult : skills2Ult(gid);
   return (u && u.id === id) ? u : null;
 }
 /* 終極進化的某個 fx 參數在目前等級的值（沒選中就回 0，呼叫端不必先判 null）。 */
@@ -724,6 +724,7 @@ function sgCurrentPlayerEnt() {
 }
 
 function sgAfterSkillChange(gid) {
+  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = null;
   // 退回未學習時，沿用卸下流程清掉狀態與場域，並解除快捷欄裝載。
   if (gid && skills2StoredLevels(gid)[0] < 1 && typeof unequipSkillFromLoadout === 'function') {
     unequipSkillFromLoadout(SG_PREFIX + gid);
@@ -744,6 +745,7 @@ function skills2OnUnequip(gid) {
 
   var pEnt = sgCurrentPlayerEnt();
   if (pEnt) {
+    sgInvalidateAttackInputs(pEnt);
     for (var ri = 0; ri < rows.length; ri++) {
       var list = sgStatusEntries(gid, rows[ri], 'self');
       for (var i = 0; i < list.length; i++) {
@@ -1089,6 +1091,7 @@ function sgEndDomainStatus(role) {
 /* 撤掉角色狀態的增益實例（RT 被清掉時，投影出去的增益要跟著消失）。 */
 function sgDropRoleBuffs(ent, roles) {
   if (!ent || !ent.buffs) return;
+  sgInvalidateAttackInputs(ent);
   for (var r = 0; r < roles.length; r++) {
     var keys = sgRoleKeys(roles[r]);
     for (var i = 0; i < keys.length; i++) if (keys[i] !== 'shield') delete ent.buffs[keys[i]];
@@ -2331,32 +2334,121 @@ function sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, is
   if (elem) aCfg.skillElem = elem;
   if (gid === 'windblade' && elem === 'wind') aCfg = sgWindbladeMountainACfg(aCfg);
   if (typeof skill2WindAmpACfg === 'function') aCfg = skill2WindAmpACfg(aCfg, pEnt);
-  return skill2VulnACfg(aCfg, target, gid);
+  return target ? skill2VulnACfg(aCfg, target, gid) : aCfg;
+}
+
+// 僅在同步模擬步內共用。施法中途換人、增益異動或場域增減都會改變攻擊端。
+// 目標易傷、當前血盾、逐擊加成、暴擊與觸發始終由當次命中判定。
+var SG_STEP_ATTACKS = null;
+// 指令不會插入同步的模擬步，戰鬥中升級或推進塔層則會立即改變解鎖門檻。
+// 對外的 skills2Levels 仍傳回副本，只有內部唯讀查詢共用這一份。
+function sgStepProgress() {
+  var scope = SG_STEP_ATTACKS, player = G.player, highest = G.tower && G.tower.highest;
+  if (!scope.skills || scope.player !== player || scope.level !== player.level ||
+      scope.reinc !== player.reincarnations || scope.highest !== highest) {
+    scope.player = player;
+    scope.level = player.level;
+    scope.reinc = player.reincarnations;
+    scope.highest = highest;
+    scope.skills = Object.create(null);
+    scope.inputs = null;
+  }
+  return scope;
+}
+function sgStepSkill(gid) {
+  var scope = sgStepProgress();
+  var info = scope.skills[gid];
+  if (!info) {
+    var levels = skills2Levels(gid);
+    info = scope.skills[gid] = { levels: levels, total: sgTotalLevel(levels),
+      ult: sgEffectiveUlt(scope.player.skills2 && scope.player.skills2.ult, gid, levels) };
+  }
+  return info;
+}
+
+function sgInvalidateAttackInputs(ent) {
+  if (SG_STEP_ATTACKS && SG_STEP_ATTACKS.actor === ent) SG_STEP_ATTACKS.inputs = null;
+}
+
+function sgStepInputs(scope, pEnt) {
+  if (scope === SG_STEP_ATTACKS) sgStepProgress();
+  var rt = SKILL2_RT;
+  var fields = rt && rt.grounds;
+  var fieldCount = fields ? fields.length : 0;
+  var sequence = rt && rt.groundSeq;
+  var rage = skill2RageActive(), rock = skill2RockActive(pEnt);
+  if (!scope.inputs || scope.actor !== pEnt || scope.buffs !== pEnt.buffs || scope.time !== GT ||
+      scope.fields !== fields || scope.fieldCount !== fieldCount || scope.sequence !== sequence ||
+      scope.rage !== rage || scope.rock !== rock) {
+    scope.inputs = Object.create(null);
+    scope.actor = pEnt;
+    scope.buffs = pEnt.buffs;
+    scope.time = GT;
+    scope.fields = fields;
+    scope.fieldCount = fieldCount;
+    scope.sequence = sequence;
+    scope.rage = rage;
+    scope.rock = rock;
+  }
+  return scope.inputs;
+}
+function sgStepAttack(scope, pEnt, st, gid, elem, area) {
+  var inputs = sgStepInputs(scope, pEnt);
+  var input = inputs[gid];
+  if (!input || input.stats !== st || input.elem !== elem || input.area !== area) {
+    input = inputs[gid] = {
+      stats: st, elem: elem, area: area,
+      base: sgAtkCfg(pEnt, st, 0, null, 0, gid, elem, area)
+    };
+  }
+  return input;
+}
+
+function sgDamageLevel(gid) {
+  return SG_STEP_ATTACKS ? sgStepSkill(gid).total : sgTotalLevel(skills2Levels(gid));
+}
+
+// 直接命中、擴散、反射與反擊走相同的顯示入口。先分組再格式化數字。
+function sgDamageFloat(target, floatSel, damage, delayMs, res, counter) {
+  if (typeof floatEnemyEvent !== 'function') return;
+  var cls = res && typeof combatDamageFloatClass === 'function' ? combatDamageFloatClass('enemy-skill', res) : 'enemy-skill';
+  var crit = res && res.crit, blocked = res && res.blocked;
+  if (typeof shimGroupDamageFloat === 'function' &&
+      shimGroupDamageFloat(target, floatSel, cls, damage, crit, blocked, delayMs, counter)) return;
+  var text = fmt(damage);
+  if (crit) text = STR(9, text);
+  if (blocked) text = STR(10, text);
+  if (counter) text = STR(720, text);
+  floatEnemyEvent(target, floatSel, text, cls, damage, delayMs);
 }
 
 /* 一次獨立命中（走完整 resolveHit 傷害管線：防禦、爆擊、格擋、護盾、敵種倍率）。
    回傳 resolveHit 結果；同時記錄浮字／DPS／輸出統計並更新 out。 */
-function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTotalPct, elemOverride, guaranteedHit, subType, isArea) {
+function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTotalPct, elemOverride, guaranteedHit, subType, isArea, scope) {
   if (!target || target.hp <= 0 || !(dmgVal > 0)) return null;
   var g = SKILLS2[gid];
-  var atkCfg = sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, isArea), defCfg = monsterDefCfg(target);
+  // 易傷會改寫總傷與屬性乘區。各目標使用獨立副本，避免把第一隻的加成帶到下一隻。
+  scope = scope || SG_STEP_ATTACKS;
+  var input = scope && pEnt && sgStepAttack(scope, pEnt, st, gid, elemOverride, isArea);
+  var atkCfg;
+  if (input) {
+    atkCfg = { ...input.base, atk: dmgVal };
+    atkCfg.totalDmgPct += bonusTotalPct || 0;
+    atkCfg = skill2VulnACfg(atkCfg, target, gid);
+  } else {
+    atkCfg = sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, isArea);
+  }
+  var defCfg = monsterDefCfg(target);
   if (guaranteedHit) { atkCfg.hit = 100; defCfg.dodge = 0; defCfg.absDodge = 0; }
   var res = resolveHit(pEnt, target, atkCfg, defCfg);
   if (!res.miss) {
     out.dmg += res.dmg;
     if (res.crit) out.crit = true;
-    var s = fmt(res.dmg);
-    if (res.crit) s = STR(9, s);
-    if (res.blocked) s = STR(10, s);
-    if (typeof floatEnemyEvent === 'function') {
-      floatEnemyEvent(target, floatSel, s,
-        (typeof combatDamageFloatClass === 'function') ? combatDamageFloatClass('enemy-skill', res) : 'enemy-skill',
-        res.dmg, delayMs);
-    }
+    sgDamageFloat(target, floatSel, res.dmg, delayMs, res);
     if (typeof trackDps === 'function') trackDps(res.dmg);
     if (typeof recordRunDamage === 'function') {
       var effectiveSubType = subType || (g ? g.name : gid);
-      recordRunDamage(g.name, res.dmg, 'skill2:' + gid, sgTotalLevel(skills2Levels(gid)), effectiveSubType);
+      recordRunDamage(g.name, res.dmg, 'skill2:' + gid, sgDamageLevel(gid), effectiveSubType);
     }
   } else if (typeof floatEnemyEvent === 'function') {
     floatEnemyEvent(target, floatSel, 'MISS', 'miss enemy-dodge', undefined, delayMs);
@@ -2401,14 +2493,12 @@ function sgDerivedHit(target, amount, gid, floatSel, out, label, delayMs, subTyp
   var dealt = applyEnemyHpDamage(target, Math.max(1, Math.round(amount * skillMult)), undefined, hpOpts);
   if (dealt <= 0) return 0;
   out.dmg += dealt;
-  if (typeof floatEnemyEvent === 'function') {
-    floatEnemyEvent(target, floatSel, fmt(dealt), 'enemy-skill', dealt, delayMs);
-  }
+  sgDamageFloat(target, floatSel, dealt, delayMs);
   if (typeof trackDps === 'function') trackDps(dealt);
   if (typeof recordRunDamage === 'function') {
     var g = SKILLS2[gid];
     var effectiveSubType = subType || (label ? label.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '') : '') || (g ? g.name : gid);
-    recordRunDamage(g ? g.name : gid, dealt, 'skill2:' + gid, sgTotalLevel(skills2Levels(gid)), effectiveSubType);
+    recordRunDamage(g ? g.name : gid, dealt, 'skill2:' + gid, sgDamageLevel(gid), effectiveSubType);
   }
   if (target.hp <= 0) { target.hp = 0; out.killed = true; }
   return dealt;
@@ -7856,10 +7946,10 @@ function sgEarthguardReflect(mEnt, pEnt, hpDamage, res, floatSel) {
     var amount = Math.max(1, Math.round((Number(e.maxHp) || 0) * pctOfMax / 100 * bossPctHpFactor(e)));
     var dealt = (typeof applyEnemyHpDamage === 'function') ? applyEnemyHpDamage(e, amount) : 0;
     if (dealt <= 0) continue;
-    if (typeof floatEnemyEvent === 'function') floatEnemyEvent(e, eSel, fmt(dealt), 'enemy-skill', dealt, 0);
+    sgDamageFloat(e, eSel, dealt, 0);
     if (typeof trackDps === 'function') trackDps(dealt);
     if (typeof recordRunDamage === 'function') {
-      recordRunDamage(SKILLS2.earthguard.name, dealt, 'skill2:earthguard', sgTotalLevel(skills2Levels('earthguard')));
+      recordRunDamage(SKILLS2.earthguard.name, dealt, 'skill2:earthguard', sgDamageLevel('earthguard'));
     }
     if (e.hp <= 0) { e.hp = 0; killed = true; }
   }
@@ -9601,8 +9691,11 @@ function sgIceBlast(ent, enemies, ctx, hitOut) {
   });
   if (!victims.length) return;
   var out = hitOut || { killed: false, dmg: 0, crit: false };
+  // 非 Worker 的單次施放也能沿用同一批攻擊資料。
+  var scope = SG_STEP_ATTACKS || {};
   for (var i = 0; i < victims.length; i++) {
-    sgAreaHitOne(pEnt, st, victims[i], dmgVal, 'icearrow', floatSel, out, sgStaggerMs(i));
+    sgHitOne(pEnt, st, victims[i], dmgVal, 'icearrow', floatSel, out, sgStaggerMs(i),
+      0, null, false, null, true, scope);
   }
   if (!hitOut && ctx && ctx.onDamage && out.dmg > 0) ctx.onDamage(out.dmg);
   if (!hitOut && out.killed && ctx && ctx.onDeaths) ctx.onDeaths();
@@ -12138,17 +12231,10 @@ function sgCounterStrike(pEnt, st, target, pct, floatSel, out, delayMs, cfg) {
   if (!res.miss) {
     out.dmg += res.dmg;
     if (res.crit) out.crit = true;
-    var s = fmt(res.dmg);
-    if (res.crit) s = STR(9, s);
-    if (res.blocked) s = STR(10, s);
-    if (typeof floatEnemyEvent === 'function') {
-      floatEnemyEvent(target, floatSel, STR(720, s),
-        (typeof combatDamageFloatClass === 'function') ? combatDamageFloatClass('enemy-skill', res) : 'enemy-skill',
-        res.dmg, delayMs);
-    }
+    sgDamageFloat(target, floatSel, res.dmg, delayMs, res, true);
     if (typeof trackDps === 'function') trackDps(res.dmg);
     if (typeof recordRunDamage === 'function') {
-      recordRunDamage(g.name, res.dmg, 'skill2:counter', sgTotalLevel(skills2Levels('counter')));
+      recordRunDamage(g.name, res.dmg, 'skill2:counter', sgDamageLevel('counter'));
     }
   } else if (typeof floatEnemyEvent === 'function') {
     floatEnemyEvent(target, floatSel, 'MISS', 'miss enemy-dodge', undefined, delayMs);

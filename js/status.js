@@ -317,11 +317,26 @@ function angelAfterglowEntry(ent, now) {
 }
 
 function statusEntries(ent) {
-  var out = [];
+  return collectStatusEntries(ent, null);
+}
+
+// 戰鬥只需負面狀態種類與流血標記。沿用狀態列的解析、過期和去重依據，
+// 不建立每個狀態的圖示、剩餘秒數與層數等顯示物件。
+function statusDebuffSummary(ent) {
+  return collectStatusEntries(ent, { seen: Object.create(null), count: 0, bleed: false });
+}
+function countStatusDebuff(out, kind, sid, name) {
+  if (kind !== 'debuff' && kind !== 'ctrl') return;
+  var key = sid || name;
+  if (!out.seen[key]) { out.seen[key] = true; out.count++; }
+  if (!out.bleed && /bleed/i.test(sid)) out.bleed = true;
+}
+function collectStatusEntries(ent, summary) {
+  var out = summary || [];
   if (!ent) return out;
   var k, sid, def;
   // 護盾：以剩餘吸收量顯示；打完了就不列（時間還沒到也一樣）
-  if (ent.buffs && ent.buffs.shield && ent.buffs.shield.until > GT && (ent.shield || 0) > 0) {
+  if (!summary && ent.buffs && ent.buffs.shield && ent.buffs.shield.until > GT && (ent.shield || 0) > 0) {
     def = statusDef('shield');
     out.push({ sid: 'shield', name: def.name, icon: def.icon, kind: def.kind, effect: 'shield',
       until: ent.buffs.shield.until, remain: ent.buffs.shield.until - GT, dur: ent.buffs.shield.dur || (def && def.dur) || 0,
@@ -332,6 +347,7 @@ function statusEntries(ent) {
       if (!((ent.effects[k] || 0) > GT)) continue;
       sid = statusIdByKey(k);
       def = statusDef(sid);
+      if (summary) { countStatusDebuff(out, def ? def.kind : 'ctrl', sid, def ? def.name : k); continue; }
       out.push({ sid: sid, name: def ? def.name : k, icon: def ? def.icon : '❗',
         kind: def ? def.kind : 'ctrl', effect: def ? def.effect : 'ctrl',
         until: ent.effects[k], remain: ent.effects[k] - GT, dur: (def && def.dur) || (ent.effects[k] - GT), val: 0, dps: 0, stacks: 1 });
@@ -343,6 +359,7 @@ function statusEntries(ent) {
       if (!d || !(d.until > GT)) continue;
       sid = d.sid || statusIdByName(d.name);
       def = statusDef(sid);
+      if (summary) { countStatusDebuff(out, def ? def.kind : 'debuff', sid, def ? def.name : (d.name || STR(733))); continue; }
       out.push({ sid: sid, name: def ? def.name : (d.name || STR(733)), icon: def ? def.icon : '🩸',
         kind: def ? def.kind : 'debuff', effect: 'dot',
         until: d.until, remain: d.until - GT, dur: d.dur || (def && def.dur) || (d.until - GT), val: 0, dps: d.dps || 0, stacks: d.stacks || 1,
@@ -356,12 +373,14 @@ function statusEntries(ent) {
       if (k === 'shield') continue; // 護盾已在上方以剩餘吸收量列出
       sid = b.sid || statusIdByKey(k);
       def = statusDef(sid);
+      if (summary) { countStatusDebuff(out, def ? def.kind : 'buff', sid, def ? def.name : k); continue; }
       out.push({ sid: sid, name: def ? def.name : k, icon: def ? def.icon : '💪',
         kind: def ? def.kind : 'buff', effect: def ? def.effect : 'stat',
         until: b.until, remain: b.until - GT, dur: b.dur || (def && def.dur) || (b.until - GT), val: b.val || 0, dps: 0, stacks: b.stacks || 1,
         vfxR: b.vfxR || 0 });
     }
   }
+  if (summary) return out;
   var angel = angelAfterglowEntry(ent);
   if (angel) out.push(angel);
   return out;

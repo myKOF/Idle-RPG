@@ -1,4 +1,5 @@
 'use strict';
+if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']'; }; } // STR 安全網：單檔載入時的備援，真正的實作在 js/strings.js
 /* ============ Worker 環境墊片 ============
    在 importScripts 模擬層之前載入。
 
@@ -35,6 +36,7 @@ function shimDiagReset() {
    背景則由 shimSetBackground() 降為只保留最新一筆。 */
 var SHIM_EVENT_CAP = 400;
 var _shimEvents = [];
+var _shimNonFloatCount = 0;
 /* 每個模擬步清一次（sim.worker.js emitUrgentVisualEvents）的上限。
    2026-10-01：80 擋不住一次滿支數的無限冰裂（36 支貫穿箭發射事件＋72 個追擊場域的逐拍刷新＝100 多件），
    放寬到 160；2026-10-05 再放寬到 512——引擎實測 300 隻敵人時一步最多 239 件、600 隻 465 件，
@@ -52,6 +54,49 @@ var _shimBirthSet = new Set();           // 這一批裡屬於「誕生」的事
 var _shimEventsDropped = 0;
 var _shimBackground = false;
 var _shimLatestBackgroundFloat = null;
+// 同一模擬步內合併重疊演出，戰鬥結算與傷害統計仍逐次處理。
+var _shimStepImpacts = new Set();
+var _shimDamageFloats = [];
+var _shimFloatClasses = Object.create(null);
+var _shimDamageFloatCount = 0;
+var SHIM_DAMAGE_FLOAT_GROUP_AFTER = 256;
+
+// 前段仍逐筆呈現。高密度時按目標和字型加總，保留各組首次命中的延遲。
+function shimGroupDamageFloat(target, floatSel, cls, damage, crit, blocked, delayMs, counter) {
+  if (_shimCatchupSilent) { _shimSilentDropped++; return true; }
+  if (_shimBackground || !(damage > 0) ||
+      ++_shimDamageFloatCount <= SHIM_DAMAGE_FLOAT_GROUP_AFTER) return false;
+  var id = enemyEventFloatTarget(target, floatSel);
+  // 每種字型共用目標索引，密集擴散時每次只查現有的字串，不拼接分組鍵。
+  var classes = _shimFloatClasses[cls] || (_shimFloatClasses[cls] = []);
+  var flags = (crit ? 1 : 0) | (blocked ? 2 : 0) | (counter ? 4 : 0);
+  var targets = classes[flags] || (classes[flags] = Object.create(null));
+  var event = targets[id];
+  if (event) {
+    event.damageValue += damage;
+  } else {
+    event = targets[id] = { elId: id, cls: cls, damageValue: damage, delayMs: delayMs > 0 ? delayMs : 0 };
+    _shimDamageFloats.push({ event: event, crit: crit, blocked: blocked, counter: counter });
+    shimPushEvent('float', event);
+  }
+  return true;
+}
+
+function shimFinishStepVisuals() {
+  _shimDamageFloats.forEach(function (group) {
+    var text = fmt(group.event.damageValue);
+    if (group.crit) text = STR(9, text);
+    if (group.blocked) text = STR(10, text);
+    if (group.counter) text = STR(720, text);
+    group.event.text = text;
+  });
+  _shimStepImpacts.clear();
+  if (_shimDamageFloats.length) {
+    _shimDamageFloats.length = 0;
+    _shimFloatClasses = Object.create(null);
+  }
+  _shimDamageFloatCount = 0;
+}
 
 function shimIsTransientVisualKind(kind) {
   return kind === 'vfx' || kind === 'act' || kind === 'levelup';
@@ -64,6 +109,7 @@ function shimSetBackground(hidden) {
   hidden = !!hidden;
   if (hidden === _shimBackground) return;
   if (hidden) {
+    shimFinishStepVisuals();
     var latest = _shimLatestBackgroundFloat;
     var kept = [];
     for (var i = 0; i < _shimEvents.length; i++) {
@@ -72,6 +118,7 @@ function shimSetBackground(hidden) {
       else if (!event || !shimIsTransientVisualKind(event.kind)) kept.push(event);
     }
     _shimEvents = kept;
+    _shimNonFloatCount = kept.length;
     _shimUrgentVisualEvents.length = 0;
     _shimEvictFrom = 0;
     _shimBirthSet.clear();
@@ -115,6 +162,7 @@ function shimIsSustainBirth(data) {
 
 /* 一批清出去之後：換下一個步序、清掉這一批的誕生標記，並定期清掉很久沒出現的場域。 */
 function shimEndVisualBatch() {
+  shimFinishStepVisuals();
   _shimVisualStep++;
   _shimBirthSet.clear();
   if (_shimVisualStep % 50 === 0) {
@@ -161,6 +209,15 @@ function shimPushEvent(kind, data) {
   if (_shimCatchupSilent && (visual || kind === 'float')) { _shimSilentDropped++; return; }
   if (_shimBackground && visual) return;
   if (shimIsUrgentVisualEvent(kind, data)) {
+    // 僅合併完全相同的瞬間受擊演出。白名單內的來源、方向、音效與素材都參與比對。
+    if (kind === 'vfx' && (data.fxKind === 'impact' || data.fxKind === 'burst') &&
+        !data.delayMs && !data.projectile && !(data.area && data.area.id) &&
+        data.targets && data.targets.length === 1 &&
+        (!data.travelMs || (data.travelMs.length === 1 && data.travelMs[0] === 0))) {
+      var impactKey = JSON.stringify(data);
+      if (_shimStepImpacts.has(impactKey)) return;
+      _shimStepImpacts.add(impactKey);
+    }
     var sustain = shimIsSustainVisualEvent(data);
     var birth = sustain && shimIsSustainBirth(data);
     if (_shimUrgentVisualEvents.length >= SHIM_URGENT_VISUAL_CAP && !shimEvictForUrgent(data, birth)) return;
@@ -174,11 +231,7 @@ function shimPushEvent(kind, data) {
     return;
   }
   if (kind !== 'float') {
-    var nonFloatCount = 0;
-    for (var i = 0; i < _shimEvents.length; i++) {
-      if (_shimEvents[i] && _shimEvents[i].kind !== 'float') nonFloatCount++;
-    }
-    if (nonFloatCount >= SHIM_EVENT_CAP) {
+    if (_shimNonFloatCount >= SHIM_EVENT_CAP) {
       for (var di = 0; di < _shimEvents.length; di++) {
         if (_shimEvents[di] && _shimEvents[di].kind !== 'float') {
           _shimEvents.splice(di, 1);
@@ -186,7 +239,7 @@ function shimPushEvent(kind, data) {
           break;
         }
       }
-    }
+    } else _shimNonFloatCount++;
   }
   _shimEvents.push(data);
 }
@@ -202,8 +255,10 @@ function shimDrainUrgentVisualEvents() {
 }
 
 function shimDrainEvents() {
+  if (_shimDamageFloatCount && !_shimUrgentVisualEvents.length) shimFinishStepVisuals();
   var out = _shimEvents;
   _shimEvents = [];
+  _shimNonFloatCount = 0;
   if (_shimUrgentVisualEvents.length) {
     out = _shimUrgentVisualEvents.concat(out);
     _shimUrgentVisualEvents = [];

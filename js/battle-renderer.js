@@ -8586,6 +8586,7 @@ var BattleRenderer = (function () {
     WorkerBridge.on(MSG_OUT.TICK, function (msg) {
       var view = msg && msg.view;
       if (!view) return;
+      S.workerGT = view.gt;
       S.towerActive = !!view.towerActive;
       /* 地形裝飾的顯示改由場景轉場決定（applySceneSwitch：魔王戰期間藏起來），
          不在這裡跟著 towerActive 立刻切——那會在黑圈還沒收起來前就讓野外的擺件消失。 */
@@ -8639,6 +8640,7 @@ var BattleRenderer = (function () {
     }
 
     WorkerBridge.on('workerRestarting', function () {
+      S.workerGT = undefined;
       /* Worker 重啟＝所有舊身分作廢：FIELD_ENEMY_FLOAT_SEQ 是 Worker 內全域，
          重啟後從 mv-float-0 重新發號，舊實體若留著會被新怪的同名 id 誤認成
          「同一隻」而只更新血量、不換外觀（BOSS 大血條也會掛錯對象）。
@@ -8734,6 +8736,7 @@ var BattleRenderer = (function () {
       zoneContainer: S.layers.presetZone,
       groundScale: GROUND_Y_SCALE,
       ctx: {
+        simulationTime: function () { return S.workerGT; },
         posOf: screenPosOf,
         skyEntryPoint: skyEntryPoint,
         targetAlive: chainTargetAlive,

@@ -1587,8 +1587,12 @@ var VFXRuntime = (function () {
       var windBody = !staticVacuum && (spec.variant === 'wind-blade-homing' || presetId === 'ground-homing-wind-crescent');
       var mult = curtainColumn || spec.variant === 'elite-poison-trail' || spec.variant === 'flying-thunder' || indomitableVisual || skyfallMark ? 1 : noArea || spec.variant === 'ice-arrow-homing' || windBody || presetId === 'proj-icearrow-frost' ? profile.scale : profile.areaScale;
       var live = grounds[key];
+      // 追蹤箭靠逐拍位置續命。只有 Worker 確認的戰鬥時間可判斷是否已漏過更新。
+      var iceUntil = spec.variant === 'ice-arrow-homing' && ctx.simulationTime
+        ? ctx.simulationTime() + keep : NaN;
       if (live && live.presetId === presetId && spec.variant !== 'dragon-devour') {
         live.expireAt = clock + keep;
+        live.iceUntil = iceUntil;
         groundAim(live, spec);
         return true;
       }
@@ -1599,6 +1603,7 @@ var VFXRuntime = (function () {
         bornAt: clock, rise: isRockOrbitPreset(presetId) || presetId === 'ground-mire-earth' || presetId === 'ground-mire-venom' || presetId === 'ground-mire-magma' || presetId === 'fire-tornado-inferno' || presetId === 'fire-tornado-infinite' || presetId.indexOf('ground-firewall-column-') === 0,
         ref: null, presetId: presetId, expireAt: clock + keep, mult: mult, anchor: anchor,
         iceArrowBody: spec.variant === 'ice-arrow-homing',
+        iceUntil: iceUntil,
         staticVacuum: staticVacuum,
         poisonTrail: spec.variant === 'elite-poison-trail',
         worldMotion: !staticVacuum && (spec.variant === 'wind-blade-homing' || spec.variant === 'ice-arrow-homing') && !!(spec.area && spec.area._worldMotion),
@@ -1762,7 +1767,11 @@ var VFXRuntime = (function () {
     function updateGrounds(step) {
       Object.keys(grounds).forEach(function (k) {
         var g = grounds[k];
-        if (g.expireAt <= clock) { stopRef(g.ref); delete grounds[k]; return; }
+        if (g.expireAt <= clock) {
+          // 等待慢步時保持最後位置，不再向前推演。斷線或失去後續訊息也有回收上限。
+          if (isFinite(g.iceUntil) && clock - g.expireAt < 1.5 && ctx.simulationTime() < g.iceUntil) return;
+          stopRef(g.ref); delete grounds[k]; return;
+        }
         if (g.chainTargets) {
           if (!aimFireChain(g) || !moveRef(g.ref, groundParams(g), g.mult)) { stopRef(g.ref); delete grounds[k]; }
           return;

@@ -1256,7 +1256,7 @@ function bossConfigControlsSelector() {
     '[data-gem-socket], [data-gem-socket-fused], [data-socket-remove], [data-rune-socket], [data-rune-erase], [data-enchant-remove], ' +
     '[data-skill-equip], [data-skill-unequip], [data-skill2-downgrade], [data-skill2-delete], [data-skill2-ultpick], [data-skill2-ultswitch], ' +
     '[data-skill-learn], [data-skill-max], [data-skill-downgrade], [data-skill-delete], ' +
-    '[data-talent-up], [data-talent-max], [data-talent-down], [data-talent-delete], [data-talent-dev-page]';
+    '[data-talent-up], [data-talent-max], [data-talent-down], [data-talent-delete], [data-talent-dev-page], [data-point-delta]';
 }
 
 function syncBossConfigControls() {
@@ -1269,7 +1269,7 @@ function applyUiBossFightView(view) {
   var changed = !!view.towerActive !== !!(UI_WORKER_STATE.view && UI_WORKER_STATE.view.towerActive);
   UI_WORKER_STATE.view = view;
   if (!changed) return;
-  ['equip', 'inv', 'skills', 'talents', 'gems', 'tower'].forEach(function (key) { UI.dirty[key] = true; });
+  ['header', 'equip', 'inv', 'skills', 'talents', 'gems', 'tower'].forEach(function (key) { UI.dirty[key] = true; });
   syncBossConfigControls();
 }
 
@@ -2941,6 +2941,7 @@ function markTabDirty(name) {
 }
 
 function switchTab(name) {
+  if (name !== 'char') stopAttributeHold();
   if (typeof QuestGuide !== 'undefined') QuestGuide.clearHighlight();
   if (name !== 'forge') closeForgeStonePicker();
   if (name === 'settings' && typeof GameMenu !== 'undefined') { GameMenu.openSettings(); return; }
@@ -3258,10 +3259,14 @@ function renderHeader() {
   updateCharacterPortrait(reinc);
   var currentLevel = Math.max(0, Math.floor(Number(p.level) || 0));
   var canReincarnate = canReincarnateAt(currentLevel, reinc);
+  var pointState = attributePointState(p);
   var reincarnationAlert = $id('char-reincarnation-alert');
   if (reincarnationAlert) {
-    reincarnationAlert.hidden = !canReincarnate;
-    setAttrIfChanged(reincarnationAlert, 'aria-label', reinc >= 10 ? STR(125) : STR(126));
+    var alerts = [];
+    if (canReincarnate) alerts.push(reinc >= 10 ? STR(125) : STR(126));
+    if (pointState.available) alerts.push(STR(2634, fmtFull(pointState.available)));
+    reincarnationAlert.hidden = !alerts.length;
+    setAttrIfChanged(reincarnationAlert, 'aria-label', alerts.join(' '));
   }
   var reincarnationControls = $id('reincarnation-controls');
   if (reincarnationControls) {
@@ -3309,7 +3314,7 @@ function renderHeader() {
   if (UI.tooltipAnchor === battleXp) refreshOpenStatTooltip();
 
   // 屬性面板顯示「檢視中」裝備套的預覽屬性（切頁即變，不需確定切換）；header 其他區塊維持穿著中數值
-  renderAttrPanel(headerSnapshot.viewStats || st, headerSnapshot);
+  renderAttrPanel(headerSnapshot.viewStats || st, headerSnapshot, pointState);
 
   // 更新側欄硬編碼的屬性
   if ($id('s-hp')) {
@@ -3596,7 +3601,142 @@ function initAttrHideZeroToggle() {
   });
 }
 
-function renderAttrPanel(st, headerSnapshot) {
+function attributePointText(key, count) {
+  var value = attributePointValue(key) * count;
+  var text = value >= 1000 ? fmt(value) : String(Number(value.toPrecision(10)));
+  return text + (AFFIX_POOL[key].pct ? '%' : '');
+}
+
+function attributePointControls(key) {
+  if (!key || !attributePointValue(key)) return '';
+  var label = AFFIX_POOL[key].name;
+  function button(delta, icon, tip) {
+    return '<button type="button" class="btn sm" data-point-delta="' + delta +
+      '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' + STR(icon) + '</button>';
+  }
+  return '<div class="attr-points" data-point-key="' + esc(key) + '" hidden>' +
+    button(0, 2641, STR(2635, label)) + button(-1, 2642, STR(2636, label)) +
+    button(1, 2643, STR(2637, label, attributePointText(key, 1))) + '<output></output></div>';
+}
+
+function renderAttributePoints(panel, player, activeStats, points) {
+  var balance = $id('attribute-points');
+  if (!balance || !player) return;
+  var locked = bossFightConfigLocked();
+  balance.hidden = false;
+  setTextIfChanged(balance, STR(2634, fmtFull(points.available)));
+  setAttrIfChanged(balance, 'title', STR(2638, attributePointsPerLevel(player.reincarnations || 0)));
+  panel.pointControls.forEach(function (box) {
+    var key = box.dataset.pointKey;
+    var used = points.allocated[key] || 0;
+    var hidden = !points.available && !used;
+    var capped = !hidden && attributePointRoom(key, activeStats) === 0;
+    // 面板每秒更新多次。裝備變更只需重繪受上限影響的列，長按時只更新變動項。
+    var disabled = locked || !points.available || capped;
+    if (box.hidden === hidden && box.pointCount === used && box.pointLocked === locked &&
+        box.pointDisabled === disabled && box.pointCapped === capped) return;
+    box.pointCount = used;
+    box.pointLocked = locked;
+    box.pointDisabled = disabled;
+    box.pointCapped = capped;
+    if (box.hidden !== hidden) box.hidden = hidden;
+    box.parentElement.classList.toggle('has-points', !hidden);
+    if (hidden) return;
+    var buttons = box.querySelectorAll('button');
+    buttons[0].disabled = buttons[1].disabled = locked || !used;
+    buttons[2].disabled = disabled;
+    setAttrIfChanged(buttons[2], 'title', capped
+      ? STR(2644, AFFIX_POOL[key].name.replace(/%$/, '')) : buttons[2].getAttribute('aria-label'));
+    var output = box.querySelector('output');
+    var gain = attributePointText(key, used);
+    setTextIfChanged(output, used ? '+' + gain : '');
+    setAttrIfChanged(output, 'title', used ? STR(2640, fmtFull(used), gain) : '');
+  });
+}
+
+var attributeHold = null;
+var attributeCommandSeq = 0;
+function stopAttributeHold(event) {
+  if (!attributeHold || (event && event.pointerId != null && event.pointerId !== attributeHold.pointerId)) return;
+  clearTimeout(attributeHold.timer);
+  attributeHold = null;
+}
+
+function attributeHoldRate(elapsedMs, remaining) {
+  var ramp = clamp((elapsedMs - 400) / 1600, 0, 1);
+  return 10 + (Math.max(10, remaining * 0.1) - 10) * ramp;
+}
+
+function sendAttributeDelta(key, delta, hold) {
+  // 每批各自等待 header，讓快速連點不因上一批尚未繪製而漏掉。
+  sendUiCommand('player.adjustAttribute', { key: key, delta: delta }, {
+    keys: ['attribute-' + (++attributeCommandSeq)], panels: ['header']
+  }).then(function (result) {
+    if (!hold || hold !== attributeHold) return;
+    if (!result || typeof result !== 'object') { stopAttributeHold(); return; }
+    if (delta > 0 && hold.previous === result.allocated) { stopAttributeHold(); return; }
+    hold.previous = result.allocated;
+    hold.remaining = delta > 0 ? result.available : result.allocated;
+    hold.waiting = false;
+    if (!hold.remaining) stopAttributeHold();
+  }).catch(function (error) {
+    if (hold && hold === attributeHold) stopAttributeHold();
+    reportUiCommandFailure(STR(2639), error, ['header']);
+  });
+}
+
+function repeatAttributeHold() {
+  var h = attributeHold;
+  if (!h) return;
+  if (document.hidden || UI.tab !== 'char' || h.button.disabled || !h.button.getClientRects().length ||
+      bossFightConfigLocked()) { stopAttributeHold(); return; }
+  var now = performance.now();
+  // 依經過時間累積小數點，慢幀不補發一長串指令。每次只允許一筆長按指令在途。
+  var dt = Math.min(150, Math.max(0, now - h.last));
+  h.last = now;
+  h.credit += attributeHoldRate(now - h.start, h.remaining) * dt / 1000;
+  var count = Math.min(h.remaining, Math.floor(h.credit));
+  if (count && !h.waiting) {
+    h.credit -= count;
+    h.waiting = true;
+    sendAttributeDelta(h.key, count * h.direction, h);
+  }
+  h.timer = setTimeout(repeatAttributeHold, 50);
+}
+
+function bindAttributePoints(panel) {
+  if (panel.dataset.pointsBound) return;
+  panel.dataset.pointsBound = '1';
+  panel.addEventListener('pointerdown', function (e) {
+    var button = e.target.closest('[data-point-delta]');
+    if (!button || e.button !== 0 || !e.isPrimary || button.disabled) return;
+    var direction = Number(button.dataset.pointDelta);
+    if (!direction) return;
+    stopAttributeHold();
+    var key = button.parentElement.dataset.pointKey;
+    var start = performance.now();
+    button.setPointerCapture(e.pointerId);
+    var hold = attributeHold = {
+      button: button, key: key, direction: direction, pointerId: e.pointerId, start: start,
+      last: start + 400, remaining: 0, waiting: true, credit: 1, timer: setTimeout(repeatAttributeHold, 400)
+    };
+    sendAttributeDelta(key, direction, hold);
+  });
+  panel.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-point-delta]');
+    if (!button || button.disabled) return;
+    var delta = Number(button.dataset.pointDelta);
+    // 實體指標的加減已在按下時送出，鍵盤啟動與重置走 click。
+    if (!delta || !e.detail) sendAttributeDelta(button.parentElement.dataset.pointKey, delta);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (event) {
+    panel.addEventListener(event, stopAttributeHold);
+  });
+  window.addEventListener('blur', stopAttributeHold);
+  document.addEventListener('visibilitychange', stopAttributeHold);
+}
+
+function renderAttrPanel(st, headerSnapshot, pointState) {
   var panel = $id('attr-panel');
   if (!panel) return;
   if (!_charCoreBuilt) buildCharCoreTiles();
@@ -3610,13 +3750,17 @@ function renderAttrPanel(st, headerSnapshot) {
         if (typeof statPanelRowIsAllLocked === 'function' && statPanelRowIsAllLocked(row)) return;
         var descStr = typeof row[2] === 'function' ? row[2](st) : row[2];
         var tip = descStr ? ' data-tt-title="' + esc(row[0].replace(/<[^>]+>/g, '')) + '" data-tt-desc="' + esc(descStr) + '"' : '';
-        h += '<div class="stat-row"' + tip + '><span>' + row[0] + '</span><b data-attr="' + gi + '-' + ri + '"></b></div>';
+        h += '<div class="stat-row"' + tip + '><span>' + esc(row[0]) + '</span>' +
+          attributePointControls(row[3]) + '<b data-attr="' + gi + '-' + ri + '"></b></div>';
       });
       h += '</details>';
     });
     panel.innerHTML = h;
+    panel.pointControls = panel.querySelectorAll('[data-point-key]');
+    bindAttributePoints(panel);
     _attrPanelBuilt = true;
   }
+  renderAttributePoints(panel, headerSnapshot.player, headerSnapshot.stats, pointState);
   // 預覽提示：檢視非穿著中的裝備套時，標明面板為該套的預覽屬性
   var previewNote = $id('attr-preview-note');
   if (previewNote) {
@@ -12387,7 +12531,8 @@ function initUI() {
           flatBonusPct('matk', count), flatBonusPct('matk', nextCount),
           flatBonusPct('def', count), flatBonusPct('def', nextCount),
           flatBonusPct('mdef', count), flatBonusPct('mdef', nextCount),
-          reincUpPct(reincarnationMpMultiplier), reincUpPct(reincarnationStatMultiplier)),
+          reincUpPct(reincarnationMpMultiplier), reincUpPct(reincarnationStatMultiplier),
+          fmtFull(attributePointsForTurn(nextCount)), fmtFull(attributePointsPerLevel(nextCount))),
         function () {
           sendUiCommand('player.reincarnate', {}, {
             silentResultError: true,  // 下方 .then 自行回報
@@ -12987,6 +13132,7 @@ function initUI() {
       }
     }
 
+    if (e.target.closest('[data-point-key]')) { hideTooltip(); return; }
     var genericTip = e.target.closest('[data-tt-title]');
     if (genericTip) {
       showStatTooltip(genericTip.getAttribute('data-tt-title'), genericTip.getAttribute('data-tt-desc') || '', genericTip);

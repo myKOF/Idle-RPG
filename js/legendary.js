@@ -258,10 +258,9 @@ function legendaryOutgoingDamageMultiplier(attacker, defender, aCfg) {
   var rt = legendaryEnsureRT();
   var mult = 1;
   if (legendaryHas(st, 'bloodthirst') || legendaryHas(st, 'chainReaction')) {
-    var debuffs = legendaryDebuffs(defender), seen = {};
-    debuffs.forEach(function (s) { seen[s.sid || s.name] = true; });
-    if (debuffs.some(function (s) { return /bleed/i.test(s.sid); })) mult *= 1 + legendaryValue(st, 'bloodthirst') / 100;
-    if (legendaryHas(st, 'chainReaction')) mult *= 1 + Math.min(Object.keys(seen).length, legendaryFx('chainReaction').debuffDamage.maxStacks) * legendaryValue(st, 'chainReaction') / 100;
+    var debuffs = statusDebuffSummary(defender);
+    if (debuffs.bleed) mult *= 1 + legendaryValue(st, 'bloodthirst') / 100;
+    if (legendaryHas(st, 'chainReaction')) mult *= 1 + Math.min(debuffs.count, legendaryFx('chainReaction').debuffDamage.maxStacks) * legendaryValue(st, 'chainReaction') / 100;
   }
   if (legendaryHas(st, 'mountainSunderer') && defender &&
       (effectActive(defender, 'stun') || effectActive(defender, 'slow'))) {

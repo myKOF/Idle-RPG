@@ -701,6 +701,42 @@ test('【深度凍結】與【冰裂箭】在追擊冰箭（第 7 階）那一�
    4) 寒冰箭的三個超神進化
    =========================================================================== */
 
+test('密集冰爆每次只建一次攻擊基礎，100 隻目標各自結算易傷、冰傷與命中', () => {
+  const c = loadContext();
+  c.G.player.level = 390;
+  c.G.player.reincarnations = 8;
+  c.G.tower = { highest: 500 };
+  maxLevels(c, 'icearrow');
+  equip(c, 'icearrow');
+  setUlt(c, 'icearrow', 'absoluteZeroBurst', 10);
+  const player = playerEnt();
+  const enemies = Array.from({ length: 100 }, (_, i) => enemy(1e9, i % 10, Math.floor(i / 10)));
+  enemies[0].buffs.sgWaterPrison = { val: 30, until: 1 };
+  enemies[1].buffs.sgIceRevert = { val: 50, until: 1 };
+  const configs = [];
+  let reads = 0;
+  const readAttack = c.skills2AllDamageUpPct;
+  c.skills2AllDamageUpPct = p => { reads++; return readAttack(p); };
+  c.resolveHit = (p, target, attack) => {
+    configs.push(attack);
+    return { dmg: 1, miss: false };
+  };
+  const out = { dmg: 0 };
+  c.sgIceBlast(enemies[0], enemies, tickCtx(c, player, enemies), out);
+  assert.equal(reads, 1);
+  assert.equal(out.dmg, 100);
+  assert.equal(configs.length, 100);
+  assert.ok(configs.every(a => a.isArea && a.skillGid === 'icearrow'));
+  assert.equal(configs[0].totalDmgPct, 30);
+  assert.equal(configs[1].skillElemAmp.ice, 1.5);
+  assert.ok(configs.slice(1).every(a => a.totalDmgPct === 0));
+  assert.ok(configs.slice(2).every(a => !a.skillElemAmp));
+  player.buffs.allDmgUp = { val: 12, until: 1 };
+  c.sgIceBlast(enemies[0], enemies, tickCtx(c, player, enemies), out);
+  assert.equal(reads, 2);
+  assert.equal(configs[100].totalDmgPct, 42);
+});
+
 test('【極寒冰爆】：延長追蹤時間，逐箭命中冰爆，傷害與T7相加', () => {
  for(const level of [1,5,10]) {
   const c=loadContext(),specs=stubVfx(c),hits=stubHits(c);c.chance=()=>false;

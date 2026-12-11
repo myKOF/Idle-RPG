@@ -51,7 +51,7 @@ const storeRows = parseCsv(fs.readFileSync(STORE_CSV_PATH, 'utf8')).filter(r => 
 if (JSON.stringify(parameterRows[0]) !== JSON.stringify(storeRows[0].slice(0, parameterRows[0].length))) throw new Error('Store.csv 基本表頭必須與 game_parameters.csv 相同');
 if (parameterRows.slice(1).some(r => /^8-(?:寶石商店|寶店刷出|商人)/.test(r[2]))) throw new Error('商人參數只能存在 Store.csv');
 const allRows = parameterRows.concat(storeRows.slice(1));
-// 地圖專屬資料由獨立地圖表管理；game_parameters 只保留通用公式與計算參數。
+// 地圖資料由獨立地圖表管理，game_parameters 的分場景參數依該表順序對應。
 const ZONES_CSV_PATH = process.env.ZONES_CSV || path.join(ROOT, 'config', 'CSV', 'Zones.csv');
 const zoneRows = parseCsv(fs.readFileSync(ZONES_CSV_PATH, 'utf8')).filter(r => r.length > 1);
 const zoneHeader = zoneRows[0] || [];
@@ -422,6 +422,22 @@ Object.keys(ZONE_KEYS).forEach(nm => {
   objFieldMLValue('data', a, 'rewardMult', ZP(zoneKey, '經驗金幣獎勵倍率'), '場景-' + nm, 'ZONES');
 });
 
+// Excel 百分比匯出的數值已是倍率，允許停用與超過原速。
+const frenzyZones = Object.keys(zoneById).sort((a, b) => Number(ZP(a, '順序')) - Number(ZP(b, '順序')));
+for (const [name, scope] of [
+  ['普通 NPC 狂暴化速度', 'FIELD_FRENZY_NORMAL'],
+  ['菁英 NPC 狂暴化速度', 'FIELD_FRENZY_ELITE'],
+  ['野外 BOSS 狂暴化速度', 'FIELD_FRENZY_BOSS']
+]) {
+  frenzyZones.forEach((zone, i) => {
+    const raw = P('4-野外怪物', name, i);
+    if (!NUMBER_LITERAL.test(raw) || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
+      throw new Error(name + '（' + ZP(zone, '地圖名稱') + '）須為非負百分比');
+    }
+    objFieldML('combat', '', zone, '4-野外怪物', name, i, scope, scope);
+  });
+}
+
 /* ---- data.js 具名純量常數 ---- */
 scalar('data', 'MAX_AFFIXES', '表-固定參數', '詞條數硬上限', 0);
 scalar('data', 'REROLL_CHAOS_ESSENCE_COST', '7-洗煉', '混沌精華費用', 0);
@@ -446,6 +462,13 @@ scalar('data', 'MAX_LEVEL', '1-成長經驗', '升級所需經驗', 3);
 // 轉生
 scalarValue('data', 'REINCARNATION_LEVEL', systemUnlock('轉生').level, 'REINCARNATION_LEVEL（system_unlock）');
 scalar('data', 'REINCARNATION_MAX', '1-成長經驗', '可轉生等級 / 最高轉生', 1);
+for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn', '轉生獲得屬性點', 1]]) {
+  for (let turn = first; turn <= 10; turn++) {
+    const value = Number(P('1-成長經驗', name, turn - first));
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error(name + '（' + turn + ' 轉）須為非負整數');
+    objFieldML('data', '', key + turn, '1-成長經驗', name, turn - first, 'ATTRIBUTE_POINTS', 'ATTRIBUTE_POINTS');
+  }
+}
 // 功能解鎖條件（system_unlock 表；等級/轉生次數）
 {
   const bind = (sysName, levelVar, reincVar) => {

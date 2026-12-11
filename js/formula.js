@@ -48,6 +48,69 @@ function canReincarnateAt(level, reincarnations) {
   var rc = clamp(Math.floor(Number(reincarnations) || 0), 0, REINCARNATION_MAX);
   return lv >= REINCARNATION_LEVEL && rc < REINCARNATION_MAX;
 }
+
+// 每輪從 1 級開始。以進度計總額，同時涵蓋舊檔、連升與離線升級，免存第二份餘額。
+function attributePointsPerLevel(turn) {
+  return ATTRIBUTE_POINTS['level' + Math.min(turn, 10)] || 0;
+}
+function attributePointsForTurn(turn) {
+  return ATTRIBUTE_POINTS['turn' + turn] || 0;
+}
+function attributePointBudget(p) {
+  var turns = clamp(Math.floor(Number(p.reincarnations) || 0), 0, REINCARNATION_MAX);
+  var level = clamp(Math.floor(Number(p.level) || 1), 1, MAX_LEVEL);
+  var total = (level - 1) * attributePointsPerLevel(turns);
+  for (var i = 0; i < turns; i++) {
+    total += (REINCARNATION_LEVEL - 1) * attributePointsPerLevel(i) + attributePointsForTurn(i + 1);
+  }
+  return total;
+}
+function attributePointValue(key) {
+  if (!Object.prototype.hasOwnProperty.call(AFFIX_POOL, key) || affixIsAllLocked(key)) return 0;
+  var value = AFFIX_POOL[key].pointValue;
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+// 只計能完整生效的點數。用穿戴中的最終屬性扣掉裝備、天賦和既有投點占用的空間。
+// 裝備切換造成的溢出不自動洗點，仍可手動退回。上限 0 沿用原公式的無上限語意。
+function attributePointRoom(key, st) {
+  var step = attributePointValue(key);
+  if (!step || !st) return 0;
+  var cap = STAT_CAPS[key], current = st[key];
+  if (key === 'blockDmgRed') {
+    cap = st.blockDmgRedCap;
+    current = BLOCK_DMG_RED_BASE + st.blockDmgRed;
+  } else if (key === 'aspd') {
+    // 投點單位是攻速加成百分比，上限則以每秒攻擊次數設定。
+    cap = ASPD_CAP;
+    step *= ASPD_BASE / 100;
+  } else if (key === 'globalDmgRed' && GLOBAL_DMG_RED_CAP > 0 && GLOBAL_DMG_RED_CAP < 100) {
+    // 反解全局減傷曲線，並計入天賦對每點定值的乘算。
+    cap = Math.max(1, GLOBAL_DMG_RED_DENOMINATOR) * GLOBAL_DMG_RED_CAP / (100 - GLOBAL_DMG_RED_CAP);
+    step *= 1 + (st.talent && st.talent.globalDmgRed || 0) / 100;
+  }
+  if (!(cap > 0)) return Infinity;
+  if (!(step > 0) || !(current < cap)) return 0;
+  // 消除十進位小數加總後的浮點尾差，不能因此少投整整一點。
+  return Math.floor((cap - current + Number.EPSILON * cap * 8) / step);
+}
+
+function attributePointState(p) {
+  var available = attributePointBudget(p);
+  var allocated = {};
+  var saved = p.attributeAllocations;
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    var level = zeroRebirthLevel(p.level, p.reincarnations);
+    Object.keys(saved).forEach(function (key) {
+      var n = saved[key];
+      if (!Number.isSafeInteger(n) || n <= 0 || !attributePointValue(key) || !affixAvailableAtLevel(key, level)) return;
+      n = Math.min(n, available);
+      if (n) allocated[key] = n;
+      available -= n;
+    });
+  }
+  return { available: available, allocated: allocated };
+}
 /* 轉生最終倍率：生命／法力／四維各一張表（參數表「1-轉生對照表」a／b／c 欄）。
    count 省略時讀 G（Worker）；UI 在主執行緒沒有 G，必須傳快照裡的轉生次數。
    表格缺值或非正數一律視為 1，不讓壞資料把屬性歸零。 */
@@ -176,11 +239,21 @@ function computeStats(equipmentOverride) {
     var dv = affixDmgVsElem(k);
     var du = affixElemDmgUp(k);
     if (k === 'aspd') A.aspdPct += v;
-    else if (k === 'resAll') ELEMENTS.forEach(function (e) { resist[e] += v; }); // 全屬性抗性：加到六大元素抗性
+    else if (k === 'resAll') {
+      A.resAll = (A.resAll || 0) + v;
+      ELEMENTS.forEach(function (e) { resist[e] += v; });
+    }
     else if (re) resist[re] = (resist[re] || 0) + v;
     else if (dv) dmgVsElem[dv] += v;
     else if (du) elemDmgUp[du] += v;
     else if (A[k] !== undefined) A[k] += v;
+  }
+  // 投點先進詞條桶，之後與裝備共用四維派生、轉生倍率與上限。
+  if (p.attributeAllocations && Object.keys(p.attributeAllocations).length) {
+    var allocated = attributePointState(p).allocated;
+    Object.keys(allocated).forEach(function (key) {
+      addAffixLike(key, allocated[key] * attributePointValue(key));
+    });
   }
   var rwAgg = (typeof rwNewAggregate === 'function') ? rwNewAggregate() : null; // 符文真言聚合
 
@@ -257,7 +330,7 @@ function computeStats(equipmentOverride) {
     var dv = affixDmgVsElem(key);
     var du = affixElemDmgUp(key);
     if (key === 'aspd') A.aspdPct += v;
-    else if (key === 'resAll') ELEMENTS.forEach(function (e) { resist[e] += v; }); // 全屬性抗性寶石：加到六大元素抗性
+    else if (key === 'resAll') addAffixLike(key, v);
     else if (re) resist[re] = (resist[re] || 0) + v;
     else if (dv) dmgVsElem[dv] += v;
     else if (du) elemDmgUp[du] += v;
@@ -952,7 +1025,8 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   if (skillMix && dmg > 0) {
     var sRes = dCfg.resist || {};
     var sLv = aCfg.level || 1;
-    skillElemParts = {};
+    // 只有元素特效會讀取各系小計。關閉時仍逐系套用抗性與增傷，但免建表及二次縮放。
+    if (ELEM_PROC_ENABLED) skillElemParts = {};
     for (var sk in skillMix) {
       var part = dmg * skillMix[sk] * elementalResistanceMultiplier(sRes, sk, sLv);
       // 雙屬性技能可傳入已加權合計的增傷；基礎傷害僅分攤一次，增傷係數不正規化。
@@ -960,7 +1034,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
         ? aCfg.skillElemDmgUpPct : (aCfg.elemDmgUp && aCfg.elemDmgUp[sk]) || 0;
       if (skillUp) part *= 1 + skillUp / 100;
       if (aCfg.skillElemAmp && aCfg.skillElemAmp[sk]) part *= aCfg.skillElemAmp[sk]; // 元素領域等外部乘區
-      skillElemParts[sk] = part;
+      if (skillElemParts) skillElemParts[sk] = part;
       skillElemBase += part;
     }
     dmg = skillElemBase;
@@ -1008,8 +1082,10 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
       if (aCfg.elemDmgUp && aCfg.elemDmgUp[ek]) ev *= 1 + aCfg.elemDmgUp[ek] / 100;
       var edmg = ev * elemMagicMit * elementalResistanceMultiplier(res, ek, aCfg.level || 1);
       dmg += edmg;
-      if (!elemTotals) elemTotals = {};
-      elemTotals[ek] = (elemTotals[ek] || 0) + edmg;
+      if (ELEM_PROC_ENABLED) {
+        if (!elemTotals) elemTotals = {};
+        elemTotals[ek] = (elemTotals[ek] || 0) + edmg;
+      }
     }
   }
   // 元素特效：以「技能屬性化段＋元素附加段」的該系合計值判定，每系只觸發一次

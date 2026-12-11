@@ -1090,6 +1090,7 @@ function applyBuff(ent, key, val, dur, sid, stackCfg) {
     // unit／stacks＝疊層規則用（單層值與層數；val 恆為 unit × stacks）。
     ent.buffs[key] = { val: st.value, until: GT + dur, dur: dur, sid: sid || statusIdByKey(key),
         unit: st.unit, stacks: st.stacks };
+    if (typeof sgInvalidateAttackInputs === 'function') sgInvalidateAttackInputs(ent);
     return dur;
 }
 function buffVal(ent, key) {
@@ -1578,13 +1579,19 @@ function globalDamageMultiplierForEntity(ent) {
 /* ---- 攻防組態（pEnt 可帶入戰鬥實體以套用技能增益） ---- */
 function playerAtkCfg(pEnt) {
     var st = getStats();
+    // 普攻、反擊和持續傷害共用攻擊端。血量跨過神怒門檻時必須立刻重算。
+    var wrath = pEnt && (st.passives.godWrath || 0) > 0 && pEnt.hp < st.hp * 0.3;
+    var inputs = pEnt && typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS &&
+        sgStepInputs(SG_STEP_ATTACKS, pEnt);
+    var cached = inputs && inputs.basic;
+    if (cached && cached.stats === st && cached.wrath === wrath) return { ...cached.base };
     // 敵方菁英【衰弱詛咒】會在我方身上掛 atkDown（js/elite.js）；下限 10%，不會被減到沒有輸出
     var atkMul = Math.max(0.1, 1 + (buffVal(pEnt, 'atkUp') - buffVal(pEnt, 'atkDown')) / 100);
     // 神鑄特效【神怒】：生命低於門檻時，造成的傷害提高
-    if (pEnt && (st.passives.godWrath || 0) > 0 && pEnt.hp < st.hp * 0.3) {
+    if (wrath) {
         atkMul *= 1 + st.passives.godWrath / 100;
     }
-    return {
+    var base = {
         atk: st.atk * atkMul, matk: st.matk * atkMul, dmgType: 'both', level: st.level,
         // 新版技能【狂暴之舞】：爆擊率／爆擊傷害增益（sgCritUp／sgCritDmgUp，普攻同樣受惠）
         // 新版技能【嗜血狂怒·狂暴】：爆擊傷害乘算（js/skills2.js，狂怒期間生效）
@@ -1605,6 +1612,9 @@ function playerAtkCfg(pEnt) {
         dmgVsElem: st.dmgVsElem,
         isPlayer: true
     };
+    if (!inputs) return base;
+    inputs.basic = { stats: st, wrath: wrath, base: base };
+    return { ...base };
 }
 function playerDefCfg(pEnt) {
     var st = getStats();
@@ -1684,6 +1694,19 @@ var ENEMY_FRENZY_INTERVAL_SEC = 1;
 var ENEMY_FRENZY_STEP_PCT = 1;
 var ENEMY_FRENZY_FAST_COUNT_THRESHOLD = 30;
 var ENEMY_FRENZY_FAST_MULTIPLIER = 2;
+// game_parameters 的百分比以倍率存放，依 Zones 順序套用到地圖識別碼。
+var FIELD_FRENZY_NORMAL = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1, god_battlefield: 1.2, god_chaos: 1.5, god_sanctuary: 2
+};
+var FIELD_FRENZY_ELITE = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1, god_battlefield: 1.2, god_chaos: 2, god_sanctuary: 2.5
+};
+var FIELD_FRENZY_BOSS = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1.5, god_battlefield: 1.5, god_chaos: 2, god_sanctuary: 3
+};
 /* 只有離玩家這個距離（米，中心距離）以內的敵人才會累積狂暴化；遠處的敵人計時暫停，
    不會因為遲遲沒進入視野就一路增強。走出範圍不歸零，回到範圍內從原本的進度繼續。 */
 var ENEMY_FRENZY_RANGE_M = 60;
@@ -1698,6 +1721,13 @@ function enemyFrenzyInRange(m) {
 
 function enemyFrenzyPct(m, now) {
     return m && Number.isFinite(m._frenzyPct) ? m._frenzyPct : 0;
+}
+
+function enemyFrenzySpeed(m) {
+    if (m.towerBoss) return 1;
+    var zone = (typeof G !== 'undefined' && G && G.stage && G.stage.zone) || 'desert';
+    var speeds = m.isBoss ? FIELD_FRENZY_BOSS : (m.elite ? FIELD_FRENZY_ELITE : FIELD_FRENZY_NORMAL);
+    return Number.isFinite(speeds[zone]) ? speeds[zone] : 1;
 }
 
 function tickEnemyFrenzy(enemies, now) {
@@ -1725,7 +1755,7 @@ function tickEnemyFrenzy(enemies, now) {
         var steps = Math.floor(age / ENEMY_FRENZY_INTERVAL_SEC + 1e-9);
         var previous = m._frenzySteps || 0;
         if (steps > previous) {
-            m._frenzyPct = enemyFrenzyPct(m, now) + (steps - previous) * increment;
+            m._frenzyPct = enemyFrenzyPct(m, now) + (steps - previous) * increment * enemyFrenzySpeed(m);
             m._frenzySteps = steps;
         }
     }

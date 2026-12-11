@@ -1,4 +1,8 @@
-# Worker 協議 v91
+# Worker 協議 v93
+
+v93（2026-12-11 角色屬性投點）新增 `player.adjustAttribute({ key, delta })`。key 是 Equipment_Affix 詞條池的 id。delta 為正整數時投入、負整數時退回，0 重置該項。Worker 依餘額或已投點數限制每批數量。增加時另依穿戴中屬性與實際上限限制為可完整生效的點數，已達上限則不扣點。空白、全鎖定、未達詞條門檻或無效詞條不可操作，塔戰沿用配置鎖。成功回傳 `{ available, allocated }`，分別是未分配總點數與該項已投點數。更新 `header.player.attributeAllocations`（詞條 id 對應已投整數點數）與實際、預覽屬性。重新讀檔按進度和現行配置計算總額，無效分配自動退還。指令數從 102 增至 103。
+
+v92（戰鬥評估）在 `battle.combatRating` 投影實際攻防與生效中的效果。
 
 v91（2026-12-10 遺物一鍵升級）：新增 `relic.upgradeAll({})`（101 → 102）。單一指令逐級扣除各遺物的同名庫存，升至各自可達的最高等級。ACK 依遺物表順序回傳 `[{ relicId, before, after }]`，每件有升級的遺物回傳一筆。無可升級時回傳空陣列。結果同步至 `header`、`inv`、`tower`。
 
@@ -93,7 +97,7 @@ v53（2026-10-17 寶石共鳴）：新增指令`gem.resonanceSocket {region,hole
 v52（2026-10-14 Esc全遊戲暫停）：新增主端訊息`MENU_PAUSE: menuPause {paused:bool}`，BOOT可攜帶`menuPaused`以維持Worker重啟時的菜單狀態。暫停整體loop與決定論loop，不改原combat paused；暫停時間不進catchup，既有欠帳保留，神鑄startedAt在恢復及暫停存檔時排除菜單時間。背景遊戲指令排隊，恢復後依序執行；save／settings／stats、面板與PING仍回應。Worker的分批timeout透過GameClock暫停，離線結算chunk也不繼續；主端同時暫停Pixi／DOM特效／遊戲計時器，WebGL以暫存單幀保持原畫面，恢復時釋放；設定返回菜單保持暫停，重啟先保存暫停快照再刷新。指令仍94條，存檔格式不變。
 
 v51（2026-10-14 Esc菜單）：新增`save.auto`（無參數，指令93→94），Worker從權威G產生auto_current快照，PERSIST.kind新增`autoNow`，ACK.result回傳persist token。主執行緒WorkerBridge.saveAutoNow()僅在該token的IndexedDB交易成功後resolve，寫入失敗／逾時reject，支援PERSIST完成早於ACK。不建立手動存檔、不要求資料夾，沿原自動存檔格式；此明確玩家操作不受測試模式的未要求自動寫入抑制。Esc離開必須先await成功，失敗不離開；定期資料夾同步沿原流程。
-> 協議版本：`WORKER_PROTOCOL_VERSION = 92`　最後更新：2026-12-10
+> 協議版本：`WORKER_PROTOCOL_VERSION = 93`　最後更新：2026-12-11
 
 v92 新增 `battle.combatRating`。投影目前攻擊、防禦、攻擊增幅、有效減傷及條件型免傷供頂欄和角色提示共用。沒有戰鬥角色時為 `null`。
 

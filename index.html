@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="images/ui/heaven-power/dark-gold-seal.png?v=1" fetchpriority="low">
   <link rel="stylesheet" href="css/style.css?v=20261210-combat-rating-v1">
   <link rel="stylesheet" href="css/inventory-offset.css">
-  <link rel="stylesheet" href="css/ashen-forge.css?v=20261204-tower-boss-stats-v1">
+  <link rel="stylesheet" href="css/ashen-forge.css?v=20261211-attribute-limits-v1">
   <link rel="stylesheet" href="css/ashen-forge-flat.css?v=1.0.5">
   <link rel="stylesheet" href="css/brass-and-slate.css?v=20261119-inventory-dim-hide-frames">
   <link rel="stylesheet" href="css/battle-hud.css?v=1.0.19">
@@ -122,7 +122,7 @@
           <div class="char-hero">
             <div class="sidebar-avatar char-avatar"><img id="char-portrait" src="images/ui/hero-portraits/rebirth-0.webp" data-str-attr="alt:370"></div>
             <div class="char-hero-main">
-              <div class="char-hero-line"><span class="sidebar-title" id="p-class" data-str="371"></span><span id="p-level" class="plevel">Lv.1</span></div>
+              <div class="char-hero-line"><span class="sidebar-title" id="p-class" data-str="371"></span><span id="p-level" class="plevel">Lv.1</span><span id="attribute-points" hidden></span></div>
               <div id="xp-bar">
                 <div id="xp-fill"></div>
               </div>
@@ -1284,12 +1284,12 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261210-background-first-frame-v1"></script>
   <script src="js/util.js?v=20261210-tower-multi-boss-v1"></script>
-  <script src="js/strings_data.js?v=f607d8fd"></script>
+  <script src="js/strings_data.js?v=acf4a43b"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
-  <script src="js/data.js?v=20261210-config-balance-v1"></script>
-  <script src="js/status.js?v=20261204-develop-merge-55db77f-b5eadd8-angel-afterglow"></script>
+  <script src="js/data.js?v=20261211-field-frenzy-v2"></script>
+  <script src="js/status.js?v=20261211-shared-combat-v1"></script>
   <script src="js/runeword_data.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
   <script src="js/achievement_data.js?v=20261103-equipment-rarity-v3"></script>
@@ -1297,7 +1297,7 @@
   <script src="js/relic.js?v=20261210-relic-batch-v1"></script>
   <script src="js/chest_data.js?v=20261210-config-balance-v1"></script>
   <script src="js/chest.js?v=20261208-sync-chest-strategy-v1"></script>
-  <script src="js/formula.js?v=20261210-merchant-upgrade-v1"></script>
+  <script src="js/formula.js?v=20261211-shared-combat-v1"></script>
   <script src="js/battle-terrain.js?v=1.0.6"></script>
   <script src="js/battlefield.js?v=20261210-tower-multi-boss-v1"></script>
   <script src="js/game-clock.js?v=1.0.1"></script>
@@ -1317,7 +1317,7 @@
   <script src="js/vfx-celebration.js?v=1.0.0"></script>
   <script src="js/vfx-core.js?v=20261105-celebration-v1"></script>
   <script src="js/vfx-pixi-backend.js?v=20261105-celebration-v1"></script>
-  <script src="js/vfx-runtime.js?v=20261210-meteor-crater-v1"></script>
+  <script src="js/vfx-runtime.js?v=20261211-dense-ice-v1"></script>
   <!-- 高塔的第二個 Pixi 疊層：卡片版面沒有座標，尺寸規則也另立一組（見檔頭）。 -->
   <script src="js/vfx-tower.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 戰場地形裝飾（地面色塊／擺件／天氣）：battle-renderer 的 init() 會建立它。
@@ -1329,32 +1329,32 @@
   <script src="js/battle-arena.js?v=20261108-tower-bounds-gait"></script>
   <script src="js/battle-elite.js?v=20261102-black-outlines"></script>
   <script src="js/boss-oni-fx.js?v=20261210-merge-demo-boss11-v1"></script>
-  <script src="js/battle-renderer.js?v=20261210-background-first-frame-v1"></script>
+  <script src="js/battle-renderer.js?v=20261211-dense-ice-v1"></script>
   <script src="js/sfx-synth.js?v=20261116-vacuum-twin"></script>
   <script src="js/sfx.js?v=20261129-audio-channels-v1"></script>
   <script src="js/stats.js?v=20261205-soul-origin-icon-v1"></script>
   <script src="js/item.js?v=20261208-merchant-equipment-forge-v1"></script>
   <script src="js/gem_resonance.js?v=20261126-unlock-tip-format-v1"></script>
-  <script src="js/runeword.js?v=20261206-revive-invuln-v1"></script>
+  <script src="js/runeword.js?v=20261211-shared-combat-v1"></script>
   <script src="js/skills.js?v=20261127-skill-zero-level-v1"></script>
   <!-- 新版主動技能系統（2026-08-13 技能改造第一批）：定義表＋引擎＋純函式說明 -->
-  <script src="js/skills2.js?v=20261210-config-balance-v1"></script>
+  <script src="js/skills2.js?v=20261211-shared-combat-v1"></script>
   <script src="js/elite_data.js?v=1.0.7"></script>
   <script src="js/talents.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
   <script src="js/save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
-  <script src="js/player.js?v=20261207-chest-equipment-routing-v1"></script>
+  <script src="js/player.js?v=20261211-attribute-limits-v1"></script>
   <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
-  <script src="js/combat.js?v=20261210-combat-rating-v1"></script>
+  <script src="js/combat.js?v=20261211-shared-combat-v1"></script>
   <script src="js/tower.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 桌面版存檔資料夾的把手（只有 Electron 的 ApexHost 存在時才生效，網頁版為 null）；save.js 的 idbGetDir 會用到 -->
   <script src="js/desktop-save-dir.js?v=1.0.1"></script>
-  <script src="js/save.js?v=20261210-desktop-autosave-v1"></script>
+  <script src="js/save.js?v=20261211-attribute-points-v1"></script>
   <script src="js/ui-inventory-skin.js?v=1.0.2"></script>
   <script src="js/ui-forged-fx.js?v=20261210-inventory-pool-v1"></script>
   <script src="js/ui-sound.js?v=20261210-bronze-chest-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261211-equip-keep-action-page-v1"></script>
+  <script src="js/ui.js?v=20261211-attribute-limits-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>
@@ -1372,7 +1372,7 @@
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
-  <script src="js/worker/protocol.js?v=20261210-combat-rating-v1"></script>
+  <script src="js/worker/protocol.js?v=20261211-attribute-points-v1"></script>
   <script src="js/storage.js?v=20261210-desktop-autosave-v1"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
@@ -1382,7 +1382,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261210-config-balance-v1"></script>
+  <script src="js/bridge.js?v=20261211-shared-combat-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

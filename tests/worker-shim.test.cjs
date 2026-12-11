@@ -123,6 +123,75 @@ function registerFields(context, ids, variant) {
   context.shimDrainUrgentVisualEvents();
 }
 
+test('同一拍大量重疊冰爆仍送出所有追蹤箭位置，換目標、位置或批次各自播放', () => {
+  const c = loadShim();
+  const ids = Array.from({ length: 72 }, (_, i) => 'arrow-' + i);
+  registerFields(c, ids);
+  const blast = (id, x) => c.shimPushEvent('vfx', {
+    fxKind: 'burst', variant: 'ice-blast', area: { x, y: 0, r: 75 }, targets: [id]
+  });
+  for (const id of ids) c.shimPushEvent('vfx', auraEvent(id));
+  for (let i = 0; i < 3000; i++) blast('mv-float-' + (i % 100), 20);
+  for (let i = 0; i < 1000; i++) {
+    c.shimPushEvent('vfx', { fxKind: 'impact', variant: 'wind-blade', targets: ['mv-float-' + (i % 100)], vfx: { hit: 'wind' } });
+  }
+  c.shimPushEvent('vfx', { fxKind: 'impact', variant: 'wind-blade', targets: ['mv-float-0'], vfx: { hit: 'other' } });
+  for (let i = 0; i < 3; i++) c.shimPushEvent('vfx', { fxKind: 'projectile', variant: 'wind-blade', targets: ['mv-float-0'] });
+  blast('mv-float-0', 21);
+  const events = plain(c.shimDrainUrgentVisualEvents());
+  assert.deepEqual(events.filter(e => e.variant === 'ice-arrow-homing').map(e => e.area.id), ids);
+  assert.equal(events.filter(e => e.variant === 'ice-blast').length, 101);
+  assert.equal(events.filter(e => e.fxKind === 'impact').length, 101);
+  assert.equal(events.filter(e => e.fxKind === 'projectile').length, 3);
+  blast('mv-float-0', 20);
+  assert.equal(c.shimDrainUrgentVisualEvents().length, 1);
+});
+
+test('所有技能只合併相同瞬間受擊，保留來源、素材、座標、飛行與多段節奏', () => {
+  const c = loadShim();
+  const emit = extra => c.playCombatVfx({
+    fxKind: 'impact', variant: 'fire-hit', targets: ['e1'], vfx: { hit: 'fire' }, ...extra
+  });
+  for (let i = 0; i < 500; i++) emit({});
+  for (const extra of [{ sourceId: 'other' }, { variant: 'lightning-hit' }, { vfx: { hit: 'other' } },
+    { sfx: { hit: 'other' } }, { area: { x: 1 } }, { area: { x: 2 } }, { angle: 1 }, { fxKind: 'burst' }]) {
+    emit(extra);
+    emit(extra);
+  }
+  for (const extra of [{ delayMs: 100 }, { travelMs: [100] }, { projectile: true }, { area: { id: 'moving' } },
+    { targets: ['e1', 'e2'] }]) {
+    emit(extra);
+    emit(extra);
+  }
+  assert.equal(c.shimDrainUrgentVisualEvents().length, 19);
+  emit({});
+  assert.equal(c.shimDrainUrgentVisualEvents().length, 1);
+});
+
+test('密集技能的飄字只在同一步、同目標、同顯示類別加總，保留首次延遲', () => {
+  const c = loadShim();
+  c.enemyEventFloatTarget = t => t.id;
+  c.fmt = String;
+  c.STR = (id, text) => (id === 9 ? '暴擊' : '格擋') + text;
+  c.SHIM_DAMAGE_FLOAT_GROUP_AFTER = 1;
+  const add = (id, damage, delay, crit = false, blocked = false) =>
+    c.shimGroupDamageFloat({ id }, 'mv-float', crit ? 'crit' : 'dmg', damage, crit, blocked, delay);
+  assert.equal(add('a', 1, 0), false);
+  assert.equal(add('a', 10, 90), true);
+  add('a', 15, 180);
+  add('b', 20, 0);
+  add('a', 30, 0, true);
+  add('a', 40, 0, true, true);
+  c.shimDrainUrgentVisualEvents();
+  assert.equal(add('a', 2, 0), false);
+  add('a', 50, 0);
+  const floats = plain(c.shimDrainEvents());
+  assert.deepEqual(floats.map(e => [e.elId, e.damageValue, e.text, e.delayMs]), [
+    ['a', 25, '25', 90], ['b', 20, '20', 0], ['a', 30, '暴擊30', 0],
+    ['a', 40, '格擋暴擊40', 0], ['a', 50, '50', 0]
+  ]);
+});
+
 test('緊急佇列滿了：一次性事件擠掉最舊的持續刷新，而不是被後來的刷新擠掉', () => {
   const context = loadShim();
   const cap = context.SHIM_URGENT_VISUAL_CAP;

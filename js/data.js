@@ -166,14 +166,14 @@ var REROLL_ESSENCE_COST = { 6: 9, 7: 14, 9: 20, 10: REROLL_CHAOS_ESSENCE_COST, 1
 // 表外詞條數量（0/1 或 >10）一律 0 條。擲骰 rollAncientAffixCount → js/formula.js §6。
 var ANCIENT_COUNT_WEIGHTS = {
   2: [92, 7.5, 0.5],
-  3: [78.10000000000001, 19.2, 2.4, 0.3],
-  4: [72.1136, 22.118399999999998, 4.608, 0.96, 0.2],
-  5: [53.837362, 33.734898, 9.11754, 2.4642, 0.666, 0.18],
-  6: [49.993825599999994, 32.8178384, 11.316495999999999, 3.90224, 1.3456, 0.464, 0.16],
-  7: [36.76497232906253, 38.49187956468749, 15.094854731249995, 5.919550874999999, 2.3213924999999995, 0.9103499999999999, 0.357, 0.13999999999999999],
-  8: [31.631675870386633, 38.43484863416891, 16.85738975182847, 7.3935919964159975, 3.242803507199999, 1.4222822399999997, 0.6238079999999999, 0.27359999999999995, 0.12],
-  9: [25.40754342879985, 39.28797478390151, 18.619893262512562, 8.824593963276097, 4.182272020509998, 1.9821194409999996, 0.9393931, 0.44520999999999994, 0.211, 0.1],
-  10: [18.159999999999986, 40.96, 20.48, 10.24, 5.12, 2.56, 1.28, 0.64, 0.32, 0.16, 0.08]
+  3: [78.1, 19.2, 2.4, 0.3],
+  4: [72.114, 22.118, 4.608, 0.96, 0.2],
+  5: [53.837, 33.735, 9.118, 2.464, 0.666, 0.18],
+  6: [49.994, 32.818, 11.316, 3.902, 1.346, 0.464, 0.16],
+  7: [36.765, 38.492, 15.095, 5.92, 2.321, 0.91, 0.357, 0.14],
+  8: [31.632, 38.435, 16.857, 7.393, 3.243, 1.422, 0.624, 0.274, 0.12],
+  9: [25.408, 39.288, 18.62, 8.825, 4.182, 1.982, 0.939, 0.445, 0.211, 0.1],
+  10: [18.16, 40.96, 20.48, 10.24, 5.12, 2.56, 1.28, 0.64, 0.32, 0.16, 0.08]
 };
 var ANCIENT_ESSENCE_SALVAGE_CHANCE = { 4: 0.5, 5: 1, 6: 10, 7: 100, 8: 100, 9: 0, 10: 0, 11: 0 };
 var AFFIX_MAX_VALUE_MULT = 1.2;       // 詞條最大值：一般詞條上限／基準值的倍率
@@ -187,6 +187,13 @@ var ANCIENT_LUCK_WEIGHT_DENOM = 4000;
 var MAX_LEVEL = 1000;             // 角色等級上限（升級所需經驗 參數 d）
 var REINCARNATION_LEVEL = 1000;   // 可轉生等級：達此級可轉生（system_unlock 表「轉生」）
 var REINCARNATION_MAX = 10;
+// game_parameters「每級獲得屬性點」按當前轉數，「轉生獲得屬性點」按抵達轉數。
+var ATTRIBUTE_POINTS = {
+  level0: 1, level1: 1, level2: 1, level3: 2, level4: 2, level5: 2,
+  level6: 3, level7: 3, level8: 3, level9: 3, level10: 4,
+  turn1: 200, turn2: 400, turn3: 600, turn4: 800, turn5: 1000,
+  turn6: 1200, turn7: 1500, turn8: 2000, turn9: 2500, turn10: 3000
+};
 
 /* ---- Demo 版（Steam 封測）：數值倍率與開放範圍 ----
    版本旗標 GAME_EDITION 在 js/game-edition.js（網頁與正式版是 'full'；桌面版 --demo 或 demo 打包由外殼改成 'demo'）。
@@ -224,12 +231,12 @@ function towerOpenMaxFloor() {
   return Math.max(0, Math.min(TOWER_MAX_FLOOR, Math.floor(Number(DEMO_TOWER_MAX_FLOOR) || 0)));
 }
 var REINCARNATION_RANKS =['冒險者', '勇者', '大劍師', '破世者', '不朽者', '王者', '大主宰', '神聖尊者', '大聖王', '至高主宰', '位面創世神', '神位1階', '神位2階', '神位3階', '神位4階', '神位5階', '神位6階', '神位7階', '神位8階', '神位9階', '神位終階'];
-var REINCARNATION_HP_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
-var REINCARNATION_MP_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
-var REINCARNATION_STAT_MULTIPLIERS = [1, 1.5, 2, 2.5, 3, 3.75, 4.5, 5.5, 6.75, 8.5, 12, 60, 100, 150, 200, 300, 450, 650, 800, 1200, 2500];
+var REINCARNATION_HP_MULTIPLIERS = [1, 1.2, 1.5, 1.75, 2, 2.3, 2.6, 3, 3.4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+var REINCARNATION_MP_MULTIPLIERS = [1, 1.2, 1.5, 1.75, 2, 2.3, 2.6, 3, 3.4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+var REINCARNATION_STAT_MULTIPLIERS = [1, 1.2, 1.5, 1.75, 2, 2.3, 2.6, 3, 3.4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 // 升級經驗基礎增加值：升級所需經驗在括號外再加此值（依轉生次數；轉生 0 次為 0，1~20 次見轉生對照表 參數 e）。
 var REINCARNATION_EXP_BASE_ADD = [0, 800000, 1500000, 3000000, 6000000, 25000000, 48000000, 80000000, 156000000, 252000000, 584000000, 768000000, 1536000000, 3072000000, 6144000000, 12288000000, 24576000000, 49152000000, 98304000000, 196608000000, 393216000000];
-var REINCARNATION_EXP_MULTIPLIERS = [1, 50.11872336272722, 3162.2776601683795, 63095.7344480193, 1000000, 31622776.60168379, 1995262314.9688828, 316227766016.83795, 1e14, 1e17, 1e21, 1e15, 1e17, 1e19, 1e21, 1e23, 1e25, 1e27, 1e29, 1e32, 1e36];
+var REINCARNATION_EXP_MULTIPLIERS = [1, 50.11872336272722, 3162.2776601683795, 63095.7344480193, 1000000, 31622776.60168379, 1995262314.9688828, 316227766016.83795, 1e14, 1e17, 1e21, 1e25, 1e29, 1e33, 1e37, 1e41, 1e45, 1e49, 1e53, 1e57, 1e61];
 
 /* ---- 天堂威能（轉生後依轉數開放） ----
    等級上限由 TALENT_MAX_LEVEL 定義；升級消耗金幣＝goldBase × goldGrow^(目標等級-1)（威能表「升級金幣基數／倍率」），效果為 per × 等級。
@@ -828,85 +835,85 @@ var GODFORGE_POOL = {
    lv: 每裝備等級成長係數, pct: 是否百分比顯示,
    weight: 出現權重, minR: 最低稀有度, slots: 限定部位（省略=全部）      */
 var AFFIX_POOL = {
-  atkFlat: { name: '物理攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  atkPct: { name: '物理攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'] },
-  matkFlat: { name: '魔法攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  matkPct: { name: '魔法攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'] },
-  hpFlat: { name: '生命值', base: 40, lv: 10, pct: false, weight: 8, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  hpPct: { name: '生命值%', base: 3, lv: 0.03, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  globalDmgRed: { name: '全局減傷', base: 3, lv: 0.5, pct: false, weight: 9, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  normalDmgRed: { name: '普通敵人傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  eliteDmgRed: { name: '菁英傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  bossDmgRed: { name: 'BOSS傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  aspd: { name: '攻擊速度%', base: 2, lv: 0.15, pct: true, weight: 6, slots: ['weapon', 'gloves', 'ring', 'amulet'] },
-  critRate: { name: '暴擊率%', base: 1, lv: 0.02, pct: true, weight: 6, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  critDmg: { name: '暴擊傷害%', base: 5, lv: 0.2, pct: true, weight: 5, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  pPen: { name: '物理穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'] },
-  mPen: { name: '魔法穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'] },
-  hit: { name: '命中率%', base: 3, lv: 0.03, pct: true, weight: 5, minR: 4, slots: ['helmet', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  cdr: { name: '冷卻縮減%', base: 0.5, lv: 0.0025, pct: true, weight: 3, minR: 4, slots: ['helmet', 'belt', 'ring', 'amulet'] },
+  atkFlat: { name: '物理攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  atkPct: { name: '物理攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'], pointValue: 0.1 },
+  matkFlat: { name: '魔法攻擊', base: 4, lv: 0.15, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  matkPct: { name: '魔法攻擊%', base: 4, lv: 0.06, pct: true, weight: 6, slots: ['weapon', 'belt', 'gloves', 'ring', 'amulet'], pointValue: 0.1 },
+  hpFlat: { name: '生命值', base: 40, lv: 10, pct: false, weight: 8, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 6 },
+  hpPct: { name: '生命值%', base: 3, lv: 0.03, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 0.1 },
+  hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 0.2 },
+  mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 2 },
+  mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 0.06 },
+  str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 0.1 },
+  mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 1 },
+  mdefPct: { name: '魔法防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'], pointValue: 0.1 },
+  globalDmgRed: { name: '全局減傷', base: 3, lv: 0.5, pct: false, weight: 9, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  normalDmgRed: { name: '普通敵人傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  eliteDmgRed: { name: '菁英傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  bossDmgRed: { name: 'BOSS傷害抗性', base: 30, lv: 1, pct: false, weight: 9, minR: 4, slots: ['shoulder', 'chest', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  aspd: { name: '攻擊速度%', base: 2, lv: 0.15, pct: true, weight: 6, slots: ['weapon', 'gloves', 'ring', 'amulet'], pointValue: 0.1 },
+  critRate: { name: '暴擊率%', base: 1, lv: 0.02, pct: true, weight: 6, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 0.1 },
+  critDmg: { name: '暴擊傷害%', base: 5, lv: 0.2, pct: true, weight: 5, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 1 },
+  pPen: { name: '物理穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  mPen: { name: '魔法穿透%', base: 20, lv: 0.03, pct: true, weight: 4, minR: 4, slots: ['weapon', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  hit: { name: '命中率%', base: 3, lv: 0.03, pct: true, weight: 5, minR: 4, slots: ['helmet', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  cdr: { name: '冷卻縮減%', base: 0.5, lv: 0.0025, pct: true, weight: 3, minR: 4, slots: ['helmet', 'belt', 'ring', 'amulet'], pointValue: 0.05 },
   castSpeed: { name: '施法速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'] },
-  lifesteal: { name: '吸血', base: 3, lv: 0.08, pct: false, weight: 4, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'] },
-  manaSteal: { name: '吸魔', base: 1, lv: 0.03, pct: false, weight: 3, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'] },
-  eliteDmg: { name: '對菁英傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  bossDmg: { name: '對BOSS傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  normalDmg: { name: '對普通敵人傷害%', base: 2, lv: 0.03, pct: true, weight: 7, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'] },
-  dmgVsFire: { name: '對火屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsIce: { name: '對冰屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsLightning: { name: '對雷屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsPoison: { name: '對毒屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsLight: { name: '對聖屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsDark: { name: '對暗屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsEarth: { name: '對地屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  dmgVsWind: { name: '對風屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'] },
-  elemDmgFire: { name: '火屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgIce: { name: '冰屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgLightning: { name: '雷屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgPoison: { name: '毒屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgLight: { name: '聖屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgDark: { name: '暗屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgEarth: { name: '地屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  elemDmgWind: { name: '風屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'] },
-  aoeDmg: { name: '範圍傷害%', base: 2, lv: 0.01, pct: true, weight: 4, minR: 4, slots: ['weapon', 'belt', 'ring', 'amulet'] },
-  blockRate: { name: '格擋率%', base: 1, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['weapon', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
-  blockDmgRed: { name: '格擋減傷%', base: 2, lv: 0.02, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'] },
-  evasion: { name: '閃避率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['helmet', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  tenacity: { name: '韌性%', base: 4, lv: 0.08, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  shieldEff: { name: '護盾效率%', base: 4, lv: 0.01, pct: true, weight: 2, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  pRes: { name: '物理抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  mRes: { name: '魔法抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resFire: { name: '火焰抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resIce: { name: '冰霜抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resLightning: { name: '雷電抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resPoison: { name: '劇毒抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resLight: { name: '聖光抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resDark: { name: '暗影抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resEarth: { name: '大地抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resWind: { name: '疾風抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  resAll: { name: '全屬性抗性%', base: 15, lv: 0.12, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  ccRed: { name: '控制時間縮減%', base: 10, lv: 0.05, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  lifesteal: { name: '吸血', base: 3, lv: 0.08, pct: false, weight: 4, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'], pointValue: 0.5 },
+  manaSteal: { name: '吸魔', base: 1, lv: 0.03, pct: false, weight: 3, minR: 4, slots: ['chest', 'wrist', 'legs', 'ring', 'amulet'], pointValue: 0.16 },
+  eliteDmg: { name: '對菁英傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 0.1 },
+  bossDmg: { name: '對BOSS傷害%', base: 2, lv: 0.03, pct: true, weight: 4, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 0.1 },
+  normalDmg: { name: '對普通敵人傷害%', base: 2, lv: 0.03, pct: true, weight: 7, minR: 3, slots: ['weapon', 'helmet', 'shoulder', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsFire: { name: '對火屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsIce: { name: '對冰屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsLightning: { name: '對雷屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsPoison: { name: '對毒屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsLight: { name: '對聖屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsDark: { name: '對暗屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsEarth: { name: '對地屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  dmgVsWind: { name: '對風屬性敵人傷害%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgFire: { name: '火屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgIce: { name: '冰屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgLightning: { name: '雷屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgPoison: { name: '毒屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgLight: { name: '聖屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgDark: { name: '暗屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgEarth: { name: '地屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  elemDmgWind: { name: '風屬性傷害提升%', base: 5, lv: 0.03, pct: true, weight: 3, minR: 3, slots: ['weapon', 'belt', 'gloves', 'wrist', 'ring', 'amulet'], pointValue: 0.1 },
+  aoeDmg: { name: '範圍傷害%', base: 2, lv: 0.01, pct: true, weight: 4, minR: 4, slots: ['weapon', 'belt', 'ring', 'amulet'], pointValue: 0.05 },
+  blockRate: { name: '格擋率%', base: 1, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['weapon', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'], pointValue: 0.1 },
+  blockDmgRed: { name: '格擋減傷%', base: 2, lv: 0.02, pct: true, weight: 3, minR: 4, slots: ['shoulder', 'chest', 'gloves', 'wrist', 'legs', 'amulet'], pointValue: 0.2 },
+  evasion: { name: '閃避率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 4, slots: ['helmet', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  tenacity: { name: '韌性%', base: 4, lv: 0.08, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.5 },
+  shieldEff: { name: '護盾效率%', base: 4, lv: 0.01, pct: true, weight: 2, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  pRes: { name: '物理抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  mRes: { name: '魔法抗性%', base: 30, lv: 0.3, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resFire: { name: '火焰抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resIce: { name: '冰霜抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resLightning: { name: '雷電抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resPoison: { name: '劇毒抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resLight: { name: '聖光抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resDark: { name: '暗影抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resEarth: { name: '大地抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resWind: { name: '疾風抗性%', base: 30, lv: 0.5, pct: true, weight: 3, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
+  resAll: { name: '全屬性抗性%', base: 15, lv: 0.12, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.025 },
+  ccRed: { name: '控制時間縮減%', base: 10, lv: 0.05, pct: true, weight: 3, minR: 4, slots: ['helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 0.1 },
   moveSpeed: { name: '移動速度%', base: 3, lv: 0.036, pct: true, weight: 4, slots: ['all_lock'] },
-  loot: { name: '掉寶率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'] },
-  xpBonus: { name: '經驗加成%', base: 2, lv: 0.004, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'] },
-  goldBonus: { name: '金幣加成%', base: 2, lv: 0.045, pct: true, weight: 4, minR: 4, slots: ['ring', 'amulet'] },
-  luck: { name: '幸運值', base: 3, lv: 0.5, pct: false, weight: 3, minR: 5, slots: ['helmet', 'ring', 'amulet'] },
-  enhanceSuccess: { name: '強化成功率%', base: 3, lv: 0.02, pct: true, weight: 3, minR: 5, slots: ['ring', 'amulet'] },
+  loot: { name: '掉寶率%', base: 2, lv: 0.02, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'], pointValue: 0.002 },
+  xpBonus: { name: '經驗加成%', base: 2, lv: 0.004, pct: true, weight: 4, minR: 5, slots: ['ring', 'amulet'], pointValue: 0.002 },
+  goldBonus: { name: '金幣加成%', base: 2, lv: 0.045, pct: true, weight: 4, minR: 4, slots: ['ring', 'amulet'], pointValue: 0.002 },
+  luck: { name: '幸運值', base: 3, lv: 0.5, pct: false, weight: 3, minR: 5, slots: ['helmet', 'ring', 'amulet'], pointValue: 1 },
+  enhanceSuccess: { name: '強化成功率%', base: 3, lv: 0.02, pct: true, weight: 3, minR: 5, slots: ['ring', 'amulet'], pointValue: 0.1 },
   decomposeYield: { name: '分解高產率%', base: 3, lv: 0.045, pct: true, weight: 3, slots: ['all_lock'] },
   hybridMutation: { name: '合成變異率%', base: 2.5, lv: 0.03, pct: true, weight: 2, slots: ['all_lock'] },
   enrageThreshold: { name: '狂暴閾值+', base: 2, lv: 0.16, pct: false, weight: 2, slots: ['all_lock'] },
-  affixCap: { name: '詞條上限率%', base: 3, lv: 0.06, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'] },
-  gemEff: { name: '寶石鑲嵌效率%', base: 2, lv: 0.03, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'] }
+  affixCap: { name: '詞條上限率%', base: 3, lv: 0.06, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'], pointValue: 0.05 },
+  gemEff: { name: '寶石鑲嵌效率%', base: 2, lv: 0.03, pct: true, weight: 2, minR: 5, slots: ['ring', 'amulet'], pointValue: 0.001 }
 };
 
 // ---- 詞條顯示分類（裝備詳情/滑過提示分色用；未列入者一律視為 util 功能類） ----
@@ -919,6 +926,7 @@ function affixIsAllLocked(key) {
 
 function statPanelRowIsAllLocked(row) {
   if (!row) return false;
+  if (row[3]) return affixIsAllLocked(row[3]);
   if (row.affixKey) return affixIsAllLocked(row.affixKey);
   var label = String(row[0] || '').replace(/%/g, '').replace(/\s/g, '');
   for (var key in AFFIX_POOL) {
@@ -996,11 +1004,10 @@ function zeroRebirthLevel(level, reincarnations) {
   return REINCARNATION_LEVEL + (isFinite(lv) ? Math.max(1, lv) : 1);
 }
 
-/* 屬性面板的一列對應哪一條「有門檻」的詞條（沒有則 null）。
-   列名是「🔥 火屬性傷害提升」這種帶 emoji 的字串，與 statPanelRowIsAllLocked 同樣用詞條名稱做包含比對；
-   只比對有門檻的鍵，並把結果記在列上（跟著 AFFIX_LEVEL_GATES 換表時失效重算）。 */
+/* 新列直接使用詞條 id。舊列才以名稱搜尋有門檻的鍵並快取結果，換表時重算。 */
 function statPanelRowGateKey(row) {
   if (!row) return null;
+  if (row[3]) return row[3];
   if (row._gateSrc === AFFIX_LEVEL_GATES) return row._gateKey;
   var label = String(row[0] || '').replace(/<[^>]+>/g, '').replace(/%/g, '').replace(/\s/g, '');
   var found = null, map = affixGateMap();
@@ -2759,106 +2766,132 @@ function passivePanelValue(st, key, fallback) {
 function passivePanelElement(st, elem) {
   return ((1 + (st.elemDmgUp[elem] || 0) / 100) * (1 + passivePanelValue(st, 'elemPct', 0) / 100) - 1) * 100;
 }
+// 每列為標籤、顯示函式、說明、詞條 id（可省略）。投點與開放條件依 id 對照，不依賴翻譯文字。
 var STAT_GROUPS = [
   {
     title: STR(233), rows: [
-      [STR(234), function (st) { return statFmt(st.hp, null); }, function (st) { return statDesc(st, STR(235), '生命', 'hp', 'hpPct'); }],
+      [STR(234), function (st) { return statFmt(st.hp, null); }, function (st) { return statDesc(st, STR(235), '生命', 'hp', 'hpPct'); }, 'hpFlat'],
       /* 說明寫成函式而不是固定字串：基礎回復是可調參數（BASE_HP_REGEN），
          寫死數字會讓調參後的說明與實際計算不同步。 */
       [STR(236), function (st) { return statFmt(passivePanelValue(st, 'hpRegen', playerHpRegenBasePerSec(st)), null, '/s'); },
-        function () { return STR(237, BASE_HP_REGEN); }],
-      [STR(238), function (st) { return statFmt(st.mp, null); }, function (st) { return statDesc(st, STR(239), STR(39), 'mp', null); }],
-      [STR(240), function (st) { return statFmt(passivePanelValue(st, 'mpRegen', st.mpRegen), null, '/s'); }, STR(241)],
-      [STR(242), function (st) { return statFmt(st.str, null); }, function () { return primaryStatDesc('str'); }],
-      [STR(243), function (st) { return statFmt(st.agi, null); }, function () { return primaryStatDesc('agi'); }],
-      [STR(244), function (st) { return statFmt(st.int, null); }, function () { return primaryStatDesc('int'); }],
-      [STR(245), function (st) { return statFmt(st.vit, null); }, function () { return primaryStatDesc('vit'); }]
+        function () { return STR(237, BASE_HP_REGEN); }, 'hpRegen'],
+      [STR(238), function (st) { return statFmt(st.mp, null); }, function (st) { return statDesc(st, STR(239), STR(39), 'mp', null); }, 'mpFlat'],
+      [STR(240), function (st) { return statFmt(passivePanelValue(st, 'mpRegen', st.mpRegen), null, '/s'); }, STR(241), 'mpRegen'],
+      [STR(242), function (st) { return statFmt(st.str, null); }, function () { return primaryStatDesc('str'); }, 'str'],
+      [STR(243), function (st) { return statFmt(st.agi, null); }, function () { return primaryStatDesc('agi'); }, 'agi'],
+      [STR(244), function (st) { return statFmt(st.int, null); }, function () { return primaryStatDesc('int'); }, 'int'],
+      [STR(245), function (st) { return statFmt(st.vit, null); }, function () { return primaryStatDesc('vit'); }, 'vit']
     ]
   },
   {
     title: STR(246), rows: [
-      [STR(247), function (st) { return statFmt(st.atk, null); }, function (st) { return statDesc(st, STR(248), '物理攻擊', 'atk', 'atkPct'); }],
-      [STR(249), function (st) { return statFmt(st.matk, null); }, function (st) { return statDesc(st, STR(250), '魔法攻擊', 'matk', 'matkPct'); }],
-      [STR(251), function (st) { return statFmt(st.critRate, STAT_CAPS.critRate, '%'); }, STR(252, capText(STAT_CAPS.critRate, '%'))],
+      [STR(247), function (st) { return statFmt(st.atk, null); }, function (st) { return statDesc(st, STR(248), '物理攻擊', 'atk', 'atkPct'); }, 'atkFlat'],
+      [STR(249), function (st) { return statFmt(st.matk, null); }, function (st) { return statDesc(st, STR(250), '魔法攻擊', 'matk', 'matkPct'); }, 'matkFlat'],
+      [STR(251), function (st) { return statFmt(st.critRate, STAT_CAPS.critRate, '%'); }, STR(252, capText(STAT_CAPS.critRate, '%')), 'critRate'],
       [STR(253), function (st) { return (st.comboHits || 0) > 0 ? STR(254, Math.round(st.comboHits * 100) / 100) : '—'; }, STR(255)],
-      [STR(256), function (st) { return Math.round(st.critDmg) + '%'; }, STR(257)],
-      [STR(258), function (st) { return statFmt(st.pPen, STAT_CAPS.pPen, '%'); }, function (st) { return penetrationDesc(st, 'pPen', STR(40)); }],
-      [STR(259), function (st) { return statFmt(st.mPen, STAT_CAPS.mPen, '%'); }, function (st) { return penetrationDesc(st, 'mPen', STR(12)); }],
-      [STR(260), function (st) { return statFmt(st.hit, null, '%'); }, STR(261)],
-      [STR(262), function (st) { return statFmt(st.aspd, ASPD_CAP, '/s.1f'); }, function () { return STR(264, capText(ASPD_CAP, STR(263))); }],
-      [STR(265), function (st) { return statFmt(st.cdr, STAT_CAPS.cdr, '%.1f'); }, STR(266, capText(STAT_CAPS.cdr, '%'))],
-      [STR(267), function (st) { return statFmt(st.castSpeed, STAT_CAPS.castSpeed, '%.1f'); }, STR(268, capText(STAT_CAPS.castSpeed, '%'))],
-      [STR(269), function (st) { return statFmt(passivePanelValue(st, 'lifesteal', st.lifesteal), STAT_CAPS.lifesteal, 'raw1'); }, function () { return drainDesc('lifesteal'); }],
-      [STR(270), function (st) { return statFmt(passivePanelValue(st, 'manaSteal', st.manaSteal), STAT_CAPS.manaSteal, 'raw1'); }, function () { return drainDesc('manaSteal'); }],
-      [STR(271), function (st) { return statFmt(st.eliteDmg, null, '%', true); }, STR(272)],
-      [STR(273), function (st) { return statFmt(st.bossDmg, null, '%', true); }, STR(274)],
-      [STR(275), function (st) { return statFmt(st.normalDmg, null, '%', true); }, STR(276)],
-      [STR(277), function (st) { return statFmt(st.dmgVsElem.fire, null, '%', true); }, STR(278)],
-      [STR(279), function (st) { return statFmt(st.dmgVsElem.ice, null, '%', true); }, STR(280)],
-      [STR(281), function (st) { return statFmt(st.dmgVsElem.lightning, null, '%', true); }, STR(282)],
-      [STR(283), function (st) { return statFmt(st.dmgVsElem.poison, null, '%', true); }, STR(284)],
-      [STR(285), function (st) { return statFmt(st.dmgVsElem.light, null, '%', true); }, STR(286)],
-      [STR(287), function (st) { return statFmt(st.dmgVsElem.dark, null, '%', true); }, STR(288)],
-      [STR(289), function (st) { return statFmt(st.dmgVsElem.earth, null, '%', true); }, STR(290)],
-      [STR(291), function (st) { return statFmt(passivePanelElement(st, 'fire'), null, '%', true); }, STR(292)],
-      [STR(293), function (st) { return statFmt(passivePanelElement(st, 'ice'), null, '%', true); }, STR(294)],
-      [STR(295), function (st) { return statFmt(passivePanelElement(st, 'lightning'), null, '%', true); }, STR(296)],
-      [STR(297), function (st) { return statFmt(passivePanelElement(st, 'poison'), null, '%', true); }, STR(298)],
-      [STR(299), function (st) { return statFmt(passivePanelElement(st, 'light'), null, '%', true); }, STR(300)],
-      [STR(301), function (st) { return statFmt(passivePanelElement(st, 'dark'), null, '%', true); }, STR(302)],
-      [STR(303), function (st) { return statFmt(passivePanelElement(st, 'earth'), null, '%', true); }, STR(304)],
-      [STR(305), function (st) { return statFmt(st.aoeDmg, null, '%', true); }, STR(306)]
+      [STR(256), function (st) { return Math.round(st.critDmg) + '%'; }, STR(257), 'critDmg'],
+      [STR(258), function (st) { return statFmt(st.pPen, STAT_CAPS.pPen, '%'); }, function (st) { return penetrationDesc(st, 'pPen', STR(40)); }, 'pPen'],
+      [STR(259), function (st) { return statFmt(st.mPen, STAT_CAPS.mPen, '%'); }, function (st) { return penetrationDesc(st, 'mPen', STR(12)); }, 'mPen'],
+      [STR(260), function (st) { return statFmt(st.hit, null, '%'); }, STR(261), 'hit'],
+      [STR(262), function (st) { return statFmt(st.aspd, ASPD_CAP, '/s.1f'); }, function () { return STR(264, capText(ASPD_CAP, STR(263))); }, 'aspd'],
+      [STR(265), function (st) { return statFmt(st.cdr, STAT_CAPS.cdr, '%.1f'); }, STR(266, capText(STAT_CAPS.cdr, '%')), 'cdr'],
+      [STR(267), function (st) { return statFmt(st.castSpeed, STAT_CAPS.castSpeed, '%.1f'); }, STR(268, capText(STAT_CAPS.castSpeed, '%')), 'castSpeed'],
+      [STR(269), function (st) { return statFmt(passivePanelValue(st, 'lifesteal', st.lifesteal), STAT_CAPS.lifesteal, 'raw1'); }, function () { return drainDesc('lifesteal'); }, 'lifesteal'],
+      [STR(270), function (st) { return statFmt(passivePanelValue(st, 'manaSteal', st.manaSteal), STAT_CAPS.manaSteal, 'raw1'); }, function () { return drainDesc('manaSteal'); }, 'manaSteal'],
+      [STR(271), function (st) { return statFmt(st.eliteDmg, null, '%', true); }, STR(272), 'eliteDmg'],
+      [STR(273), function (st) { return statFmt(st.bossDmg, null, '%', true); }, STR(274), 'bossDmg'],
+      [STR(275), function (st) { return statFmt(st.normalDmg, null, '%', true); }, STR(276), 'normalDmg'],
+      [STR(277), function (st) { return statFmt(st.dmgVsElem.fire, null, '%', true); }, STR(278), 'dmgVsFire'],
+      [STR(279), function (st) { return statFmt(st.dmgVsElem.ice, null, '%', true); }, STR(280), 'dmgVsIce'],
+      [STR(281), function (st) { return statFmt(st.dmgVsElem.lightning, null, '%', true); }, STR(282), 'dmgVsLightning'],
+      [STR(283), function (st) { return statFmt(st.dmgVsElem.poison, null, '%', true); }, STR(284), 'dmgVsPoison'],
+      [STR(285), function (st) { return statFmt(st.dmgVsElem.light, null, '%', true); }, STR(286), 'dmgVsLight'],
+      [STR(287), function (st) { return statFmt(st.dmgVsElem.dark, null, '%', true); }, STR(288), 'dmgVsDark'],
+      [STR(289), function (st) { return statFmt(st.dmgVsElem.earth, null, '%', true); }, STR(290), 'dmgVsEarth'],
+      [STR(291), function (st) { return statFmt(passivePanelElement(st, 'fire'), null, '%', true); }, STR(292), 'elemDmgFire'],
+      [STR(293), function (st) { return statFmt(passivePanelElement(st, 'ice'), null, '%', true); }, STR(294), 'elemDmgIce'],
+      [STR(295), function (st) { return statFmt(passivePanelElement(st, 'lightning'), null, '%', true); }, STR(296), 'elemDmgLightning'],
+      [STR(297), function (st) { return statFmt(passivePanelElement(st, 'poison'), null, '%', true); }, STR(298), 'elemDmgPoison'],
+      [STR(299), function (st) { return statFmt(passivePanelElement(st, 'light'), null, '%', true); }, STR(300), 'elemDmgLight'],
+      [STR(301), function (st) { return statFmt(passivePanelElement(st, 'dark'), null, '%', true); }, STR(302), 'elemDmgDark'],
+      [STR(303), function (st) { return statFmt(passivePanelElement(st, 'earth'), null, '%', true); }, STR(304), 'elemDmgEarth'],
+      [STR(305), function (st) { return statFmt(st.aoeDmg, null, '%', true); }, STR(306), 'aoeDmg']
     ]
   },
   {
     title: STR(307), rows: [
-      [STR(308), function (st) { return statFmt(st.def, null); }, function (st) { return defenseStatDesc(st, STR(309), '物理防禦', 'def', 'defPct'); }],
-      [STR(310), function (st) { return statFmt(st.mdef, null); }, function (st) { return defenseStatDesc(st, STR(311), '魔法防禦', 'mdef', 'mdefPct'); }],
+      [STR(308), function (st) { return statFmt(st.def, null); }, function (st) { return defenseStatDesc(st, STR(309), '物理防禦', 'def', 'defPct'); }, 'defFlat'],
+      [STR(310), function (st) { return statFmt(st.mdef, null); }, function (st) { return defenseStatDesc(st, STR(311), '魔法防禦', 'mdef', 'mdefPct'); }, 'mdefFlat'],
       [STR(312), function (st) { return statFmt(passivePanelValue(st, 'damageRed', 0), null, '%.1f'); }, STR(313)],
       [STR(314), function (st) { return statFmt(st.globalDmgRed, null); }, function (st) {
         var reduction = globalDamageReduction(st.globalDmgRed) * 100;
         var capNote = GLOBAL_DMG_RED_CAP > 0 ? STR(315, GLOBAL_DMG_RED_CAP) : '';
         return STR(316, capNote, pctStrFloor4GlobalDmgRed(reduction));
-      }],
-      [STR(317), function (st) { return statFmt(st.normalDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'normalDmgRed', STR(318)); }],
-      [STR(319), function (st) { return statFmt(st.eliteDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'eliteDmgRed', STR(320)); }],
-      [STR(321), function (st) { return statFmt(st.bossDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'bossDmgRed', 'BOSS'); }],
-      [STR(322), function (st) { return statFmt(st.blockRate, STAT_CAPS.blockRate, '%'); }, STR(323, capText(STAT_CAPS.blockRate, '%'))],
-      [STR(324), function (st) { return statFmt(blockDmgReduction(st.blockDmgRed, st.blockDmgRedCap), st.blockDmgRedCap === undefined ? blockDmgRedTotalCap() : st.blockDmgRedCap, '%'); }, function (st) { return STR(325, capText(st && st.blockDmgRedCap !== undefined ? st.blockDmgRedCap : blockDmgRedTotalCap(), '%')); }],
-      [STR(326), function (st) { return statFmt(st.evasion, STAT_CAPS.evasion, '%'); }, STR(327, capText(STAT_CAPS.evasion, '%'))],
+      }, 'globalDmgRed'],
+      [STR(317), function (st) { return statFmt(st.normalDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'normalDmgRed', STR(318)); }, 'normalDmgRed'],
+      [STR(319), function (st) { return statFmt(st.eliteDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'eliteDmgRed', STR(320)); }, 'eliteDmgRed'],
+      [STR(321), function (st) { return statFmt(st.bossDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'bossDmgRed', 'BOSS'); }, 'bossDmgRed'],
+      [STR(322), function (st) { return statFmt(st.blockRate, STAT_CAPS.blockRate, '%'); }, STR(323, capText(STAT_CAPS.blockRate, '%')), 'blockRate'],
+      [STR(324), function (st) { return statFmt(blockDmgReduction(st.blockDmgRed, st.blockDmgRedCap), st.blockDmgRedCap === undefined ? blockDmgRedTotalCap() : st.blockDmgRedCap, '%'); }, function (st) { return STR(325, capText(st && st.blockDmgRedCap !== undefined ? st.blockDmgRedCap : blockDmgRedTotalCap(), '%')); }, 'blockDmgRed'],
+      [STR(326), function (st) { return statFmt(st.evasion, STAT_CAPS.evasion, '%'); }, STR(327, capText(STAT_CAPS.evasion, '%')), 'evasion'],
       [STR(328), function (st) { return statFmt(st.tenacity, STAT_CAPS.tenacity, '%'); }, function () {
         return STR(329, capText(STAT_CAPS.tenacity, '%'));
-      }],
-      [STR(330), function (st) { return statFmt(st.shieldEff, null, '%', true); }, STR(331)],
-      [STR(332), function (st) { return statFmt(st.pRes, null, '%'); }, function (st) { return STR(333, resistanceReductionDesc(st, st.pRes, physicalResistanceReduction)); }],
-      [STR(334), function (st) { return statFmt(st.mRes, null, '%'); }, function (st) { return STR(335, resistanceReductionDesc(st, st.mRes, magicResistanceReduction)); }],
-      [STR(336), function (st) { return statFmt(st.resist.fire, null, '%'); }, function (st) { return elementResistDesc(st, 'fire', STR(24)); }],
-      [STR(337), function (st) { return statFmt(st.resist.ice, null, '%'); }, function (st) { return elementResistDesc(st, 'ice', STR(1)); }],
-      [STR(338), function (st) { return statFmt(st.resist.lightning, null, '%'); }, function (st) { return elementResistDesc(st, 'lightning', STR(27)); }],
-      [STR(339), function (st) { return statFmt(st.resist.poison, null, '%'); }, function (st) { return elementResistDesc(st, 'poison', STR(29)); }],
-      [STR(340), function (st) { return statFmt(st.resist.light, null, '%'); }, function (st) { return elementResistDesc(st, 'light', STR(3)); }],
-      [STR(341), function (st) { return statFmt(st.resist.dark, null, '%'); }, function (st) { return elementResistDesc(st, 'dark', '暗影'); }],
-      [STR(342), function (st) { return statFmt(st.resist.earth, null, '%'); }, function (st) { return elementResistDesc(st, 'earth', STR(5)); }],
+      }, 'tenacity'],
+      [STR(330), function (st) { return statFmt(st.shieldEff, null, '%', true); }, STR(331), 'shieldEff'],
+      [STR(332), function (st) { return statFmt(st.pRes, null, '%'); }, function (st) { return STR(333, resistanceReductionDesc(st, st.pRes, physicalResistanceReduction)); }, 'pRes'],
+      [STR(334), function (st) { return statFmt(st.mRes, null, '%'); }, function (st) { return STR(335, resistanceReductionDesc(st, st.mRes, magicResistanceReduction)); }, 'mRes'],
+      [STR(336), function (st) { return statFmt(st.resist.fire, null, '%'); }, function (st) { return elementResistDesc(st, 'fire', STR(24)); }, 'resFire'],
+      [STR(337), function (st) { return statFmt(st.resist.ice, null, '%'); }, function (st) { return elementResistDesc(st, 'ice', STR(1)); }, 'resIce'],
+      [STR(338), function (st) { return statFmt(st.resist.lightning, null, '%'); }, function (st) { return elementResistDesc(st, 'lightning', STR(27)); }, 'resLightning'],
+      [STR(339), function (st) { return statFmt(st.resist.poison, null, '%'); }, function (st) { return elementResistDesc(st, 'poison', STR(29)); }, 'resPoison'],
+      [STR(340), function (st) { return statFmt(st.resist.light, null, '%'); }, function (st) { return elementResistDesc(st, 'light', STR(3)); }, 'resLight'],
+      [STR(341), function (st) { return statFmt(st.resist.dark, null, '%'); }, function (st) { return elementResistDesc(st, 'dark', '暗影'); }, 'resDark'],
+      [STR(342), function (st) { return statFmt(st.resist.earth, null, '%'); }, function (st) { return elementResistDesc(st, 'earth', STR(5)); }, 'resEarth'],
       [STR(343), function (st) { return statFmt(st.resist.ctrl, STAT_CAPS.ctrlRes, '%'); }, STR(344, capText(STAT_CAPS.ctrlRes, '%'))]
     ]
   },
   {
     title: STR(345), rows: [
-      [STR(346), function (st) { return statFmt(st.ccRed, STAT_CAPS.ccRed, '%'); }, STR(347, capText(STAT_CAPS.ccRed, '%'))],
-      [STR(348), function (st) { return statFmt(st.moveSpeed, STAT_CAPS.moveSpeed, '%', true); }, STR(349, capText(STAT_CAPS.moveSpeed, '%', true))],
-      [STR(350), function (st) { return statFmt(st.loot, null, '%', true); }, STR(351)],
-      [STR(352), function (st) { return statFmt(st.xpBonus, null, '%', true); }, STR(353)],
-      [STR(354), function (st) { return statFmt(st.goldBonus, null, '%', true); }, STR(355)],
-      [STR(356), function (st) { return statFmt(st.luck, STAT_CAPS.luck, 'raw1'); }, STR(357, capText(STAT_CAPS.luck, ''))],
-      [STR(358), function (st) { return statFmt(st.enhanceSuccess, null, '%', true); }, STR(359)],
-      [STR(360), function (st) { return statFmt(st.decomposeYield, null, '%', true); }, STR(361)],
-      [STR(362), function (st) { return statFmt(st.hybridMutation, STAT_CAPS.hybridMutation, '%'); }, STR(363, capText(STAT_CAPS.hybridMutation, '%'))],
-      [STR(364), function (st) { return statFmt(st.enrageThreshold, STAT_CAPS.enrageThreshold, '%', true); }, STR(365, capText(STAT_CAPS.enrageThreshold, '%', true))],
-      [STR(366), function (st) { return statFmt(st.affixCap, STAT_CAPS.affixCap, '%'); }, STR(367)],
-      [STR(368), function (st) { return statFmt(st.gemEff, null, '%', true); }, STR(369)]
+      [STR(346), function (st) { return statFmt(st.ccRed, STAT_CAPS.ccRed, '%'); }, STR(347, capText(STAT_CAPS.ccRed, '%')), 'ccRed'],
+      [STR(348), function (st) { return statFmt(st.moveSpeed, STAT_CAPS.moveSpeed, '%', true); }, STR(349, capText(STAT_CAPS.moveSpeed, '%', true)), 'moveSpeed'],
+      [STR(350), function (st) { return statFmt(st.loot, null, '%', true); }, STR(351), 'loot'],
+      [STR(352), function (st) { return statFmt(st.xpBonus, null, '%', true); }, STR(353), 'xpBonus'],
+      [STR(354), function (st) { return statFmt(st.goldBonus, null, '%', true); }, STR(355), 'goldBonus'],
+      [STR(356), function (st) { return statFmt(st.luck, STAT_CAPS.luck, 'raw1'); }, STR(357, capText(STAT_CAPS.luck, '')), 'luck'],
+      [STR(358), function (st) { return statFmt(st.enhanceSuccess, null, '%', true); }, STR(359), 'enhanceSuccess'],
+      [STR(360), function (st) { return statFmt(st.decomposeYield, null, '%', true); }, STR(361), 'decomposeYield'],
+      [STR(362), function (st) { return statFmt(st.hybridMutation, STAT_CAPS.hybridMutation, '%'); }, STR(363, capText(STAT_CAPS.hybridMutation, '%')), 'hybridMutation'],
+      [STR(364), function (st) { return statFmt(st.enrageThreshold, STAT_CAPS.enrageThreshold, '%', true); }, STR(365, capText(STAT_CAPS.enrageThreshold, '%', true)), 'enrageThreshold'],
+      [STR(366), function (st) { return statFmt(st.affixCap, STAT_CAPS.affixCap, '%'); }, STR(367), 'affixCap'],
+      [STR(368), function (st) { return statFmt(st.gemEff, null, '%', true); }, STR(369), 'gemEff']
     ]
   }
 ];
+
+// 平時併入其他面板數值的詞條，僅在配置開放投點時才需要獨立列。
+function addPointStatRows(groups) {
+  function extra(group, key, after, read) {
+    var def = AFFIX_POOL[key];
+    if (!def || !def.pointValue || affixIsAllLocked(key)) return;
+    var rows = groups[group].rows;
+    var index = rows.findIndex(function (row) { return row[3] === after; });
+    // 百分比列緊接定值列，沿用相同圖示與翻譯。
+    var label = key.endsWith('Pct') ? rows[index][0] + '%' : def.name;
+    rows.splice(index + 1, 0, [label, function (st) {
+      return statFmt(read ? read(st) : st.A && st.A[key] || 0, null, '%', true);
+    }, '', key]);
+  }
+  extra(0, 'hpPct', 'hpFlat');
+  extra(1, 'atkPct', 'atkFlat');
+  extra(1, 'matkPct', 'matkFlat');
+  extra(1, 'dmgVsWind', 'dmgVsEarth', function (st) { return st.dmgVsElem.wind; });
+  extra(1, 'elemDmgWind', 'elemDmgEarth', function (st) { return passivePanelElement(st, 'wind'); });
+  extra(2, 'defPct', 'defFlat');
+  extra(2, 'mdefPct', 'mdefFlat');
+  extra(2, 'resAll', 'resEarth');
+  extra(2, 'resWind', 'resEarth', function (st) { return st.resist.wind; });
+}
+addPointStatRows(STAT_GROUPS);
 
 /* ============ 主線任務表（2026-08-05 任務系統） ============
    唯一資料來源：config/CSV/Task.csv（config/Excel/Task.xlsx 編輯後跑「套用參數.bat」回寫）。

@@ -94,6 +94,7 @@ function newGameState() {
     player: {
       level: 1, xp: 0,
       reincarnations: 0,
+      attributeAllocations: {},
       talents: { levels: {} },
       gold: INITIAL_GOLD, scrap: INITIAL_SCRAP, essence: INITIAL_ESSENCE, ancientEssence: 0, soulOrigin: 0,
       dust: 0,                // 魔塵（神鑄材料）
@@ -294,6 +295,30 @@ function gainXp(n) {
     p.xp = normalizePlayerXpValue(p.xp);
   }
   return settlePlayerXp();
+}
+
+// 正數投入、負數退回，0 重置單項。長按的最後一批只結算實際可動用的點數。
+function adjustAttributePoints(key, delta) {
+  var p = G.player;
+  if (typeof key !== 'string' || !Number.isSafeInteger(delta) || !attributePointValue(key) ||
+      !affixAvailableAtLevel(key, zeroRebirthLevel(p.level, p.reincarnations))) return STR(2639);
+  var state = attributePointState(p);
+  var before = state.allocated[key] || 0;
+  var limit = delta > 0 ? Math.min(state.available, attributePointRoom(key, getStats())) : 0;
+  var next = delta === 0 ? 0 : before + clamp(delta, -before, limit);
+  if (next !== before) {
+    if (next) state.allocated[key] = next;
+    else delete state.allocated[key];
+    p.attributeAllocations = state.allocated;
+    state.available -= next - before;
+    markStatsDirty();
+    if (typeof FIELD !== 'undefined' && FIELD && FIELD.player) {
+      var st = getStats();
+      FIELD.player.hp = Math.min(FIELD.player.hp, st.hp);
+      FIELD.player.mp = Math.min(FIELD.player.mp, st.mp);
+    }
+  }
+  return { available: state.available, allocated: next };
 }
 
 /* ---- 轉生 ----

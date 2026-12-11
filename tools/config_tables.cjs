@@ -212,7 +212,7 @@ function parseSharedStrings(xml) {
   });
   return out;
 }
-function parseSheet(xml, shared) {
+function parseSheet(xml, shared, formatNumber) {
   xml = stripNsPrefix(xml);
   const rows = [];
   xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g, (m, rowAttr, inner) => {
@@ -230,7 +230,7 @@ function parseSheet(xml, shared) {
       if (t === 's') { if (vm) val = shared[parseInt(vm[1], 10)] || ''; }
       else if (t === 'inlineStr') { let s = ''; body.replace(/<t[^>]*>([\s\S]*?)<\/t>/g, (x, y) => { s += y; return ''; }); val = decodeXml(s); }
       else if (t === 'str') { if (vm) val = decodeXml(vm[1]); }
-      else { if (vm) val = vm[1]; }
+      else if (vm) val = formatNumber && (!t || t === 'n') ? formatNumber(vm[1]) : vm[1];
       cells[colIndex(refM[1])] = val; return '';
     });
     rows[rowIdx] = cells; return '';
@@ -238,7 +238,7 @@ function parseSheet(xml, shared) {
   for (let r = 0; r < rows.length; r++) if (!rows[r]) rows[r] = [];
   return rows;
 }
-function resolveFirstSheetPath(entries) {
+function resolveFirstSheet(entries) {
   const wb = stripNsPrefix(entries['xl/workbook.xml'] ? entries['xl/workbook.xml'].toString('utf8') : '');
   const rels = stripNsPrefix(entries['xl/_rels/workbook.xml.rels'] ? entries['xl/_rels/workbook.xml.rels'].toString('utf8') : '');
   const relMap = {};
@@ -251,19 +251,23 @@ function resolveFirstSheetPath(entries) {
   });
   const sheets = [];
   wb.replace(/<sheet\b[^>]*\/?>/g, (tag) => {
-    const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1] || ''; sheets.push({ rid }); return '';
+    const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1] || '';
+    const name = (/\bname="([^"]*)"/.exec(tag) || [])[1] || '';
+    sheets.push({ rid, name }); return '';
   });
   const chosen = sheets[0]; if (!chosen) throw new Error('xlsx 無工作表');
   let target = relMap[chosen.rid]; if (!target) throw new Error('找不到工作表關聯');
   target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
-  return 'xl/' + target;
+  return { path: 'xl/' + target, name: chosen.name };
 }
 function readXlsxRows(xlsxPath) {
   const buf = fs.readFileSync(xlsxPath);
   const entries = readZipEntries(buf);
   const shared = parseSharedStrings(entries['xl/sharedStrings.xml'] ? entries['xl/sharedStrings.xml'].toString('utf8') : '');
-  const sheetPath = resolveFirstSheetPath(entries);
-  const rows = parseSheet(entries[sheetPath].toString('utf8'), shared);
+  const sheet = resolveFirstSheet(entries);
+  // 參數表與專用 CSV 匯出器共用數值格式，避免 Excel 公式快取帶入浮點尾數。
+  const formatNumber = sheet.name === 'game_parameters' ? require('./xlsx_to_csv.cjs').cleanNum : null;
+  const rows = parseSheet(entries[sheet.path].toString('utf8'), shared, formatNumber);
   const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
   return rows.map(r => { const o = []; for (let c = 0; c < width; c++) o.push(r[c] == null ? '' : r[c]); return o; });
 }
@@ -833,7 +837,7 @@ SCHEMAS.Equipment_Affix = {
   // 「出現部位」欄表頭帶多行中文說明（rowGetter 取第一行對應欄名，其餘為給使用者看的註解）
   header: ['池', 'id', '名稱', '基礎值', '每級成長', '百分比', '權重', '戰力權重', '最低稀有度',
     '出現部位\n空白＝不限（全部部位）\nweapon＝主／副武器；helmet＝頭盔\nshoulder＝肩甲；chest＝胸甲；belt＝腰帶\ngloves＝護手；wrist＝手腕；legs＝護腿\nboots＝靴子；ring＝戒指 I／II；amulet＝項鍊\nall_lock＝全鎖定（不會出現在任何裝備部位上，也不會出現在屬性面板）\n多部位用 ; 分隔，例如 ring;amulet＝戒指與項鍊',
-    '每階perR', '屬性桶stats', '說明', '效果類型', '關聯技能', '限定武器類型', '效果參數JSON'],
+    '每階perR', '屬性桶stats', '說明', '效果類型', '關聯技能', '限定武器類型', '效果參數JSON', '屬性投點增加值'],
   extract(src) {
     const AFFIX_POOL = evalLiteral(extractLiteral(src, 'AFFIX_POOL').literal);
     const PASSIVE_POOL = evalLiteral(extractLiteral(src, 'PASSIVE_POOL').literal);
@@ -844,7 +848,8 @@ SCHEMAS.Equipment_Affix = {
       const a = AFFIX_POOL[id];
       rows.push(['詞條池', id, a.name, numStr(a.base), numStr(a.lv), boolCell(!!a.pct), numStr(a.weight),
         SCORE_WEIGHTS[id] == null ? '' : numStr(SCORE_WEIGHTS[id]),
-        a.minR == null ? '' : numStr(a.minR), a.slots ? joinList(a.slots) : '', '', '', '', '', '', '', '']);
+        a.minR == null ? '' : numStr(a.minR), a.slots ? joinList(a.slots) : '', '', '', '', '', '', '', '',
+        a.pointValue == null ? '' : numStr(a.pointValue)]);
     });
     // 防呆：SCORE_WEIGHTS 若出現「非詞條 id」的鍵（目前沒有），仍需落表以免 round-trip 遺失
     Object.keys(SCORE_WEIGHTS).forEach(id => {
@@ -860,6 +865,7 @@ SCHEMAS.Equipment_Affix = {
       const g = GODFORGE_POOL[id];
       rows.push(['神鑄特效', id, g.name, numStr(g.base), '', '', '', '', '', '', '', g.stats ? joinList(g.stats) : '', g.desc, '', '', '', '']);
     });
+    rows.forEach(r => { if (r.length < this.header.length) r.push(''); });
     return rows;
   },
   rebuild(dataRows, header) {
@@ -873,6 +879,12 @@ SCHEMAS.Equipment_Affix = {
           lv: toNum(get(r, '每級成長')), pct: toBool(get(r, '百分比')), weight: toNum(get(r, '權重')) };
         if (get(r, '最低稀有度').trim() !== '') o.minR = toNum(get(r, '最低稀有度'));
         const slots = splitList(get(r, '出現部位')); if (slots.length) o.slots = slots;
+        const point = get(r, '屬性投點增加值').trim();
+        if (point) {
+          o.pointValue = Number(point);
+          if (!Number.isFinite(o.pointValue) || o.pointValue <= 0)
+            throw new Error('Equipment_Affix ' + id + ' 屬性投點增加值須為正數或留白');
+        }
         affix.push('  ' + id + ': ' + jsLit(o));
         // 「戰力權重」欄：空白＝不列入 SCORE_WEIGHTS（評分以 1 計）
         if (get(r, '戰力權重').trim() !== '') weights.push('  ' + id + ': ' + numStr(toNum(get(r, '戰力權重'))));
