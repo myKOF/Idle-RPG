@@ -2306,7 +2306,7 @@ function skillDanger(state, sf, memo, ctx) {
       該項到上限才換下一項）。評估器量不到這類屬性的價值，所以用固定比例。
    ② 其餘點數：掛不住（skillDanger，與技能「生存群組」同一把尺：最近 60 分鐘死 ≥ 3 次且最高關沒前進，或推關卡點判定生存不足）
       投生存增幅最高的那項；掛得住投輸出增幅最高的那項。該模式全部是 0（例如都到上限）就改看另一項。
-   每次決策只投一項，量為 max(minBatch, 可用點數 × batchFrac)，下一輪重新評估（遞減報酬會反映出來）。 */
+   每輪投 可用點數 × batchFrac（策略設 1＝全投），最好的那項到上限就接著投下一名；下一輪重新評估。 */
 function planAttributes(state, cfg, memo, ruleId) {
   var out = [];
   var P = pathVal(state, cfg.panel || 'panels.attrPlan');
@@ -2316,6 +2316,7 @@ function planAttributes(state, cfg, memo, ruleId) {
   if (state.ctx) state.ctx.attrDanger = danger;
   var roomOf = function (k) { var r = P.keys[k] && P.keys[k].room; return r === -1 ? Infinity : (Number(r) || 0); };
   var sp = cfg.special;
+  var avail = Number(P.available) || 0;
   if (sp && sp.keys && !danger && (Number(P.reinc) || 0) >= (Number(sp.fromReinc) || 0)) {
     var target = Math.floor((Number(P.budget) || 0) * (Number(sp.share) || 0));
     var cur = 0;
@@ -2323,29 +2324,36 @@ function planAttributes(state, cfg, memo, ruleId) {
     for (var sj = 0; sj < sp.keys.length && cur < target; sj++) {
       var sk = sp.keys[sj], sr = roomOf(sk);
       if (!(sr > 0)) continue;
-      var sn = Math.min(P.available, target - cur, sr);
+      var sn = Math.min(avail, target - cur, sr);
       if (sn > 0) {
         out.push({ name: 'player.adjustAttribute', args: { key: sk, delta: sn }, ruleId: ruleId });
-        return out;
+        avail -= sn; cur += sn;
       }
     }
   }
   var special = {};
   if (sp && sp.keys) for (var sx = 0; sx < sp.keys.length; sx++) special[sp.keys[sx]] = 1;
+  var taken = {};
   var pick = function (metric, other) {
     var best = null, bv = 0, bo = 0;
     for (var k in P.keys) {
-      if (special[k] || !(roomOf(k) > 0)) continue;
+      if (special[k] || taken[k] || !(roomOf(k) > 0)) continue;
       var v = Number(P.keys[k][metric]) || 0, o = Number(P.keys[k][other]) || 0;
       if (v > bv + 1e-12 || (best !== null && Math.abs(v - bv) <= 1e-12 && o > bo)) { best = k; bv = v; bo = o; }
     }
     return best;
   };
-  var key = danger ? (pick('dEhp', 'dOff') || pick('dOff', 'dEhp')) : (pick('dOff', 'dEhp') || pick('dEhp', 'dOff'));
-  if (!key) return out;
-  var batch = Math.max(Number(cfg.minBatch) || 5, Math.ceil(P.available * ((typeof cfg.batchFrac === 'number') ? cfg.batchFrac : 0.25)));
-  var n = Math.min(P.available, roomOf(key), batch);
-  if (n > 0) out.push({ name: 'player.adjustAttribute', args: { key: key, delta: n }, ruleId: ruleId });
+  /* 這一輪要投的量：batchFrac 1＝全投（使用者 2026-12-11「直接全投吧…反正隨時能改，而且沒成本的」）。
+     最好的那項到上限還有剩，就接著投下一名，同一輪投完。 */
+  var left = Math.min(avail, Math.max(Number(cfg.minBatch) || 1,
+    Math.ceil(avail * ((typeof cfg.batchFrac === 'number') ? cfg.batchFrac : 1))));
+  while (left > 0) {
+    var key = danger ? (pick('dEhp', 'dOff') || pick('dOff', 'dEhp')) : (pick('dOff', 'dEhp') || pick('dEhp', 'dOff'));
+    if (!key) break;
+    taken[key] = 1;
+    var n = Math.min(left, roomOf(key));
+    if (n > 0) { out.push({ name: 'player.adjustAttribute', args: { key: key, delta: n }, ruleId: ruleId }); left -= n; }
+  }
   return out;
 }
 

@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 const { createPolicy } = require(path.join(__dirname, '..', 'scripts/sim/policy.js'));
 
-const CFG = { panel: 'panels.attrPlan', batchFrac: 0.25, minBatch: 5,
+const CFG = { panel: 'panels.attrPlan', batchFrac: 1,
   danger: { deaths: 'panels.battle.lootStats.sources.field.deaths', windowMin: 60, maxDeaths: 3 },
   special: { keys: ['gemEff', 'xpBonus'], fromReinc: 2, share: 0.2 } };
 const pol = () => createPolicy({ name: 't', decideEveryGameSec: 1, needPanels: [], lists: {},
@@ -30,33 +30,32 @@ function st(o) {
 }
 const cmds = (p, s) => p.decide(s).map((c) => c.args.key + '+' + c.args.delta);
 
-test('掛得住：投輸出增幅最高的；量是可用點數的 1/4（最少 5），不超過該項上限', () => {
-  assert.deepEqual(cmds(pol(), st({ available: 100 })), ['critRate+25']);
-  assert.deepEqual(cmds(pol(), st({ available: 400 })), ['critRate+30'], '暴擊率只剩 30 點空間');
-  assert.deepEqual(cmds(pol(), st({ available: 3 })), ['critRate+3']);
+test('掛得住：可用點數全投給輸出增幅最高的；到上限就接著投下一名', () => {
+  assert.deepEqual(cmds(pol(), st({ available: 20 })), ['critRate+20']);
+  assert.deepEqual(cmds(pol(), st({ available: 100 })), ['critRate+30', 'int+70'], '暴擊率只剩 30 點空間，其餘給智力');
 });
 
 test('掛不住（最近 60 分鐘死 3 次以上）：改投生存增幅最高的', () => {
   const p = pol();
   p.decide(st({ available: 100, deaths: 0, t: 100 }));
-  assert.deepEqual(cmds(p, st({ available: 100, deaths: 5, t: 200 })), ['hpPct+25']);
+  assert.deepEqual(cmds(p, st({ available: 100, deaths: 5, t: 200 })), ['hpPct+100']);
 });
 
 test('特殊屬性：2 轉以前不投；2 轉起掛得住時先補到總點數 20%，依清單順序', () => {
-  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 1 })), ['critRate+25'], '1 轉：不碰特殊屬性');
-  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 2 })), ['gemEff+100']);
-  assert.deepEqual(cmds(pol(), st({ available: 500, budget: 1000, reinc: 2, allocated: { gemEff: 150 } })), ['gemEff+50'], '補到 200 點為止');
-  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 3, allocated: { gemEff: 120, xpBonus: 80 } })), ['critRate+25'], '已滿 20%：回到傷害');
+  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 1 })), ['critRate+30', 'int+70'], '1 轉：不碰特殊屬性');
+  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 2 })), ['gemEff+100'], '總點數 1000 的 20%＝200，這一輪的 100 點全給鑲嵌率');
+  assert.deepEqual(cmds(pol(), st({ available: 500, budget: 1000, reinc: 2, allocated: { gemEff: 150 } })), ['gemEff+50', 'critRate+30', 'int+420'], '補到 200 點為止，剩下的同一輪投傷害');
+  assert.deepEqual(cmds(pol(), st({ available: 100, budget: 1000, reinc: 3, allocated: { gemEff: 120, xpBonus: 80 } })), ['critRate+30', 'int+70'], '已滿 20%：回到傷害');
   const capped = Object.assign({}, KEYS, { gemEff: { room: 10, dOff: 0, dEhp: 0 } });
-  assert.deepEqual(cmds(pol(), st({ available: 300, budget: 1000, reinc: 2, keys: capped })), ['gemEff+10'], '到上限前先投滿');
+  assert.deepEqual(cmds(pol(), st({ available: 300, budget: 1000, reinc: 2, keys: capped })), ['gemEff+10', 'xpBonus+190', 'critRate+30', 'int+70'], '鑲嵌率到上限換經驗，補滿 20% 後剩下投傷害');
   const full = Object.assign({}, KEYS, { gemEff: { room: 0, dOff: 0, dEhp: 0 } });
-  assert.deepEqual(cmds(pol(), st({ available: 300, budget: 1000, reinc: 2, keys: full })), ['xpBonus+200'], '鑲嵌率到上限：換下一項');
+  assert.deepEqual(cmds(pol(), st({ available: 300, budget: 1000, reinc: 2, keys: full })), ['xpBonus+200', 'critRate+30', 'int+70'], '鑲嵌率到上限：換下一項');
 });
 
 test('特殊屬性：掛不住時先顧生存，不投特殊屬性', () => {
   const p = pol();
   p.decide(st({ available: 100, budget: 1000, reinc: 3, deaths: 0, t: 100 }));
-  assert.deepEqual(cmds(p, st({ available: 100, budget: 1000, reinc: 3, deaths: 9, t: 200 })), ['hpPct+25']);
+  assert.deepEqual(cmds(p, st({ available: 100, budget: 1000, reinc: 3, deaths: 9, t: 200 })), ['hpPct+100']);
 });
 
 test('沒有可投點數、或全部增幅為 0 時不送指令', () => {
