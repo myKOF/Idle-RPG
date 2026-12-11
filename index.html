@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
   <link rel="stylesheet" href="css/achievements.css?v=20261130-session-new-v2">
   <link rel="stylesheet" href="css/world-map.css?v=20261203-stage-auto-tip-v1">
-  <link rel="stylesheet" href="css/divine-forge.css?v=20261118-ui-palette">
+  <link rel="stylesheet" href="css/divine-forge.css?v=20261212-legendary-enchant-v1">
   <link rel="stylesheet" href="css/equipment-chaos.css?v=1.0.7">
   <link rel="stylesheet" href="css/equipment-tooltip.css?v=20261118-tooltip-quality-color">
   <link rel="stylesheet" href="css/intro.css?v=20261118-intro-width">
@@ -322,8 +322,15 @@
               <button type="button" id="forge-mode-ancient" class="btn active" data-str="2155"></button>
               <button type="button" id="forge-mode-equip" class="btn" data-str="2154"></button>
               <button type="button" id="forge-mode-gem" class="btn" data-str="2156"></button>
+              <button type="button" id="forge-mode-enchant" class="btn" data-str="2646"></button>
               <button type="button" id="forge-mode-imprint" class="btn" data-str="2157"></button>
             </div>
+            <div id="forge-enchant-summary" hidden></div>
+            <dialog id="forge-enchant-menu" aria-labelledby="forge-enchant-title">
+              <div class="forge-enchant-menu-head"><h3 id="forge-enchant-title" data-str="2649"></h3><button type="button" class="btn" id="forge-enchant-close" data-str="155"></button></div>
+              <div id="forge-enchant-current"></div>
+              <div id="forge-enchant-options"></div>
+            </dialog>
             <div id="forge-stage">
               <div id="forge-log" class="forge-log" role="log" aria-live="polite"></div>
               <div class="forge-aura" aria-hidden="true"><b class="fa-ray"></b><u class="fa-ground"></u><i></i><i></i><i></i><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></div>
@@ -1286,11 +1293,11 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261210-background-first-frame-v1"></script>
   <script src="js/util.js?v=20261211-chest-overflow-v1"></script>
-  <script src="js/strings_data.js?v=b04826c8"></script>
+  <script src="js/strings_data.js?v=a8be2674"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
-  <script src="js/data.js?v=20261211-legendary-mythic-v1"></script>
+  <script src="js/data.js?v=20261212-legendary-enchant-v1"></script>
   <script src="js/status.js?v=20261211-shared-combat-v1"></script>
   <script src="js/runeword_data.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
@@ -1356,7 +1363,7 @@
   <script src="js/ui-forged-fx.js?v=20261210-inventory-pool-v1"></script>
   <script src="js/ui-sound.js?v=20261210-bronze-chest-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261211-point-controls-v1"></script>
+  <script src="js/ui.js?v=20261212-legendary-enchant-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261211-task-attribute-points-v1"></script>
@@ -1374,7 +1381,7 @@
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
   <!-- ?? Worker ???????? main.js ????????? -->
-  <script src="js/worker/protocol.js?v=20261211-chest-batch-v1"></script>
+  <script src="js/worker/protocol.js?v=20261212-legendary-enchant-v1"></script>
   <script src="js/storage.js?v=20261210-desktop-autosave-v1"></script>
   <script src="js/save_origin.js?v=20261117-fixed-canvas-save-schema-v1"></script>
   <!-- 多分頁鎖必須早於 bridge 與 main：那兩支的開機工作改由它決定何時執行 -->
@@ -1384,7 +1391,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261211-legendary-mythic-v1"></script>
+  <script src="js/bridge.js?v=20261212-legendary-enchant-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

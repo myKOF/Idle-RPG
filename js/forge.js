@@ -1,6 +1,6 @@
 'use strict';
 if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']'; }; } // STR 安全網：單檔載入時的備援，真正的實作在 js/strings.js
-/* 四功能神鑄。素材入槽時移出庫存；成功率材料只預選，執行時才依功能扣除。 */
+/* 神鑄。素材入槽時移出庫存；執行時才依功能扣除材料。 */
 function forgeMigrateState(data, scanSeen) {
   var f = data.forge;
   if (f && f.version === 2) {
@@ -63,7 +63,7 @@ function forgeUnlocked() {
   return !!f.unlocked;
 }
 function forgeOperationUnlocked(mode) {
-  return !!DIVINE_FORGE_MODES[mode] && forgeUnlocked() && reincarnationCount() >= divineForgeUnlock(mode);
+  return !!DIVINE_FORGE_MODES[mode] && forgeUnlocked() && progressReached(G.player.level, reincarnationCount(), 1, divineForgeUnlock(mode));
 }
 function forgeLog(msg, cls) {
   var f = forgeState();
@@ -84,6 +84,7 @@ function forgeSetOperation(mode) {
   forgeState().auto = false;
   forgeState().operation = mode;
   forgeState().result = null;
+  delete forgeState().enchantTargets;
   forgeCapRecipeStones(forgeRateInfo());
   UI.dirty.forge = true;
   return null;
@@ -145,6 +146,7 @@ function forgePlaceItem(id) {
     UI.dirty.equip = UI.dirty.header = true;
   } else f.slots[slot] = G.inventory.splice(index, 1)[0];
   f.result = null;
+  if (f.operation === 'enchant') f.enchantTargets = [];
   forgeDustCount();
   UI.dirty.forge = UI.dirty.inv = true;
   return null;
@@ -203,6 +205,7 @@ function forgeRemoveItem(index) {
   else if (f.operation === 'ancient') forgeReturnAncientItem(it, f.equipmentOrigin);
   else forgeReturnItem(it);
   if (f.equipmentOrigin && f.equipmentOrigin.itemId === it.id) delete f.equipmentOrigin;
+  if (f.operation === 'enchant') delete f.enchantTargets;
   forgeDustCount();
   UI.dirty.forge = true;
   return null;
@@ -316,6 +319,11 @@ function forgeValidate() {
     items.forEach(function (g) { counts[g.type] = (counts[g.type] || 0) + 1; });
     if (Object.keys(counts).length !== 2 || Object.keys(counts).some(function (t) { return counts[t] !== DIVINE_FORGE.gemPerType; })) return STR(2166, GEM_FORGE_MAX_LEVEL, DIVINE_FORGE.gemPerType);
   } else if (items.some(function (it) { return it.locked || !divineForgeItemEligible(it, mode) || (mode === 'equip' && it.rarity !== items[0].rarity); })) return STR(2164);
+  if (mode === 'enchant') {
+    var targets = Array.isArray(f.enchantTargets) ? f.enchantTargets : [], passives = divineForgeEnchantPassives(items[0]), pool = passiveKeysForItem(items[0]);
+    if (targets.length !== passives.length || passives.some(function (_, i) { return pool.indexOf(targets[i]) < 0 || targets.indexOf(targets[i]) !== i; })) return STR(2650);
+    if (!divineForgeEnchantInfo(f).remaining) return STR(2651);
+  }
   var info = forgeRateInfo();
   if (!info || f.stones !== info.stones || divineForgeMaterialOwned(mode, G.player) < info.materialCost) return STR(2309, divineForgeMaterialName(mode));
   if (G.player.gold < info.cost) return STR(1267, fmt(info.cost), fmt(G.player.gold));
@@ -330,7 +338,7 @@ function startForge() {
   var error = forgeValidate();
   if (error) return error;
   f.result = null;
-  f.crafting = { startedAt: Date.now(), durationMs: DIVINE_FORGE_DURATION_MS };
+  f.crafting = { startedAt: Date.now(), durationMs: f.operation === 'enchant' ? DIVINE_FORGE.enchantDurationMs : DIVINE_FORGE_DURATION_MS };
   UI.dirty.forge = true;
   return null;
 }
@@ -339,6 +347,7 @@ function doForge() {
   if (f.crafting) return STR(2209);
   var error = forgeValidate();
   if (error) return error;
+  if (f.operation === 'enchant') return forgeEnchantOnce();
   var mode = f.operation, items = f.slots.filter(Boolean), counts = {}, info = forgeRateInfo(), origin = f.equipmentOrigin;
   if (mode === 'gem') items.forEach(function (g) { counts[g.type] = (counts[g.type] || 0) + 1; });
   G.player.gold -= info.cost;
@@ -417,5 +426,45 @@ function forgeTick(now) {
     return;
   }
   // 每個Tick最多結算一次；背景節流／離線不追補大量不可見的自動消耗。
-  if (f.auto) forgeAutoNext();
+  if (f.operation === 'enchant' && divineForgeEnchantInfo(f).remaining) {
+    var nextError = startForge();
+    if (nextError) forgeLog(nextError, 'warn');
+  } else if (f.auto) forgeAutoNext();
+}
+
+function forgeSetEnchantTarget(index, key) {
+  var f = forgeState(), it = f.slots[0];
+  if (f.crafting) return STR(2209);
+  if (f.operation !== 'enchant' || !forgeOperationUnlocked('enchant')) return STR(2160, divineForgeUnlock('enchant'));
+  if (!it || !divineForgeItemEligible(it, 'enchant') || !Number.isInteger(index) || index < 0 || index >= divineForgeEnchantPassives(it).length || passiveKeysForItem(it).indexOf(key) < 0) return STR(2650);
+  var targets = Array.isArray(f.enchantTargets) ? f.enchantTargets.slice() : [];
+  if (targets.some(function (target, i) { return i !== index && target === key; })) return STR(2650);
+  targets[index] = key;
+  f.enchantTargets = targets;
+  UI.dirty.forge = true;
+  return null;
+}
+function forgeStopEnchant() {
+  var f = forgeState();
+  if (f.operation !== 'enchant') return STR(2650);
+  delete f.crafting;
+  UI.dirty.forge = true;
+  return null;
+}
+function forgeEnchantOnce() {
+  var f = forgeState(), it = f.slots[0], info = divineForgeEnchantInfo(f);
+  var passives = divineForgeEnchantPassives(it), pool = passiveKeysForItem(it), used = [];
+  passives.forEach(function (p, i) { if (info.matched[i]) used.push(p.key); });
+  passives.forEach(function (p, i) {
+    if (info.matched[i]) return;
+    var key = pick(pool.filter(function (candidate) { return used.indexOf(candidate) < 0; }));
+    p.key = key;
+    used.push(key);
+  });
+  G.player.ancientEssence -= info.materialCost;
+  var after = divineForgeEnchantInfo(f);
+  forgeLog(STR(after.remaining ? 2652 : 2653, passives.map(function (p) { return PASSIVE_POOL[p.key].name; }).join(' / '), info.materialCost), after.remaining ? '' : 'good');
+  if (typeof markStatsDirty === 'function') markStatsDirty();
+  UI.dirty.header = UI.dirty.forge = true;
+  return null;
 }

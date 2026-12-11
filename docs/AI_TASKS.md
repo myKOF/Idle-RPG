@@ -1,3 +1,17 @@
+## LEGENDARY-ENCHANT-20261212 — 五轉傳奇附魔
+
+- Owner：Codex；Done，單人處理。使用者指定五轉開放，在神聖刻印之前新增傳奇附魔：R6～R11單件裝備選擇部位適用的目標特效，每兩秒隨機一次，命中各自停止，雙格不同目標且未命中格各付一份太古精華。
+- 前置：現行神鑄Worker計時、裝備自身及刻印傳奇欄位、passiveKeysForItem合法池；fetch與逐檔衝突預檢乾淨。允許神鑄data／forge／UI／CSS、Worker協議與必要快取、String／game_parameters／system_unlock來源與衍生、參數套用、相關回歸、協議文件、LV與本段。禁止修改其他玩法、特效池資格、素材、其他任務及develop／main。
+- 驗收：五轉邊界、所有品質費用、單雙格與不重覆目標、同輪結算及先命中鎖定、精華不足、停止／重入／換頁／讀檔／暫停、安全退料、兩秒演出、正式Worker與畫面；Excel原生儲存正常重開、來源／CSV一致、參數錨點、相關回歸、Build、String及Git差異檢查。完成後獨立Commit，交使用者審閱整合。
+- 交付：沿現有forge法陣與Worker，既有自身／刻印傳奇各對應一個目標格，使用passiveKeysForItem合法池，不加入停用或真言專屬效果。雙格同輪隨機且結果不同；當前效果等於目標即鎖定為深橘，剩餘格按單價扣款。每輪結算前重驗，無金幣費用，保留裝備、刻印及其他屬性；全部命中、材料不足或手動停止即停，停止取消尚未結算輪。取回或換模式清目標。新增指令setEnchantTarget／stopEnchant與協議v95（105條），沿原暫停／存讀計時，不大量追扣過期輪。
+- 配置：game_parameters新增318～319、system_unlock新增1/5、String新增2646～2661；Excel16.0原生儲存並正常重開兩次，原有17,650格的值／公式／有效樣式一致，僅新增來源列。CSV與衍生同步。`node tools/apply_params.cjs --write`零待改，`node tools/apply_params.cjs`685個值一致、0待改／錨點問題；`--check-anchors`擾動635個數值，685個錨點各命中一次。String2644條／a8be2674，主頁、Worker、Bridge與編輯器共用String快取同步。沒有素材異動，不需素材庫Commit。
+- 修改檔案：js/data.js、forge.js、ui.js、strings_data.js、bridge.js及worker/protocol.js、sim.worker.js；index.html、css/divine-forge.css；三份Excel／CSV；tools/apply_params.cjs、tools/vfx/editor/index.html、scripts/sim/command_coverage.json；新增legendary-enchant回歸與既有forge-shared-inventory、system-unlocks、worker-protocol期待；LV、Worker協議與本段。唯讀檢查規範／Workflow／Codex、item／formula／save／main、system-unlocks／解鎖提示、熔爐純顯示、模擬引擎、配置／String／Excel管線、相關回歸及headless工具，未改其他玩法或素材。
+- 專項：`node --test --test-reporter=tap tests/legendary-enchant.test.cjs`16/16，含六品質費用、雙格先後及同輪命中、無重覆、非法／缺目標、餘額不足與結算前花掉、停止與重入、換模式退料、過期與暫停／存讀、純投影、調整費用與速度。相關16套用`node --test --test-concurrency=4 --test-reporter=tap`執行138項，130通過、8失敗；8項為刻印舊數值與長按fixture缺uiRenderingSuspended，均在原版78fda568重現。另一次功能／Worker／解鎖與共用背包組73/73通過，之後補入雙格同輪命中且專項重跑全過。
+- 全庫：`node --test --test-concurrency=4 --test-reporter=tap "tests/*.test.cjs"`自然完成，6,924項中6,106通過、816失敗、2略過，約818秒，未停止任何測試。1項新增命令覆蓋登記已補並在最終相關回歸通過；813個失敗名稱在原版唯讀載入重現。另1項forge-duration舊測試假設70%必定成功，以相同失敗骰值確認新舊皆會失敗；1項VFX black-hole回寫HTTP fetch暫時失敗，本版與原版單獨重跑均通過。原版失敗檔227份共2,857項，2,041通過、815失敗、1略過。沒有改權威配置或放寬斷言掩蓋既有問題，不宣稱全庫通過。
+- 畫面：IAB沒有backend，依既有launchHeadless使用隔離靜音Edge及合成存檔，沒有讀寫玩家存檔。真實指標點擊驗證兩目標格、131個合法選項、禁止重覆、深橘鎖定、2秒扣100精華、停止與取回；1400及800寬畫面及置中可捲動選單目視檢查。水晶與擴散CSS動畫均為2秒，與Worker共用duration，頁面例外0。一次重驗因未取得分頁失敗，延長啟動等候後重驗成功，所有測試瀏覽器、伺服器及本次Excel均已關閉；使用者原有Excel保留，未建立桌面螢幕擷取工作階段。
+- 建置／交接：`npm.cmd run build`828檔通過，最後局部JS／測試另跑node --check；String寫死文字0，`apply_strings --check`與Git差異檢查通過。已完成差異自我檢查，可交使用者審閱合併；沒有本項未完成程式修改，完整真人存檔／安裝包未驗收。獨立提交為本段所在`[Codex] feat: 新增五轉傳奇附魔與雙特效目標洗鍊`，SHA見交付；不合併或推送develop／main。遊戲重載後生效；若正開啟VFX編輯器，先保留未存內容再重載以讀取共用String新版，Preset及其格式未變。正式測試程式保留。
+- 清理限制：已核對絕對路徑與非junction，但自動核准審查以「blocked by policy」拒絕遞迴刪除本次tmp/legendary-enchant，沒有更具體原因。清理整段未執行，不改工具或重試刪除；臨時診斷、原始備份、TAP與PNG原位保留、不提交。所有本次執行的測試／原生Excel／瀏覽器／伺服器均已結束。
+
 ## SYNC-ALL-AI-20261211 — 整合開箱效能、屬性介面與模擬投點策略
 
 - Owner：Codex，整合。使用者輸入 `1`；起點 develop `0087de6c7f19dd291b225e2b8748fdbd5cebdb4c`，三個固定AI工作區皆乾淨。先合併 Codex `16f3e276e24960180df482ec525822ced774c9ab` 的5筆開箱／屬性／平衡更新，原合併樹與來源樹 `dfcefaa6adc9f7e304c46ebc261c69c44752a773` 相同，建立 `f0747009`。再合併 Claude `a61ae8ea9ad342c56141820bcc6ae038d03225a8` 的2筆屬性投點策略更新；文字合併乾淨，原整合樹與試跑 `45d6821edfef245a19ebe7eb8b12cfa0ee0d9fac` 一致。

@@ -488,8 +488,8 @@ for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn'
     scalarValue('data', reincVar, u.reinc, reincVar + '（system_unlock）');
   };
   bind('神鑄系統', 'FORGE_UNLOCK_LEVEL', 'FORGE_UNLOCK_REINCARNATION');
-  // 神鑄四功能（太古精鑄／裝備神鑄／神級寶石／神聖刻印）：只看轉生次數，等級欄必須填 1。
-  [['裝備神鑄', 'equipUnlock'], ['太古精鑄', 'ancientUnlock'], ['神級寶石', 'gemUnlock'], ['神聖刻印', 'imprintUnlock']].forEach(([sysName, field]) => {
+  // 神鑄各功能只看轉生次數，等級欄必須填 1。
+  [['裝備神鑄', 'equipUnlock'], ['太古精鑄', 'ancientUnlock'], ['神級寶石', 'gemUnlock'], ['傳奇附魔', 'enchantUnlock'], ['神聖刻印', 'imprintUnlock']].forEach(([sysName, field]) => {
     const u = systemUnlock(sysName);
     if (Number(u.level) !== 1) throw new Error('system_unlock.csv 「' + sysName + '」只支援轉生次數門檻，等級欄必須是 1（目前 ' + u.level + '）');
     objFieldMLValue('data', 'DIVINE_FORGE = {', field, u.reinc, '神鑄（system_unlock）');
@@ -527,6 +527,8 @@ for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn'
     ['第二條太古精鑄詞條的太古精華消耗倍率', 'ancientSecondEssenceMult'],
     ['太古精鑄最終成功率門檻', 'ancientEssenceThreshold1', 'ancientEssenceThreshold2'],
     ['太古精鑄各門檻的太古精華消耗倍率', 'ancientEssenceMult1', 'ancientEssenceMult2'],
+    ['傳奇附魔太古精華消耗', 'enchantR6Cost', 'enchantR7Cost', 'enchantR8Cost', 'enchantR9Cost', 'enchantR10Cost', 'enchantR11Cost'],
+    ['傳奇附魔每輪時間', 'enchantDurationMs'],
   ];
   const values = {};
   for (const [name, ...fields] of rows) {
@@ -549,6 +551,9 @@ for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn'
     sacredAffixWeight, ancientAffixWeight, sacredSocketWeight, extraAffixWeight,
     extraAncientWeight, legendaryWeight, refundWeight,
   } = values;
+  ['enchantR6Cost', 'enchantR7Cost', 'enchantR8Cost', 'enchantR9Cost', 'enchantR10Cost', 'enchantR11Cost', 'enchantDurationMs'].forEach(field => {
+    if (!Number.isSafeInteger(values[field]) || values[field] <= 0) throw Error('傳奇附魔消耗與時間必須為正整數：' + field);
+  });
   if (!Number.isInteger(equipCount) || equipCount < 1 || equipCount > 6) throw Error('裝備神鑄所需裝備件數必須為1～6整數');
   if (!Number.isInteger(gemPerType) || gemPerType < 1 || gemPerType > 3) throw Error('神級寶石每種素材寶石顆數必須為1～3整數');
   if (singleCount !== 1) throw Error('太古精鑄與神聖刻印所需裝備件數必須為1');

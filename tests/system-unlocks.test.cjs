@@ -17,7 +17,7 @@ function context() {
 }
 const state = (turn = 0, level = 1) => ({ player: { reincarnations: turn, level }, forge: {}, tower: { highest: 0 } });
 
-test('新局初始功能不刷提示；神鑄四頁按正式門檻各自解鎖', () => {
+test('新局初始功能不刷提示；神鑄五頁按正式門檻各自解鎖', () => {
   const c = context();
   assert.deepEqual(plain(c.systemUnlockSnapshot(state())).available, []);
   const modes = turn => Array.from(c.systemUnlockSnapshot(state(turn)).available).filter(key => key.startsWith('forge.'));
@@ -25,7 +25,7 @@ test('新局初始功能不刷提示；神鑄四頁按正式門檻各自解鎖',
   assert.deepEqual(modes(2), ['forge.ancient']);
   assert.deepEqual(modes(3), ['forge.ancient', 'forge.equip']);
   assert.deepEqual(modes(4), ['forge.ancient', 'forge.equip', 'forge.gem']);
-  assert.deepEqual(modes(5), ['forge.ancient', 'forge.equip', 'forge.gem', 'forge.imprint']);
+  assert.deepEqual(modes(5), ['forge.ancient', 'forge.equip', 'forge.gem', 'forge.enchant', 'forge.imprint']);
   c.DIVINE_FORGE.imprintUnlock = 8;
   assert.ok(!c.systemUnlockSnapshot(state(7)).available.includes('forge.imprint'));
   assert.ok(c.systemUnlockSnapshot(state(8)).available.includes('forge.imprint'));

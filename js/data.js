@@ -10,6 +10,14 @@ var DIVINE_FORGE = {
   ancientUnlock: 2,
   gemUnlock: 4,
   imprintUnlock: 5,
+  enchantUnlock: 5,
+  enchantDurationMs: 2000,
+  enchantR6Cost: 100,
+  enchantR7Cost: 200,
+  enchantR8Cost: 300,
+  enchantR9Cost: 400,
+  enchantR10Cost: 600,
+  enchantR11Cost: 1000,
   equipMythicRate: 35,
   equipGenesisRate: 25,
   equipChaosRate: 15,
@@ -51,7 +59,7 @@ var DIVINE_FORGE = {
   legendaryWeight: 4,
   refundWeight: 18
 };
-var DIVINE_FORGE_MODES = { ancient: 2155, equip: 2154, gem: 2156, imprint: 2157 };
+var DIVINE_FORGE_MODES = { ancient: 2155, equip: 2154, gem: 2156, enchant: 2646, imprint: 2157 };
 function divineForgeBaseRarity(r) { return r === 8 ? 6 : r === 9 ? 7 : r === 11 ? 10 : r; }
 function rarityRank(r) { return r; }
 // 僅用於維持重編前以品質編號計算的費用／附魔係數；排序與篩選一律使用新編號。
@@ -91,10 +99,26 @@ function divineForgeItemEligible(it, mode) {
   if (r !== 6 && r !== 7 && r !== 10) return false;
   if (mode === 'equip') return !isGodforgedRarity(it.rarity);
   if (mode === 'ancient') return divineForgeAncientCount(it) < ANCIENT_FORGE_LIMIT && (!it.affixes || divineForgeAncientCandidates(it).length > 0);
+  if (mode === 'enchant') return it.rarity >= PASSIVE_MIN_RARITY && divineForgeEnchantPassives(it).length > 0 && passiveKeysForItem(it).length >= divineForgeEnchantPassives(it).length;
   return mode === 'imprint';
 }
-function divineForgeMaterialKey(mode) { return mode === 'ancient' ? 'ancientEssence' : 'dust'; }
-function divineForgeMaterialName(mode) { return STR(mode === 'ancient' ? 13 : 100); }
+function divineForgeEnchantPassives(it) {
+  if (!it) return [];
+  var out = [];
+  if (it.passive) out.push(it.passive);
+  if (it.imprint && it.imprint.kind === 'legendary' && !it.imprint.inactive && it.imprint.passive) out.push(it.imprint.passive);
+  return out;
+}
+function divineForgeEnchantInfo(f) {
+  var it = f && f.slots && f.slots[0], targets = f && Array.isArray(f.enchantTargets) ? f.enchantTargets : [];
+  var passives = divineForgeEnchantPassives(it);
+  var matched = passives.map(function (p, i) { return !!targets[i] && p.key === targets[i]; });
+  var remaining = matched.filter(function (v) { return !v; }).length;
+  var unitCost = it ? Number(DIVINE_FORGE['enchantR' + it.rarity + 'Cost']) || 0 : 0;
+  return { matched: matched, remaining: remaining, unitCost: unitCost, materialCost: unitCost * remaining };
+}
+function divineForgeMaterialKey(mode) { return mode === 'ancient' || mode === 'enchant' ? 'ancientEssence' : 'dust'; }
+function divineForgeMaterialName(mode) { return STR(mode === 'ancient' || mode === 'enchant' ? 13 : 100); }
 function divineForgeMaterialOwned(mode, player) {
   return Math.max(0, Math.floor(Number(player && player[divineForgeMaterialKey(mode)]) || 0));
 }
@@ -111,6 +135,7 @@ function divineForgeRateInfo(f, owned) {
   if (!DIVINE_FORGE_MODES[mode]) return null;
   var first = (f.slots || []).filter(Boolean)[0];
   if (!first) return null;
+  if (mode === 'enchant') return Object.assign({ mode: mode, base: 0, per: 0, maxStones: 0, affordableStones: 0, stones: 0, dust: 0, total: 0, cost: 0 }, divineForgeEnchantInfo(f));
   var tier = divineForgeBaseRarity(first.rarity);
   var suffix = tier === 6 ? 'Mythic' : tier === 7 ? 'Genesis' : 'Chaos';
   var base = mode === 'gem' ? DIVINE_FORGE.gemRate : DIVINE_FORGE[(mode === 'equip' ? 'equip' : 'single') + suffix + 'Rate'];
