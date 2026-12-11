@@ -1,4 +1,6 @@
-# Worker 協議 v95
+# Worker 協議 v96
+
+v96（2026-12-12 傳奇附魔背包資格）：`inv.items[]`新增布林`forgeEnchantEligible`，由Worker以完整裝備呼叫正式資格判斷，主端不再拿缺少passive／imprint的精簡物品誤判不可附魔。資格不包含鎖定及作業中限制，主端另行判斷，放入指令仍以真裝備重驗。同次面板依品質、部位、武器類型及有效傳奇數共用資格，不保存跨次快取；合法池改動立即反映。格線差異比對包含該欄，明細仍按detailIds索取，不回傳整包傳奇／詞條。指令數105、玩法與存檔不變。
 
 v95（2026-12-12 傳奇附魔）：`forge.setOperation` 新增 `enchant`。新增 `forge.setEnchantTarget({slotIndex:int, passiveKey:str})`（slotIndex 0～1）及 `forge.stopEnchant({})`，指令共105條。成功回null，非法目標、重覆目標、未開放或製作中回錯誤字串。沿用 `forge.start` 及 `craftProgress`，每輪時間由 DIVINE_FORGE.enchantDurationMs 提供。`forge.forge.enchantTargets` 依裝備自身／刻印傳奇順序保存目標鍵；以目前效果是否等於目標判斷鎖定，`rate` 提供 matched、remaining、unitCost、materialCost。雙格同輪各隨機一次且結果不同；已命中格保留並不扣材料。每輪結算前重驗，依尚未命中格數扣太古精華，不花金幣、不銷毀裝備。全部命中、材料不足或手動停止即停止；停止取消尚未結算的輪。沿用既有暫停及讀檔計時，離線過期每Tick最多結算一輪。
 
@@ -222,7 +224,7 @@ v35 新增可選 `battle.field.player._sgRevival = {startAt, endAt}`（GT 秒）
 panel { name:'inv', params:{ detailIds?: [id, ...], full?: true, items?: false, itemEvaluation?: false } }
   → { items: [{ id, rarity, slot, level, upgrade, synthesized, locked,
                 name, weaponType, enchant, enchants, kind, ancientCount,
-                ancientForgeCount, ancientForgeOrders, score?, slots? }],
+                ancientForgeCount, ancientForgeOrders, forgeEnchantEligible, score?, slots? }],
       details: { <id>: <完整裝備> } | null,
       count, cap, settings, equipment, viewEquipment }
 ```

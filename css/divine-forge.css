@@ -6,17 +6,36 @@
 .forge-mode-tabs { display:flex; gap:4px; padding:4px; border:0; border-bottom:1px solid #23262d; border-radius:0; background:#0e1013; position:relative; z-index:3; }
 #forge-enchant-summary { padding:8px 12px; white-space:pre-line; color:var(--afl-text-soft); font-size:12px; line-height:1.6; }
 #forge-enchant-summary[hidden],.forge-auto-control[hidden] { display:none; }
-#tab-forge .forge-enchant-target { border-color:#cc9a59; background:#241d17e6; color:#f7d9a7; padding:3px; overflow:hidden; }
-#tab-forge .forge-enchant-target span { font-size:clamp(9px,1.3cqw,13px); line-height:1.2; overflow-wrap:anywhere; }
-#tab-forge .forge-enchant-target.is-matched { border-color:var(--ancient-affix-color,#fb923c); background:#813b12ed; color:#ffd3a8; box-shadow:inset 0 0 14px #fb923c55,0 0 10px #fb923c66; }
+#tab-forge .forge-enchant-target { border-color:#cc9a59; background:#241d17e6; color:#f7d9a7; padding:3px; overflow:visible; }
+#tab-forge .forge-enchant-placeholder { font-size:clamp(9px,1.3cqw,13px); line-height:1.2; overflow-wrap:anywhere; }
+#tab-forge .forge-enchant-target.is-targeted { border:2px solid #ff9b35; background:#3d200ee8; box-shadow:inset 0 0 12px #ff9b3540,0 0 9px #ff8a28,0 0 22px #ff7a2855; animation:forge-enchant-target-glow 2s ease-in-out infinite; }
+#tab-forge .forge-enchant-glyph { font-size:clamp(22px,4cqw,38px); color:#ffe2a1; line-height:1; text-shadow:0 0 7px #ff9b35,0 0 15px #ff7b22; }
+#tab-forge .forge-enchant-target-name { position:absolute; left:calc(100% + 12px); top:50%; transform:translateY(-50%); width:max-content; max-width:clamp(64px,17cqw,150px); padding:4px 7px; border-radius:3px; background:#16110cd9; color:#ffd393; font-size:clamp(10px,1.6cqw,14px); line-height:1.5; white-space:normal; overflow-wrap:anywhere; text-align:left; text-shadow:0 1px 2px #000; pointer-events:none; }
+#tab-forge .forge-enchant-target.is-matched { border-color:var(--ancient-affix-color,#fb923c); background:#813b12ed; color:#ffd3a8; box-shadow:inset 0 0 14px #fb923c55,0 0 10px #fb923c99; animation:none; }
+@keyframes forge-enchant-target-glow { 50% { box-shadow:inset 0 0 16px #ffb65366,0 0 15px #ff9c35,0 0 29px #ff7a2877; } }
+@media (prefers-reduced-motion:reduce) { #tab-forge .forge-enchant-target.is-targeted { animation:none; } }
 #tab-forge .forge-enchant-target:disabled { opacity:1; filter:none; }
 #forge-enchant-menu { position:fixed; inset:0; margin:auto; width:min(720px,90vw); max-height:80vh; box-sizing:border-box; padding:16px; color:var(--afl-text,#eee); background:var(--afl-card,#181b23); border:1px solid #ba884b; border-radius:10px; }
 #forge-enchant-menu::backdrop { background:#000a; }
 .forge-enchant-menu-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .forge-enchant-menu-head h3 { margin:0; font-size:16px; }
 #forge-enchant-current { margin:12px 0; color:var(--legendary-color,#fb923c); font-size:13px; }
-#forge-enchant-options { display:grid; gap:6px; max-height:60vh; overflow:auto; }
-#tab-forge .forge-enchant-option { white-space:normal; text-align:left; height:auto; min-height:40px; padding:9px 12px; line-height:1.5; }
+#forge-enchant-options { display:grid; gap:7px; max-height:60vh; overflow:auto; padding-right:5px; scrollbar-gutter:stable; }
+.forge-enchant-category { border:1px solid #5b4c33; border-radius:4px; background:#171819; }
+.forge-enchant-category summary { display:flex; align-items:center; gap:12px; min-height:56px; padding:7px 12px; color:#f1d39b; font-size:16px; font-weight:600; cursor:pointer; list-style:none; }
+.forge-enchant-category summary::-webkit-details-marker { display:none; }
+.forge-enchant-category summary::after { content:'▸'; color:#c6a56d; }
+.forge-enchant-category[open] summary::after { transform:rotate(90deg); }
+.forge-enchant-category summary:focus-visible { outline:2px solid #ffb45d; outline-offset:-2px; }
+.forge-enchant-category-icon { width:44px; height:44px; flex:none; border:1px solid #c6954e; border-radius:5px; overflow:hidden; box-shadow:0 0 7px #d7933426; }
+.forge-enchant-category-icon .skill-icon-img { display:block; width:100%; height:100%; object-fit:contain; }
+.forge-enchant-category-count { margin-left:auto; color:#b5a282; font-size:12px; }
+.forge-enchant-tree { position:relative; padding:4px 9px 10px 17px; border-top:1px solid #423a29; }
+.forge-enchant-tree::before { content:''; position:absolute; left:29px; top:0; bottom:30px; width:2px; background:linear-gradient(#bd8d42,#e0b874,#78552d); }
+#tab-forge .forge-enchant-option { position:relative; display:flex; align-items:center; gap:16px; width:100%; border:1px solid transparent; border-radius:3px; background:transparent; color:#e6dfcc; font:inherit; font-size:13px; white-space:normal; text-align:left; min-height:44px; padding:9px 8px; line-height:1.6; cursor:pointer; }
+#tab-forge .forge-enchant-option:hover,#tab-forge .forge-enchant-option:focus-visible { border-color:#b48b45; background:#3a2c1680; outline:none; }
+#tab-forge .forge-enchant-option.active { border-color:#dc9a42; background:#50341780; }
+.forge-enchant-node { width:13px; height:13px; flex:none; transform:rotate(45deg); border:2px solid #ffe09b; background:linear-gradient(135deg,#fff4b3,#e5a742 45%,#a74320); box-shadow:0 0 5px #e7a34799; }
 #tab-forge .forge-enchant-option:disabled { opacity:.4; cursor:default; }
 #tab-forge .forge-mode-tabs .btn { flex:1 1 0; white-space:normal; min-height:32px; padding:4px 8px; font-size:var(--bs-button-size); }
 /* 舞台須與整張面板同寬；不可繼承舊版880px置中容器，否則left:0的日誌仍會向右內縮。 */

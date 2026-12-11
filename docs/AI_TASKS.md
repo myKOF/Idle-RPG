@@ -10,6 +10,34 @@
 - 建置與範圍：`npm.cmd run build`834檔通過，`node tools/string-table/build_string_csv.cjs --check`顯示文字寫死0，Git差異檢查通過。唯讀查核共通規範／Workflow／Codex、forge／data／player／save、Worker協議與面板、ui-gem-workshop／ui-gem-resonance、ashen-forge樣式、上述既有回歸與Build／衝突／瀏覽器工具。修改10檔為ui／item／gems.css、首頁／Bridge／Worker快取、新專項與共鳴DOM替身、LV與本段；分段提交，不納入附魔／配置／圖示等另一案未完成內容。純CSS繪圖沿用既有寶石PNG，沒有新增素材檔，無素材庫提交。
 - 交接：已知限制為上述1項來源既有靜態測試失敗、未跑全庫／真人存檔完整遊戲或安裝包。程式與專項已完成，待獨立提交後可由使用者審閱合併；建議重載後從寶石庫點神級卡片，或於裝備寶石頁查看新框。不合併或推送develop／main；Commit為本段所在`[Codex] feat: 顯示神級寶石並新增七彩外框`，SHA見交付。
 
+## ENCHANT-CATEGORY-MENU-20261212 — 分類樹、目標高亮與Esc優先關閉
+
+- Owner：Codex；Done，單人處理。使用者要求傳奇特效選單按Esc先關閉、選定目標後橘框高亮／星形圖示／旁側名稱，選單改技能圖示分類與下一層特效，依最新Equipment_Affix分類，補攻擊／防禦／其它同品質原創圖示。接續並保留ENCHANT-INVENTORY-UI的所有未提交修正；新規格取代該案選後固定文字，未選時仍用傳奇特效。
+- 前置與資料：本副本使用者Equipment_Affix.xlsx／CSV讀取比對243列完全一致，data既有23行同步更動保留；另有批次匯出的CSV換行及Task末尾空列，不覆寫來源或偷偷刪除。表內type為attack／defense／other與元素，技能id在relatedSkill；已提出分類細節確認。ui.js快取與Claude50582b8c同行修改的裁決沿前案待回覆，本輪已再請求本次統一快取授權，獨立工作繼續。
+- 允許ui、divine-forge.css、data／Bridge／Worker／index必要快取、前案協議／文件／測試、tests/legendary-enchant-menu.test.cjs、tests/legendary-enchant-inventory.test.cjs、tools/skill-icons的分類繪圖與匯出工具、images/skills/attack.png／defense.png／other.png、Equipment_Affix使用者更新、LV、VFX來源紀錄及本段。新圖示與繪圖來源／授權紀錄同步解析到的素材庫並獨立提交，保留所有使用者需要的既有修改。禁止修改合法池／裝備資格／洗鍊成本／數值、任意改分類表來迎合程式、其它進行中成果或合併推送。
+- 預檢：已fetch且逐檔檢查。Claude50582b8c的UI效能函式與本案背包／附魔／Esc分段互不重疊，需三方試跑；divine-forge.css、繪圖工具、新圖示、新測試及VFX紀錄無其他來源。避免改String來源，通用標籤重用71／72／104，技能名／圖沿現有SKILLS2與技能圖示；不引入外部素材。
+- 驗收：真實Esc事件順序與連按、分類展開與可鍵盤操作、合法池完整且不重覆／不露停用項、第二目標去重、刷新／換裝／切頁／讀檔與作業中關閉選單；選前文字、選後星形橘框＋名稱、命中深橘與雙格名不互遮。新三圖同規格／原創來源及雙倉庫雜湊，分類來源一致、前案背包資格回歸、Build／String／Git與實際畫面驗證，最後獨立提交。
+- 使用者最新裁決：已確認將attack／defense／other全部填入「關聯技能」，現行Excel／CSV及data同步一致；實作統一只讀relatedSkill，type不參與選單分組。使用者已明確授權統一同行快取並提交，ui共用版號採20261212-ui-enchant-divine-gems-auto-perf-v1，前案阻塞解除；另一對話寶石頁的獨立修改仍保留並分段提交。
+- 實作：26個原生details／summary分類、點選向下展開菱形節點列表，當前目標所在分類重開時展開；沿用既有合法池，不加入停用或符文專屬項，另一格目標保持禁選。未知分類安全落其他。選後星形與旁側名稱、CSS橘框2秒光暈，命中停止脈動改深橘底，減少動態用靜態亮框，已登記VFX來源。Esc先關原生dialog並阻止本次遊戲選單；原生cancel同步清理。實機鍵盤另發現Enter被既有迷你視窗快捷鍵攔截，已將dialog[open]納入其保留區，補驗關閉後原快捷鍵恢復。
+- 三圖：先以IAB嘗試但無backend，依規範用隔離靜音Edge確認RPG Mote Studio為48×48像素動畫編輯器；現有技能為專案Canvas原創平滑圖示，依imagegen技能的原生圖示擴充判斷，沿既有SkillIconPainter新增交叉雙劍、冰藍盾牌、紫晶星環三個獨立構圖，同後製／128PNG規格。新增專用匯出工具先寫素材庫ui/legendary-enchant，再複製遊戲images/skills，保留完整繪圖來源與provenance；無外部像素或素材。第一輪匯出遇OffscreenCanvas缺toDataURL，轉標準canvas後成功，未修改原23技能PNG。
+- 驗證：新分類測試7項與前案背包投影12項均通過；分類測試曾誤選已停用fireSpiritShield作為合法範例，查明既有合法池後改驗sunder，不修改資格或資料以配合測試。初輪相關134/134；實機Enter檢查進一步發現本機GM也會攔截，故在dialog內只停止Enter冒泡、保留原生啟用預設，同時保留外部版迷你視窗的dialog守門。最終`node --test --test-concurrency=4 --test-reporter=tap`執行legendary-enchant-menu、legendary-enchant-inventory、legendary-enchant、forge-quality-history、forge-shared-inventory、forge-equipped-inventory、forge-stone-controls、inventory-detail-preservation、inventory-detail-params、esc-shortcut、battle-fullscreen、game-menu、desktop-mini-shortcut、gm-command、worker-protocol、sim-command-coverage、chest-batch-perf、vfx-editor-cache-versions、string-table（tests/*.test.cjs），160/160全過，無略過／取消。
+- 正式畫面：`node tools/verify-legendary-enchant-ui.cjs --out <本聊天visualizations>/legendary-enchant`用隔離靜音Edge與合成存檔開正式index／Worker；實際指標選兩目標、原生Esc先關dialog再開遊戲選單、Enter展開飛刀分類、131個合法選項／另一格去重、三新圖128載入、兩星形／旁側名、深橘命中、2秒演出與扣100精華／停止／取回都通過。1400及800寬目視確認分類樹與目標樣式，窄畫面兩名稱完整位於畫面內且不相交；頁面例外0。初次鍵盤驗證揭露快捷鍵攔截，修復後完整重驗成功；本工具保留為正式可重跑驗證，圖片／JSON保留於聊天visualizations。含刪除timeout.png的複合清理指令被自動核准審查以blocked by policy拒絕，整段未執行；該圖保留，不改工具或重試刪除，其他唯讀檢查獨立執行。
+- 建置與來源：`npm.cmd run build`835檔通過，最後小幅UI／工具／測試另行node --check；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，`config_tables.cjs --apply Equipment_Affix`四個字面值語意差異0，最新Excel／CSV逐列一致。重用String71／72／104／1156，無本輪Excel編修或新文字。使用者分類來源、CSV及data全部保留提交，其他批次CSV只有換行；Task末尾兩個空列保留，不改任何獎勵或規則。
+- 交付檔：UI／divine-forge樣式／data、協議JS與MD／Worker／index快取、三圖、原生繪圖與工作站／專用匯出工具／正式UI驗證工具、前案兩份及本案測試、使用者Equipment_Affix來源／CSV／Task空列、LV／VFX來源紀錄及兩案任務段落。Bridge共用快取已隨另一神級寶石提交003a08a3保存，不重覆改寫。唯讀檢查AI規範／Workflow／Codex、data／formula／forge／GM／mini捷徑、String及配置生成工具、原技能圖／繪圖源、素材庫解析／狀態／SHA與Git預檢。UI與Claude50582b8c三方試跑乾淨且保留附魔／寶石／效能三側函式；index僅已核准的ui快取同行衝突，記錄共用版號即可保留兩側載入。未合併或推送任何分支。
+- 素材庫已先提交ab887d1c（5檔），遊戲與素材庫三PNG及繪圖來源SHA256逐一一致；無其他素材庫修改。遊戲Commit為本段所在`[Codex] feat: 新增傳奇附魔分類選單與目標高亮`，SHA見交付。前案阻塞已解除並納入本次，可由使用者審閱合併；沒有本項未完成程式。未跑全庫、真人存檔／安裝包／原生桌面長時驗收，前案所記ui-worker-panels舊斷言等既有失敗未納入本案全過範圍，不宣稱全庫通過。瀏覽器／伺服器均由finally關閉，無本輪Excel或桌面擷取；清理命令遭上述拒絕後僅做測試瀏覽器唯讀盤點。前案被審查拒絕刪除的tmp與基線不重試。
+
+## ENCHANT-INVENTORY-UI-20261212 — 附魔裝備誤置灰與特效格短標題
+
+- Owner：Codex；Done，後續使用者已授權同行快取並併入ENCHANT-CATEGORY-MENU-20261212交付。使用者回報傳奇附魔頁全裝備暗色，並要求目標格只顯示「傳奇特效」。前置為精簡背包投影缺少passive／imprint，UI卻拿它呼叫完整裝備資格判斷；實際點擊仍可由Worker正確放入。
+- 允許js/ui.js、js/worker/sim.worker.js、js/worker/protocol.js、js/bridge.js、index.html必要快取、tests/legendary-enchant-inventory.test.cjs、tests/worker-protocol.test.cjs、tests/forge-shared-inventory.test.cjs、docs/WORKER_PROTOCOL.md、LV_upgrade_system.md及本段。Worker以完整裝備算資格、只傳布林投影，UI比對與格子置灰讀該欄，完整裝備及指令仍沿用正式驗證；格子用現有String1156，保留目標／目前／命中提示。禁止更改解鎖／合法池／材料／玩法數值、完整背包回傳或玩家存檔。
+- 已fetch與逐檔預檢。Claude的js/ui.js只改2087～2180效能提示，本項改背包格、附魔目標格及格線比對的獨立區段，須三方試跑確認；index.html的ui.js載入快取與Claude同一行（1367附近，對方20261212-auto-perf-v1），依AI_RULES3.2暫不修改該行，獨立程式／測試完成後就具體合併版號請使用者裁決。其他檔案乾淨，不改他人工作區。
+- 驗收：以正式Worker精簡items（無明細）重現與驗證可附魔裝備亮起、缺傳奇／鎖定／製作中維持不可用、單雙格及R6～R11、資格變動觸發重繪、完整物品回退驗證、資格投影不掃整包明細且同類裝備不重算合法池；目標選前／選後／命中時可見文字始終為傳奇特效。同步協議與快取、相關回歸／Build／String及差異檢查，完成後獨立提交供審閱，不合併推送。
+- 實作與驗證：Worker新增forgeEnchantEligible布林投影，以正式divineForgeItemEligible判斷；同次面板相同品質／部位／武器類型／有效傳奇數共用結果，下次重新計算。UI依布林處理置灰並納入格線差異，完整物品仍走正式函式，鎖定與製作中限制保留。目標格固定STR1156，提示／aria-label仍保留目標、目前效果與命中狀態。協議95→96，Worker／Bridge及其首頁快取已同步；ui.js首頁快取行待同值衝突裁決，尚不宣稱可直接重載生效。
+- 新回歸12項修前全敗、修後全過：R6～R11精簡格子與真指令、GM全身13件、缺傳奇／鎖定／低品質／作業中、雙傳奇與僅刻印／停用／合法池不足、資格改變即重繪、明細回應不重繪、40同類共用資格且狀態不變、格子選前／選後／命中固定短標題。指令`node --test --test-reporter=tap tests/legendary-enchant-inventory.test.cjs`。
+- 相關回歸：以`node --test --test-concurrency=4 --test-reporter=tap`執行legendary-enchant-inventory、legendary-enchant、forge-quality-history、inventory-detail-preservation、inventory-detail-params、ui-worker-panels、forge-shared-inventory、forge-equipped-inventory、forge-stone-controls、divine-forge-interaction、newforge-panel-performance、chest-batch-perf、worker-protocol、sim-command-coverage、vfx-editor-cache-versions（tests/*.test.cjs），122項120過2敗。一項舊原碼正規式仍要求直接呼叫完整資格函式，已保持原置灰驗收並改驗投影helper及其正式回退，該檔7/7複驗全過。餘1項ui-worker-panels舊背包原碼正規式，以記憶體讀取HEAD原版比對同樣8項7過1敗，失敗名稱、期待正規式與錯誤代碼相同，非本輪新增問題。
+- 建置與查核：`npm.cmd run build`832檔通過，後續局部測試變動另行node --check；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，git diff --check及差異自我檢查通過。String沿用已登記1156，無Excel／新字串／素材／玩法／存檔修改。已查核規範、Workflow／Codex、data／forge／UI／Worker／Bridge、原有背包明細／協議／快取與測試工具。已修改的UI函式與Claude效能提示段、index其他行三方合併試跑均退出0。本輪無瀏覽器／Excel／擷取／伺服器或落地暫存；未讀寫真人存檔、未跑全庫或安裝包。
+- 後續裁決：使用者已明確授權統一同行快取並提交，依續案改採20261212-ui-enchant-divine-gems-auto-perf-v1，保留各案不同區段程式；本階段修正與新版目標呈現一起驗收及提交，原阻塞已解除。
+
 ## GM-DIVINITY-STONE-20261212 — GM辨識神性之石
 
 - Owner：Codex；Done，單人處理。使用者要求GM指令辨識神性之石；前置為既有dust庫存、白話材料解析與Worker執行流程。

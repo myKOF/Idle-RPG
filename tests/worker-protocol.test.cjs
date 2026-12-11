@@ -141,7 +141,8 @@ test('凍結的 Worker 指令表有 105 條且分類數量固定', () => {
   // v92：新增 battle.combatRating，指令數不變。
   // v93：新增 player.adjustAttribute。
   // v94：大量開箱回傳可轉移的獎勵資料。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 95);
+  // v96：inv精簡投影攜帶附魔資格，指令數不變。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 96);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');

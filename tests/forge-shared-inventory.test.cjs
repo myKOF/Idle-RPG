@@ -115,7 +115,10 @@ test('SHINV-5 神鑄頁的格子點擊是放入法陣、不可鑄造品質置灰
   const body = functionBody('renderInventory');
   assert.match(body, /source = forgeMode \? 'forgeinv' : 'inv'/);
   assert.match(body, /syncInventoryCellPool\([\s\S]*?displayedItems, source, extraClassFor, pendingKeyFor/);
-  assert.match(body, /divineForgeItemEligible\(it, forgeViewMode/);
+  assert.match(body, /forgeViewItemEligible\(it, forgeViewMode/);
+  const eligibility = functionBody('forgeViewItemEligible');
+  assert.match(eligibility, /mode === 'enchant'[\s\S]*typeof it\.forgeEnchantEligible === 'boolean'[\s\S]*return it\.forgeEnchantEligible/);
+  assert.match(eligibility, /return divineForgeItemEligible\(it, mode\)/);
   assert.match(body, /if \(inventoryForgeMode\(\)\) return;\s*if \(UI\.inventoryScrolling\) updateSelectionUI\(paintedCells\);/);
   // 寶石神鑄時背包框藏起來，裝備神鑄才畫背包
   assert.match(functionBody('renderForge'), /if \(!gemMode\) renderInventory\(\);/);

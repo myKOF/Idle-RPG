@@ -1,5 +1,7 @@
 # 不在配置表、但遊戲中有用到的 Preset
 
+- 傳奇附魔目標格：`js/ui.js`依已選目標加入`is-targeted`，`css/divine-forge.css`的`forge-enchant-target-glow`以2秒CSS橘框光暈與簡易星形表示已選；名稱置於格旁。命中後`is-matched`停止脈動並改深橘底，移除目標／取回裝備／切換模式隨節點更新清除，減少動態時保留靜態橘框。純UI原創CSS，不使用戰場Preset或新增特效素材。（2026-12-12）
+
 VFX Editor 的 Preset 下拉會在每個 id 後面標出「它被用在哪裡」，這樣挑 preset 時
 一眼就看得出哪個特效被誰使用、哪些還是孤兒。
 

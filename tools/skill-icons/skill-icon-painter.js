@@ -1469,6 +1469,70 @@
     motes(c, R, 18, [10, 10, 246, 246], ['#c8ffe0', '#8ff5c0'], 1, 2.2);
   };
 
+  /* 傳奇分類：沿用技能圖示的原創繪圖／後製流程，三張各有獨立構圖。 */
+  PAINTERS.attack = function (c, R) {
+    background(c, R, PAL.fire);
+    glowDot(c, 131, 125, 104, '#ff7134', 0.35);
+    swoosh(c, arcPts(128, 133, 94, -2.8, -0.3, 36), 13, '#ff9c45', { taper:'head' });
+    [[58, 195, 198, 46], [198, 195, 63, 48]].forEach(function (p, i) {
+      var pts = linePts(p[0], p[1], p[2], p[3], 30);
+      bladeAlong(c, pts, i ? 23 : 29, STEEL, {tip:0.22});
+      hilt(c, p[0], p[1], Math.atan2(p[3] - p[1], p[2] - p[0]), 19);
+    });
+    coreGlow(c, 130, 120, 24, '#ff9c45', '#fff5d8');
+    add(c);
+    for (var i = 0; i < 16; i++) {
+      var a = range(R, 0, TAU), r = range(R, 25, 82);
+      strokePts(c, linePts(130 + Math.cos(a)*r, 120 + Math.sin(a)*r,
+        130 + Math.cos(a)*(r+range(R,8,25)), 120 + Math.sin(a)*(r+12), 4), 1.3, '#ffc275', 4, '#ff6428');
+    }
+    normal(c);
+    motes(c, R, 22, [14, 18, 242, 238], ['#fff0b0','#ffbd65'], 0.8, 2);
+  };
+  PAINTERS.defense = function (c, R) {
+    background(c, R, PAL.steel);
+    glowDot(c, 128, 128, 116, '#4eaeef', 0.4);
+    swoosh(c, arcPts(128, 131, 100, -2.7, 1.3, 44), 10, '#92d8ff', {taper:'head'});
+    var shield = function (cc) {
+      cc.beginPath(); cc.moveTo(128, 34); cc.lineTo(202, 63); cc.lineTo(194, 142);
+      cc.quadraticCurveTo(186, 188, 128, 223); cc.quadraticCurveTo(70, 188, 62, 142);
+      cc.lineTo(54, 63); cc.closePath();
+    };
+    var g = c.createLinearGradient(58, 53, 194, 203);
+    g.addColorStop(0, '#b6d7ed'); g.addColorStop(0.24, '#526e8d');
+    g.addColorStop(0.53, '#17273d'); g.addColorStop(1, '#060e1d');
+    shield(c); c.fillStyle = g; c.fill();
+    c.strokeStyle = '#b68c49'; c.lineWidth = 10; c.stroke();
+    c.strokeStyle = '#ffe2a5'; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.moveTo(128, 44); c.lineTo(128, 208);
+    c.strokeStyle = '#9bbdd9'; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.moveTo(128, 71); c.lineTo(161, 120); c.lineTo(128, 165); c.lineTo(95, 120); c.closePath();
+    var gem = c.createLinearGradient(98, 78, 158, 159);
+    gem.addColorStop(0, '#ecfbff'); gem.addColorStop(0.4, '#79d8ff'); gem.addColorStop(1, '#184d94');
+    c.fillStyle = gem; c.fill(); c.strokeStyle = '#d7f7ff'; c.lineWidth = 2; c.stroke();
+    coreGlow(c, 128, 114, 18, '#89dcff', '#f5feff');
+    motes(c, R, 19, [17, 16, 239, 238], ['#c4eaff','#fff1c8'], 0.8, 1.8);
+  };
+  PAINTERS.other = function (c, R) {
+    background(c, R, PAL.orb);
+    glowDot(c, 128, 129, 110, '#9a65f0', 0.32);
+    for (var i = 0; i < 3; i++) {
+      var a = i * TAU / 3;
+      c.save(); c.translate(128, 129); c.rotate(a - 0.4);
+      c.beginPath(); c.ellipse(0, 0, 91, 47, 0, 0, TAU);
+      c.lineWidth = i ? 2 : 4; c.strokeStyle = i ? '#9276c8' : '#e5ba69';
+      c.shadowColor = '#b989ff'; c.shadowBlur = 8; c.stroke(); c.restore();
+    }
+    shard(c, 128, 195, -Math.PI/2, 143, 69, '#d9beff', '#513082', {mid:0.5,ridge:0.9});
+    coreGlow(c, 128, 124, 20, '#c39cff', '#fff6e0');
+    [[51,76,10],[206,91,8],[179,213,7]].forEach(function (p) {
+      add(c); c.strokeStyle = '#fff1bf'; c.shadowColor = '#d2aaff'; c.shadowBlur = 6;
+      c.lineWidth = 2; c.beginPath(); c.moveTo(p[0]-p[2],p[1]); c.lineTo(p[0]+p[2],p[1]);
+      c.moveTo(p[0],p[1]-p[2]); c.lineTo(p[0],p[1]+p[2]); c.stroke(); normal(c);
+    });
+    motes(c, R, 22, [14, 15, 242, 241], ['#f6deff','#d4bdff','#ffe5a1'], 0.8, 1.8);
+  };
+
   /* 元素主色（外框微光用） */
   var KEY = {
     thrust: PAL.steel.key, cleave: PAL.gold.key, knife: PAL.steel.key, gale: PAL.bolt.key,
@@ -1477,7 +1541,8 @@
     rockarmor: PAL.earth.key, mire: PAL.swamp.key, earthguard: PAL.holy.key,
     chainlightning: PAL.boltBlue.key, thunderstrike: PAL.bolt.key, thunderorb: PAL.orb.key,
     icearrow: PAL.ice.key, waterball: PAL.water.key, frostnova: PAL.ice.key,
-    windblade: PAL.wind.key, vacuumslash: PAL.vacuum.key, stormbarrier: PAL.wind.key
+    windblade: PAL.wind.key, vacuumslash: PAL.vacuum.key, stormbarrier: PAL.wind.key,
+    attack: '#ff9c45', defense: '#92d8ff', other: '#c5a4ff'
   };
 
   /* 畫一張圖示到 size×size 的 canvas 並回傳它 */

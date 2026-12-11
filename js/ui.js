@@ -6228,7 +6228,7 @@ function renderInventory(scrollOnly) {
         }
         if (forgeMode) {
           // 神鑄頁：點擊放入法陣；不是傳說／神話／創世／混沌的置灰（見 mountInventoryBox）
-          if (it.locked || (forgeFilter && forgeFilter.crafting) || !divineForgeItemEligible(it, forgeViewMode(forgeViewState(uiForgePanelSnapshot())))) dimClass += ' forge-na';
+          if (it.locked || (forgeFilter && forgeFilter.crafting) || !forgeViewItemEligible(it, forgeViewMode(forgeViewState(uiForgePanelSnapshot())))) dimClass += ' forge-na';
         }
         return dimClass;
       }
@@ -7723,7 +7723,34 @@ function forgeEnchantTargetHTML(f, index, pos, pending) {
   var matched = divineForgeEnchantInfo(f).matched[index];
   var current = PASSIVE_POOL[p.key];
   var title = STR(2655, index + 1, d ? d.name : STR(2649), current ? current.name : p.key, STR(matched ? 2656 : 2657));
-  return '<button type="button" class="forge-slot forge-enchant-target' + (matched ? ' is-matched' : '') + '" style="left:' + pos.x + '%;top:' + pos.y + '%;" data-enchant-target="' + index + '" data-tip="' + esc(title) + '" aria-label="' + esc(title.replace(/<br>/g, ' ')) + '"' + (pending ? ' disabled' : '') + '><span>' + esc(d ? d.name : STR(2649)) + '</span></button>';
+  var content = d ? '<span class="forge-enchant-glyph" aria-hidden="true">✦</span><span class="forge-enchant-target-name">' + esc(d.name) + '</span>' : '<span class="forge-enchant-placeholder">' + esc(STR(1156)) + '</span>';
+  return '<button type="button" class="forge-slot forge-enchant-target' + (d ? ' is-targeted' : '') + (matched ? ' is-matched' : '') + '" style="left:' + pos.x + '%;top:' + pos.y + '%;" data-enchant-target="' + index + '" data-tip="' + esc(title) + '" aria-label="' + esc(title.replace(/<br>/g, ' ')) + '"' + (pending ? ' disabled' : '') + '>' + content + '</button>';
+}
+function forgeEnchantGroups(it) {
+  var groups = {}, common = ['attack', 'defense', 'other'];
+  passiveKeysForItem(it).forEach(function (key) {
+    var category = PASSIVE_POOL[key].relatedSkill;
+    // 關聯技能統一承載技能id與attack／defense／other分類；效果類型不參與選單分組。
+    var id = common.indexOf(category) >= 0 || SKILLS2[category] ? category : 'other';
+    (groups[id] || (groups[id] = [])).push(key);
+  });
+  return common.concat(Object.keys(SKILLS2)).filter(function (id) { return !!groups[id]; }).map(function (id) {
+    return {id:id, keys:groups[id]};
+  });
+}
+function forgeEnchantMenuHTML(f, index) {
+  var it = f.slots[0], targets = Array.isArray(f.enchantTargets) ? f.enchantTargets : [];
+  return forgeEnchantGroups(it).map(function (group) {
+    var labelId = {attack:71, defense:72, other:104}[group.id];
+    var name = labelId ? STR(labelId) : SKILLS2[group.id].name;
+    var icon = labelId ? '<img class="skill-icon-img" src="images/skills/' + group.id + '.png?v=20261212-enchant-categories-v1" alt="" draggable="false">' : skillIconHTML(group.id);
+    var selected = group.keys.indexOf(targets[index]) >= 0;
+    var options = group.keys.map(function (key) {
+      var taken = targets.some(function (target, i) { return i !== index && target === key; });
+      return '<button type="button" class="forge-enchant-option' + (targets[index] === key ? ' active' : '') + '" data-enchant-choice="' + esc(key) + '"' + (taken ? ' disabled' : '') + '><span class="forge-enchant-node" aria-hidden="true"></span><span>' + esc(passiveLine(it, {key:key})) + '</span></button>';
+    }).join('');
+    return '<details class="forge-enchant-category" name="forge-enchant-categories" data-enchant-category="' + group.id + '"' + (selected ? ' open' : '') + '><summary><span class="forge-enchant-category-icon">' + icon + '</span><span>' + esc(name) + '</span><span class="forge-enchant-category-count">' + group.keys.length + '</span></summary><div class="forge-enchant-tree">' + options + '</div></details>';
+  }).join('');
 }
 function closeForgeEnchantMenu() {
   var dialog = $id('forge-enchant-menu');
@@ -7736,12 +7763,9 @@ function openForgeEnchantMenu(index) {
   UI.forgeEnchantMenu = { itemId:it.id, index:index };
   setTextIfChanged($id('forge-enchant-title'), STR(2661, index + 1));
   setTextIfChanged($id('forge-enchant-current'), STR(2660, passiveLine(it, divineForgeEnchantPassives(it)[index])));
-  var targets = Array.isArray(f.enchantTargets) ? f.enchantTargets : [];
-  setHtmlIfChanged($id('forge-enchant-options'), passiveKeysForItem(it).map(function (key) {
-    var taken = targets.some(function (target, i) { return i !== index && target === key; });
-    return '<button type="button" class="btn forge-enchant-option' + (targets[index] === key ? ' active' : '') + '" data-enchant-choice="' + esc(key) + '"' + (taken ? ' disabled' : '') + '>' + esc(passiveLine(it, {key:key})) + '</button>';
-  }).join(''));
-  $id('forge-enchant-menu').showModal();
+  setHtmlIfChanged($id('forge-enchant-options'), forgeEnchantMenuHTML(f, index));
+  var dialog = $id('forge-enchant-menu');
+  if (!dialog.open) dialog.showModal();
 }
 function closeForgeStonePicker() {
   finishForgeStoneHold();
@@ -8936,7 +8960,7 @@ function inventoryGridSnapshotEqual(previous, next) {
   if (a.length !== b.length) return false;
   /* 純量欄位逐一比對；enchant／enchants 是唯二可能是物件的欄位，另外處理。 */
   var fields = ['id', 'rarity', 'slot', 'level', 'upgrade', 'synthesized',
-    'locked', 'name', 'weaponType', 'kind', 'ancientCount', 'ancientForgeCount', 'ancientForgeOrders'];
+    'locked', 'name', 'weaponType', 'kind', 'ancientCount', 'ancientForgeCount', 'ancientForgeOrders', 'forgeEnchantEligible'];
   for (var i = 0; i < a.length; i++) {
     var ai = a[i], bi = b[i];
     if (!ai || !bi) return false;
@@ -9016,6 +9040,10 @@ function forgeViewItemCount(forge) {
 }
 
 function forgeViewMode(forge) { return forge && forge.operation; }
+function forgeViewItemEligible(it, mode) {
+  if (mode === 'enchant' && it && typeof it.forgeEnchantEligible === 'boolean') return it.forgeEnchantEligible;
+  return divineForgeItemEligible(it, mode);
+}
 function forgeViewDustCount(forge, player) {
   var info = divineForgeRateInfo(forge, divineForgeMaterialOwned(forge && forge.operation, player));
   return info ? info.stones : 0;
@@ -11843,7 +11871,7 @@ function handleMiniShortcut(event) {
   if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
   if (typeof StartMenu !== 'undefined' && StartMenu.isActive()) return;
   if (typeof IntroPlayer !== 'undefined' && IntroPlayer.isPlaying()) return;
-  var dialogs = document.querySelectorAll('.modal-overlay');
+  var dialogs = document.querySelectorAll('dialog[open], .modal-overlay');
   for (var i = 0; i < dialogs.length; i++) if (dialogs[i].getClientRects().length) return;
   event.preventDefault();
   if (MINI.win) { MINI.win.close(); window.focus(); }
@@ -12333,6 +12361,12 @@ function initBattleFPS() {
 
 /* ---- 全域 Esc 快捷鍵關閉頂層彈窗／浮層界面 ---- */
 function closeTopmostModalOrOverlay() {
+  // 原生dialog在頂層；先關閉特效選單並消耗本次Esc，下一次才交給遊戲選單。
+  var enchantMenu = $id('forge-enchant-menu');
+  if (enchantMenu && enchantMenu.open) {
+    closeForgeEnchantMenu();
+    return true;
+  }
   // 1. 確認/輸入彈窗 (#confirm-modal)
   var confirmModal = $id('confirm-modal');
   if (confirmModal && confirmModal.style.display !== 'none') {
@@ -14201,6 +14235,9 @@ function initUI() {
     });
     $id('forge-enchant-close').addEventListener('click', closeForgeEnchantMenu);
     $id('forge-enchant-menu').addEventListener('close', function () { UI.forgeEnchantMenu = null; });
+    $id('forge-enchant-menu').addEventListener('cancel', function (event) { event.preventDefault(); closeForgeEnchantMenu(); });
+    // Enter由原生summary／按鈕處理，避免冒泡觸發本機GM等全域快捷鍵；不阻止預設啟用行為。
+    $id('forge-enchant-menu').addEventListener('keydown', function (event) { if (event.key === 'Enter') event.stopPropagation(); });
     $id('forge-enchant-options').addEventListener('click', function (event) {
       var choice = event.target.closest('[data-enchant-choice]'), menu = UI.forgeEnchantMenu;
       if (!choice || choice.disabled || !menu) return;
