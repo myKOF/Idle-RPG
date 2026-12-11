@@ -568,7 +568,10 @@ function eliteStatusOn(m, sid, dur) {
 }
 function eliteStatusOff(m, sid) {
   var def = (typeof statusDef === 'function') ? statusDef(sid) : null;
-  if (def && m.buffs && m.buffs[def.key]) delete m.buffs[def.key];
+  if (def && m.buffs && m.buffs[def.key]) {
+    delete m.buffs[def.key];
+    if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(m);
+  }
 }
 function eliteSyncStates(m, rt) {
   var want = {};

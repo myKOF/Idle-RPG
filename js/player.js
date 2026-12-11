@@ -187,12 +187,25 @@ function newGameState() {
    此處僅保留快取機制。 */
 var _statsCache = null;
 var _viewStatsCache = null; // 「檢視中」裝備套的預覽屬性快取（僅屬性面板顯示用）
-function markStatsDirty() { _statsCache = null; _viewStatsCache = null; }
+function markStatsDirty() {
+  _statsCache = null;
+  _viewStatsCache = null;
+  // 部分易傷加成取決於裝備傳奇。
+  if (typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS) SG_STEP_ATTACKS.targets = null;
+}
 
 var _angelAfterglowWasActive = false;
 function angelAfterglowTick() {
+  // 只略過本步已確認失效的同一個期限。還在生效時照常讀現實時間，保留步內到期。
+  var step = typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS;
+  var until = step && G.player && G.player.angelAfterglowUntil;
+  if (step && step.afterglowChecked && !_angelAfterglowWasActive && step.expiredAfterglow === until) return;
   var on = typeof angelAfterglowRemaining === 'function' && typeof G !== 'undefined' && G &&
     angelAfterglowRemaining(G.player) > 0;
+  if (step && !on) {
+    step.afterglowChecked = true;
+    step.expiredAfterglow = until;
+  }
   if (!!on !== _angelAfterglowWasActive) {
     _angelAfterglowWasActive = !!on;
     markStatsDirty();

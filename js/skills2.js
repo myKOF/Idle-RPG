@@ -509,7 +509,7 @@ function skills2Levels(gid) {
 }
 function clearSkills2LevelsCache() {
   SG_LEVELS_CACHE = Object.create(null);
-  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = null;
+  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = SG_STEP_ATTACKS.targets = null;
 }
 var _gSkills = (typeof self !== 'undefined') ? self
   : ((typeof window !== 'undefined') ? window : ((typeof globalThis !== 'undefined') ? globalThis : null));
@@ -724,7 +724,7 @@ function sgCurrentPlayerEnt() {
 }
 
 function sgAfterSkillChange(gid) {
-  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = null;
+  if (SG_STEP_ATTACKS) SG_STEP_ATTACKS.skills = SG_STEP_ATTACKS.inputs = SG_STEP_ATTACKS.targets = null;
   // 退回未學習時，沿用卸下流程清掉狀態與場域，並解除快捷欄裝載。
   if (gid && skills2StoredLevels(gid)[0] < 1 && typeof unequipSkillFromLoadout === 'function') {
     unequipSkillFromLoadout(SG_PREFIX + gid);
@@ -746,6 +746,7 @@ function skills2OnUnequip(gid) {
   var pEnt = sgCurrentPlayerEnt();
   if (pEnt) {
     sgInvalidateAttackInputs(pEnt);
+    if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(pEnt);
     for (var ri = 0; ri < rows.length; ri++) {
       var list = sgStatusEntries(gid, rows[ri], 'self');
       for (var i = 0; i < list.length; i++) {
@@ -1092,6 +1093,7 @@ function sgEndDomainStatus(role) {
 function sgDropRoleBuffs(ent, roles) {
   if (!ent || !ent.buffs) return;
   sgInvalidateAttackInputs(ent);
+  if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(ent);
   for (var r = 0; r < roles.length; r++) {
     var keys = sgRoleKeys(roles[r]);
     for (var i = 0; i < keys.length; i++) if (keys[i] !== 'shield') delete ent.buffs[keys[i]];
@@ -1218,7 +1220,7 @@ function sgApplyRowExtras(ent, gid, tierKey, side, spec) {
 function sgStatusSource(gid) {
   var g = SKILLS2[gid];
   return { sourceKey: 'skill2:' + gid, sourceName: g ? g.name : gid,
-    sourceLevel: sgTotalLevel(skills2Levels(gid) || []) };
+    sourceLevel: sgDamageLevel(gid) };
 }
 
 /* ---- 群組傷害類型與屬性（表格欄位；未填＝物理、無屬性，維持既有八個武技群組的行為）---- */
@@ -1757,7 +1759,7 @@ function skills2BattleTimers(pEnt) {
    掛點：普攻與技能傷害的攻擊組態（doPlayerAttack／本引擎自身）。 */
 function skill2VulnPct(target) {
   if (!target || !target.dots || !target.dots.length) return 0;
-  var lvs = skills2Levels('bloodblade');
+  var lvs = sgCombatLevels('bloodblade');
   if (!lvs || lvs[2] < 1) return 0;
   if (!sgHasDot(target, sgRoleSids('bleed'))) return 0;
   return sgVal(SKILLS2.bloodblade.tiers[2].fx, 'pct', lvs[2]);
@@ -1781,13 +1783,13 @@ function skill2ThunderQuakeVulnPct(target) {
   return (pct > 0 && sgIsStunned(target)) ? pct : 0;
 }
 
-function skill2VulnACfg(aCfg, target, gid) {
+function sgTargetVulnPct(target, gid) {
   /* 「目標受到的傷害提高」目前有八個來源：血刃斬【虛弱】、泥沼術【本體／重力泥沼】、
      傳奇【千瘡百孔】（僅限 gid 為 thrust 的突刺傷害）、超神【暗影絕殺者】、傳奇【震雷】、
      超神【水牢天瀑】、傳奇【風蝕】與傳奇【貫日之刺】的重傷。
      全部加算進同一個 totalDmgPct，收斂在這一支——呼叫端（普攻 doPlayerAttack ／
      新版技能 sgAtkCfg）不必逐一補判。 */
-  var pct = skill2VulnPct(target) +
+  return skill2VulnPct(target) +
     ((typeof skill2MireVulnPct === 'function') ? skill2MireVulnPct(target) : 0) +
     skill2StackVulnPct(target, gid) + skill2ThunderQuakeVulnPct(target) +
     /* 水牢與風蝕都沒有附加條件：狀態在身上就算數（與【震雷】要同時暈眩中不同）。 */
@@ -1795,6 +1797,16 @@ function skill2VulnACfg(aCfg, target, gid) {
       ? Math.max(0, buffVal(target, 'sgWaterPrison')) + Math.max(0, buffVal(target, 'sgWindErode')) +
         Math.max(0, buffVal(target, 'sgThrustWound'))
       : 0);
+}
+function skill2VulnACfg(aCfg, target, gid) {
+  // 千瘡百孔僅適用於突刺，兩者分開保存以維持乘區和加總順序。
+  var facts = typeof combatTargetFacts === 'function' && combatTargetFacts(target);
+  var key = gid === 'thrust' ? 'thrustVuln' : 'vuln';
+  var pct = facts ? facts[key] : undefined;
+  if (pct === undefined) {
+    pct = sgTargetVulnPct(target, gid);
+    if (facts) facts[key] = pct;
+  }
   if (pct > 0) aCfg.totalDmgPct = (aCfg.totalDmgPct || 0) + pct;
   /* 只針對「某一個屬性」的受傷增幅走另一條路：水流彈【寒冰逆轉】的 +X% 寒冰傷害
      不能混進 totalDmgPct（那會連同一次攻擊的火／雷段一起放大）。
@@ -1836,7 +1848,7 @@ function skill2RageActive() {
   return !!(SKILL2_RT && SKILL2_RT.rage && SKILL2_RT.rage.until > GT);
 }
 function skill2RageLevels() {
-  return skill2RageActive() ? skills2Levels('bloodrage') : null;
+  return skill2RageActive() ? sgCombatLevels('bloodrage') : null;
 }
 
 function skill2FrenzyActive() {
@@ -2352,6 +2364,7 @@ function sgStepProgress() {
     scope.highest = highest;
     scope.skills = Object.create(null);
     scope.inputs = null;
+    scope.targets = null;
   }
   return scope;
 }
@@ -2360,10 +2373,14 @@ function sgStepSkill(gid) {
   var info = scope.skills[gid];
   if (!info) {
     var levels = skills2Levels(gid);
-    info = scope.skills[gid] = { levels: levels, total: sgTotalLevel(levels),
+    info = scope.skills[gid] = { levels: levels, total: sgTotalLevel(levels), statKey: 'skill2:' + gid,
       ult: sgEffectiveUlt(scope.player.skills2 && scope.player.skills2.ult, gid, levels) };
   }
   return info;
+}
+// 唯讀的逐擊查詢不必逐次掃描 7 階解鎖條件和複製等級陣列。
+function sgCombatLevels(gid) {
+  return SG_STEP_ATTACKS ? sgStepSkill(gid).levels : skills2Levels(gid);
 }
 
 function sgInvalidateAttackInputs(ent) {
@@ -2408,6 +2425,20 @@ function sgDamageLevel(gid) {
   return SG_STEP_ATTACKS ? sgStepSkill(gid).total : sgTotalLevel(skills2Levels(gid));
 }
 
+// 擴散的同一個標籤可連續出現數萬次。只重用統計名稱，仍逐擊累計次數與傷害。
+function sgRecordDamage(gid, name, damage, subType, label) {
+  var info = SG_STEP_ATTACKS && sgStepSkill(gid);
+  if (!subType && label) {
+    if (info && info.label === label) subType = info.subType;
+    else {
+      subType = label.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '');
+      if (info) { info.label = label; info.subType = subType; }
+    }
+  }
+  recordRunDamage(name, damage, info ? info.statKey : 'skill2:' + gid,
+    info ? info.total : sgDamageLevel(gid), subType || name);
+}
+
 // 直接命中、擴散、反射與反擊走相同的顯示入口。先分組再格式化數字。
 function sgDamageFloat(target, floatSel, damage, delayMs, res, counter) {
   if (typeof floatEnemyEvent !== 'function') return;
@@ -2447,8 +2478,7 @@ function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTo
     sgDamageFloat(target, floatSel, res.dmg, delayMs, res);
     if (typeof trackDps === 'function') trackDps(res.dmg);
     if (typeof recordRunDamage === 'function') {
-      var effectiveSubType = subType || (g ? g.name : gid);
-      recordRunDamage(g.name, res.dmg, 'skill2:' + gid, sgDamageLevel(gid), effectiveSubType);
+      sgRecordDamage(gid, g.name, res.dmg, subType);
     }
   } else if (typeof floatEnemyEvent === 'function') {
     floatEnemyEvent(target, floatSel, 'MISS', 'miss enemy-dodge', undefined, delayMs);
@@ -2497,8 +2527,7 @@ function sgDerivedHit(target, amount, gid, floatSel, out, label, delayMs, subTyp
   if (typeof trackDps === 'function') trackDps(dealt);
   if (typeof recordRunDamage === 'function') {
     var g = SKILLS2[gid];
-    var effectiveSubType = subType || (label ? label.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '') : '') || (g ? g.name : gid);
-    recordRunDamage(g ? g.name : gid, dealt, 'skill2:' + gid, sgDamageLevel(gid), effectiveSubType);
+    sgRecordDamage(gid, g ? g.name : gid, dealt, subType, label);
   }
   if (target.hp <= 0) { target.hp = 0; out.killed = true; }
   return dealt;
@@ -7631,7 +7660,7 @@ function skill2MoveSlowFactor(ent) {
    受泥沼影響的敵人受到的傷害提高（三者累加，走 skill2VulnACfg 的 totalDmgPct）。 */
 function skill2MireVulnPct(target) {
   if (!sgInMire(target)) return 0;
-  var lvs = skills2Levels('mire');
+  var lvs = sgCombatLevels('mire');
   if (!lvs || lvs[0] < 1) return 0;
   var t = SKILLS2.mire.tiers;
   var pct = sgVal(t[0].fx, 'pct', lvs[0]);
@@ -7742,7 +7771,7 @@ function sgTickEarthguardAura(ctx) {
 
 function skill2EarthguardLevels() {
   if (!skills2PassiveActive('earthguard')) return null;
-  var lvs = skills2Levels('earthguard');
+  var lvs = sgCombatLevels('earthguard');
   return (lvs && lvs[0] >= 1) ? lvs : null;
 }
 
@@ -10111,6 +10140,7 @@ function sgFrostShatter(target, lvs, floatSel, out, ctx) {
     var remain = Math.max(0, dot.until - GT);
     var amount = dot.dps * remain;
     dot.until = GT;               // 剩餘傷害已一次結清：這筆凍傷到此為止
+    if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(target);
     if (amount > 0) {
       sgDerivedHit(target, amount, 'icearrow', floatSel, out, '🧊', 0);
       // 呼叫端會以out的完整增量統一回報傷害與死亡，避免剩餘凍傷重複記錄。
@@ -11080,6 +11110,7 @@ function sgClampWindRendStacks(ent) {
     if (!b || !(b.until > GT) || !(b.stacks > max)) continue;
     b.stacks = max;
     b.val = (Number(b.unit) || sgWindRendMovePct()) * max;
+    if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(ent);
   }
 }
 
