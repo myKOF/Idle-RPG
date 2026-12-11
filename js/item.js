@@ -605,24 +605,48 @@ function equipmentAffixPool(rarityIdx, slot, itemLevel) {
   }
   return pool;
 }
+// 整數權重用查表保留 wpick 的右閉區間及亂數恰為 0 的邊界；其他配置走原演算法。
+function equipmentWeightTable(pool) {
+  var total = 0;
+  for (var i = 0; i < pool.length; i++) {
+    var w = pool[i][1];
+    if (!Number.isSafeInteger(w) || w < 0 || (total += w) > 4096) return null;
+  }
+  if (!total) return null;
+  var table = [pool[0][0]];
+  for (var j = 0; j < pool.length; j++) {
+    for (var n = 0; n < pool[j][1]; n++) table.push(pool[j][0]);
+  }
+  return table;
+}
 // 同一批只共用由配置決定的候選池，抽取、去重與強度仍逐條處理。
-function rollAffixes(count, rarityIdx, slot, ancientSet, affixCap, itemLevel, batch) {
-  var pool;
+function rollAffixes(count, rarityIdx, slot, ancientSet, affixCap, itemLevel, batch, scratch) {
+  var pool, table;
   if (batch) {
     var pools = batch.affixes || (batch.affixes = Object.create(null));
     var id = rarityIdx + ':' + slot + ':' + itemLevel;
-    pool = pools[id] || (pools[id] = equipmentAffixPool(rarityIdx, slot, itemLevel));
+    var cached = pools[id];
+    if (!cached) {
+      pool = equipmentAffixPool(rarityIdx, slot, itemLevel);
+      cached = pools[id] = { pool: pool, table: equipmentWeightTable(pool) };
+    }
+    pool = cached.pool;
+    table = cached.table;
   } else pool = equipmentAffixPool(rarityIdx, slot, itemLevel);
-  var out = [], used = [];
-  var guard = 0;
-  while (out.length < count && guard++ < 300) {
-    var key = wpick(pool);
-    if (used.indexOf(key) !== -1) continue;
-    used.push(key);
-    var ancient = !!(ancientSet && ancientSet[out.length]);
-    // 太古位置的強度值記為滿值（affixValue 另乘太古倍率），一般位置照 affixCap 擲骰
-    out.push({ key: key, roll: ancient ? STRENGTH_ROLL_MAX : rollAffixStrength(affixCap), ancient: ancient });
+  var out = scratch || [], length = 0, guard = 0;
+  while (length < count && guard++ < 300) {
+    var key = table ? table[Math.ceil(Math.random() * (table.length - 1))] : wpick(pool);
+    var i = 0;
+    while (i < length && out[i].key !== key) i++;
+    if (i < length) continue;
+    var ancient = !!(ancientSet && ancientSet[length]);
+    var roll = ancient ? STRENGTH_ROLL_MAX : rollAffixStrength(affixCap);
+    if (out[length]) {
+      out[length].key = key; out[length].roll = roll; out[length].ancient = ancient;
+    } else out.push({ key: key, roll: roll, ancient: ancient });
+    length++;
   }
+  out.length = length;
   return out;
 }
 
@@ -636,7 +660,8 @@ function pickAncientPositions(n, k) {
   return set;
 }
 
-function makeEquipment(stage, opts, batch) {
+// scratch 僅供已確定當場拆解的獎勵使用，下一件會覆寫，不能放入佇列、背包或裝備欄。
+function makeEquipment(stage, opts, batch, scratch) {
   opts = opts || {};
   var slot = opts.slot || pick(ITEM_TYPES);
   var rarity = (opts.rarity !== undefined) ? opts.rarity : rollRarity(stage, opts.lootBonus);
@@ -660,31 +685,31 @@ function makeEquipment(stage, opts, batch) {
   }
   // 太古詞條：產出時依詞條數量擲骰條數（rollAncientAffixCount → formula.js §6），位置隨機後永久固定。
   // opts.ancientCount 可指定條數（任務獎勵「任意2太古史詩裝備」用；超過詞條數自然截到上限）
-  var ancientWant = (typeof opts.ancientCount === 'number')
-    ? Math.max(0, Math.floor(opts.ancientCount))
-    : rollAncientAffixCount(affixCount, luck);
+  var ancientWant;
+  if (typeof opts.ancientCount === 'number') ancientWant = Math.max(0, Math.floor(opts.ancientCount));
+  else if (batch) ancientWant = rollAncientAffixCount(affixCount, luck, batch);
+  else ancientWant = rollAncientAffixCount(affixCount, luck);
   var ancientSet = pickAncientPositions(affixCount, ancientWant);
-  var it = {
-    id: uid(),
-    kind: 'equip',
-    slot: slot,
-    rarity: rarity,
-    level: lvl,
-    name: RARITY_PREFIX[rarity] + pick(weaponType ? WEAPON_TYPES[weaponType].basenames : SLOT_BASENAMES[slot]),
-    affixes: rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, opts.affixCap, lvl, batch),
-    passive: null,
-    enchant: null,   // { key, val }
-    sockets: [],     // 寶石插槽 [{type, level}|null, ...]
-    upgrade: 0,
-    rerollCount: 0,   // 已洗煉次數（整件與單詞條共用；費用隨次數增加，見 formula.js rerollCost）
-    synthesized: false,
-    locked: false
+  // 即拆仍保留編號序列、名稱、太古位置與所有擲骰，圖示和下一件裝備均不可改變。
+  var id;
+  if (scratch) nextUidIndex();
+  else id = uid();
+  var name = RARITY_PREFIX[rarity] + pick(weaponType ? WEAPON_TYPES[weaponType].basenames : SLOT_BASENAMES[slot]);
+  var affixes = rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, opts.affixCap, lvl, batch, scratch && scratch.affixes);
+  var it = scratch || {
+    id: id, kind: 'equip', slot: slot, rarity: rarity, level: lvl, name: name, affixes: affixes,
+    passive: null, enchant: null, sockets: [], upgrade: 0, rerollCount: 0, synthesized: false, locked: false
   };
-  if (weaponType) {
-    it.weaponType = weaponType;
-    it.weaponAbility = null; // 武器專屬特殊能力（預留欄位；之後由 WEAPON_ABILITY_POOL 發放）
+  if (scratch) {
+    it.slot = slot; it.rarity = rarity; it.level = lvl; it.name = name;
+    it.affixes = affixes; it.weaponType = weaponType;
+  } else {
+    if (weaponType) {
+      it.weaponType = weaponType;
+      it.weaponAbility = null;
+    }
+    ensureSockets(it);
   }
-  ensureSockets(it);
   // 傳說級以上附帶傳奇特效；帶 weaponTypes 的效果只會進入對應武器類型池。
   if (rarity >= PASSIVE_MIN_RARITY) {
     var passiveKeys;
@@ -695,7 +720,8 @@ function makeEquipment(stage, opts, batch) {
     } else passiveKeys = passiveKeysForItem(it);
     if (passiveKeys.length) {
       // 只存 key：傳奇特效數值完全由 key + 稀有度決定（passiveValue → formula.js §6）
-      it.passive = { key: pick(passiveKeys) };
+      var passive = pick(passiveKeys);
+      if (!scratch) it.passive = { key: passive };
     }
   }
   return it;

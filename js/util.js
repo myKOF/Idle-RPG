@@ -121,7 +121,8 @@ function floatEnemyEvent(ent, floatSel, text, cls, damageValue, delayMs) {
 }
 
 var _uid = 0;
-function uid() { return 'i' + (Date.now().toString(36)) + (_uid++).toString(36); }
+function nextUidIndex() { return _uid++; }
+function uid() { return 'i' + (Date.now().toString(36)) + nextUidIndex().toString(36); }
 
 // 權重挑選：[[value, weight], ...]
 function wpick(pairs) {

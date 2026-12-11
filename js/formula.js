@@ -1980,7 +1980,11 @@ function fieldEnemyDropMult(elite, boss) {
 // 裝備產出時擲骰太古詞條條數：依「詞條數量」查權重表 ANCIENT_COUNT_WEIGHTS（data.js），
 // 權重索引 = 太古條數；低於表下限的詞條數量（0/1）一律 0 條。位置由呼叫端隨機決定後永久固定。
 // 超過表上限（雙手詞條 +1 會出現 10+1=11）以表內最高列代替；參數表日後補上該列即直接生效。
-function rollAncientAffixCount(affixCount, luck) {
+function rollAncientAffixCount(affixCount, luck, batch) {
+  // 同一組詞條數且幸運值未變才沿用權重，仍逐件抽取一次。
+  var cache = batch && (batch.ancientPools || (batch.ancientPools = []));
+  var prev = cache && cache[affixCount];
+  if (prev && prev.luck === luck) return wpick(prev.pairs);
   var w = ANCIENT_COUNT_WEIGHTS[affixCount];
   if (!w) {
     var maxKey = 0;
@@ -2002,6 +2006,7 @@ function rollAncientAffixCount(affixCount, luck) {
   if (!(total > 0)) return 0;
   var pairs = [];
   for (var j = 0; j < adjusted.length; j++) pairs.push([j, adjusted[j] / total]);
+  if (cache) cache[affixCount] = { luck: luck, pairs: pairs };
   return wpick(pairs);
 }
 function ancientEssenceDropChanceForBoss(floor) {

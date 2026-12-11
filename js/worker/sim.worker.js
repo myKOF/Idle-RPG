@@ -20,12 +20,12 @@ if (typeof GameClock !== 'undefined') {
 /* String 表：資料檔版本由主執行緒（bridge.js）以網址 sv= 傳入，改文字不必動本檔。 */
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
-  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261211-field-frenzy-v2', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261211-chest-batch-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261211-first-level-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
-  '../item.js?v=20261211-chest-batch-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261211-shared-combat-v1',
+  '../util.js?v=20261211-chest-overflow-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261211-field-frenzy-v2', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261211-chest-overflow-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261211-chest-overflow-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
+  '../item.js?v=20261211-chest-overflow-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261211-shared-combat-v1',
   '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261211-combat-peak-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
   '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261211-chest-batch-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261211-combat-peak-v1', '../elite.js?v=20261211-combat-peak-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261211-combat-peak-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
-  '../factory.js?v=20261211-chest-batch-v1', '../newforge.js?v=20261211-chest-batch-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261211-attribute-points-v1',
+  '../factory.js?v=20261211-chest-overflow-v1', '../newforge.js?v=20261211-chest-overflow-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261211-attribute-points-v1',
   '../tasks.js?v=20261204-gem-reward-level-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
@@ -199,10 +199,10 @@ function dispatchGameCommand(msg) {
   if (_menuPaused && !/^(save\.|settings\.|stats\.)/.test(msg.name || '')) {
     _menuDeferredCommands.push(msg); return;
   }
-  var result = runCommand(msg.name, msg.args);
+  var result = runCommand(msg.name, msg.args, true);
   var data = result.result, transfer;
-  if (msg.name === 'chest.open' && result.ok && data && data.rewards && data.rewards.length >= 512) {
-    var pack = chestPackResult(data);
+  if (msg.name === 'chest.open' && result.ok && data && (data.rewardPack || (data.rewards && data.rewards.length >= 512))) {
+    var pack = data.rewardPack || chestPackResult(data);
     data = { chestId: data.chestId, opened: data.opened, doubled: data.doubled, equip: data.equip, rewardPack: pack };
     transfer = [pack.codes.buffer, pack.openings.buffer, pack.amounts.buffer];
   }
@@ -1759,7 +1759,7 @@ var COMMAND_IMPL = {
   }
 };
 
-function runCommand(name, args) {
+function runCommand(name, args, forWire) {
   var spec = commandSpec(name);
   if (!spec) return { ok: false, error: 'unknown command: ' + name };
   var invalid = validateCommand(name, args);
@@ -1794,6 +1794,7 @@ function runCommand(name, args) {
     params.push(v);
   }
   try {
+    if (forWire && name === 'chest.open') params.push(true);
     return { ok: true, result: fn.apply(null, params) };
   } catch (e) {
     return { ok: false, error: (e && e.message) ? e.message : String(e) };
