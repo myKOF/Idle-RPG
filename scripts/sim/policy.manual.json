@@ -25,7 +25,8 @@
     "towerFarm",
     "eval",
     "relicPlan",
-    "gearTier"
+    "gearTier",
+    "attrPlan"
   ],
   "fieldWatch": {
     "zones": "panels.gearTier",
@@ -67,6 +68,53 @@
     "forge": {
       "craft": true,
       "keepPerRarity": 8
+    },
+    "attrPlan": {
+      "keys": [
+        "hpFlat",
+        "hpPct",
+        "vit",
+        "hpRegen",
+        "defFlat",
+        "defPct",
+        "mdefFlat",
+        "mdefPct",
+        "globalDmgRed",
+        "eliteDmgRed",
+        "bossDmgRed",
+        "pRes",
+        "mRes",
+        "resAll",
+        "blockRate",
+        "blockDmgRed",
+        "evasion",
+        "shieldEff",
+        "lifesteal",
+        "atkFlat",
+        "atkPct",
+        "matkFlat",
+        "matkPct",
+        "str",
+        "agi",
+        "int",
+        "aspd",
+        "critRate",
+        "critDmg",
+        "pPen",
+        "mPen",
+        "hit",
+        "eliteDmg",
+        "bossDmg",
+        "aoeDmg",
+        "cdr",
+        "gemEff",
+        "enhanceSuccess",
+        "xpBonus",
+        "loot",
+        "luck"
+      ],
+      "probe": 20,
+      "依據": "屬性投點要評估的項目（evaluator.js buildAttributePlanPanel 逐項試投 probe 點，回報每點輸出／生存增幅）。不列對普通敵人、對單一元素敵人、單一元素抗性、韌性等無用屬性（player_strategy.md §12 無用詞條）"
     }
   },
   "lists": {
@@ -518,7 +566,7 @@
           "candidates": "panels.eval.jewelCands"
         }
       },
-      "依據": "遊戲的自動穿裝只填空欄、不換掉既有裝備（js/player.js tryAutoEquip），存檔的整身神話／創世裝是使用者自己比對後換的。換上去強 1% 以上就換；身上唯一的強化成功率詞條不換掉（+15 以上強化要它）"
+      "依據": "遊戲的自動穿裝只填空欄、不換掉既有裝備（js/player.js tryAutoEquip），存檔的整身神話／創世裝是使用者自己比對後換的。換上去強 1% 以上就換；身上的強化成功率詞條保留到 3 條（+20／+30／+40 起各要 1／2／3 條，使用者 2026-12-08）"
     },
     {
       "id": "switch-zone-when-cleared",
@@ -915,6 +963,34 @@
         }
       },
       "依據": "使用者 100 小時存檔 IC_autosave_app-localhost.json.bak（首次遊玩起 84.9 小時現實時間；Lv1000、5 轉、神域戰場最高 471 關、封魔塔 74 層）身上的符文真言：武器毒雲、頭盔光護、胸甲不動、手套覺醒、護腕停火、腿甲石膚、鞋子光塵、三件首飾都是拾荒者。同一角色 57.5 小時時的存檔 IC_manual_20261206_191430（Lv539、4 轉、不死山脈 389 關）時武器是初啼（毒雲要 r14，前期湊不出來時的替代）"
+    },
+    {
+      "id": "attr-alloc",
+      "everySec": 60,
+      "cmd": "player.adjustAttribute",
+      "attributePlan": {
+        "panel": "panels.attrPlan",
+        "batchFrac": 1,
+        "danger": {
+          "deaths": "panels.battle.lootStats.sources.field.deaths",
+          "windowMin": 60,
+          "maxDeaths": 3,
+          "best": "panels.battle.stage.best",
+          "zone": "panels.battle.stage.zone"
+        },
+        "special": {
+          "keys": [
+            "gemEff",
+            "enhanceSuccess",
+            "xpBonus",
+            "loot",
+            "luck"
+          ],
+          "fromReinc": 2,
+          "share": 0.2
+        }
+      },
+      "依據": "屬性投點是存檔之後才加入的系統，存檔沒有可照抄的投點，照其他七份策略同一套（使用者 2026-12-11）：「生存不夠補生存，夠的話就補傷害」，特殊屬性「至少應該在2轉或3轉後再納入」；「直接全投吧…反正隨時能改，而且沒成本的」。掛不住的判定與 fieldWatch 同一把尺（最近 60 分鐘死 3 次以上且最高關沒前進）"
     },
     {
       "id": "skill-plan",
