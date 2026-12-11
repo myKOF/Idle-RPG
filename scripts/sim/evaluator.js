@@ -1862,6 +1862,60 @@ function buildGearTierPanel() {
   return { zone: cur, zones: zones, bossInterval: (typeof FIELD_BOSS_STAGE_INTERVAL === 'number') ? FIELD_BOSS_STAGE_INTERVAL : 0 };
 }
 
+/* ============ 屬性投點面板（harness 專用，使用者 2026-12-11） ============
+
+   遊戲新增屬性投點（js/formula.js attributePointState／attributePointRoom，指令 player.adjustAttribute）。
+   策略要知道「每投 1 點，輸出／生存各漲多少」才挑得出來，而這只有遊戲的 computeStats 答得出來。
+   做法與詞條 ROI 相同：暫時把 G.player.attributeAllocations 換成「某一項多投 n 點」的複本，
+   呼叫 computeStats() 與 evalPower() 取差值，finally 立刻還原（不經過 markStatsDirty，G 沒有任何欄位留下變動）。
+   params.keys：要評估的屬性；params.probe：每項試投幾點（預設 20，受該項上限空間 room 限制），回報每點的百分比增幅。
+   沒有可投點數時不試算（只回點數），野外暫時沒有對手時沿用最近一次看到的對手。 */
+var evalAttrLastFoe = null;
+function buildAttributePlanPanel(params) {
+  if (typeof attributePointState !== 'function' || !G || !G.player) return null;
+  var p = G.player;
+  var state = attributePointState(p);
+  var out = {
+    available: state.available,
+    budget: (typeof attributePointBudget === 'function') ? attributePointBudget(p) : state.available,
+    allocated: state.allocated,
+    reinc: (typeof reincarnationCount === 'function') ? reincarnationCount() : 0,
+    level: Number(p.level) || 1,
+    keys: {}
+  };
+  var foe = evalFoe();
+  if (foe) evalAttrLastFoe = foe; else foe = evalAttrLastFoe;
+  out.foe = !!foe;
+  var keys = (params && params.keys) || [];
+  var probe = (params && params.probe > 0) ? Math.floor(params.probe) : 20;
+  var lvAvail = (typeof zeroRebirthLevel === 'function') ? zeroRebirthLevel(p.level, p.reincarnations) : p.level;
+  var st0 = getStats();
+  var base = foe ? evalPower(computeStats(), foe) : null;
+  var saved = p.attributeAllocations, had = Object.prototype.hasOwnProperty.call(p, 'attributeAllocations');
+  try {
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var ok = attributePointValue(key) > 0 && (typeof affixAvailableAtLevel !== 'function' || affixAvailableAtLevel(key, lvAvail));
+      var room = ok ? attributePointRoom(key, st0) : 0;
+      var row = { room: (room === Infinity) ? -1 : room, dOff: 0, dEhp: 0 };   // room -1＝無上限
+      var n = Math.min(probe, room);
+      if (ok && n > 0 && base && state.available > 0) {
+        var trial = {};
+        for (var k in state.allocated) trial[k] = state.allocated[k];
+        trial[key] = (trial[key] || 0) + n;
+        p.attributeAllocations = trial;
+        var p2 = evalPower(computeStats(), foe);
+        row.dOff = base.offense > 0 ? (p2.offense / base.offense - 1) * 100 / n : 0;
+        row.dEhp = (base.ehp > 0 && isFinite(base.ehp) && isFinite(p2.ehp)) ? (p2.ehp / base.ehp - 1) * 100 / n : 0;
+      }
+      out.keys[key] = row;
+    }
+  } finally {
+    if (had) p.attributeAllocations = saved; else delete p.attributeAllocations;
+  }
+  return out;
+}
+
 /* ============ 強化備用首飾面板（harness 專用，使用者 2026-12-08） ============
 
    「換下來的舊裝備已有強化成功率的戒指項鏈不要拆掉，而是留著下次用，強化裝備時換上，平常就卸下」，

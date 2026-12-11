@@ -2297,6 +2297,58 @@ function skillDanger(state, sf, memo, ctx) {
   return b <= bl[0][1];
 }
 
+/* ============ 屬性投點（r.attributePlan，使用者 2026-12-11）============
+
+   「生存不夠補生存，夠的話就補傷害；特殊屬性例如經驗值或是寶石鑲嵌率這種，在初期屬性點數較少的情況下效果很低
+     不建議投放，但是中後期開始也納入選擇，至少應該在 2 轉或 3 轉後再納入」。
+   面板 panels.attrPlan（evaluator.js buildAttributePlanPanel）回報每一項每投 1 點的輸出增幅 dOff、生存增幅 dEhp（%）。
+   ① 特殊屬性：轉生數 ≥ special.fromReinc 且掛得住時，先把總點數的 special.share 投到 special.keys（依清單順序，
+      該項到上限才換下一項）。評估器量不到這類屬性的價值，所以用固定比例。
+   ② 其餘點數：掛不住（skillDanger，與技能「生存群組」同一把尺：最近 60 分鐘死 ≥ 3 次且最高關沒前進，或推關卡點判定生存不足）
+      投生存增幅最高的那項；掛得住投輸出增幅最高的那項。該模式全部是 0（例如都到上限）就改看另一項。
+   每次決策只投一項，量為 max(minBatch, 可用點數 × batchFrac)，下一輪重新評估（遞減報酬會反映出來）。 */
+function planAttributes(state, cfg, memo, ruleId) {
+  var out = [];
+  var P = pathVal(state, cfg.panel || 'panels.attrPlan');
+  if (!P || !(P.available > 0) || !P.keys) return out;
+  var c = state.ctx || {};
+  var danger = !!(c.fieldDanger) || skillDanger(state, cfg.danger || {}, memo.attrDanger || (memo.attrDanger = {}), c);
+  if (state.ctx) state.ctx.attrDanger = danger;
+  var roomOf = function (k) { var r = P.keys[k] && P.keys[k].room; return r === -1 ? Infinity : (Number(r) || 0); };
+  var sp = cfg.special;
+  if (sp && sp.keys && !danger && (Number(P.reinc) || 0) >= (Number(sp.fromReinc) || 0)) {
+    var target = Math.floor((Number(P.budget) || 0) * (Number(sp.share) || 0));
+    var cur = 0;
+    for (var si = 0; si < sp.keys.length; si++) cur += Number((P.allocated || {})[sp.keys[si]]) || 0;
+    for (var sj = 0; sj < sp.keys.length && cur < target; sj++) {
+      var sk = sp.keys[sj], sr = roomOf(sk);
+      if (!(sr > 0)) continue;
+      var sn = Math.min(P.available, target - cur, sr);
+      if (sn > 0) {
+        out.push({ name: 'player.adjustAttribute', args: { key: sk, delta: sn }, ruleId: ruleId });
+        return out;
+      }
+    }
+  }
+  var special = {};
+  if (sp && sp.keys) for (var sx = 0; sx < sp.keys.length; sx++) special[sp.keys[sx]] = 1;
+  var pick = function (metric, other) {
+    var best = null, bv = 0, bo = 0;
+    for (var k in P.keys) {
+      if (special[k] || !(roomOf(k) > 0)) continue;
+      var v = Number(P.keys[k][metric]) || 0, o = Number(P.keys[k][other]) || 0;
+      if (v > bv + 1e-12 || (best !== null && Math.abs(v - bv) <= 1e-12 && o > bo)) { best = k; bv = v; bo = o; }
+    }
+    return best;
+  };
+  var key = danger ? (pick('dEhp', 'dOff') || pick('dOff', 'dEhp')) : (pick('dOff', 'dEhp') || pick('dEhp', 'dOff'));
+  if (!key) return out;
+  var batch = Math.max(Number(cfg.minBatch) || 5, Math.ceil(P.available * ((typeof cfg.batchFrac === 'number') ? cfg.batchFrac : 0.25)));
+  var n = Math.min(P.available, roomOf(key), batch);
+  if (n > 0) out.push({ name: 'player.adjustAttribute', args: { key: key, delta: n }, ruleId: ruleId });
+  return out;
+}
+
 function planSkills(state, policy, memo, ruleId) {
   var cfg = policy.skills || {};
   var out = [];
@@ -4812,6 +4864,9 @@ function decide(state, policy, memo) {
           out.push({ name: r.cmd, args: { itemId: rItem.id, affixKey: af.key }, ruleId: r.id });
         }
       }
+    } else if (r.attributePlan) {
+      var apOut = planAttributes(state, r.attributePlan, memo, r.id);
+      for (var api = 0; api < apOut.length; api++) out.push(apOut[api]);
     } else if (r.enhanceStashLock) {
       var esOut = planEnhanceStashLock(state, r.enhanceStashLock, memo, r.id);
       for (var esi = 0; esi < esOut.length; esi++) out.push(esOut[esi]);
