@@ -1,4 +1,6 @@
-# Worker 協議 v94
+# Worker 協議 v95
+
+v95（2026-12-12 傳奇附魔）：`forge.setOperation` 新增 `enchant`。新增 `forge.setEnchantTarget({slotIndex:int, passiveKey:str})`（slotIndex 0～1）及 `forge.stopEnchant({})`，指令共105條。成功回null，非法目標、重覆目標、未開放或製作中回錯誤字串。沿用 `forge.start` 及 `craftProgress`，每輪時間由 DIVINE_FORGE.enchantDurationMs 提供。`forge.forge.enchantTargets` 依裝備自身／刻印傳奇順序保存目標鍵；以目前效果是否等於目標判斷鎖定，`rate` 提供 matched、remaining、unitCost、materialCost。雙格同輪各隨機一次且結果不同；已命中格保留並不扣材料。每輪結算前重驗，依尚未命中格數扣太古精華，不花金幣、不銷毀裝備。全部命中、材料不足或手動停止即停止；停止取消尚未結算的輪。沿用既有暫停及讀檔計時，離線過期每Tick最多結算一輪。
 
 v94（2026-12-11 批次開箱）在 `chest.open` 成功且達 512 筆獎勵時，Worker 以 `rewardPack` 取代 ACK 內的 `rewards`。每個索引保留原顯示順序，`codes`（Uint32）對應 `templates` 中的樣板，`openings`（Uint16）與 `amounts`（Float64）覆蓋樣板的箱序及數量。三個陣列直接轉移所有權，裝備仍為一格一件。Bridge 在派送前還原對外介面，首次讀取 `rewards` 會得到 v88 原格式的完整陣列。結果視窗可直接查可見索引。小批、失敗及指令參數維持原樣。
 

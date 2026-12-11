@@ -149,7 +149,7 @@ test('已下架的傳奇特效自裝備剝除；仍存在的特效與詞條不�
   const c = loadMigrationContext();
   const data = legacySave(c, (d) => {
     const gone = c.makeEquipment(100, { rarity: 5, level: 100, slot: 'weapon' });
-    const kept = c.makeEquipment(100, { rarity: 5, level: 100, slot: 'weapon' });
+    const kept = c.makeEquipment(100, { rarity: 6, level: 100, slot: 'weapon' });
     gone.passive = { key: 'skyfallMeteor' };
     kept.passive = { key: 'mountainSunderer' };
     d.inventory = [gone, kept];

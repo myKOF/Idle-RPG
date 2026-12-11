@@ -128,7 +128,7 @@
 /* v92：battle.combatRating 投影目前攻防數值及生效中的效果。 */
 // v93：player.adjustAttribute 批次加減或重置單項屬性，header.player 帶各詞條的已投點數。
 // v94：大量 chest.open ACK 使用 rewardPack（樣板、索引、箱序、數量），Bridge 仍提供 v88 的 rewards 陣列。
-var WORKER_PROTOCOL_VERSION = 94;
+var WORKER_PROTOCOL_VERSION = 95;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -469,7 +469,9 @@ var COMMANDS = {
   'forge.removeItem':   { fn:'forgeRemoveItem', args:{ slotIndex:'int' }, limit:{ slotIndex:{ min:0, max:5 } }, dirty:['forge','inv','gems'] },
   'forge.placeGem':     { fn:'forgePlaceGem', args:{ type:'str', level:'int' }, dirty:['forge','gems'] },
   'forge.unloadAll':    { fn:'forgeUnloadAll', args:{}, dirty:['forge','inv','gems'] },
-  'forge.setOperation': { fn:'forgeSetOperation', args:{ mode:'str' }, limit:{ mode:{ enum:['equip','ancient','gem','imprint'] } }, dirty:['forge','inv','gems'] },
+  'forge.setOperation': { fn:'forgeSetOperation', args:{ mode:'str' }, limit:{ mode:{ enum:['equip','ancient','gem','enchant','imprint'] } }, dirty:['forge','inv','gems'] },
+  'forge.setEnchantTarget': { fn:'forgeSetEnchantTarget', args:{ slotIndex:'int', passiveKey:'str' }, limit:{ slotIndex:{ min:0, max:1 } }, dirty:['forge'] },
+  'forge.stopEnchant': { fn:'forgeStopEnchant', args:{}, dirty:['forge','header'] },
   'forge.setStones':    { fn:'forgeSetStones', args:{ count:'int' }, limit:{ count:{ min:0 } }, dirty:['forge'] },
   'forge.start':        { fn:'startForge', args:{}, dirty:['forge','inv','gems','header'] },
   'forge.setQuality':   { fn:'forgeSetQuality', args:{ rarity:'int' }, limit:{ rarity:{ enum:[6,7,10] } }, dirty:['forge','inv'] },

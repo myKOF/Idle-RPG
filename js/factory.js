@@ -385,7 +385,7 @@ function tryHybridSynthesis() {
     ensureSockets(it); // 稀有度提升 → 插槽數同步增加
     normalizeTwoHandItemCounts(it); // 雙手武器：詞條數同步補至新稀有度基準 +1（非雙手為 no-op）
     it.name = RARITY_PREFIX[it.rarity] + it.name.replace(RARITY_PREFIX_PATTERN, '');
-    // 升至傳說級後補傳奇特效，並遵守武器類型限制。
+    // 升至傳奇特效最低品質後補上效果，候選池沿用各效果的限制。
     if (it.rarity >= PASSIVE_MIN_RARITY && !it.passive) {
       var passiveKeys = passiveKeysForItem(it);
       // 只存 key：數值由 key + 稀有度當場算（passiveValue → formula.js §6），

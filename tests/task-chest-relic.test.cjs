@@ -67,9 +67,9 @@ test('任務表：開啟寶箱與獲得遺物兩個任務使用新類型、有�
   const relic = c.TASKS.find((t) => t.type === 'relicCount');
   assert.ok(chest && chest.count > 0, '任務表要有 chestOpenCount 任務');
   assert.ok(relic && relic.count > 0, '任務表要有 relicCount 任務');
-  // 目前Task表：開啟10個寶箱在第30項，獲得3件遺物在第47項。
-  assert.equal(chest.order, 30);
-  assert.equal(relic.order, 47);
+  // 目前Task表：開啟10個寶箱在第31項，獲得3件遺物在第48項。
+  assert.equal(chest.order, 31);
+  assert.equal(relic.order, 48);
   assert.equal(relic.count, 3);
   assert.equal(c.TASKS.indexOf(chest), chest.order - 1);
   assert.equal(c.TASKS.indexOf(relic), relic.order - 1);

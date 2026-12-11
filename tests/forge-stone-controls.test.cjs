@@ -42,7 +42,7 @@ function setup(stones = 7, owned = 1000) {
     isUiCommandPending:() => pending, nodePendingKey:key => key,
     setTextIfChanged(el, value) { el.textContent = String(value); }
   });
-  for (const name of ['forgeViewItemCount','forgeViewSlots','forgeViewState','forgeViewRate','forgeStonePickerRate','updateForgeStonePicker','stageHoldNow','finishForgeStoneHold','bindForgeStoneControls','closeForgeStonePicker']) vm.runInContext(source(name), c);
+  for (const name of ['uiRenderingSuspended','forgeViewItemCount','forgeViewSlots','forgeViewState','forgeViewRate','forgeStonePickerRate','updateForgeStonePicker','stageHoldNow','finishForgeStoneHold','bindForgeStoneControls','closeForgeStonePicker']) vm.runInContext(source(name), c);
   c.bindForgeStoneControls(count => { sent.push(count); assert.equal(c.forgeSetStones(count), null); });
   c.updateForgeStonePicker(c.G.forge, c.G.player, false);
   return { c, nodes, doc, win, timers, sent,
@@ -67,8 +67,10 @@ test('500ms開始、之後每秒20次；放開只送最終值，尾隨click不�
   s.up('minus'); assert.deepEqual(s.sent, [28,7]);
 });
 test('預覽成功率隨數量更新，顯示只有持有量與總成功率', () => {
-  const s = setup(); s.down(); s.advance(500);
-  assert.equal(s.nodes['forge-rate'].textContent, '成功率 48%');
+  const s = setup();
+  assert.deepEqual([s.c.forgeRateInfo().base,s.c.forgeRateInfo().per,s.c.forgeRateInfo().maxStones],[40,0.5,120]);
+  s.down(); s.advance(500);
+  assert.equal(s.nodes['forge-rate'].textContent, '成功率 44%');
   assert.equal(s.nodes['forge-dust-own'].textContent, '太古精華：持有 1.00K');
   assert.equal(s.nodes['forge-stone-center'].lastElementChild.textContent, '8');
 });
@@ -76,14 +78,14 @@ test('放開後等待Worker回覆期間維持最後數量，回覆後恢復權�
   const s = setup(); s.down(); s.advance(650);
   s.c.UI.forgeStoneHold.send = count => { s.sent.push(count); s.setPending(true); };
   s.up(); s.c.updateForgeStonePicker(s.c.G.forge,s.c.G.player,true);
-  assert.equal(s.nodes['forge-stone-value'].textContent,'22');
+  assert.equal(s.nodes['forge-stone-value'].textContent,'11');
   assert.equal(s.c.G.forge.stones,7);
   s.c.forgeSetStones(11); s.setPending(false); s.c.updateForgeStonePicker(s.c.G.forge,s.c.G.player,false);
-  assert.equal(s.nodes['forge-stone-value'].textContent,'22');
+  assert.equal(s.nodes['forge-stone-value'].textContent,'11');
   assert.equal(s.c.UI.forgeStoneHold.submittedCount,null);
 });
 test('長按受庫存、投入上限與零限制，到邊界不再排Timer', () => {
-  for (const [start, owned, key, target, cost] of [[7,9,'plus',9,9],[59,1000,'plus',60,240],[2,1000,'minus',0,0]]) {
+  for (const [start, owned, key, target, cost] of [[7,9,'plus',9,9],[119,1000,'plus',120,480],[2,1000,'minus',0,0]]) {
     const s = setup(start,owned); s.down(key); s.advance(3000);
     assert.equal(Number(s.nodes['forge-stone-value'].textContent),cost); assert.equal(s.timers.size,0);
     s.up(key); assert.equal(s.c.G.forge.stones,target); assert.deepEqual(s.sent,[target]);
@@ -96,13 +98,28 @@ test('放開、觸控取消、失焦、隱藏及關閉提示停止並提交已�
   }
 });
 test('第2條精鑄顯示實際精華，跨50與75%門檻時長按不超支', () => {
-  for (const [own,start,cost,target] of [[59,9,27,9],[419,34,204,34],[420,34,420,35]]) {
+  for (const [own,start,cost,target] of [[119,19,57,19],[120,19,120,20],[839,69,414,69],[840,69,840,70]]) {
     const s=setup(start,own);s.c.G.forge.slots[0].ancientForgeCount=1;
     s.c.updateForgeStonePicker(s.c.G.forge,s.c.G.player,false);
     s.down();s.advance(500);s.up();
     assert.equal(s.c.G.forge.stones,target);
     assert.equal(Number(s.nodes['forge-stone-value'].textContent),cost);
     assert.ok(s.c.forgeRateInfo().materialCost<=own);
+  }
+});
+test('長按沿正式GameVisibility判斷背景狀態，與document.hidden不同時仍能停止並提交一次', () => {
+  const s=setup();let hidden=false;
+  s.c.GameVisibility={isHidden:()=>hidden};
+  s.down();s.advance(650);s.doc.hidden=true;s.doc.emit('visibilitychange');
+  assert.deepEqual(s.sent,[]);assert.equal(s.c.UI.forgeStoneHold.pointerId,1);
+  s.advance(50);hidden=true;s.doc.emit('visibilitychange');s.advance(1000);
+  assert.deepEqual(s.sent,[12]);assert.equal(s.timers.size,0);assert.equal(s.c.UI.forgeStoneHold.pointerId,null);
+});
+test('長按中換頁、開始鑄造、關閉控制或進入等待狀態，停止Timer且不送過期數量', () => {
+  for(const suspend of [s=>{s.c.UI.tab='char';},s=>{s.c.G.forge.crafting={};},s=>{s.c.UI.forgeStoneOpen=false;},s=>s.setPending(true),s=>{s.c.GameVisibility={isHidden:()=>true};}]){
+    const s=setup();s.down();s.advance(650);suspend(s);s.advance(2000);
+    assert.deepEqual(s.sent,[]);assert.equal(s.timers.size,0);assert.equal(s.c.UI.forgeStoneHold.pointerId,null);
+    assert.equal(s.c.G.forge.stones,7);
   }
 });
 test('處理中、鑄造中與非主鍵不啟動；其他指標放開不打斷；鍵盤點擊保留', () => {

@@ -33,7 +33,7 @@ test('Task新增三筆的類型、門檻與獎勵精確符合來源及使用者�
 });
 
 test('指定青銅寶箱19級不達成，實際升到20級可領1500碎片；其他寶箱不算', () => {
-  const {e,c,p,def} = setup(12);
+  const {e,c,p,def} = setup(13);
   assert.equal(c.taskProgressFor(def),1);
   const other = c.chestState(2); other.on=true; other.lv=30;
   const bronze = c.chestState(1); bronze.lv=19;
@@ -42,8 +42,8 @@ test('指定青銅寶箱19級不達成，實際升到20級可領1500碎片；其
   const before = p.scrap;
   assert.equal(e.cmd('chest.upgrade',{chestId:1}).result,null);
   assert.equal(c.taskProgressFor(def),20);
-  assert.equal(e.panel('task').tasks[11].ready,true);
-  assert.equal(e.cmd('task.claim').result.claimed,12);
+  assert.equal(e.panel('task').tasks[12].ready,true);
+  assert.equal(e.cmd('task.claim').result.claimed,13);
   assert.equal(p.scrap,before+1500);
   assert.ok(e.cmd('task.claim').result.err,'下一個開箱任務未完成，不能重領');
   assert.equal(p.scrap,before+1500);
@@ -53,7 +53,7 @@ test('指定青銅寶箱19級不達成，實際升到20級可領1500碎片；其
 });
 
 test('任意寶箱一次開多個照累計，失敗不計；可領2000碎片並保存', () => {
-  const {e,c,p,def} = setup(13);
+  const {e,c,p,def} = setup(14);
   assert.equal(c.taskProgressFor(def),0);
   assert.equal(typeof e.cmd('chest.open',{chestId:2,count:1}).result,'string');
   assert.equal(c.taskProgressFor(def),0);
@@ -61,16 +61,16 @@ test('任意寶箱一次開多個照累計，失敗不計；可領2000碎片並�
   assert.equal(e.cmd('chest.open',{chestId:2,count:2}).result.opened,2);
   assert.equal(c.taskProgressFor(def),2);
   const before=p.scrap;
-  assert.equal(e.cmd('task.claim').result.claimed,13);
+  assert.equal(e.cmd('task.claim').result.claimed,14);
   assert.equal(p.scrap,before+2000);
   assert.ok(e.cmd('task.claim').result.err,'後續飛刀進階尚未達成');
   const loaded=createEngine({seed:113}).boot(JSON.parse(e.saveJson())).ctx;
-  assert.equal(loaded.G.taskState.idx,13);
+  assert.equal(loaded.G.taskState.idx,14);
   assert.equal(loaded.G.factory.stats.chestOpened,2);
 });
 
 test('全身強化依13部位的實際裝備判斷，空格／+9不算，累計強化次數不能代替', () => {
-  const {e,c,p,def}=setup(15);
+  const {e,c,p,def}=setup(16);
   c.G.factory.stats.upgraded=10000;
   assert.equal(c.taskProgressFor(def),0);
   const eq=fill(c);
@@ -82,14 +82,14 @@ test('全身強化依13部位的實際裝備判斷，空格／+9不算，累計�
   const it=eq.helmet;eq.helmet=null;
   assert.equal(c.taskProgressFor(def),12);eq.helmet=it;
   const gold=p.gold;
-  assert.equal(e.cmd('task.claim').result.claimed,15);
+  assert.equal(e.cmd('task.claim').result.claimed,16);
   assert.equal(p.gold,gold+500000);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(p.gold,gold+500000);
 });
 
 test('雙手武器強化門檻同時計主副手，品質與等級條件仍可並用，進度讀取不改裝備', () => {
-  const {c,def}=setup(15),eq=fill(c);
+  const {c,def}=setup(16),eq=fill(c);
   eq.weapon=c.makeEquipment(1,{slot:'weapon',weaponType:'greatsword2h',rarity:0,level:1});
   eq.weapon.upgrade=10;eq.weapon2=null;
   assert.equal(c.isTwoHandItem(eq.weapon),true);
@@ -109,7 +109,7 @@ test('雙手武器強化門檻同時計主副手，品質與等級條件仍可�
 
 test('修羅允許雙持時，單把雙手武器強化仍計2部位；真副手各自判定', () => {
   for(const weaponType of ['greatsword2h','axe2h','staff2h','magicSword2h']){
-    const {e,c,p,def}=setup(15),eq=fill(c);
+    const {e,c,p,def}=setup(16),eq=fill(c);
     p.level=1000;c.G.tower.highest=150;
     p.skills2.levels.dualdance=Array(7).fill(10);
     p.skills2.ult={dualdance:{pick:c.sgUltIndexOfId('dualdance','asuraDance'),lv:1}};
@@ -126,15 +126,15 @@ test('修羅允許雙持時，單把雙手武器強化仍計2部位；真副手�
     eq.weapon2.upgrade=9;assert.equal(c.taskProgressFor(def),12,'實際副手未達門檻仍需強化');
     eq.weapon2.upgrade=10;assert.equal(c.taskProgressFor(def),13);
     eq.weapon2=null;
-    assert.equal(e.panel('task').tasks[14].ready,true);
-    const gold=p.gold;assert.equal(e.cmd('task.claim').result.claimed,15);
+    assert.equal(e.panel('task').tasks[15].ready,true);
+    const gold=p.gold;assert.equal(e.cmd('task.claim').result.claimed,16);
     assert.equal(p.gold,gold+500000);
   }
 });
 
 test('歷史格式3寶箱任務遷移的44個舊索引依任務身份保持正確，已領項目不重領', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth'&&t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth'&&t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
   const old=previous.filter(t=>![12,13,15].includes(t.order));
   old.splice(13,0,old.splice(5,1)[0]);
   const options={version:3,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=3)};
@@ -173,7 +173,7 @@ test('格式0／1的全部41個索引依序串接格式2至9，最舊38項已完
     assert.equal(out.taskState.idx,sequential.taskState.idx);assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);
   }
   const legacy=c.newGameState();delete legacy.saveSchema;delete legacy.taskInsertChestRelicV1;legacy.taskState.idx=38;
-  assert.equal(c.migrateSave(legacy).taskState.idx,54);
+  assert.equal(c.migrateSave(legacy).taskState.idx,55);
 });
 
 test('三個新增任務的導引分別前往熔爐寶箱與裝備頁', () => {

@@ -45,10 +45,10 @@ test('SHINV-1 神鑄頁沒有第二份背包格線，只留借用插槽與寶石
   assert.ok(html.indexOf('id="inv-section-box"') > equipStart && html.indexOf('id="inv-section-box"') < equipEnd);
 });
 
-test('SHINV-2 四個功能切換位於法陣上方，寶石模式由功能決定', () => {
+test('SHINV-2 五個功能切換位於法陣上方，傳奇附魔位於刻印前', () => {
   const forge = forgeSection();
   const modeOrder = Array.from(forge.matchAll(/id="forge-mode-([^"]+)"/g), match => match[1]);
-  assert.deepEqual(modeOrder, ['ancient', 'equip', 'gem', 'imprint']);
+  assert.deepEqual(modeOrder, ['ancient', 'equip', 'gem', 'enchant', 'imprint']);
   assert.match(forge, /id="forge-mode-ancient" class="btn active"/);
   assert.ok(forge.indexOf('forge-mode-equip')<forge.indexOf('id="forge-stage"'));
   assert.doesNotMatch(forge,/forge-invtab-/);

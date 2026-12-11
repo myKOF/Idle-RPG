@@ -21,12 +21,12 @@ function install(e,c,furnaceId) {
 test('新增第7項緊接精良自動分解，獎勵1件1級1星太古獨特裝備，原4零件任務保持', () => {
   const {c,def} = setup();
   assert.equal(c.TASKS.length,54);
-  assert.deepEqual(plain(def),{order:7,name:'裝上3個熔爐零件',type:'forgeParts',count:3,
+  assert.deepEqual(plain(def),{order:8,name:'裝上3個熔爐零件',type:'forgeParts',count:3,
     rewardType:'equip',rewardParam:'3|1|1',rewardQty:1,rewardLabel:'1星太古獨特1級裝備×1'});
-  assert.equal(c.TASKS[5].type,'forgeFineAuto');
-  assert.equal(c.TASKS[7].type,'skillEquipCount');
+  assert.equal(c.TASKS[6].type,'forgeFineAuto');
+  assert.equal(c.TASKS[8].type,'skillEquipCount');
   const original=c.TASKS.find(t=>t.type==='forgeParts'&&t.count===4);
-  assert.ok(original);assert.equal(original.order,22);
+  assert.ok(original);assert.equal(original.order,23);
   assert.equal(original.rewardType,'essence');assert.equal(original.rewardQty,50);
 });
 
@@ -40,7 +40,7 @@ test('真正Worker裝卸跨爐合計3件才達成，領獎一次且裝備與進�
   assert.ok(e.cmd('task.claim').result.err);
   install(e,c,first.id);install(e,c,first.id);
   assert.equal(c.taskProgressFor(def),2);
-  assert.equal(e.panel('task').tasks[6].ready,false);
+  assert.equal(e.panel('task').tasks[7].ready,false);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(c.G.inventory.length,inventoryBefore);
   const partKey=Object.keys(c.PART_TYPES).find(k=>c.PART_TYPES[k].node==='salvage');
@@ -48,31 +48,31 @@ test('真正Worker裝卸跨爐合計3件才達成，領獎一次且裝備與進�
   assert.equal(c.taskProgressFor(def),2,'零件等級不能代替裝配數量');
   install(e,c,second.id);
   assert.equal(c.taskProgressFor(def),3);
-  assert.equal(e.panel('task').tasks[6].ready,true);
+  assert.equal(e.panel('task').tasks[7].ready,true);
   assert.equal(e.cmd('newforge.uninstallPart',{furnaceId:second.id,slotIndex:0}).result,true);
   assert.equal(c.taskProgressFor(def),2);
   assert.ok(e.cmd('task.claim').result.err,'卸下後未滿3個不能領');
   install(e,c,second.id);
   const waiting=createEngine({seed:317}).boot(JSON.parse(e.saveJson()));
-  assert.equal(waiting.ctx.G.taskState.idx,6);
-  assert.equal(waiting.panel('task').tasks[6].ready,true);
-  assert.equal(e.cmd('task.claim').result.claimed,7);
+  assert.equal(waiting.ctx.G.taskState.idx,7);
+  assert.equal(waiting.panel('task').tasks[7].ready,true);
+  assert.equal(e.cmd('task.claim').result.claimed,8);
   const items=c.G.inventory.slice(inventoryBefore);
   assert.equal(items.length,1);
   assert.equal(items[0].rarity,3);assert.equal(items[0].level,1);
   assert.equal(c.getItemAncientCount(items[0]),1);
-  assert.equal(c.G.taskState.idx,7);
+  assert.equal(c.G.taskState.idx,8);
   assert.ok(e.cmd('task.claim').result.err,'下一項技能裝配未達成，不可重領');
   assert.equal(c.G.inventory.length,inventoryBefore+1);
   const loaded=createEngine({seed:317}).boot(JSON.parse(e.saveJson()));
-  assert.equal(loaded.ctx.G.taskState.idx,7);
+  assert.equal(loaded.ctx.G.taskState.idx,8);
   assert.equal(loaded.ctx.taskProgressFor(def),3);
   assert.equal(loaded.ctx.getItemAncientCount(loaded.ctx.G.inventory.at(-1)),1);
 });
 
 test('格式5全部49個舊索引維持任務身份與已領狀態，插入邊界接新任務且冪等', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
   for(let idx=0;idx<=48;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=5;data.taskState.idx=idx;
     const before=plain(data);

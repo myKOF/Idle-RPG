@@ -2264,6 +2264,7 @@ function passiveValue(it, p) {
 
 /* 純函式：每套獨立選先穿者；舊檔未記順序時依裝備欄順序，早於後來的新穿戴。 */
 function itemPassives(it) {
+  if (!it || !(it.rarity >= PASSIVE_MIN_RARITY)) return [];
   var list = it && it.passive ? [it.passive] : [];
   if (it && it.imprint && it.imprint.passive && !it.imprint.inactive && !list.some(function (p) { return p.key === it.imprint.passive.key; })) list.push(it.imprint.passive);
   return list;
@@ -2435,8 +2436,8 @@ function itemScore(it) {
     for (var rj = 0; rj < rwEntries.length; rj++) s += rwEntries[rj].val * (SCORE_WEIGHTS[rwEntries[rj].key] || 1);
     if (typeof rwActiveWord === 'function' && rwActiveWord(it)) s *= 1 + 0.12 * rwActiveWord(it).word.tier;
   }
-  if (it.passive) s *= 1.15;
-  if (it.imprint && it.imprint.passive) s *= 1.15;
+  if (it.rarity >= PASSIVE_MIN_RARITY && it.passive) s *= 1.15;
+  if (it.rarity >= PASSIVE_MIN_RARITY && it.imprint && it.imprint.passive) s *= 1.15;
   var ens = itemEnchants(it);
   for (var ei = 0; ei < ens.length; ei++) {
     var e = ENCHANTS[ens[ei].key];

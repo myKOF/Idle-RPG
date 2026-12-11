@@ -1,3 +1,37 @@
+## SYNC-RESUME-20261212 — 整合傳奇附魔、任務與捲動樣式
+
+- Owner：Codex；整合驗收完成。使用者簡寫1授權，接續develop HEAD b486e9dc與MERGE_HEAD f6f896fa的保留合併。範圍為必要衝突、任務紀錄、相關驗證及三AI工作區同步；不發布main、不覆寫他人修改。保留神話起傳奇特效與深橘字色、五轉傳奇附魔雙目標、第二項屬性投點任務，以及另一側合成捲動樣式。
+- 唯一文字衝突index.html的style.css快取已合併為20261212-develop-merge-b486e9d-f6f896f；共用樣式保留雙方內容。四份Excel（String／Task／game_parameters／system_unlock）與原f6f896fa逐位元一致，沒有重寫來源或製造配置計畫；來源既有匯出CSV比對一致。兩側任務標題1519／1523段全部保留。
+- 接續完成前輪尚未執行的唯讀基線比較：相關回歸379項348過31敗，原f6f896fa相同可用測試374項343過31敗；31個失敗名稱及error／code／expected／actual／operator診斷內容逐項完全一致，沒有新增失敗、沒有放寬斷言或以修改玩法掩蓋問題。日誌logs/sync-20261212-tests.tap與sync-20261212-incoming.tap；本輪不重跑已完成的整組或全庫。
+- 額外複驗：`node --test --test-concurrency=4 --test-reporter=tap tests/legendary-enchant.test.cjs tests/legendary-mythic-threshold.test.cjs tests/task-attribute-points.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/panel-scroll-hover-suppress.test.cjs`36/36通過，覆蓋附魔、品質門檻、任務、快取與捲動；日誌logs/sync-20261212-resume-focused.tap。`config_tables.cjs --apply Task`語意差異0，`apply_params.cjs`685參數一致、待變更0、錨點問題0；前輪擾動685錨點已通過。String2644條／a8be2674同步、寫死顯示文字0；Build830檔通過，前輪最終index快取下的結果保留於logs/sync-20261212-build.log。本輪只新增本段，遊戲程式與該次驗證版本保持。
+- 前輪中止原因是含刪除暫存基線的複合命令被自動核准審查以blocked by policy拒絕。保留logs/sync-20261212-incoming-baseline及原復原／驗證紀錄，不重試或改工具清理；本輪獨立執行唯讀失敗比較，沒有執行被拒的刪除。沒有本輪原生Excel、瀏覽器或擷取session；素材沿既有已提交來源，本輪無新素材需製作或另行提交。
+- 交接：本段所在合併提交保留所有原提交，三個固定AI工作區均乾淨，完成後正常推送develop並快轉回同步。合併前16個本地／遠端AI及任務來源皆在兩側歷史聯集內，提交後再次核對完整包含；不重建已退役臨時worktree，main維持e23b6747。已知限制為上述31項既有相關失敗；未跑本輪全庫、真人存檔長時或安裝包，不能宣稱全庫通過。最終SHA、素材庫與回同步狀態見同步報告。
+
+## FORGE-EIGHT-REGRESSIONS-20261212 — 刻印數值與長按測試環境
+
+- Owner：Codex；Done，單人處理。使用者明確要求修復前案的8項失敗，先以最新來源配置核對刻印數值，再補齊長按測試環境，重跑驗證並獨立提交。
+- 前置為d4fb5b57；工作區乾淨，fetch及逐檔衝突預檢無其他來源。允許tests/divine-forge.test.cjs、tests/forge-stone-controls.test.cjs及本段；若重跑證實正式邏輯有缺陷，先預檢並記錄必要實作範圍。禁止調整權威配置來配合斷言、放寬正確性、修改無關玩法／素材／存檔／協議或合併推送。
+- 驗收：來源Excel／CSV／執行資料一致、手算刻印倍率與去除效果、七種刻印與取消／切換；載入真實畫面暫停判斷，逐項檢查長按頻率、預覽／提交、餘額與級距、隱藏／失焦／取消及單飛保護。執行兩份原失敗測試及相關神鑄／傳奇附魔回歸、Build、String與Git差異檢查，完成後交使用者審閱整合。
+- 核對：以既有xlsx_to_csv唯讀轉換至記憶體，比對Equipment_Affix.xlsx與game_parameters.xlsx的CSV；換行與既有浮點尾數依既有cleanNum正規化後全表語意差異0。atkFlat基礎4、每級0.15；100級神話品質倍率6.5、普通上限1.2、太古1.35、神聖刻印新倍率1.7。手算基準147.03，刻印249.951→250，移除刻印198.4905→198，與正式affixValue一致。測試固定檢查來源參數及250／198，保留七種刻印、無效果返還與覆蓋驗收；沒有修改配置或公式。
+- 長按：測試環境直接載入正式uiRenderingSuspended，保留document.hidden與GameVisibility兩種判斷。補齊後四項斷言另顯示舊每份1百分點的期待，依現行0.5百分點同步為8份44%、11份費用11、100%上限120份／480精華；第二條精鑄驗119／120與839／840精華跨50%／75%前後的完整費用，不以執行公式重算期望值。新增背景判斷分歧與長按中途換頁／鑄造／關閉／等待時停止Timer及拒送過期數量兩項行為回歸。
+- 驗證：原先兩份測試25項17過8敗；載入缺少函式並核對刻印後25項21過4敗，逐項確認與最新0.5百分點配置相符後，最終27/27。指令`node --test --test-reporter=tap tests/divine-forge.test.cjs tests/forge-stone-controls.test.cjs`。擴大沿前案16份測試，以`node --test --test-concurrency=4 --test-reporter=tap`執行140/140全過，包含傳奇附魔、神鑄互動／計時／背包／穿戴來源、太古材料、系統解鎖、Worker協議／指令覆蓋、參數套用／錨點、String與快取；沒有略過或取消任何案例。
+- 交付：僅修改上述兩份測試及本段。唯讀查核AI_RULES／Workflow／任務紀錄、Equipment_Affix與game_parameters來源Excel及CSV、data／formula／forge／UI、測試共用環境與既有配置匯出工具，其他程式及資料皆保持。`npm.cmd run build`828檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，Git差異與自我檢查通過。沒有遊戲程式／參數／玩家文字／素材修改，無需更新快取、LV或素材庫。沒有建立本次暫存檔或啟動瀏覽器／Excel／桌面擷取；前案被自動審查拒絕刪除的暫存資料夾維持原樣，未重試清理。
+- 限制與下一步：本次未重跑全庫或真人存檔／實機UI，驗收範圍為指定8項及相關140項回歸；沒有本項未完成項目。可供使用者審閱合併。獨立Commit為本段所在`[Codex] test: 修正刻印數值與神鑄長按回歸測試`，SHA見交付；不合併或推送develop／main。
+
+## LEGENDARY-ENCHANT-20261212 — 五轉傳奇附魔
+
+- Owner：Codex；Done，單人處理。使用者指定五轉開放，在神聖刻印之前新增傳奇附魔：R6～R11單件裝備選擇部位適用的目標特效，每兩秒隨機一次，命中各自停止，雙格不同目標且未命中格各付一份太古精華。
+- 前置：現行神鑄Worker計時、裝備自身及刻印傳奇欄位、passiveKeysForItem合法池；fetch與逐檔衝突預檢乾淨。允許神鑄data／forge／UI／CSS、Worker協議與必要快取、String／game_parameters／system_unlock來源與衍生、參數套用、相關回歸、協議文件、LV與本段。禁止修改其他玩法、特效池資格、素材、其他任務及develop／main。
+- 驗收：五轉邊界、所有品質費用、單雙格與不重覆目標、同輪結算及先命中鎖定、精華不足、停止／重入／換頁／讀檔／暫停、安全退料、兩秒演出、正式Worker與畫面；Excel原生儲存正常重開、來源／CSV一致、參數錨點、相關回歸、Build、String及Git差異檢查。完成後獨立Commit，交使用者審閱整合。
+- 交付：沿現有forge法陣與Worker，既有自身／刻印傳奇各對應一個目標格，使用passiveKeysForItem合法池，不加入停用或真言專屬效果。雙格同輪隨機且結果不同；當前效果等於目標即鎖定為深橘，剩餘格按單價扣款。每輪結算前重驗，無金幣費用，保留裝備、刻印及其他屬性；全部命中、材料不足或手動停止即停，停止取消尚未結算輪。取回或換模式清目標。新增指令setEnchantTarget／stopEnchant與協議v95（105條），沿原暫停／存讀計時，不大量追扣過期輪。
+- 配置：game_parameters新增318～319、system_unlock新增1/5、String新增2646～2661；Excel16.0原生儲存並正常重開兩次，原有17,650格的值／公式／有效樣式一致，僅新增來源列。CSV與衍生同步。`node tools/apply_params.cjs --write`零待改，`node tools/apply_params.cjs`685個值一致、0待改／錨點問題；`--check-anchors`擾動635個數值，685個錨點各命中一次。String2644條／a8be2674，主頁、Worker、Bridge與編輯器共用String快取同步。沒有素材異動，不需素材庫Commit。
+- 修改檔案：js/data.js、forge.js、ui.js、strings_data.js、bridge.js及worker/protocol.js、sim.worker.js；index.html、css/divine-forge.css；三份Excel／CSV；tools/apply_params.cjs、tools/vfx/editor/index.html、scripts/sim/command_coverage.json；新增legendary-enchant回歸與既有forge-shared-inventory、system-unlocks、worker-protocol期待；LV、Worker協議與本段。唯讀檢查規範／Workflow／Codex、item／formula／save／main、system-unlocks／解鎖提示、熔爐純顯示、模擬引擎、配置／String／Excel管線、相關回歸及headless工具，未改其他玩法或素材。
+- 專項：`node --test --test-reporter=tap tests/legendary-enchant.test.cjs`16/16，含六品質費用、雙格先後及同輪命中、無重覆、非法／缺目標、餘額不足與結算前花掉、停止與重入、換模式退料、過期與暫停／存讀、純投影、調整費用與速度。相關16套用`node --test --test-concurrency=4 --test-reporter=tap`執行138項，130通過、8失敗；8項為刻印舊數值與長按fixture缺uiRenderingSuspended，均在原版78fda568重現。另一次功能／Worker／解鎖與共用背包組73/73通過，之後補入雙格同輪命中且專項重跑全過。
+- 全庫：`node --test --test-concurrency=4 --test-reporter=tap "tests/*.test.cjs"`自然完成，6,924項中6,106通過、816失敗、2略過，約818秒，未停止任何測試。1項新增命令覆蓋登記已補並在最終相關回歸通過；813個失敗名稱在原版唯讀載入重現。另1項forge-duration舊測試假設70%必定成功，以相同失敗骰值確認新舊皆會失敗；1項VFX black-hole回寫HTTP fetch暫時失敗，本版與原版單獨重跑均通過。原版失敗檔227份共2,857項，2,041通過、815失敗、1略過。沒有改權威配置或放寬斷言掩蓋既有問題，不宣稱全庫通過。
+- 畫面：IAB沒有backend，依既有launchHeadless使用隔離靜音Edge及合成存檔，沒有讀寫玩家存檔。真實指標點擊驗證兩目標格、131個合法選項、禁止重覆、深橘鎖定、2秒扣100精華、停止與取回；1400及800寬畫面及置中可捲動選單目視檢查。水晶與擴散CSS動畫均為2秒，與Worker共用duration，頁面例外0。一次重驗因未取得分頁失敗，延長啟動等候後重驗成功，所有測試瀏覽器、伺服器及本次Excel均已關閉；使用者原有Excel保留，未建立桌面螢幕擷取工作階段。
+- 建置／交接：`npm.cmd run build`828檔通過，最後局部JS／測試另跑node --check；String寫死文字0，`apply_strings --check`與Git差異檢查通過。已完成差異自我檢查，可交使用者審閱合併；沒有本項未完成程式修改，完整真人存檔／安裝包未驗收。獨立提交為本段所在`[Codex] feat: 新增五轉傳奇附魔與雙特效目標洗鍊`，SHA見交付；不合併或推送develop／main。遊戲重載後生效；若正開啟VFX編輯器，先保留未存內容再重載以讀取共用String新版，Preset及其格式未變。正式測試程式保留。
+- 清理限制：已核對絕對路徑與非junction，但自動核准審查以「blocked by policy」拒絕遞迴刪除本次tmp/legendary-enchant，沒有更具體原因。清理整段未執行，不改工具或重試刪除；臨時診斷、原始備份、TAP與PNG原位保留、不提交。所有本次執行的測試／原生Excel／瀏覽器／伺服器均已結束。
+
 ## SYNC-ALL-AI-20261211 — 整合開箱效能、屬性介面與模擬投點策略
 
 - Owner：Codex，整合。使用者輸入 `1`；起點 develop `0087de6c7f19dd291b225e2b8748fdbd5cebdb4c`，三個固定AI工作區皆乾淨。先合併 Codex `16f3e276e24960180df482ec525822ced774c9ab` 的5筆開箱／屬性／平衡更新，原合併樹與來源樹 `dfcefaa6adc9f7e304c46ebc261c69c44752a773` 相同，建立 `f0747009`。再合併 Claude `a61ae8ea9ad342c56141820bcc6ae038d03225a8` 的2筆屬性投點策略更新；文字合併乾淨，原整合樹與試跑 `45d6821edfef245a19ebe7eb8b12cfa0ee0d9fac` 一致。
@@ -19633,3 +19667,28 @@ Worker 存活且頁面正常完成載入。
 - 回歸指令：`node --test --test-reporter=spec tests/equipment-slot-selection.test.cjs tests/equipment-selection-memory.test.cjs tests/equipment-selection-border.test.cjs tests/equip-selection-outline-instant.test.cjs tests/equip-set-move.test.cjs tests/equip-set-preview-stats.test.cjs tests/equip-socket-ui.test.cjs tests/inventory-detail-preservation.test.cjs tests/inventory-command-pending.test.cjs tests/inventory-request-throttle.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs`，86 項中 84 過。兩項失敗為 ui-worker-panels 的舊 inventoryGridUnchanged 靜態斷言及共用 strings_data.js 快取版本落差；唯讀載入 HEAD 的 UI／主頁重跑這兩份測試，11 項中同樣 9 過 2 敗，確認不是本次新增。
 - 本項穿戴回歸修前失敗、修後通過。另以正式 detailAction、renderDetail、updateSelectionUI 及記憶函式在 VM／最小 DOM 驗證成功、模擬層拒絕與傳輸失敗：成功清空詳情／素材／操作狀態與三種格線樣式、重新讀取選取偏好仍為空，兩種失敗均保留選取與詳情且不閃光。未開啟真人存檔或實機瀏覽器。
 - `npm.cmd run build` 通過 820 檔；`node tools/string-table/build_string_csv.cjs --check` 寫死顯示文字 0 條；`git diff --check` 通過。唯讀檢查共通規範、工作流程、Codex 規範及上述其他回歸；無素材異動。已知限制為兩項既有回歸失敗及尚未實機點擊驗收；沒有本項未完成的程式修改，可由使用者審閱合併。
+
+## TASK-ATTRIBUTE-POINTS-20261211 — 第二項屬性投點任務
+
+- Owner：Codex；Done，單人處理。使用者要求在第1項後新增「使用10個屬性投點」，獎勵100000金幣。依既有有效分配資料計進度，退點即回落，循序且只領一次；導引前往角色屬性頁。
+- 前置為現行屬性投點與Task流程，fetch及逐檔衝突預檢乾淨。允許Task.xlsx／CSV、TASKS衍生、任務進度及導引、存檔格式13插入遷移、必要快取、配置說明、相關回歸、LV與遷移登錄及本段；其餘玩法數值、協議、素材與其他任務排除。
+- 驗收來源表正常重開、格式與原列保持、三份資料一致；真Worker投點邊界、退點、發獎與存讀；格式12全部62個合法索引及歷史鏈不重領，相關回歸、Build、String與Git差異檢查。後續由使用者審閱整合。
+- 交付：Task.xlsx／CSV、data／tasks／quest-guide／save-schema、主頁／Bridge／Worker快取、config_tables參數說明、LV／ONE_TIME_MIGRATIONS與本段，以及新增投點任務專項與12份既有任務／格式回歸。Excel 16.0原生插列、儲存並正常重開兩次；唯讀核對631個原有儲存格的型別、公式與樣式保持，styles.xml逐位元一致，只平移既有任務順序。原有61項內容與相對順序保持，共62項，Excel／CSV／TASKS一致，Task套用試跑語意變更0。
+- 驗證指令：`node --test --test-concurrency=4 --test-reporter=tap tests/task-*.test.cjs tests/gm-task.test.cjs tests/save-schema.test.cjs tests/attribute-points.test.cjs tests/quest-guide-input.test.cjs tests/vfx-editor-cache-versions.test.cjs`，130項104過26敗；修改前124項96過28敗，逐名比對沒有新增失敗。6項新增專項全過，涵蓋真Worker 9／10點、跨屬性、退點／重置、十萬金幣一次領取、存讀、全部格式12索引及0～11歷史鏈、導引與資料純讀。保留既有獎勵／順序／上限等失敗斷言，未修改來源配合測試。
+- `npm.cmd run build`826檔通過，String寫死顯示文字0、Worker語法及Git差異檢查通過。唯讀檢查共通規範、Workflow／Codex、屬性公式與指令、任務／存檔／配置管線及相關回歸；沒有素材異動或素材庫提交，未操作真人存檔或實機瀏覽器。測試瀏覽器無殘留，本次Excel背景執行個體已清理。
+- 協作：同副本神話傳奇特效任務於本案開始後寫入不同程式／參數及文件段落；data同檔不同區段且沒有語意相依，三方合併試跑退出0。本案僅提交自己的Task區塊、快取與文件段落，其餘保留；以Git暫存來源隔離其他進行中修改重跑130項，結果同為104過26項既有失敗。已知限制為26項來源既有測試失敗與尚未實機點擊驗收；本項無未完成程式修改，可供使用者審閱整合。Commit為本段所在`[Codex] feat: 新增第二項屬性投點任務`。
+
+
+## LEGENDARY-MYTHIC-20261211 — 傳奇特效改為神話起與深橘字色
+
+- Owner：Codex；Done，單人處理。使用者要求傳奇裝備移除傳奇特效，神話及以上才出現，文字沿太古詞條深橘色。
+- 前置為現有裝備生成、合成升階、傳奇聚合與讀檔整理；已 fetch 及逐檔衝突預檢，其他副本／分支無重疊。保留本副本屬性投點任務的未提交修改，共用檔案分段處理與提交。
+- 允許範圍：data／item／formula／factory／save／runeword、CSS、參數Excel與CSV及套用錨點、主頁／Bridge／Worker快取、相關回歸、LV及本段。禁止調整其他裝備數值、技能／真言取得條件、存檔格式、協議、素材及其他任務。
+- 驗收：所有品質生成、合成越過門檻、既有低品質特效讀取移除與聚合／顯示排除、高品質保留、比較卡深橘及停用／重覆灰字；Excel正常重開及原值／格式保持、參數與錨點、相關回歸、Build、String、Git差異。完成後獨立Commit，交使用者審閱整合。
+- 實作：參數表新增第317筆「6-裝備／傳奇特效最低品質」a=6，由具名PASSIVE_MIN_RARITY錨點套用。生成及合成共用門檻；舊檔各裝備容器清除低品質自身／刻印特效，純屬性聚合、先穿優先權、評分及詳情亦排除。神話以上保留。太古詞條與傳奇特效共用CSS變數#fb923c，刻印及真言借用特效同色；停用／重覆灰字、其他刻印藍字及真言原有成形條件維持。主頁、Bridge與Worker快取同步。
+- 配置：Excel16.0原生儲存及正常重開兩次；只新增game_parameters第263列A:R，逐格核對原有值、公式、樣式、註解一致，保留工作表與既有配置。CSV只新增該列。677個參數一致、0待改／錨點問題；擾動627個數值後677個錨點各命中一次。無玩家文字或素材異動，素材庫無需提交；存檔格式及Worker協議維持。
+- 測試：新增8項專項全過，涵蓋12品質／全部部位、各容器舊檔清除與冪等、高品質保留、屬性／優先權／評分、純顯示、合成升階及真言。最終相關16套203項，186通過、17項既有失敗，逐名與修前程式比對無新增；舊傳奇品質的成就／遷移／停用測試前置改為神話，保留原驗收條件。指令為node --test --test-concurrency=4 --test-reporter=tap，測試清單與結果見logs/legendary-mythic-20261211/final-related.tap。
+- 全庫：node --test --test-concurrency=4 --test-reporter=tap "tests/*.test.cjs"首輪6910項，6091通過、817失敗、2略過，約572秒自行結束，沒有停止測試。當中4項舊品質測試前置已修正並於最終相關測試重跑通過；其餘813個失敗名稱均在只讀修前程式重現。修前失敗檔案分兩批2870項核對；不改權威配置或放寬斷言掩蓋既有問題，未宣稱全庫通過。
+- 畫面與建置：內建瀏覽器未連線，改用既有launchHeadless入口的隔離靜音Edge，正式裝備HTML／CSS實測7項通過，含太古／自身／刻印RGB(251,146,60)、傳奇無特效及停用／重覆灰字，頁面例外0。未讀玩家存檔。npm.cmd run build通過827檔，最後兩份測試前置另跑node --check；String顯示文字寫死0，Worker語法與Git差異檢查通過，測試瀏覽器及伺服器已關閉。
+- 唯讀檢查：AI_RULES／AGENTS／Workflow／Codex規範、stats／ui裝備搜尋、Worker協議與載入鏈、合成與真言工具、配置表讀寫／參數套用、相關測試、Build／String／無畫面瀏覽器工具。修改檔案為本段所列範圍及23檔提交清單；完整驗證保存在logs/legendary-mythic-20261211。本段所在Commit為[Codex] fix: 傳奇特效改為神話品質起並統一深橘字色，SHA見交付。可由使用者審閱合併；未合併或推送develop／main，沒有本項未完成的程式修改，完整遊戲真人存檔及安裝包未驗收。
+- 清理限制：自動核准審查以「blocked by policy」拒絕刪除本次tmp/legendary-mythic-20261211資料夾，整段清理未執行；暫存腳本、來源備份及預覽原位保留，不提交，不換工具或重試刪除。無畫面瀏覽器及原生Excel測試執行個體已退出，使用者原有Excel維持。

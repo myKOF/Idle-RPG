@@ -2950,6 +2950,7 @@ function switchTab(name) {
   if (name !== 'char') stopAttributeHold();
   if (typeof QuestGuide !== 'undefined') QuestGuide.clearHighlight();
   if (name !== 'forge') closeForgeStonePicker();
+  if (name !== 'forge') closeForgeEnchantMenu();
   if (name === 'settings' && typeof GameMenu !== 'undefined') { GameMenu.openSettings(); return; }
   if (name === 'talents') {
     var talentSnapshot = uiTalentPanelSnapshot();
@@ -7716,6 +7717,32 @@ function forgeViewRate(f, owned) {
   return divineForgeRateInfo(f.operation === 'equip' && !forgeViewItemCount(f)
     ? Object.assign({}, f, { slots: [{ rarity:f.quality || 6 }] }) : f, owned);
 }
+function forgeEnchantTargetHTML(f, index, pos, pending) {
+  var it = f.slots[0], passives = divineForgeEnchantPassives(it), p = passives[index];
+  var target = (f.enchantTargets || [])[index], d = PASSIVE_POOL[target];
+  var matched = divineForgeEnchantInfo(f).matched[index];
+  var current = PASSIVE_POOL[p.key];
+  var title = STR(2655, index + 1, d ? d.name : STR(2649), current ? current.name : p.key, STR(matched ? 2656 : 2657));
+  return '<button type="button" class="forge-slot forge-enchant-target' + (matched ? ' is-matched' : '') + '" style="left:' + pos.x + '%;top:' + pos.y + '%;" data-enchant-target="' + index + '" data-tip="' + esc(title) + '" aria-label="' + esc(title.replace(/<br>/g, ' ')) + '"' + (pending ? ' disabled' : '') + '><span>' + esc(d ? d.name : STR(2649)) + '</span></button>';
+}
+function closeForgeEnchantMenu() {
+  var dialog = $id('forge-enchant-menu');
+  if (dialog && dialog.open) dialog.close();
+  UI.forgeEnchantMenu = null;
+}
+function openForgeEnchantMenu(index) {
+  var f = forgeViewState(uiForgePanelSnapshot()), it = f && f.slots[0];
+  if (!f || f.operation !== 'enchant' || f.crafting || isUiCommandPending(nodePendingKey('forge')) || !divineForgeEnchantPassives(it)[index]) return;
+  UI.forgeEnchantMenu = { itemId:it.id, index:index };
+  setTextIfChanged($id('forge-enchant-title'), STR(2661, index + 1));
+  setTextIfChanged($id('forge-enchant-current'), STR(2660, passiveLine(it, divineForgeEnchantPassives(it)[index])));
+  var targets = Array.isArray(f.enchantTargets) ? f.enchantTargets : [];
+  setHtmlIfChanged($id('forge-enchant-options'), passiveKeysForItem(it).map(function (key) {
+    var taken = targets.some(function (target, i) { return i !== index && target === key; });
+    return '<button type="button" class="btn forge-enchant-option' + (targets[index] === key ? ' active' : '') + '" data-enchant-choice="' + esc(key) + '"' + (taken ? ' disabled' : '') + '>' + esc(passiveLine(it, {key:key})) + '</button>';
+  }).join(''));
+  $id('forge-enchant-menu').showModal();
+}
 function closeForgeStonePicker() {
   finishForgeStoneHold();
   UI.forgeStoneOpen = false;
@@ -7826,6 +7853,10 @@ function renderForge() {
   var mode = f.operation, rc = Number(player.reincarnations) || 0;
   if (!DIVINE_FORGE_MODES[mode]) mode = 'ancient';
   var pending = isUiCommandPending(nodePendingKey('forge')) || !!f.crafting;
+  var enchant = mode === 'enchant', enchantInfo = divineForgeEnchantInfo(f);
+  if (UI.forgeEnchantMenu && (!enchant || pending || !f.slots[0] || f.slots[0].id !== UI.forgeEnchantMenu.itemId)) closeForgeEnchantMenu();
+  $id('forge-enchant-summary').hidden = !enchant;
+  if (enchant) setTextIfChanged($id('forge-enchant-summary'), STR(2659) + '\n' + STR(2310, divineForgeMaterialName(mode), fmt(divineForgeMaterialOwned(mode, player))) + ' / ' + STR(2658, enchantInfo.materialCost));
   Object.keys(DIVINE_FORGE_MODES).forEach(function (key) {
     var btn = $id('forge-mode-' + key), unlocked = rc >= divineForgeUnlock(key);
     btn.disabled = pending || !unlocked;
@@ -7838,6 +7869,11 @@ function renderForge() {
   var keys = [], htmls = [], needed = divineForgeSlotCount(mode);
   for (var i = 0; i < FORGE_SLOTS; i++) {
     var it = f.slots[i], pos = FORGE_SLOT_POS[i], active = i < needed;
+    if (enchant && i > 0 && i <= divineForgeEnchantPassives(f.slots[0]).length) {
+      keys.push('target:' + i);
+      htmls.push(forgeEnchantTargetHTML(f, i - 1, pos, pending));
+      continue;
+    }
     var content = '', cls = 'forge-slot ' + (it ? 'filled' : 'empty') + (active ? '' : ' forge-inactive');
     if (it && it.kind !== 'gem') cls += itemRarityEffectClass(it.rarity); // 與背包格同一套品質底框
     var attrs = ' style="left:' + pos.x + '%;top:' + pos.y + '%;" data-forge-slot="' + i + '"';
@@ -7857,11 +7893,12 @@ function renderForge() {
   var rate = forgeStonePickerRate(f, divineForgeMaterialOwned(mode, player));
   keys.push('stones');
   var materialName = divineForgeMaterialName(mode);
-  var materialIcon = mode === 'ancient' ? '<img class="res-icon" src="images/icon_ancient_essence.png" alt="">' : divineStoneIconHTML();
+  var materialIcon = mode === 'ancient' || enchant ? '<img class="res-icon" src="images/icon_ancient_essence.png" alt="">' : divineStoneIconHTML();
   var materialTip = STR(2311, materialName);
+  if (enchant) materialTip = STR(2654, DIVINE_FORGE.enchantDurationMs / 1000, enchantInfo.unitCost, enchantInfo.materialCost);
   if (mode === 'ancient') materialTip += '<br>' + STR(2194, DIVINE_FORGE.ancientSecondEssenceMult,
     DIVINE_FORGE.ancientEssenceThreshold1, DIVINE_FORGE.ancientEssenceMult1, DIVINE_FORGE.ancientEssenceThreshold2, DIVINE_FORGE.ancientEssenceMult2);
-  htmls.push('<button type="button" class="forge-stone' + (rate && rate.stones ? ' lit' : '') + '" id="forge-stone-center" data-tip="' + esc(materialTip) + '" aria-label="' + esc(materialName) + '" aria-expanded="' + !!UI.forgeStoneOpen + '" aria-controls="forge-stone-popover"' + (pending || !rate ? ' disabled' : '') + '><span class="forge-material-icon" aria-hidden="true">' + materialIcon + '</span><span>' + (rate ? rate.materialCost : 0) + '</span></button>');
+  htmls.push('<button type="button" class="forge-stone' + (rate && rate.stones ? ' lit' : '') + '" id="forge-stone-center" data-tip="' + esc(materialTip) + '" aria-label="' + esc(materialName) + '" aria-expanded="' + !!UI.forgeStoneOpen + '" aria-controls="forge-stone-popover"' + (pending || !rate || enchant ? ' disabled' : '') + '><span class="forge-material-icon" aria-hidden="true">' + materialIcon + '</span><span>' + (rate ? rate.materialCost : 0) + '</span></button>');
   syncItemGridCells(hex, keys, htmls);
   var progress = snap.craftProgress, stage = $id('forge-stage');
   var animationKey = f.crafting ? String(f.crafting.startedAt) : '';
@@ -7870,24 +7907,25 @@ function renderForge() {
     stage.classList.remove('is-crafting');
     if (animationKey) void hex.offsetWidth;
     stage.setAttribute('data-craft-key', animationKey);
-    hex.style.setProperty('--forge-duration', (progress ? progress.durationMs : (f.crafting ? f.crafting.durationMs : 0)) + 'ms');
-    hex.style.setProperty('--forge-delay', -(progress ? progress.elapsedMs : 0) + 'ms');
+    stage.style.setProperty('--forge-duration', (progress ? progress.durationMs : (f.crafting ? f.crafting.durationMs : 0)) + 'ms');
+    stage.style.setProperty('--forge-delay', -(progress ? progress.elapsedMs : 0) + 'ms');
   }
   stage.classList.toggle('is-crafting', !!f.crafting);
   stage.classList.toggle('is-paused', !!(progress && progress.paused));
-  if (f.crafting) closeForgeStonePicker();
+  if (f.crafting || enchant) closeForgeStonePicker();
   $id('forge-stone-popover').hidden = !UI.forgeStoneOpen;
   updateForgeStonePicker(f, player, pending);
   var occupied = forgeViewItemCount(f);
   setTextIfChanged($id('forge-unload'), occupied ? STR(1296) : STR(2207));
   $id('forge-unload').disabled = pending || (!occupied && mode !== 'equip');
-  $id('forge-go').disabled = pending || !rate || forgeViewItemCount(f) !== needed || rc < divineForgeUnlock(mode); // 金幣不夠不鎖按鈕：按下後才檢查並提示
+  $id('forge-go').disabled = (enchant ? isUiCommandPending(nodePendingKey('forge')) : pending) || !rate || forgeViewItemCount(f) !== needed || rc < divineForgeUnlock(mode) || (enchant && !f.crafting && !enchantInfo.remaining); // 金幣不夠不鎖按鈕：按下後才檢查並提示
   // 開始按鈕的名稱與提示依功能而異；提示第二行的金幣消耗，空法陣時以所選品質預設值估算
   var goLabelIds = { equip:2208, ancient:2215, gem:2216, imprint:2217 }, goTipIds = { equip:2218, ancient:2219, gem:2220, imprint:2221 };
   var goRate = rate || divineForgeRateInfo({ operation:mode, slots:[{ rarity:f.quality || 6 }], stones:0 }, 0);
   var goBtn = $id('forge-go');
-  setTextIfChanged(goBtn, f.crafting ? STR(2209) : STR(goLabelIds[mode]));
-  setAttrIfChanged(goBtn, 'data-tip', STR(goTipIds[mode]) + (goRate ? '<br>' + STR(2222, fmt(goRate.cost)) : ''));
+  setTextIfChanged(goBtn, enchant ? STR(f.crafting ? 2648 : 2647) : f.crafting ? STR(2209) : STR(goLabelIds[mode]));
+  setAttrIfChanged(goBtn, 'data-tip', enchant ? materialTip : STR(goTipIds[mode]) + (goRate ? '<br>' + STR(2222, fmt(goRate.cost)) : ''));
+  $id('forge-auto').closest('label').hidden = enchant;
   $id('forge-auto').checked = !!f.auto;
   $id('forge-auto').disabled = mode !== 'equip' || rc < divineForgeUnlock(mode) || isUiCommandPending(nodePendingKey('forge'));
   setHtmlIfChanged($id('forge-log'), (f.log || []).slice(0,10).map(function (entry) { return '<div class="forge-log-line ' + entry.cls + '">' + esc(entry.msg) + '</div>'; }).join(''));
@@ -13599,7 +13637,7 @@ function initUI() {
     }
     if (e.target.closest('#forge-stone-center')) {
       var current = forgeViewState(uiForgePanelSnapshot());
-      if (!current || current.crafting || isUiCommandPending(nodePendingKey('forge'))) return;
+      if (!current || current.operation === 'enchant' || current.crafting || isUiCommandPending(nodePendingKey('forge'))) return;
       UI.forgeStoneOpen = !UI.forgeStoneOpen;
       $id('forge-stone-popover').hidden = !UI.forgeStoneOpen;
       $id('forge-stone-center').setAttribute('aria-expanded', String(UI.forgeStoneOpen));
@@ -14097,7 +14135,7 @@ function initUI() {
     document.querySelectorAll(selector).forEach(function (btn) { btn.classList.toggle('active', btn === target); });
   }
   // 只等這個指令真正會改到的面板：每多等一個，就多一次 Worker 往返（inv 要複製整個背包），按鈕就晚一拍才解鎖。
-  var FORGE_WAIT_PANELS = { 'forge.setOperation':['forge','inv','gems'], 'forge.setQuality':['forge','inv'], 'forge.setStones':['forge'], 'forge.setAuto':['forge','inv','header'] };
+  var FORGE_WAIT_PANELS = { 'forge.setOperation':['forge','inv','gems'], 'forge.setQuality':['forge','inv'], 'forge.setStones':['forge'], 'forge.setAuto':['forge','inv','header'], 'forge.setEnchantTarget':['forge'], 'forge.stopEnchant':['forge','header'] };
   function forgeCommand(name, args) {
     var panels = FORGE_WAIT_PANELS[name] || ['forge','inv','gems','header'];
     // 寶石法陣只會退回寶石。若切回裝備模式，renderForge 會另外索取最新背包。
@@ -14107,6 +14145,20 @@ function initUI() {
     });
   }
   if ($id('forge-go')) {
+    $id('forge-hex').addEventListener('click', function (event) {
+      var target = event.target.closest('[data-enchant-target]');
+      if (target && !target.disabled) openForgeEnchantMenu(Number(target.getAttribute('data-enchant-target')));
+    });
+    $id('forge-enchant-close').addEventListener('click', closeForgeEnchantMenu);
+    $id('forge-enchant-menu').addEventListener('close', function () { UI.forgeEnchantMenu = null; });
+    $id('forge-enchant-options').addEventListener('click', function (event) {
+      var choice = event.target.closest('[data-enchant-choice]'), menu = UI.forgeEnchantMenu;
+      if (!choice || choice.disabled || !menu) return;
+      var f = forgeViewState(uiForgePanelSnapshot());
+      if (!f || !f.slots[0] || f.slots[0].id !== menu.itemId || f.crafting || isUiCommandPending(nodePendingKey('forge'))) { closeForgeEnchantMenu(); return; }
+      closeForgeEnchantMenu();
+      forgeCommand('forge.setEnchantTarget', { slotIndex:menu.index, passiveKey:choice.getAttribute('data-enchant-choice') });
+    });
     Object.keys(DIVINE_FORGE_MODES).forEach(function (key) {
       $id('forge-mode-' + key).addEventListener('click', function () {
         forgeMarkActive('.forge-mode-tabs .btn', this); // 先亮起來，等 Worker 回覆後 renderForge 會以真實狀態校正
@@ -14115,6 +14167,7 @@ function initUI() {
     });
     $id('forge-go').addEventListener('click', function () {
       var f = forgeViewState(uiForgePanelSnapshot()), p = uiHeaderPanelSnapshot().player;
+      if (f && f.operation === 'enchant' && f.crafting) { forgeCommand('forge.stopEnchant'); return; }
       var info = f && forgeViewRate(f, divineForgeMaterialOwned(f.operation, p));
       if (info && (p.gold || 0) < info.cost) { showFloatingText(this, STR(91), '#fca5a5'); return; }
       forgeCommand('forge.start');

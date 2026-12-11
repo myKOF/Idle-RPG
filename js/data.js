@@ -10,6 +10,14 @@ var DIVINE_FORGE = {
   ancientUnlock: 2,
   gemUnlock: 4,
   imprintUnlock: 5,
+  enchantUnlock: 5,
+  enchantDurationMs: 2000,
+  enchantR6Cost: 100,
+  enchantR7Cost: 200,
+  enchantR8Cost: 300,
+  enchantR9Cost: 400,
+  enchantR10Cost: 600,
+  enchantR11Cost: 1000,
   equipMythicRate: 35,
   equipGenesisRate: 25,
   equipChaosRate: 15,
@@ -51,7 +59,7 @@ var DIVINE_FORGE = {
   legendaryWeight: 4,
   refundWeight: 18
 };
-var DIVINE_FORGE_MODES = { ancient: 2155, equip: 2154, gem: 2156, imprint: 2157 };
+var DIVINE_FORGE_MODES = { ancient: 2155, equip: 2154, gem: 2156, enchant: 2646, imprint: 2157 };
 function divineForgeBaseRarity(r) { return r === 8 ? 6 : r === 9 ? 7 : r === 11 ? 10 : r; }
 function rarityRank(r) { return r; }
 // 僅用於維持重編前以品質編號計算的費用／附魔係數；排序與篩選一律使用新編號。
@@ -91,10 +99,26 @@ function divineForgeItemEligible(it, mode) {
   if (r !== 6 && r !== 7 && r !== 10) return false;
   if (mode === 'equip') return !isGodforgedRarity(it.rarity);
   if (mode === 'ancient') return divineForgeAncientCount(it) < ANCIENT_FORGE_LIMIT && (!it.affixes || divineForgeAncientCandidates(it).length > 0);
+  if (mode === 'enchant') return it.rarity >= PASSIVE_MIN_RARITY && divineForgeEnchantPassives(it).length > 0 && passiveKeysForItem(it).length >= divineForgeEnchantPassives(it).length;
   return mode === 'imprint';
 }
-function divineForgeMaterialKey(mode) { return mode === 'ancient' ? 'ancientEssence' : 'dust'; }
-function divineForgeMaterialName(mode) { return STR(mode === 'ancient' ? 13 : 100); }
+function divineForgeEnchantPassives(it) {
+  if (!it) return [];
+  var out = [];
+  if (it.passive) out.push(it.passive);
+  if (it.imprint && it.imprint.kind === 'legendary' && !it.imprint.inactive && it.imprint.passive) out.push(it.imprint.passive);
+  return out;
+}
+function divineForgeEnchantInfo(f) {
+  var it = f && f.slots && f.slots[0], targets = f && Array.isArray(f.enchantTargets) ? f.enchantTargets : [];
+  var passives = divineForgeEnchantPassives(it);
+  var matched = passives.map(function (p, i) { return !!targets[i] && p.key === targets[i]; });
+  var remaining = matched.filter(function (v) { return !v; }).length;
+  var unitCost = it ? Number(DIVINE_FORGE['enchantR' + it.rarity + 'Cost']) || 0 : 0;
+  return { matched: matched, remaining: remaining, unitCost: unitCost, materialCost: unitCost * remaining };
+}
+function divineForgeMaterialKey(mode) { return mode === 'ancient' || mode === 'enchant' ? 'ancientEssence' : 'dust'; }
+function divineForgeMaterialName(mode) { return STR(mode === 'ancient' || mode === 'enchant' ? 13 : 100); }
 function divineForgeMaterialOwned(mode, player) {
   return Math.max(0, Math.floor(Number(player && player[divineForgeMaterialKey(mode)]) || 0));
 }
@@ -111,6 +135,7 @@ function divineForgeRateInfo(f, owned) {
   if (!DIVINE_FORGE_MODES[mode]) return null;
   var first = (f.slots || []).filter(Boolean)[0];
   if (!first) return null;
+  if (mode === 'enchant') return Object.assign({ mode: mode, base: 0, per: 0, maxStones: 0, affordableStones: 0, stones: 0, dust: 0, total: 0, cost: 0 }, divineForgeEnchantInfo(f));
   var tier = divineForgeBaseRarity(first.rarity);
   var suffix = tier === 6 ? 'Mythic' : tier === 7 ? 'Genesis' : 'Chaos';
   var base = mode === 'gem' ? DIVINE_FORGE.gemRate : DIVINE_FORGE[(mode === 'equip' ? 'equip' : 'single') + suffix + 'Rate'];
@@ -154,7 +179,7 @@ var RARITIES = [
   { key: 'chaos', name: '混沌', color: '#c084fc', mult: 16, affix: [9, 9], sockets: 4, enchants: 3, runeSlots: 4, salv: 67.5 },
   { key: 'chaosGodforged', name: '神鑄混沌', color: '#ff6bcb', mult: 23, affix: [10, 10], sockets: 4, enchants: 3, runeSlots: 4, salv: 101.25 }
 ];
-var PASSIVE_MIN_RARITY = 5; // 傳說級（含）以上附帶傳奇特效
+var PASSIVE_MIN_RARITY = 6; // 裝備傳奇特效的最低品質，來源為參數表「6-裝備／傳奇特效最低品質」
 var MAX_AFFIXES = 10; // 單件裝備詞條數安全硬上限（目前稀有度表最高 10 條）
 var EQUIP_TIER_SIZE = 50; // 裝備等級分段大小：來源等級 1~49 → 1 級裝，之後每 50 級一套（50/100/150…；equipmentTierLevel → formula.js §6）
 var REROLL_ESSENCE_LEVEL_DIVISOR = 50; // 洗煉精華費用的裝備等級除數（參數表「7-洗煉／精華費用」d）
@@ -2913,64 +2938,65 @@ addPointStatRows(STAT_GROUPS);
      equip（param=品質|等級|太古數；等級 0=依當前關卡，太古空白=自然擲骰）。 */
 var TASKS = [
   { order: 1, name: '將全身的裝備穿滿', type: 'equipSlots', param: '0|0', count: 13, rewardType: 'gold', rewardQty: 50000, rewardLabel: '金幣+50000' },
-  { order: 2, name: '將全身的裝備替換成精良品質', type: 'equipSlots', param: '1|0', count: 13, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
-  { order: 3, name: '強化裝備10次', type: 'upgradeCount', count: 10, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
-  { order: 4, name: '洗煉裝備2次', type: 'rerollCount', count: 2, rewardType: 'gem', rewardParam: '1', rewardQty: 10, rewardLabel: '任意1級寶石×10' },
-  { order: 5, name: '將飛刀技能進階至「強化飛刀」', type: 'skillTier', param: 'knife', count: 2, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
-  { order: 6, name: '在熔爐中將精良裝備設為自動分解', type: 'forgeFineAuto', count: 1, rewardType: 'gold', rewardQty: 300000, rewardLabel: '金幣+300000' },
-  { order: 7, name: '裝上3個熔爐零件', type: 'forgeParts', count: 3, rewardType: 'equip', rewardParam: '3|1|1', rewardQty: 1, rewardLabel: '1星太古獨特1級裝備×1' },
-  { order: 8, name: '裝配任意2個技能', type: 'skillEquipCount', count: 2, rewardType: 'gem', rewardParam: '1', rewardQty: 10, rewardLabel: '任意1級寶石×10' },
-  { order: 9, name: '挑戰荒漠第20關成功', type: 'stageClear', param: 'desert', count: 20, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
-  { order: 10, name: '將全身的裝備替換成稀有品質', type: 'equipSlots', param: '2|0', count: 13, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
-  { order: 11, name: '強化裝備20次', type: 'upgradeCount', count: 20, rewardType: 'essence', rewardQty: 200, rewardLabel: '附魔精華+200' },
-  { order: 12, name: '將青銅寶箱提升至20級', type: 'chestLevel', param: '1', count: 20, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '1星太古史詩1級裝備×1' },
-  { order: 13, name: '開啟1個寶箱', type: 'chestOpenCount', count: 1, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
-  { order: 14, name: '將飛刀技能進階至「彈射飛刀」', type: 'skillTier', param: 'knife', count: 3, rewardType: 'essence', rewardQty: 300, rewardLabel: '附魔精華+300' },
-  { order: 15, name: '合成寶石2次', type: 'composeCount', count: 2, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
-  { order: 16, name: '裝備任意鑲嵌寶石5顆', type: 'socketCount', count: 5, rewardType: 'gem', rewardParam: '3', rewardQty: 3, rewardLabel: '任意3級寶石×3' },
-  { order: 17, name: '鑲嵌2顆藍晶石', type: 'socketCount', param: 'kyanite', count: 2, rewardType: 'gem', rewardParam: '3|kyanite', rewardQty: 2, rewardLabel: '3級藍晶石×2' },
-  { order: 18, name: '鑲嵌2顆綠寶石', type: 'socketCount', param: 'emerald', count: 2, rewardType: 'gem', rewardParam: '3|onyx', rewardQty: 2, rewardLabel: '3級黑曜石×2' },
-  { order: 19, name: '挑戰荒漠第30關成功', type: 'stageClear', param: 'desert', count: 30, rewardType: 'equip', rewardParam: '3|1|2', rewardQty: 3, rewardLabel: '任意2太古獨特1級裝備×3' },
-  { order: 20, name: '裝備鑲嵌任意寶石4顆', type: 'socketCount', count: 4, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
-  { order: 21, name: '熔爐裝配任意零件4個', type: 'forgeParts', count: 4, rewardType: 'essence', rewardQty: 300, rewardLabel: '附魔精華+300' },
-  { order: 22, name: '升級技能5次', type: 'skillUpgradeCount', count: 5, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
-  { order: 23, name: '將全身的裝備替換成獨特品質', type: 'equipSlots', param: '3|0', count: 13, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '任意1太古史詩1級裝備×1' },
-  { order: 24, name: '將全身裝備強化至+10', type: 'equipSlots', param: '0|0|10', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
-  { order: 25, name: '將物理及魔法防禦提升至50', type: 'defenseBoth', count: 50, rewardType: 'gem', rewardParam: '3|diamond', rewardQty: 2, rewardLabel: '3級鑽石×2' },
-  { order: 26, name: '挑戰封魔塔第1層BOSS成功', type: 'towerFloor', count: 1, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 2, rewardLabel: '任意1太古史詩1級裝備×2' },
-  { order: 27, name: '將物理及魔法防禦提升至200', type: 'defenseBoth', count: 200, rewardType: 'gem', rewardParam: '3|lapis', rewardQty: 3, rewardLabel: '3級青金石×3' },
-  { order: 28, name: '挑戰荒漠第50關成功', type: 'stageClear', param: 'desert', count: 50, rewardType: 'equip', rewardParam: '4|50|2', rewardQty: 2, rewardLabel: '任意2太古史詩50級裝備×2' },
-  { order: 29, name: '穿上2件史詩裝備', type: 'equipSlots', param: '4|0', count: 2, rewardType: 'scrap', rewardQty: 3000, rewardLabel: '裝備碎片+3000' },
-  { order: 30, name: '開啟10個寶箱', type: 'chestOpenCount', count: 10, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
-  { order: 31, name: '裝備鑲嵌任意寶石10顆', type: 'socketCount', count: 10, rewardType: 'gem', rewardParam: '3', rewardQty: 5, rewardLabel: '任意3級寶石×5' },
-  { order: 32, name: '生命最大值達10000', type: 'maxHp', count: 10000, rewardType: 'gem', rewardParam: '4', rewardQty: 5, rewardLabel: '任意4級寶石×5' },
-  { order: 33, name: '將全身的裝備替換成史詩品質', type: 'equipSlots', param: '4|0', count: 13, rewardType: 'equip', rewardParam: '4|100|3', rewardQty: 2, rewardLabel: '任意3太古史詩100級裝備×2' },
-  { order: 34, name: '強化裝備40次', type: 'upgradeCount', count: 40, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
-  { order: 35, name: '將全身的裝備替換成50級史詩品質', type: 'equipSlots', param: '4|50', count: 13, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
-  { order: 36, name: '挑戰冰原第100關BOSS成功', type: 'stageClear', param: 'Icefield', count: 100, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 2, rewardLabel: '任意2太古傳說150級裝備×2' },
-  { order: 37, name: '將飛刀技能進化至終極進化「暴雨梨花」', type: 'skillUlt', param: 'knife:petalStorm', count: 1, rewardType: 'merchantInvitation', rewardQty: 5, rewardLabel: '神祕商人邀請券*5' },
-  { order: 38, name: '將全身的裝備替換成100級史詩品質', type: 'equipSlots', param: '4|100', count: 13, rewardType: 'scrap', rewardQty: 5000, rewardLabel: '裝備碎片+5000' },
-  { order: 39, name: '挑戰冰原第150關BOSS成功', type: 'stageClear', param: 'Icefield', count: 150, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
-  { order: 40, name: '將全身的裝備替換成150級史詩品質', type: 'equipSlots', param: '4|150', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
-  { order: 41, name: '挑戰封魔塔第20層BOSS成功', type: 'towerFloor', count: 20, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 1, rewardLabel: '任意2太古傳說150級裝備×1' },
-  { order: 42, name: '挑戰迷霧森林第150關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 150, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 1, rewardLabel: '任意3太古傳說150級裝備×1' },
-  { order: 43, name: '將全身的裝備替換成150級傳說品質', type: 'equipSlots', param: '5|150', count: 13, rewardType: 'gem', rewardParam: '4', rewardQty: 10, rewardLabel: '任意4級寶石×10' },
-  { order: 44, name: '挑戰迷霧森林第200關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 200, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 2, rewardLabel: '任意3太古傳說150級裝備×2' },
-  { order: 45, name: '將全身的裝備替換成200級傳說品質', type: 'equipSlots', param: '5|200', count: 13, rewardType: 'gold', rewardQty: 4000000, rewardLabel: '金幣+4000000' },
-  { order: 46, name: '在裝備上鑲嵌符文2次', type: 'runeSocketCount', count: 2, rewardType: 'rune', rewardParam: 'r02', rewardQty: 3, rewardLabel: '餘燼符文×3' },
-  { order: 47, name: '獲得3件遺物', type: 'relicCount', count: 3, rewardType: 'rune', rewardParam: 'r03', rewardQty: 3, rewardLabel: '霜痕符文×3' },
-  { order: 48, name: '挑戰熔岩山第250關BOSS成功', type: 'stageClear', param: 'lava_mountain', count: 250, rewardType: 'equip', rewardParam: '5|250|4', rewardQty: 1, rewardLabel: '任意4太古傳說250級裝備×1' },
-  { order: 49, name: '挑戰封魔塔第35層BOSS成功', type: 'towerFloor', count: 35, rewardType: 'merchantInvitation', rewardQty: 8, rewardLabel: '神祕商人邀請券*8' },
-  { order: 50, name: '挑戰月影沼澤第300關BOSS成功', type: 'stageClear', param: 'swamp', count: 300, rewardType: 'equip', rewardParam: '6|300|3', rewardQty: 1, rewardLabel: '任意3太古神話300級裝備×1' },
-  { order: 51, name: '挑戰落雷峰第350關BOSS成功', type: 'stageClear', param: 'thunder_peak', count: 350, rewardType: 'equip', rewardParam: '6|350|4', rewardQty: 1, rewardLabel: '任意4太古神話350級裝備×1' },
-  { order: 52, name: '挑戰封魔塔第45層BOSS成功', type: 'towerFloor', count: 45, rewardType: 'merchantInvitation', rewardQty: 10, rewardLabel: '神祕商人邀請券*10' },
-  { order: 53, name: '挑戰亡靈山脈第400關BOSS成功', type: 'stageClear', param: 'undead_mountains', count: 400, rewardType: 'equip', rewardParam: '7|400|3', rewardQty: 1, rewardLabel: '任意3太古創世400級裝備×1' },
-  { order: 54, name: '挑戰封魔塔第60層BOSS成功', type: 'towerFloor', count: 60, rewardType: 'merchantInvitation', rewardQty: 15, rewardLabel: '神祕商人邀請券*15' },
-  { order: 55, name: '挑戰太古戰場第500關BOSS成功', type: 'stageClear', param: 'god_battlefield', count: 500, rewardType: 'equip', rewardParam: '7|450|4', rewardQty: 1, rewardLabel: '任意4太古創世450級裝備×1' },
-  { order: 56, name: '挑戰封魔塔第70層BOSS成功', type: 'towerFloor', count: 70, rewardType: 'merchantInvitation', rewardQty: 20, rewardLabel: '神祕商人邀請券*20' },
-  { order: 57, name: '挑戰混沌界第600關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 600, rewardType: 'equip', rewardParam: '10|500|5', rewardQty: 1, rewardLabel: '任意5太古混沌500級裝備×1' },
-  { order: 58, name: '挑戰封魔塔第90層BOSS成功', type: 'towerFloor', count: 90, rewardType: 'merchantInvitation', rewardQty: 20, rewardLabel: '神祕商人邀請券*20' },
-  { order: 59, name: '挑戰永恒神殿第700關BOSS成功', type: 'stageClear', param: 'god_sanctuary', count: 700, rewardType: 'gem', rewardParam: '10', rewardQty: 5, rewardLabel: '任意10級寶石5個' },
-  { order: 60, name: '挑戰封魔塔第120層BOSS成功', type: 'towerFloor', count: 120, rewardType: 'rune', rewardParam: 'r25', rewardQty: 5, rewardLabel: '雷霆符文×5' },
-  { order: 61, name: '挑戰封魔塔第150層BOSS成功', type: 'towerFloor', count: 150, rewardType: 'rune', rewardParam: 'r29', rewardQty: 5, rewardLabel: '輪迴符文×5' }
+  { order: 2, name: '使用10個屬性投點', type: 'attributePoints', count: 10, rewardType: 'gold', rewardQty: 100000, rewardLabel: '金幣+100000' },
+  { order: 3, name: '將全身的裝備替換成精良品質', type: 'equipSlots', param: '1|0', count: 13, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
+  { order: 4, name: '強化裝備10次', type: 'upgradeCount', count: 10, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
+  { order: 5, name: '洗煉裝備2次', type: 'rerollCount', count: 2, rewardType: 'gem', rewardParam: '1', rewardQty: 10, rewardLabel: '任意1級寶石×10' },
+  { order: 6, name: '將飛刀技能進階至「強化飛刀」', type: 'skillTier', param: 'knife', count: 2, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
+  { order: 7, name: '在熔爐中將精良裝備設為自動分解', type: 'forgeFineAuto', count: 1, rewardType: 'gold', rewardQty: 300000, rewardLabel: '金幣+300000' },
+  { order: 8, name: '裝上3個熔爐零件', type: 'forgeParts', count: 3, rewardType: 'equip', rewardParam: '3|1|1', rewardQty: 1, rewardLabel: '1星太古獨特1級裝備×1' },
+  { order: 9, name: '裝配任意2個技能', type: 'skillEquipCount', count: 2, rewardType: 'gem', rewardParam: '1', rewardQty: 10, rewardLabel: '任意1級寶石×10' },
+  { order: 10, name: '挑戰荒漠第20關成功', type: 'stageClear', param: 'desert', count: 20, rewardType: 'equip', rewardParam: '2|1|1', rewardQty: 2, rewardLabel: '任意1太古稀有1級裝備×2' },
+  { order: 11, name: '將全身的裝備替換成稀有品質', type: 'equipSlots', param: '2|0', count: 13, rewardType: 'scrap', rewardQty: 1000, rewardLabel: '裝備碎片+1000' },
+  { order: 12, name: '強化裝備20次', type: 'upgradeCount', count: 20, rewardType: 'essence', rewardQty: 200, rewardLabel: '附魔精華+200' },
+  { order: 13, name: '將青銅寶箱提升至20級', type: 'chestLevel', param: '1', count: 20, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '1星太古史詩1級裝備×1' },
+  { order: 14, name: '開啟1個寶箱', type: 'chestOpenCount', count: 1, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
+  { order: 15, name: '將飛刀技能進階至「彈射飛刀」', type: 'skillTier', param: 'knife', count: 3, rewardType: 'essence', rewardQty: 300, rewardLabel: '附魔精華+300' },
+  { order: 16, name: '合成寶石2次', type: 'composeCount', count: 2, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
+  { order: 17, name: '裝備任意鑲嵌寶石5顆', type: 'socketCount', count: 5, rewardType: 'gem', rewardParam: '3', rewardQty: 3, rewardLabel: '任意3級寶石×3' },
+  { order: 18, name: '鑲嵌2顆藍晶石', type: 'socketCount', param: 'kyanite', count: 2, rewardType: 'gem', rewardParam: '3|kyanite', rewardQty: 2, rewardLabel: '3級藍晶石×2' },
+  { order: 19, name: '鑲嵌2顆綠寶石', type: 'socketCount', param: 'emerald', count: 2, rewardType: 'gem', rewardParam: '3|onyx', rewardQty: 2, rewardLabel: '3級黑曜石×2' },
+  { order: 20, name: '挑戰荒漠第30關成功', type: 'stageClear', param: 'desert', count: 30, rewardType: 'equip', rewardParam: '3|1|2', rewardQty: 3, rewardLabel: '任意2太古獨特1級裝備×3' },
+  { order: 21, name: '裝備鑲嵌任意寶石4顆', type: 'socketCount', count: 4, rewardType: 'gem', rewardParam: '2', rewardQty: 5, rewardLabel: '任意2級寶石×5' },
+  { order: 22, name: '熔爐裝配任意零件4個', type: 'forgeParts', count: 4, rewardType: 'essence', rewardQty: 300, rewardLabel: '附魔精華+300' },
+  { order: 23, name: '升級技能5次', type: 'skillUpgradeCount', count: 5, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
+  { order: 24, name: '將全身的裝備替換成獨特品質', type: 'equipSlots', param: '3|0', count: 13, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 1, rewardLabel: '任意1太古史詩1級裝備×1' },
+  { order: 25, name: '將全身裝備強化至+10', type: 'equipSlots', param: '0|0|10', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
+  { order: 26, name: '將物理及魔法防禦提升至50', type: 'defenseBoth', count: 50, rewardType: 'gem', rewardParam: '3|diamond', rewardQty: 2, rewardLabel: '3級鑽石×2' },
+  { order: 27, name: '挑戰封魔塔第1層BOSS成功', type: 'towerFloor', count: 1, rewardType: 'equip', rewardParam: '4|1|1', rewardQty: 2, rewardLabel: '任意1太古史詩1級裝備×2' },
+  { order: 28, name: '將物理及魔法防禦提升至200', type: 'defenseBoth', count: 200, rewardType: 'gem', rewardParam: '3|lapis', rewardQty: 3, rewardLabel: '3級青金石×3' },
+  { order: 29, name: '挑戰荒漠第50關成功', type: 'stageClear', param: 'desert', count: 50, rewardType: 'equip', rewardParam: '4|50|2', rewardQty: 2, rewardLabel: '任意2太古史詩50級裝備×2' },
+  { order: 30, name: '穿上2件史詩裝備', type: 'equipSlots', param: '4|0', count: 2, rewardType: 'scrap', rewardQty: 3000, rewardLabel: '裝備碎片+3000' },
+  { order: 31, name: '開啟10個寶箱', type: 'chestOpenCount', count: 10, rewardType: 'gold', rewardQty: 400000, rewardLabel: '金幣+400000' },
+  { order: 32, name: '裝備鑲嵌任意寶石10顆', type: 'socketCount', count: 10, rewardType: 'gem', rewardParam: '3', rewardQty: 5, rewardLabel: '任意3級寶石×5' },
+  { order: 33, name: '生命最大值達10000', type: 'maxHp', count: 10000, rewardType: 'gem', rewardParam: '4', rewardQty: 5, rewardLabel: '任意4級寶石×5' },
+  { order: 34, name: '將全身的裝備替換成史詩品質', type: 'equipSlots', param: '4|0', count: 13, rewardType: 'equip', rewardParam: '4|100|3', rewardQty: 2, rewardLabel: '任意3太古史詩100級裝備×2' },
+  { order: 35, name: '強化裝備40次', type: 'upgradeCount', count: 40, rewardType: 'scrap', rewardQty: 2000, rewardLabel: '裝備碎片+2000' },
+  { order: 36, name: '將全身的裝備替換成50級史詩品質', type: 'equipSlots', param: '4|50', count: 13, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
+  { order: 37, name: '挑戰冰原第100關BOSS成功', type: 'stageClear', param: 'Icefield', count: 100, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 2, rewardLabel: '任意2太古傳說150級裝備×2' },
+  { order: 38, name: '將飛刀技能進化至終極進化「暴雨梨花」', type: 'skillUlt', param: 'knife:petalStorm', count: 1, rewardType: 'merchantInvitation', rewardQty: 5, rewardLabel: '神祕商人邀請券*5' },
+  { order: 39, name: '將全身的裝備替換成100級史詩品質', type: 'equipSlots', param: '4|100', count: 13, rewardType: 'scrap', rewardQty: 5000, rewardLabel: '裝備碎片+5000' },
+  { order: 40, name: '挑戰冰原第150關BOSS成功', type: 'stageClear', param: 'Icefield', count: 150, rewardType: 'equip', rewardParam: '5|100|2', rewardQty: 2, rewardLabel: '任意2太古傳說100級裝備×2' },
+  { order: 41, name: '將全身的裝備替換成150級史詩品質', type: 'equipSlots', param: '4|150', count: 13, rewardType: 'gold', rewardQty: 1000000, rewardLabel: '金幣+1000000' },
+  { order: 42, name: '挑戰封魔塔第20層BOSS成功', type: 'towerFloor', count: 20, rewardType: 'equip', rewardParam: '5|150|2', rewardQty: 1, rewardLabel: '任意2太古傳說150級裝備×1' },
+  { order: 43, name: '挑戰迷霧森林第150關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 150, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 1, rewardLabel: '任意3太古傳說150級裝備×1' },
+  { order: 44, name: '將全身的裝備替換成150級傳說品質', type: 'equipSlots', param: '5|150', count: 13, rewardType: 'gem', rewardParam: '4', rewardQty: 10, rewardLabel: '任意4級寶石×10' },
+  { order: 45, name: '挑戰迷霧森林第200關BOSS成功', type: 'stageClear', param: 'mist_forest', count: 200, rewardType: 'equip', rewardParam: '5|150|3', rewardQty: 2, rewardLabel: '任意3太古傳說150級裝備×2' },
+  { order: 46, name: '將全身的裝備替換成200級傳說品質', type: 'equipSlots', param: '5|200', count: 13, rewardType: 'gold', rewardQty: 4000000, rewardLabel: '金幣+4000000' },
+  { order: 47, name: '在裝備上鑲嵌符文2次', type: 'runeSocketCount', count: 2, rewardType: 'rune', rewardParam: 'r02', rewardQty: 3, rewardLabel: '餘燼符文×3' },
+  { order: 48, name: '獲得3件遺物', type: 'relicCount', count: 3, rewardType: 'rune', rewardParam: 'r03', rewardQty: 3, rewardLabel: '霜痕符文×3' },
+  { order: 49, name: '挑戰熔岩山第250關BOSS成功', type: 'stageClear', param: 'lava_mountain', count: 250, rewardType: 'equip', rewardParam: '5|250|4', rewardQty: 1, rewardLabel: '任意4太古傳說250級裝備×1' },
+  { order: 50, name: '挑戰封魔塔第35層BOSS成功', type: 'towerFloor', count: 35, rewardType: 'merchantInvitation', rewardQty: 8, rewardLabel: '神祕商人邀請券*8' },
+  { order: 51, name: '挑戰月影沼澤第300關BOSS成功', type: 'stageClear', param: 'swamp', count: 300, rewardType: 'equip', rewardParam: '6|300|3', rewardQty: 1, rewardLabel: '任意3太古神話300級裝備×1' },
+  { order: 52, name: '挑戰落雷峰第350關BOSS成功', type: 'stageClear', param: 'thunder_peak', count: 350, rewardType: 'equip', rewardParam: '6|350|4', rewardQty: 1, rewardLabel: '任意4太古神話350級裝備×1' },
+  { order: 53, name: '挑戰封魔塔第45層BOSS成功', type: 'towerFloor', count: 45, rewardType: 'merchantInvitation', rewardQty: 10, rewardLabel: '神祕商人邀請券*10' },
+  { order: 54, name: '挑戰亡靈山脈第400關BOSS成功', type: 'stageClear', param: 'undead_mountains', count: 400, rewardType: 'equip', rewardParam: '7|400|3', rewardQty: 1, rewardLabel: '任意3太古創世400級裝備×1' },
+  { order: 55, name: '挑戰封魔塔第60層BOSS成功', type: 'towerFloor', count: 60, rewardType: 'merchantInvitation', rewardQty: 15, rewardLabel: '神祕商人邀請券*15' },
+  { order: 56, name: '挑戰太古戰場第500關BOSS成功', type: 'stageClear', param: 'god_battlefield', count: 500, rewardType: 'equip', rewardParam: '7|450|4', rewardQty: 1, rewardLabel: '任意4太古創世450級裝備×1' },
+  { order: 57, name: '挑戰封魔塔第70層BOSS成功', type: 'towerFloor', count: 70, rewardType: 'merchantInvitation', rewardQty: 20, rewardLabel: '神祕商人邀請券*20' },
+  { order: 58, name: '挑戰混沌界第600關BOSS成功', type: 'stageClear', param: 'god_chaos', count: 600, rewardType: 'equip', rewardParam: '10|500|5', rewardQty: 1, rewardLabel: '任意5太古混沌500級裝備×1' },
+  { order: 59, name: '挑戰封魔塔第90層BOSS成功', type: 'towerFloor', count: 90, rewardType: 'merchantInvitation', rewardQty: 20, rewardLabel: '神祕商人邀請券*20' },
+  { order: 60, name: '挑戰永恒神殿第700關BOSS成功', type: 'stageClear', param: 'god_sanctuary', count: 700, rewardType: 'gem', rewardParam: '10', rewardQty: 5, rewardLabel: '任意10級寶石5個' },
+  { order: 61, name: '挑戰封魔塔第120層BOSS成功', type: 'towerFloor', count: 120, rewardType: 'rune', rewardParam: 'r25', rewardQty: 5, rewardLabel: '雷霆符文×5' },
+  { order: 62, name: '挑戰封魔塔第150層BOSS成功', type: 'towerFloor', count: 150, rewardType: 'rune', rewardParam: 'r29', rewardQty: 5, rewardLabel: '輪迴符文×5' }
 ];

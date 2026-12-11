@@ -14,7 +14,7 @@ function load() {
   c.G=c.newGameState(); c.GT=0; c.blog=()=>{}; c.floatText=()=>{};
   return c;
 }
-function item(id,key,slot='ring') { return {id,name:id,kind:'equip',slot,rarity:5,level:100,upgrade:0,affixes:[],sockets:[],enchants:[],passive:{key}}; }
+function item(id,key,slot='ring') { return {id,name:id,kind:'equip',slot,rarity:6,level:100,upgrade:0,affixes:[],sockets:[],enchants:[],passive:{key}}; }
 function player() { return {hp:1000,mp:0,shield:0,effects:{},buffs:{},dots:[],skillCds:{}}; }
 function stats(keys) { return {hp:1000,mp:1000,legendaryEffects:Object.fromEntries(keys.map(k=>[k,true])),passives:{},elemDmgUp:{}}; }
 

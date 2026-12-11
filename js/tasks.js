@@ -140,6 +140,10 @@ function taskProgressFor(def) {
   var stats = (G.factory && G.factory.stats) || {};
   var parts;
   switch (def.type) {
+    case 'attributePoints': {
+      var allocated = attributePointState(G.player).allocated;
+      return Object.keys(allocated).reduce(function (total, key) { return total + allocated[key]; }, 0);
+    }
     case 'equipSlots':
       parts = String(def.param || '0|0').split('|');
       return taskCountEquipSlots(Math.floor(Number(parts[0]) || 0), Math.floor(Number(parts[1]) || 0),

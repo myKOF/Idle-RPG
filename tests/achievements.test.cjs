@@ -107,7 +107,7 @@ test('achProgress：品質穿滿按新強度順序，R8神鑄神話可滿足R7�
 
 test('achProgress：強化、寶石、神鑄裝備、雙傳奇', () => {
   const c = loadContext();
-  const it = c.makeEquipment(1, { rarity: 5 });
+  const it = c.makeEquipment(1, { rarity: 6 });
   it.upgrade = 60;
   c.G.inventory.push(it);
   assert.equal(c.achProgress(def(c, 12)).prog, 60);

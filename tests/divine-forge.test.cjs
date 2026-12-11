@@ -148,6 +148,10 @@ test('神級寶石失敗六顆皆消失；精鑄與刻印失敗裝備消失，�
 });
 test('七種刻印、無目標改無效果返還、重刻撤回舊效果',()=>{
   const c=env(),it=gear(c,6,1),a=it.affixes[0];
+  // Equipment_Affix 的 atkFlat 與 game_parameters 的品質／詞條／刻印倍率。
+  assert.deepEqual([c.AFFIX_POOL.atkFlat.base,c.AFFIX_POOL.atkFlat.lv,c.RARITIES[6].mult,
+    c.AFFIX_MAX_VALUE_MULT,c.ANCIENT_AFFIX_VALUE_MULT,c.DIVINE_FORGE.sacredValue],
+    [4,0.15,6.5,1.2,1.35,1.7]);
   const ancient=it.affixes.findIndex(a=>a.ancient),normal=it.affixes.findIndex(a=>!a.ancient);
   const kinds=['sacredAffix','ancientAffix','sacredSocket','extraAffix','extraAncient','legendary','refund'];
   for(const kind of kinds){
@@ -159,8 +163,9 @@ test('七種刻印、無目標改無效果返還、重刻撤回舊效果',()=>{
   assert.equal(it.imprint.index,ancient);
   it.affixes[ancient].key='atkFlat';
   const value=c.affixValue(it,it.affixes[ancient]);delete it.imprint;
-  assert.equal(value,2353);
-  assert.equal(c.affixValue(it,it.affixes[ancient]),1868);
+  // 手算：(4 + 0.15 × 99) × 6.5 × 1.2，刻印改乘 1.7、原太古乘 1.35，各自取整。
+  assert.equal(value,250);
+  assert.equal(c.affixValue(it,it.affixes[ancient]),198);
   c.wpick=()=> 'ancientAffix';c.forgeApplyImprint(it,10);
   assert.ok(!it.affixes[it.imprint.index].ancient);
   const original=plain(it.affixes);c.wpick=()=> 'extraAncient';c.forgeApplyImprint(it,10);

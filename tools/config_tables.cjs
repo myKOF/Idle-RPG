@@ -1078,6 +1078,7 @@ const TASK_GLOSSARY_ROWS = [
   ['equipSlots＝身上部位數：計算身上滿足條件的部位數（共 13 部位；雙手武器視同佔用主手＋副手兩格）。'],
   ['　　目標參數＝最低品質|最低等級|最低強化（第三段可省略，預設0）。例：0|0＝任意裝備、2|0＝稀有(含)以上、4|50＝史詩(含)以上且裝備等級50(含)以上、0|0|10＝強化+10(含)以上。品質索引見下方對照表。'],
   ['upgradeCount＝累計強化成功次數（失敗不計）。目標參數留空。'],
+  ['attributePoints＝目前有效分配的屬性投點總數；跨屬性加總，未分配點數不計，退點或重置後進度回落。目標參數留空。'],
   ['rerollCount＝累計洗煉次數（整件洗與單條洗各計 1 次）。目標參數留空。'],
   ['enchantCount＝累計附魔成功次數（被拒不計）。目標參數留空。⚠️ 附魔功能已關閉（由符文取代），目前沒有任務使用此類型。'],
   ['runeSocketCount＝累計鑲入符文的次數（成功才計；拆下再鑲會再計一次）。目標參數留空。'],
@@ -1133,7 +1134,7 @@ const TASK_GLOSSARY_ROWS = [
 ];
 
 /* ---- Task ← TASKS（js/data.js）主線任務表（2026-08-05 任務系統） ----
-   目標類型：equipSlots（參數=最低品質|最低等級|最低強化；第三段可省略）/ upgradeCount / rerollCount /
+   目標類型：equipSlots（參數=最低品質|最低等級|最低強化；第三段可省略）/ attributePoints / upgradeCount / rerollCount /
    enchantCount / composeCount / chestOpenCount / chestLevel（參數=寶箱ID）/ relicCount / socketCount（參數可填寶石ID）/ forgeParts / forgePartLevel /
    skillEquipCount / skillUpgradeCount / skillTier（參數=群組ID、數量=普通階數）/
    skillUlt（參數=群組ID:超神ID、數量=最低等級）/ ancientCount / maxHp / defenseBoth（數量=雙防最低值）/ stageClear（參數=地圖識別碼）/ towerFloor。

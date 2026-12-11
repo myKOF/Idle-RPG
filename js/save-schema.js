@@ -23,7 +23,7 @@
 
    本檔三種環境都會載入：主執行緒 <script>、Worker importScripts、Node vm 測試。 */
 
-var SAVE_SCHEMA_VERSION = 12;
+var SAVE_SCHEMA_VERSION = 13;
 
 /* 上市後的遷移登錄，依 to 由小到大。每筆：
      { to: 2, name: 'xxxV1', date: 'YYYY-MM-DD', migrate: function (data) { ... } }
@@ -166,6 +166,15 @@ var SAVE_SCHEMA_MIGRATIONS = [{
     var idx = Math.max(0, Math.min(53, Math.floor(Number(data.taskState.idx) || 0)));
     // 新順序27：也相容本輪只新增雙防50的中間版本，已領+10標記仍保持。
     if (idx > 26) idx++;
+    data.taskState.idx = idx;
+  }
+}, {
+  to: 13, name: 'taskInsertAttributePointsV1', date: '2026-12-11',
+  migrate: function (data) {
+    if (!data.taskState || typeof data.taskState !== 'object') data.taskState = { idx: 0 };
+    var idx = Math.max(0, Math.min(61, Math.floor(Number(data.taskState.idx) || 0)));
+    // 第1項後插入：恰在插入點者接新任務，已越過者保持原任務身份，不重發獎勵。
+    if (idx > 1) idx++;
     data.taskState.idx = idx;
   }
 }];

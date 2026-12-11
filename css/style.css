@@ -13,6 +13,7 @@
 }
 
 :root {
+  --ancient-affix-color: #fb923c;
   --bg: #0a0a0a;
   --bg2: #121010;
   --panel: rgba(20, 16, 12, 0.85);
@@ -565,7 +566,7 @@ body {
 /* 太古詞�?：固定�??�並以�?大�??��??��?記�??��?被�??��?條�?類色覆�???*/
 .ancient-affix,
 .ancient-affix .act-btn-tooltip {
-  color: #fb923c !important;
+  color: var(--ancient-affix-color) !important;
   font-weight: bold;
 }
 
@@ -3637,7 +3638,7 @@ textarea#save-io {
 /* ?��?被�?（【破?�】�?）�?橘色粗�?段落，�??��??��??��??��??��? */
 .it-passive {
   margin-top: 8px;
-  color: #ffa940;
+  color: var(--ancient-affix-color);
   font-size: 15px;
   font-weight: bold;
   line-height: calc(1em + var(--it-effect-line-gap));
