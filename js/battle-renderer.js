@@ -1292,7 +1292,26 @@ var BattleRenderer = (function () {
      都照畫，因為那是玩家真正在讀的資訊。 */
   var perfMode = false;   // 效能模式（ui.js 的畫面右上角按鈕）：特效上限降低、Preset 命中密度固定在下限
   function fxCap() { return perfMode ? MAX_FX_PERF : MAX_FX; }
+  /* perfMode 是「實際生效」的狀態＝玩家開了效能模式，或自動降載（js/auto-perf.js）判定畫面吃緊。
+     玩家的設定另存在 userPerfMode：自動降載只在玩家沒開時介入，玩家一按按鈕就以玩家為準並重新觀察。
+     網址加 ?autoperf=0 關掉自動降載（效能量測做開／關對照時用）。 */
+  var userPerfMode = false;
+  var autoPerf = (typeof AutoPerf !== 'undefined' &&
+    !(typeof location !== 'undefined' && /[?&]autoperf=0(&|$)/.test(location.search || ''))) ? AutoPerf.create() : null;
   function setPerfMode(on) {
+    userPerfMode = !!on;
+    if (autoPerf) autoPerf.reset();
+    applyPerfMode(userPerfMode);
+  }
+  /* 每幀一次（tickWorld）：玩家沒開效能模式時，讓自動降載依 FPS 決定要不要暫時套用。
+     背景分頁不算（rAF 被壓住的 FPS 不代表負載）；暫停中 tickWorld 不會跑到這裡，
+     恢復後第一幀的間隔超過 maxGapMs，那一格自動作廢。 */
+  function tickAutoPerf() {
+    if (!autoPerf || userPerfMode || documentHidden()) return;
+    var want = autoPerf.frame(typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+    if (want !== perfMode) applyPerfMode(want);
+  }
+  function applyPerfMode(on) {
     perfMode = !!on;
     if (S.vfxrt && S.vfxrt.setPerfMode) S.vfxrt.setPerfMode(perfMode);
     applyDecorMotion();
@@ -7452,6 +7471,7 @@ var BattleRenderer = (function () {
   /* ============ 每幀更新 ============ */
   function tickWorld(ticker) {
     if (typeof GameClock !== 'undefined' && GameClock.isPaused()) return;
+    tickAutoPerf();
     var dt = Math.min(0.05, (ticker.deltaMS || 16.7) / 1000);
     /* 轉場用真實時間走：暫停中也要把黑圈收完／張開，不能卡在全黑；
        掉幀時（一幀上百毫秒）也照實際經過的時間推進，否則黑幕會拖得比模擬層的登場還久、
@@ -9101,6 +9121,9 @@ var BattleRenderer = (function () {
     clearDamageFloats: clearDamageFloats,
     clearAllFloats: clearAllFloats,
     setPerfMode: setPerfMode,
+    /* 自動降載是否正在生效（玩家沒開效能模式、畫面吃緊而暫時套用）。ui.js 每秒讀一次來改按鈕外觀。 */
+    autoPerfActive: function () { return !userPerfMode && perfMode; },
+    _autoPerf: function () { return autoPerf; },
     setCameraLocked: setCameraLocked,
     /* 測試／除錯用：取 Pixi Application（headless 驗證時手動推 ticker、抽畫面）
        與內部狀態快照。正式流程不得依賴。 */
