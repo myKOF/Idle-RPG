@@ -556,7 +556,7 @@ function computeStats(equipmentOverride) {
    物攻對物防、魔攻對魔防；未造成該類傷害的零攻擊段不憑空產生傷害。
    敵人承傷與DoT沿用比例段，不額外扣除定值防禦。
    a 取自參數表「3-戰鬥核心／防禦減傷率」，由 tools/apply_params.cjs 寫入。 */
-var DEF_REDUCTION_CONST = 10000000;   // 參數表「3-戰鬥核心／防禦減傷率」a
+var DEF_REDUCTION_CONST = 5000000;   // 參數表「3-戰鬥核心／防禦減傷率」a
 function defReduction(def) {
   var defense = Math.max(0, Number(def) || 0);
   if (defense <= 0) return 0;
@@ -600,15 +600,15 @@ function resistanceReduction(total, a, b, c, percentage) {
   return Math.max(0, Math.min(1, 1 - remaining));
 }
 
-var PHYSICAL_RESISTANCE_A = 0.95;
-var PHYSICAL_RESISTANCE_B = 18;
-var PHYSICAL_RESISTANCE_C = 1.4;
-var MAGIC_RESISTANCE_A = 0.95;
-var MAGIC_RESISTANCE_B = 18;
-var MAGIC_RESISTANCE_C = 1.4;
-var ELEMENTAL_RESISTANCE_A = 0.95;
-var ELEMENTAL_RESISTANCE_B = 18;
-var ELEMENTAL_RESISTANCE_C = 1.4;
+var PHYSICAL_RESISTANCE_A = 1;
+var PHYSICAL_RESISTANCE_B = 100;
+var PHYSICAL_RESISTANCE_C = 1.45;
+var MAGIC_RESISTANCE_A = 1;
+var MAGIC_RESISTANCE_B = 100;
+var MAGIC_RESISTANCE_C = 1.45;
+var ELEMENTAL_RESISTANCE_A = 1;
+var ELEMENTAL_RESISTANCE_B = 100;
+var ELEMENTAL_RESISTANCE_C = 1.45;
 
 function physicalResistanceReduction(total) {
   return resistanceReduction(total, PHYSICAL_RESISTANCE_A, PHYSICAL_RESISTANCE_B, PHYSICAL_RESISTANCE_C, true);
@@ -628,8 +628,8 @@ function elementalResistanceMultiplier(resist, element, enemyLevel) {
 // 全局減傷：減傷率 = min(GLOBAL_DMG_RED_CAP%, 全局減傷總合 /（全局減傷總合 + GLOBAL_DMG_RED_DENOMINATOR）)。
 // globalDamageReduction 回傳減傷率；globalDamageMultiplier 回傳套用後的
 // 剩餘傷害倍率 = 1 − 減傷率。只在有該詞綴（total>0）時啟用，否則維持原傷害（倍率 1）。
-var GLOBAL_DMG_RED_CAP = 99.99;   // 全局減傷上限（%）；設 0＝無上限（減傷率自然趨近 100%）
-var GLOBAL_DMG_RED_DENOMINATOR = 5000; // 全局減傷曲線分母；越大代表同數值減傷越低。
+var GLOBAL_DMG_RED_CAP = 99.9;   // 全局減傷上限（%）；設 0＝無上限（減傷率自然趨近 100%）
+var GLOBAL_DMG_RED_DENOMINATOR = 8000; // 全局減傷曲線分母；越大代表同數值減傷越低。
 function globalDamageReduction(total) {
   total = Number(total) || 0;
   if (total <= 0) return 0;
@@ -650,7 +650,7 @@ var DAMAGE_VARIANCE_MAX = 1.2;            // 同上 b
 var DAMAGE_MIN = 1;                       // 參數表「3-戰鬥核心／最低傷害下限」
 var GODFORGED_SANCTUARY_RED_CAP = 50;     // 參數表「3-戰鬥核心／聖佑(神鑄)減傷上限」
 var GODFORGED_UNDYING_COOLDOWN_SEC = 60;  // 參數表「3-戰鬥核心／不朽(神鑄)回復」b
-var ENEMY_TYPE_DMG_RED_A = 0.99;
+var ENEMY_TYPE_DMG_RED_A = 1;
 var ENEMY_TYPE_DMG_RED_B = 10000;
 var ENEMY_TYPE_DMG_RED_C = 1.35;
 function enemyTypeDamageReduction(total) {
