@@ -124,7 +124,16 @@ test('Worker 與主執行緒都載入 strings 檔，且 Worker 的版本由 brid
   const worker = read('js/worker/sim.worker.js');
   assert.match(worker, /strings_data\.js\?v='\s*\+\s*_stringDataVersion/);
   assert.match(worker, /\.\.\/strings\.js/);
-  assert.match(read('js/bridge.js'), /qs\.push\('sv=' \+ STRING_DATA_VERSION\)/);
+  // 真正建立預載 Worker 的 URL，避免只檢查組合查詢參數的區域變數名稱。
+  const urls = [];
+  const ctx = vm.createContext({ Worker: function (url) { urls.push(url); } });
+  run(ctx, read('js/strings_data.js'));
+  run(ctx, read('js/bridge.js'));
+  run(ctx, 'WorkerBridge.prepare()');
+  assert.equal(urls.length, 1);
+  const versions = new URL(urls[0], 'https://localhost/').searchParams.getAll('sv');
+  assert.ok(ctx.STRING_DATA_VERSION);
+  assert.deepEqual(versions, [ctx.STRING_DATA_VERSION]);
 });
 
 test('任務模塊已改為由表讀取（試點）：tasks.js 與 ui.js 的任務文字不再寫死', () => {

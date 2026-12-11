@@ -187,6 +187,13 @@ var ANCIENT_LUCK_WEIGHT_DENOM = 4000;
 var MAX_LEVEL = 1000;             // 角色等級上限（升級所需經驗 參數 d）
 var REINCARNATION_LEVEL = 1000;   // 可轉生等級：達此級可轉生（system_unlock 表「轉生」）
 var REINCARNATION_MAX = 10;
+// game_parameters「每級獲得屬性點」按當前轉數，「轉生獲得屬性點」按抵達轉數。
+var ATTRIBUTE_POINTS = {
+  level0: 1, level1: 1, level2: 1, level3: 1, level4: 1, level5: 1,
+  level6: 1, level7: 1, level8: 1, level9: 1, level10: 1,
+  turn1: 100, turn2: 100, turn3: 100, turn4: 100, turn5: 100,
+  turn6: 100, turn7: 100, turn8: 100, turn9: 100, turn10: 100
+};
 
 /* ---- Demo 版（Steam 封測）：數值倍率與開放範圍 ----
    版本旗標 GAME_EDITION 在 js/game-edition.js（網頁與正式版是 'full'；桌面版 --demo 或 demo 打包由外殼改成 'demo'）。
@@ -837,10 +844,10 @@ var AFFIX_POOL = {
   hpRegen: { name: '生命恢復/秒', base: 2, lv: 0.2, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mpFlat: { name: '法力值', base: 12, lv: 4, pct: false, weight: 5, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mpRegen: { name: '法力恢復/秒', base: 1, lv: 0.01, pct: false, weight: 4, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
-  str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
-  vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'] },
+  str: { name: '力量', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  agi: { name: '敏捷', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  int: { name: '智力', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
+  vit: { name: '體質', base: 5, lv: 0.75, pct: false, weight: 8, slots: ['weapon', 'helmet', 'shoulder', 'chest', 'belt', 'gloves', 'wrist', 'legs', 'boots', 'ring', 'amulet'], pointValue: 1 },
   defFlat: { name: '物理防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   defPct: { name: '物理防禦%', base: 2, lv: 0.05, pct: true, weight: 6, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
   mdefFlat: { name: '魔法防禦', base: 2, lv: 0.5, pct: false, weight: 9, slots: ['helmet', 'shoulder', 'chest', 'gloves', 'wrist', 'legs', 'boots', 'amulet'] },
@@ -919,6 +926,7 @@ function affixIsAllLocked(key) {
 
 function statPanelRowIsAllLocked(row) {
   if (!row) return false;
+  if (row[3]) return affixIsAllLocked(row[3]);
   if (row.affixKey) return affixIsAllLocked(row.affixKey);
   var label = String(row[0] || '').replace(/%/g, '').replace(/\s/g, '');
   for (var key in AFFIX_POOL) {
@@ -996,11 +1004,10 @@ function zeroRebirthLevel(level, reincarnations) {
   return REINCARNATION_LEVEL + (isFinite(lv) ? Math.max(1, lv) : 1);
 }
 
-/* 屬性面板的一列對應哪一條「有門檻」的詞條（沒有則 null）。
-   列名是「🔥 火屬性傷害提升」這種帶 emoji 的字串，與 statPanelRowIsAllLocked 同樣用詞條名稱做包含比對；
-   只比對有門檻的鍵，並把結果記在列上（跟著 AFFIX_LEVEL_GATES 換表時失效重算）。 */
+/* 新列直接使用詞條 id。舊列才以名稱搜尋有門檻的鍵並快取結果，換表時重算。 */
 function statPanelRowGateKey(row) {
   if (!row) return null;
+  if (row[3]) return row[3];
   if (row._gateSrc === AFFIX_LEVEL_GATES) return row._gateKey;
   var label = String(row[0] || '').replace(/<[^>]+>/g, '').replace(/%/g, '').replace(/\s/g, '');
   var found = null, map = affixGateMap();
@@ -2759,106 +2766,128 @@ function passivePanelValue(st, key, fallback) {
 function passivePanelElement(st, elem) {
   return ((1 + (st.elemDmgUp[elem] || 0) / 100) * (1 + passivePanelValue(st, 'elemPct', 0) / 100) - 1) * 100;
 }
+// 每列為標籤、顯示函式、說明、詞條 id（可省略）。投點與開放條件依 id 對照，不依賴翻譯文字。
 var STAT_GROUPS = [
   {
     title: STR(233), rows: [
-      [STR(234), function (st) { return statFmt(st.hp, null); }, function (st) { return statDesc(st, STR(235), '生命', 'hp', 'hpPct'); }],
+      [STR(234), function (st) { return statFmt(st.hp, null); }, function (st) { return statDesc(st, STR(235), '生命', 'hp', 'hpPct'); }, 'hpFlat'],
       /* 說明寫成函式而不是固定字串：基礎回復是可調參數（BASE_HP_REGEN），
          寫死數字會讓調參後的說明與實際計算不同步。 */
       [STR(236), function (st) { return statFmt(passivePanelValue(st, 'hpRegen', playerHpRegenBasePerSec(st)), null, '/s'); },
-        function () { return STR(237, BASE_HP_REGEN); }],
-      [STR(238), function (st) { return statFmt(st.mp, null); }, function (st) { return statDesc(st, STR(239), STR(39), 'mp', null); }],
-      [STR(240), function (st) { return statFmt(passivePanelValue(st, 'mpRegen', st.mpRegen), null, '/s'); }, STR(241)],
-      [STR(242), function (st) { return statFmt(st.str, null); }, function () { return primaryStatDesc('str'); }],
-      [STR(243), function (st) { return statFmt(st.agi, null); }, function () { return primaryStatDesc('agi'); }],
-      [STR(244), function (st) { return statFmt(st.int, null); }, function () { return primaryStatDesc('int'); }],
-      [STR(245), function (st) { return statFmt(st.vit, null); }, function () { return primaryStatDesc('vit'); }]
+        function () { return STR(237, BASE_HP_REGEN); }, 'hpRegen'],
+      [STR(238), function (st) { return statFmt(st.mp, null); }, function (st) { return statDesc(st, STR(239), STR(39), 'mp', null); }, 'mpFlat'],
+      [STR(240), function (st) { return statFmt(passivePanelValue(st, 'mpRegen', st.mpRegen), null, '/s'); }, STR(241), 'mpRegen'],
+      [STR(242), function (st) { return statFmt(st.str, null); }, function () { return primaryStatDesc('str'); }, 'str'],
+      [STR(243), function (st) { return statFmt(st.agi, null); }, function () { return primaryStatDesc('agi'); }, 'agi'],
+      [STR(244), function (st) { return statFmt(st.int, null); }, function () { return primaryStatDesc('int'); }, 'int'],
+      [STR(245), function (st) { return statFmt(st.vit, null); }, function () { return primaryStatDesc('vit'); }, 'vit']
     ]
   },
   {
     title: STR(246), rows: [
-      [STR(247), function (st) { return statFmt(st.atk, null); }, function (st) { return statDesc(st, STR(248), '物理攻擊', 'atk', 'atkPct'); }],
-      [STR(249), function (st) { return statFmt(st.matk, null); }, function (st) { return statDesc(st, STR(250), '魔法攻擊', 'matk', 'matkPct'); }],
-      [STR(251), function (st) { return statFmt(st.critRate, STAT_CAPS.critRate, '%'); }, STR(252, capText(STAT_CAPS.critRate, '%'))],
+      [STR(247), function (st) { return statFmt(st.atk, null); }, function (st) { return statDesc(st, STR(248), '物理攻擊', 'atk', 'atkPct'); }, 'atkFlat'],
+      [STR(249), function (st) { return statFmt(st.matk, null); }, function (st) { return statDesc(st, STR(250), '魔法攻擊', 'matk', 'matkPct'); }, 'matkFlat'],
+      [STR(251), function (st) { return statFmt(st.critRate, STAT_CAPS.critRate, '%'); }, STR(252, capText(STAT_CAPS.critRate, '%')), 'critRate'],
       [STR(253), function (st) { return (st.comboHits || 0) > 0 ? STR(254, Math.round(st.comboHits * 100) / 100) : '—'; }, STR(255)],
-      [STR(256), function (st) { return Math.round(st.critDmg) + '%'; }, STR(257)],
-      [STR(258), function (st) { return statFmt(st.pPen, STAT_CAPS.pPen, '%'); }, function (st) { return penetrationDesc(st, 'pPen', STR(40)); }],
-      [STR(259), function (st) { return statFmt(st.mPen, STAT_CAPS.mPen, '%'); }, function (st) { return penetrationDesc(st, 'mPen', STR(12)); }],
-      [STR(260), function (st) { return statFmt(st.hit, null, '%'); }, STR(261)],
-      [STR(262), function (st) { return statFmt(st.aspd, ASPD_CAP, '/s.1f'); }, function () { return STR(264, capText(ASPD_CAP, STR(263))); }],
-      [STR(265), function (st) { return statFmt(st.cdr, STAT_CAPS.cdr, '%.1f'); }, STR(266, capText(STAT_CAPS.cdr, '%'))],
-      [STR(267), function (st) { return statFmt(st.castSpeed, STAT_CAPS.castSpeed, '%.1f'); }, STR(268, capText(STAT_CAPS.castSpeed, '%'))],
-      [STR(269), function (st) { return statFmt(passivePanelValue(st, 'lifesteal', st.lifesteal), STAT_CAPS.lifesteal, 'raw1'); }, function () { return drainDesc('lifesteal'); }],
-      [STR(270), function (st) { return statFmt(passivePanelValue(st, 'manaSteal', st.manaSteal), STAT_CAPS.manaSteal, 'raw1'); }, function () { return drainDesc('manaSteal'); }],
-      [STR(271), function (st) { return statFmt(st.eliteDmg, null, '%', true); }, STR(272)],
-      [STR(273), function (st) { return statFmt(st.bossDmg, null, '%', true); }, STR(274)],
-      [STR(275), function (st) { return statFmt(st.normalDmg, null, '%', true); }, STR(276)],
-      [STR(277), function (st) { return statFmt(st.dmgVsElem.fire, null, '%', true); }, STR(278)],
-      [STR(279), function (st) { return statFmt(st.dmgVsElem.ice, null, '%', true); }, STR(280)],
-      [STR(281), function (st) { return statFmt(st.dmgVsElem.lightning, null, '%', true); }, STR(282)],
-      [STR(283), function (st) { return statFmt(st.dmgVsElem.poison, null, '%', true); }, STR(284)],
-      [STR(285), function (st) { return statFmt(st.dmgVsElem.light, null, '%', true); }, STR(286)],
-      [STR(287), function (st) { return statFmt(st.dmgVsElem.dark, null, '%', true); }, STR(288)],
-      [STR(289), function (st) { return statFmt(st.dmgVsElem.earth, null, '%', true); }, STR(290)],
-      [STR(291), function (st) { return statFmt(passivePanelElement(st, 'fire'), null, '%', true); }, STR(292)],
-      [STR(293), function (st) { return statFmt(passivePanelElement(st, 'ice'), null, '%', true); }, STR(294)],
-      [STR(295), function (st) { return statFmt(passivePanelElement(st, 'lightning'), null, '%', true); }, STR(296)],
-      [STR(297), function (st) { return statFmt(passivePanelElement(st, 'poison'), null, '%', true); }, STR(298)],
-      [STR(299), function (st) { return statFmt(passivePanelElement(st, 'light'), null, '%', true); }, STR(300)],
-      [STR(301), function (st) { return statFmt(passivePanelElement(st, 'dark'), null, '%', true); }, STR(302)],
-      [STR(303), function (st) { return statFmt(passivePanelElement(st, 'earth'), null, '%', true); }, STR(304)],
-      [STR(305), function (st) { return statFmt(st.aoeDmg, null, '%', true); }, STR(306)]
+      [STR(256), function (st) { return Math.round(st.critDmg) + '%'; }, STR(257), 'critDmg'],
+      [STR(258), function (st) { return statFmt(st.pPen, STAT_CAPS.pPen, '%'); }, function (st) { return penetrationDesc(st, 'pPen', STR(40)); }, 'pPen'],
+      [STR(259), function (st) { return statFmt(st.mPen, STAT_CAPS.mPen, '%'); }, function (st) { return penetrationDesc(st, 'mPen', STR(12)); }, 'mPen'],
+      [STR(260), function (st) { return statFmt(st.hit, null, '%'); }, STR(261), 'hit'],
+      [STR(262), function (st) { return statFmt(st.aspd, ASPD_CAP, '/s.1f'); }, function () { return STR(264, capText(ASPD_CAP, STR(263))); }, 'aspd'],
+      [STR(265), function (st) { return statFmt(st.cdr, STAT_CAPS.cdr, '%.1f'); }, STR(266, capText(STAT_CAPS.cdr, '%')), 'cdr'],
+      [STR(267), function (st) { return statFmt(st.castSpeed, STAT_CAPS.castSpeed, '%.1f'); }, STR(268, capText(STAT_CAPS.castSpeed, '%')), 'castSpeed'],
+      [STR(269), function (st) { return statFmt(passivePanelValue(st, 'lifesteal', st.lifesteal), STAT_CAPS.lifesteal, 'raw1'); }, function () { return drainDesc('lifesteal'); }, 'lifesteal'],
+      [STR(270), function (st) { return statFmt(passivePanelValue(st, 'manaSteal', st.manaSteal), STAT_CAPS.manaSteal, 'raw1'); }, function () { return drainDesc('manaSteal'); }, 'manaSteal'],
+      [STR(271), function (st) { return statFmt(st.eliteDmg, null, '%', true); }, STR(272), 'eliteDmg'],
+      [STR(273), function (st) { return statFmt(st.bossDmg, null, '%', true); }, STR(274), 'bossDmg'],
+      [STR(275), function (st) { return statFmt(st.normalDmg, null, '%', true); }, STR(276), 'normalDmg'],
+      [STR(277), function (st) { return statFmt(st.dmgVsElem.fire, null, '%', true); }, STR(278), 'dmgVsFire'],
+      [STR(279), function (st) { return statFmt(st.dmgVsElem.ice, null, '%', true); }, STR(280), 'dmgVsIce'],
+      [STR(281), function (st) { return statFmt(st.dmgVsElem.lightning, null, '%', true); }, STR(282), 'dmgVsLightning'],
+      [STR(283), function (st) { return statFmt(st.dmgVsElem.poison, null, '%', true); }, STR(284), 'dmgVsPoison'],
+      [STR(285), function (st) { return statFmt(st.dmgVsElem.light, null, '%', true); }, STR(286), 'dmgVsLight'],
+      [STR(287), function (st) { return statFmt(st.dmgVsElem.dark, null, '%', true); }, STR(288), 'dmgVsDark'],
+      [STR(289), function (st) { return statFmt(st.dmgVsElem.earth, null, '%', true); }, STR(290), 'dmgVsEarth'],
+      [STR(291), function (st) { return statFmt(passivePanelElement(st, 'fire'), null, '%', true); }, STR(292), 'elemDmgFire'],
+      [STR(293), function (st) { return statFmt(passivePanelElement(st, 'ice'), null, '%', true); }, STR(294), 'elemDmgIce'],
+      [STR(295), function (st) { return statFmt(passivePanelElement(st, 'lightning'), null, '%', true); }, STR(296), 'elemDmgLightning'],
+      [STR(297), function (st) { return statFmt(passivePanelElement(st, 'poison'), null, '%', true); }, STR(298), 'elemDmgPoison'],
+      [STR(299), function (st) { return statFmt(passivePanelElement(st, 'light'), null, '%', true); }, STR(300), 'elemDmgLight'],
+      [STR(301), function (st) { return statFmt(passivePanelElement(st, 'dark'), null, '%', true); }, STR(302), 'elemDmgDark'],
+      [STR(303), function (st) { return statFmt(passivePanelElement(st, 'earth'), null, '%', true); }, STR(304), 'elemDmgEarth'],
+      [STR(305), function (st) { return statFmt(st.aoeDmg, null, '%', true); }, STR(306), 'aoeDmg']
     ]
   },
   {
     title: STR(307), rows: [
-      [STR(308), function (st) { return statFmt(st.def, null); }, function (st) { return defenseStatDesc(st, STR(309), '物理防禦', 'def', 'defPct'); }],
-      [STR(310), function (st) { return statFmt(st.mdef, null); }, function (st) { return defenseStatDesc(st, STR(311), '魔法防禦', 'mdef', 'mdefPct'); }],
+      [STR(308), function (st) { return statFmt(st.def, null); }, function (st) { return defenseStatDesc(st, STR(309), '物理防禦', 'def', 'defPct'); }, 'defFlat'],
+      [STR(310), function (st) { return statFmt(st.mdef, null); }, function (st) { return defenseStatDesc(st, STR(311), '魔法防禦', 'mdef', 'mdefPct'); }, 'mdefFlat'],
       [STR(312), function (st) { return statFmt(passivePanelValue(st, 'damageRed', 0), null, '%.1f'); }, STR(313)],
       [STR(314), function (st) { return statFmt(st.globalDmgRed, null); }, function (st) {
         var reduction = globalDamageReduction(st.globalDmgRed) * 100;
         var capNote = GLOBAL_DMG_RED_CAP > 0 ? STR(315, GLOBAL_DMG_RED_CAP) : '';
         return STR(316, capNote, pctStrFloor4GlobalDmgRed(reduction));
-      }],
-      [STR(317), function (st) { return statFmt(st.normalDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'normalDmgRed', STR(318)); }],
-      [STR(319), function (st) { return statFmt(st.eliteDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'eliteDmgRed', STR(320)); }],
-      [STR(321), function (st) { return statFmt(st.bossDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'bossDmgRed', 'BOSS'); }],
-      [STR(322), function (st) { return statFmt(st.blockRate, STAT_CAPS.blockRate, '%'); }, STR(323, capText(STAT_CAPS.blockRate, '%'))],
-      [STR(324), function (st) { return statFmt(blockDmgReduction(st.blockDmgRed, st.blockDmgRedCap), st.blockDmgRedCap === undefined ? blockDmgRedTotalCap() : st.blockDmgRedCap, '%'); }, function (st) { return STR(325, capText(st && st.blockDmgRedCap !== undefined ? st.blockDmgRedCap : blockDmgRedTotalCap(), '%')); }],
-      [STR(326), function (st) { return statFmt(st.evasion, STAT_CAPS.evasion, '%'); }, STR(327, capText(STAT_CAPS.evasion, '%'))],
+      }, 'globalDmgRed'],
+      [STR(317), function (st) { return statFmt(st.normalDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'normalDmgRed', STR(318)); }, 'normalDmgRed'],
+      [STR(319), function (st) { return statFmt(st.eliteDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'eliteDmgRed', STR(320)); }, 'eliteDmgRed'],
+      [STR(321), function (st) { return statFmt(st.bossDmgRed, null); }, function (st) { return enemyTypeDmgRedDesc(st, 'bossDmgRed', 'BOSS'); }, 'bossDmgRed'],
+      [STR(322), function (st) { return statFmt(st.blockRate, STAT_CAPS.blockRate, '%'); }, STR(323, capText(STAT_CAPS.blockRate, '%')), 'blockRate'],
+      [STR(324), function (st) { return statFmt(blockDmgReduction(st.blockDmgRed, st.blockDmgRedCap), st.blockDmgRedCap === undefined ? blockDmgRedTotalCap() : st.blockDmgRedCap, '%'); }, function (st) { return STR(325, capText(st && st.blockDmgRedCap !== undefined ? st.blockDmgRedCap : blockDmgRedTotalCap(), '%')); }, 'blockDmgRed'],
+      [STR(326), function (st) { return statFmt(st.evasion, STAT_CAPS.evasion, '%'); }, STR(327, capText(STAT_CAPS.evasion, '%')), 'evasion'],
       [STR(328), function (st) { return statFmt(st.tenacity, STAT_CAPS.tenacity, '%'); }, function () {
         return STR(329, capText(STAT_CAPS.tenacity, '%'));
-      }],
-      [STR(330), function (st) { return statFmt(st.shieldEff, null, '%', true); }, STR(331)],
-      [STR(332), function (st) { return statFmt(st.pRes, null, '%'); }, function (st) { return STR(333, resistanceReductionDesc(st, st.pRes, physicalResistanceReduction)); }],
-      [STR(334), function (st) { return statFmt(st.mRes, null, '%'); }, function (st) { return STR(335, resistanceReductionDesc(st, st.mRes, magicResistanceReduction)); }],
-      [STR(336), function (st) { return statFmt(st.resist.fire, null, '%'); }, function (st) { return elementResistDesc(st, 'fire', STR(24)); }],
-      [STR(337), function (st) { return statFmt(st.resist.ice, null, '%'); }, function (st) { return elementResistDesc(st, 'ice', STR(1)); }],
-      [STR(338), function (st) { return statFmt(st.resist.lightning, null, '%'); }, function (st) { return elementResistDesc(st, 'lightning', STR(27)); }],
-      [STR(339), function (st) { return statFmt(st.resist.poison, null, '%'); }, function (st) { return elementResistDesc(st, 'poison', STR(29)); }],
-      [STR(340), function (st) { return statFmt(st.resist.light, null, '%'); }, function (st) { return elementResistDesc(st, 'light', STR(3)); }],
-      [STR(341), function (st) { return statFmt(st.resist.dark, null, '%'); }, function (st) { return elementResistDesc(st, 'dark', '暗影'); }],
-      [STR(342), function (st) { return statFmt(st.resist.earth, null, '%'); }, function (st) { return elementResistDesc(st, 'earth', STR(5)); }],
+      }, 'tenacity'],
+      [STR(330), function (st) { return statFmt(st.shieldEff, null, '%', true); }, STR(331), 'shieldEff'],
+      [STR(332), function (st) { return statFmt(st.pRes, null, '%'); }, function (st) { return STR(333, resistanceReductionDesc(st, st.pRes, physicalResistanceReduction)); }, 'pRes'],
+      [STR(334), function (st) { return statFmt(st.mRes, null, '%'); }, function (st) { return STR(335, resistanceReductionDesc(st, st.mRes, magicResistanceReduction)); }, 'mRes'],
+      [STR(336), function (st) { return statFmt(st.resist.fire, null, '%'); }, function (st) { return elementResistDesc(st, 'fire', STR(24)); }, 'resFire'],
+      [STR(337), function (st) { return statFmt(st.resist.ice, null, '%'); }, function (st) { return elementResistDesc(st, 'ice', STR(1)); }, 'resIce'],
+      [STR(338), function (st) { return statFmt(st.resist.lightning, null, '%'); }, function (st) { return elementResistDesc(st, 'lightning', STR(27)); }, 'resLightning'],
+      [STR(339), function (st) { return statFmt(st.resist.poison, null, '%'); }, function (st) { return elementResistDesc(st, 'poison', STR(29)); }, 'resPoison'],
+      [STR(340), function (st) { return statFmt(st.resist.light, null, '%'); }, function (st) { return elementResistDesc(st, 'light', STR(3)); }, 'resLight'],
+      [STR(341), function (st) { return statFmt(st.resist.dark, null, '%'); }, function (st) { return elementResistDesc(st, 'dark', '暗影'); }, 'resDark'],
+      [STR(342), function (st) { return statFmt(st.resist.earth, null, '%'); }, function (st) { return elementResistDesc(st, 'earth', STR(5)); }, 'resEarth'],
       [STR(343), function (st) { return statFmt(st.resist.ctrl, STAT_CAPS.ctrlRes, '%'); }, STR(344, capText(STAT_CAPS.ctrlRes, '%'))]
     ]
   },
   {
     title: STR(345), rows: [
-      [STR(346), function (st) { return statFmt(st.ccRed, STAT_CAPS.ccRed, '%'); }, STR(347, capText(STAT_CAPS.ccRed, '%'))],
-      [STR(348), function (st) { return statFmt(st.moveSpeed, STAT_CAPS.moveSpeed, '%', true); }, STR(349, capText(STAT_CAPS.moveSpeed, '%', true))],
-      [STR(350), function (st) { return statFmt(st.loot, null, '%', true); }, STR(351)],
-      [STR(352), function (st) { return statFmt(st.xpBonus, null, '%', true); }, STR(353)],
-      [STR(354), function (st) { return statFmt(st.goldBonus, null, '%', true); }, STR(355)],
-      [STR(356), function (st) { return statFmt(st.luck, STAT_CAPS.luck, 'raw1'); }, STR(357, capText(STAT_CAPS.luck, ''))],
-      [STR(358), function (st) { return statFmt(st.enhanceSuccess, null, '%', true); }, STR(359)],
-      [STR(360), function (st) { return statFmt(st.decomposeYield, null, '%', true); }, STR(361)],
-      [STR(362), function (st) { return statFmt(st.hybridMutation, STAT_CAPS.hybridMutation, '%'); }, STR(363, capText(STAT_CAPS.hybridMutation, '%'))],
-      [STR(364), function (st) { return statFmt(st.enrageThreshold, STAT_CAPS.enrageThreshold, '%', true); }, STR(365, capText(STAT_CAPS.enrageThreshold, '%', true))],
-      [STR(366), function (st) { return statFmt(st.affixCap, STAT_CAPS.affixCap, '%'); }, STR(367)],
-      [STR(368), function (st) { return statFmt(st.gemEff, null, '%', true); }, STR(369)]
+      [STR(346), function (st) { return statFmt(st.ccRed, STAT_CAPS.ccRed, '%'); }, STR(347, capText(STAT_CAPS.ccRed, '%')), 'ccRed'],
+      [STR(348), function (st) { return statFmt(st.moveSpeed, STAT_CAPS.moveSpeed, '%', true); }, STR(349, capText(STAT_CAPS.moveSpeed, '%', true)), 'moveSpeed'],
+      [STR(350), function (st) { return statFmt(st.loot, null, '%', true); }, STR(351), 'loot'],
+      [STR(352), function (st) { return statFmt(st.xpBonus, null, '%', true); }, STR(353), 'xpBonus'],
+      [STR(354), function (st) { return statFmt(st.goldBonus, null, '%', true); }, STR(355), 'goldBonus'],
+      [STR(356), function (st) { return statFmt(st.luck, STAT_CAPS.luck, 'raw1'); }, STR(357, capText(STAT_CAPS.luck, '')), 'luck'],
+      [STR(358), function (st) { return statFmt(st.enhanceSuccess, null, '%', true); }, STR(359), 'enhanceSuccess'],
+      [STR(360), function (st) { return statFmt(st.decomposeYield, null, '%', true); }, STR(361), 'decomposeYield'],
+      [STR(362), function (st) { return statFmt(st.hybridMutation, STAT_CAPS.hybridMutation, '%'); }, STR(363, capText(STAT_CAPS.hybridMutation, '%')), 'hybridMutation'],
+      [STR(364), function (st) { return statFmt(st.enrageThreshold, STAT_CAPS.enrageThreshold, '%', true); }, STR(365, capText(STAT_CAPS.enrageThreshold, '%', true)), 'enrageThreshold'],
+      [STR(366), function (st) { return statFmt(st.affixCap, STAT_CAPS.affixCap, '%'); }, STR(367), 'affixCap'],
+      [STR(368), function (st) { return statFmt(st.gemEff, null, '%', true); }, STR(369), 'gemEff']
     ]
   }
 ];
+
+// 平時併入其他面板數值的詞條，僅在配置開放投點時才需要獨立列。
+function addPointStatRows(groups) {
+  function extra(group, key, read) {
+    var def = AFFIX_POOL[key];
+    if (!def || !def.pointValue || affixIsAllLocked(key)) return;
+    groups[group].rows.push([esc(def.name), function (st) {
+      return statFmt(read ? read(st) : st.A && st.A[key] || 0, null, '%', true);
+    }, '', key]);
+  }
+  extra(0, 'hpPct');
+  extra(1, 'atkPct');
+  extra(1, 'matkPct');
+  extra(1, 'dmgVsWind', function (st) { return st.dmgVsElem.wind; });
+  extra(1, 'elemDmgWind', function (st) { return passivePanelElement(st, 'wind'); });
+  extra(2, 'defPct');
+  extra(2, 'mdefPct');
+  extra(2, 'resWind', function (st) { return st.resist.wind; });
+  extra(2, 'resAll');
+}
+addPointStatRows(STAT_GROUPS);
 
 /* ============ 主線任務表（2026-08-05 任務系統） ============
    唯一資料來源：config/CSV/Task.csv（config/Excel/Task.xlsx 編輯後跑「套用參數.bat」回寫）。

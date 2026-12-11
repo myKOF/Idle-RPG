@@ -2433,6 +2433,19 @@ html *::-webkit-scrollbar-corner {
   gap: 12px;
 }
 
+#tab-char #attribute-points {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid #715b38;
+  border-radius: 4px;
+  background: #272219;
+  color: #f2d292;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 #tab-char .sidebar-title {
   margin: 0;
   font-family: var(--af-serif);
@@ -2571,7 +2584,48 @@ html *::-webkit-scrollbar-corner {
   color: #ece6d8;
 }
 
-#tab-char #attr-panel.hide-zero .stat-row.is-zero {
+#tab-char .attr-group .stat-row.has-points {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+#tab-char .attr-points:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+#tab-char .attr-points .btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 0;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 3px;
+  font: 700 18px/1 var(--af-serif);
+  touch-action: none;
+}
+
+#tab-char .attr-points .btn:disabled {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: .35;
+}
+
+#tab-char .attr-points output {
+  width: 65px;
+  padding-left: 4px;
+  color: #68dc92;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+#tab-char #attr-panel.hide-zero .stat-row.is-zero:not(.has-points) {
   display: none;
 }
 

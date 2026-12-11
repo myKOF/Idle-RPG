@@ -126,7 +126,8 @@
 // v90：battle.tower 與 tower.runtime 投影 bosses；額外首領以 tb-float-N 定址。
 // v91：relic.upgradeAll 一次結算全部遺物，回傳各有變動的等級差（101 → 102）。
 /* v92：battle.combatRating 投影目前攻防數值及生效中的效果。 */
-var WORKER_PROTOCOL_VERSION = 92;
+// v93：player.adjustAttribute 批次加減或重置單項屬性，header.player 帶各詞條的已投點數。
+var WORKER_PROTOCOL_VERSION = 93;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -412,6 +413,7 @@ var COMMANDS = {
   'gem.shopUpgrade':       { fn: 'upgradeGemShop',   args: {},                                    dirty: ['gems', 'header', 'tower', 'inv'] },
 
   /* -- 角色 -- */
+  'player.adjustAttribute': { fn: 'adjustAttributePoints', args: { key: 'str', delta: 'int' }, dirty: ['header'] },
   'player.reincarnate':      { fn: 'reincarnate',       args: {},                                 dirty: ['header', 'equip', 'inv', 'skills', 'talents'] },
   'player.switchEquipSet':   { fn: 'switchToEquipSet',  args: { index: 'int' },                   dirty: ['equip', 'inv', 'header'] },
   /* 只換「檢視中」的套組，不換穿。與 switchEquipSet 是兩件事，v1 漏了這條，
@@ -628,7 +630,7 @@ function bossFightBlocksCommand(name) {
   return [
     'skill.equipLoadout', 'skill.unequipLoadout', 'skill.reorderLoadout',
     'skill2.downgrade', 'skill2.delete', 'skill2.ultPick', 'skill2.ultSwitch',
-    'item.equip', 'item.unequip', 'player.switchEquipSet',
+    'item.equip', 'item.unequip', 'player.switchEquipSet', 'player.adjustAttribute',
     'item.upgrade', 'item.rerollAffix', 'item.enchant', 'item.removeEnchant',
     'gem.socket', 'gem.socketFused', 'gem.unsocket', 'rune.socket', 'rune.erase',
     'gem.resonanceSocket', 'gem.resonanceUnsocket',

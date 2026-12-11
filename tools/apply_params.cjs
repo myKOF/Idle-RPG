@@ -446,6 +446,13 @@ scalar('data', 'MAX_LEVEL', '1-成長經驗', '升級所需經驗', 3);
 // 轉生
 scalarValue('data', 'REINCARNATION_LEVEL', systemUnlock('轉生').level, 'REINCARNATION_LEVEL（system_unlock）');
 scalar('data', 'REINCARNATION_MAX', '1-成長經驗', '可轉生等級 / 最高轉生', 1);
+for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn', '轉生獲得屬性點', 1]]) {
+  for (let turn = first; turn <= 10; turn++) {
+    const value = Number(P('1-成長經驗', name, turn - first));
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error(name + '（' + turn + ' 轉）須為非負整數');
+    objFieldML('data', '', key + turn, '1-成長經驗', name, turn - first, 'ATTRIBUTE_POINTS', 'ATTRIBUTE_POINTS');
+  }
+}
 // 功能解鎖條件（system_unlock 表；等級/轉生次數）
 {
   const bind = (sysName, levelVar, reincVar) => {

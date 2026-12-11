@@ -48,6 +48,44 @@ function canReincarnateAt(level, reincarnations) {
   var rc = clamp(Math.floor(Number(reincarnations) || 0), 0, REINCARNATION_MAX);
   return lv >= REINCARNATION_LEVEL && rc < REINCARNATION_MAX;
 }
+
+// 每輪從 1 級開始。以進度計總額，同時涵蓋舊檔、連升與離線升級，免存第二份餘額。
+function attributePointsPerLevel(turn) {
+  return ATTRIBUTE_POINTS['level' + Math.min(turn, 10)] || 0;
+}
+function attributePointsForTurn(turn) {
+  return ATTRIBUTE_POINTS['turn' + turn] || 0;
+}
+function attributePointBudget(p) {
+  var turns = clamp(Math.floor(Number(p.reincarnations) || 0), 0, REINCARNATION_MAX);
+  var level = clamp(Math.floor(Number(p.level) || 1), 1, MAX_LEVEL);
+  var total = (level - 1) * attributePointsPerLevel(turns);
+  for (var i = 0; i < turns; i++) {
+    total += (REINCARNATION_LEVEL - 1) * attributePointsPerLevel(i) + attributePointsForTurn(i + 1);
+  }
+  return total;
+}
+function attributePointValue(key) {
+  if (!Object.prototype.hasOwnProperty.call(AFFIX_POOL, key) || affixIsAllLocked(key)) return 0;
+  var value = AFFIX_POOL[key].pointValue;
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+function attributePointState(p) {
+  var available = attributePointBudget(p);
+  var allocated = {};
+  var saved = p.attributeAllocations;
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    var level = zeroRebirthLevel(p.level, p.reincarnations);
+    Object.keys(saved).forEach(function (key) {
+      var n = saved[key];
+      if (!Number.isSafeInteger(n) || n <= 0 || !attributePointValue(key) || !affixAvailableAtLevel(key, level)) return;
+      n = Math.min(n, available);
+      if (n) allocated[key] = n;
+      available -= n;
+    });
+  }
+  return { available: available, allocated: allocated };
+}
 /* 轉生最終倍率：生命／法力／四維各一張表（參數表「1-轉生對照表」a／b／c 欄）。
    count 省略時讀 G（Worker）；UI 在主執行緒沒有 G，必須傳快照裡的轉生次數。
    表格缺值或非正數一律視為 1，不讓壞資料把屬性歸零。 */
@@ -176,11 +214,21 @@ function computeStats(equipmentOverride) {
     var dv = affixDmgVsElem(k);
     var du = affixElemDmgUp(k);
     if (k === 'aspd') A.aspdPct += v;
-    else if (k === 'resAll') ELEMENTS.forEach(function (e) { resist[e] += v; }); // 全屬性抗性：加到六大元素抗性
+    else if (k === 'resAll') {
+      A.resAll = (A.resAll || 0) + v;
+      ELEMENTS.forEach(function (e) { resist[e] += v; });
+    }
     else if (re) resist[re] = (resist[re] || 0) + v;
     else if (dv) dmgVsElem[dv] += v;
     else if (du) elemDmgUp[du] += v;
     else if (A[k] !== undefined) A[k] += v;
+  }
+  // 投點先進詞條桶，之後與裝備共用四維派生、轉生倍率與上限。
+  if (p.attributeAllocations && Object.keys(p.attributeAllocations).length) {
+    var allocated = attributePointState(p).allocated;
+    Object.keys(allocated).forEach(function (key) {
+      addAffixLike(key, allocated[key] * attributePointValue(key));
+    });
   }
   var rwAgg = (typeof rwNewAggregate === 'function') ? rwNewAggregate() : null; // 符文真言聚合
 
@@ -257,7 +305,7 @@ function computeStats(equipmentOverride) {
     var dv = affixDmgVsElem(key);
     var du = affixElemDmgUp(key);
     if (key === 'aspd') A.aspdPct += v;
-    else if (key === 'resAll') ELEMENTS.forEach(function (e) { resist[e] += v; }); // 全屬性抗性寶石：加到六大元素抗性
+    else if (key === 'resAll') addAffixLike(key, v);
     else if (re) resist[re] = (resist[re] || 0) + v;
     else if (dv) dmgVsElem[dv] += v;
     else if (du) elemDmgUp[du] += v;

@@ -651,6 +651,8 @@ function migrateSave(data) {
     data.player.level = MAX_LEVEL;
     data.player.xp = 0;
   }
+  // 只保留合法投點。配置移除的詞條退回點數，重複讀檔不會重複領取。
+  data.player.attributeAllocations = attributePointState(data.player).allocated;
   // 邀請券庫存與舊檔相容；商人會話不寫入存檔。
   if (!data.player.consumables || typeof data.player.consumables !== 'object' || Array.isArray(data.player.consumables)) data.player.consumables = {};
   var invitationCount = Number(data.player.consumables.mystery_invitation);

@@ -87,7 +87,7 @@ test('BOSS 戰拖曳排序在樂觀更新之前被阻擋，普通野外仍可走
 
 test('開戰與退出的 view 更新會重繪技能按鈕，同一戰鬥狀態不多加重繪', () => {
   const callbacks = {};
-  const c = { UI: { tab: 'skills', dirty: {} },
+  const c = { UI: { tab: 'skills', dirty: {} }, uiPanelRefreshScheduled: false,
     UI_WORKER_STATE: { bridgeBound: false, view: { towerActive: false }, viewSubscribed: false },
     WorkerBridge: { on(name, callback) { callbacks[name] = callback; } },
     uiSyncGameTime() {}, handleWorkerUiEvents() {}, syncBossConfigControls() {},
@@ -99,17 +99,20 @@ test('開戰與退出的 view 更新會重繪技能按鈕，同一戰鬥狀態�
   assert.equal(c.bindWorkerUiState(), true);
   callbacks[c.MSG_OUT.TICK]({ view: { towerActive: true }, dirty: [] });
   assert.equal(c.UI.dirty.skills, true);
+  assert.equal(c.UI.dirty.header, true, '進塔時一併更新角色投點按鈕');
   c.UI.dirty.skills = false;
   callbacks[c.MSG_OUT.TICK]({ view: { towerActive: true }, dirty: [] });
   assert.equal(c.UI.dirty.skills, false);
+  c.UI.dirty.header = false;
   callbacks[c.MSG_OUT.TICK]({ view: { towerActive: false }, dirty: [] });
   assert.equal(c.UI.dirty.skills, true);
+  assert.equal(c.UI.dirty.header, true, '離塔時重新開放角色投點按鈕');
 });
 
 const configCommands = [
   'skill.equipLoadout', 'skill.unequipLoadout', 'skill.reorderLoadout',
   'skill2.downgrade', 'skill2.delete', 'skill2.ultPick', 'skill2.ultSwitch',
-  'item.equip', 'item.unequip', 'player.switchEquipSet',
+  'item.equip', 'item.unequip', 'player.switchEquipSet', 'player.adjustAttribute',
   'item.upgrade', 'item.rerollAffix', 'item.enchant', 'item.removeEnchant',
   'gem.socket', 'gem.socketFused', 'gem.unsocket', 'gem.resonanceSocket', 'gem.resonanceUnsocket', 'rune.socket', 'rune.erase',
   'talent.upgrade', 'talent.max', 'talent.downgrade', 'talent.delete',
@@ -147,6 +150,7 @@ function validArgs(c, name) {
 test('BOSS 中全部配置指令在 UI 與 Worker 拒絕，不改物品／金幣／寶石／符文／威能點，退出恢復', async () => {
   const c = configEnvironment();
   assert.deepEqual(Object.keys(c.COMMANDS).filter(c.bossFightBlocksCommand).sort(), configCommands.slice().sort());
+  assert.ok(c.bossConfigControlsSelector().includes('[data-point-delta]'));
   const before = JSON.stringify(c.G);
   for (const name of configCommands) {
     const args = validArgs(c, name);
@@ -189,7 +193,7 @@ test('pending 解除不可解鎖戰中配置控制；退出標記所有相關面
   assert.equal(blocked.disabled, true);
   assert.equal(browse.disabled, false);
   c.applyUiBossFightView({ towerActive: false });
-  for (const key of ['equip', 'inv', 'skills', 'talents', 'gems', 'tower']) assert.equal(c.UI.dirty[key], true, key);
+  for (const key of ['header', 'equip', 'inv', 'skills', 'talents', 'gems', 'tower']) assert.equal(c.UI.dirty[key], true, key);
   c.syncUiPendingControls('item:gear');
   assert.equal(blocked.disabled, false);
   vm.runInContext(fn(ui, 'applyUiSnapshot'), c);

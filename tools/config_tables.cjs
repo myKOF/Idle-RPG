@@ -833,7 +833,7 @@ SCHEMAS.Equipment_Affix = {
   // 「出現部位」欄表頭帶多行中文說明（rowGetter 取第一行對應欄名，其餘為給使用者看的註解）
   header: ['池', 'id', '名稱', '基礎值', '每級成長', '百分比', '權重', '戰力權重', '最低稀有度',
     '出現部位\n空白＝不限（全部部位）\nweapon＝主／副武器；helmet＝頭盔\nshoulder＝肩甲；chest＝胸甲；belt＝腰帶\ngloves＝護手；wrist＝手腕；legs＝護腿\nboots＝靴子；ring＝戒指 I／II；amulet＝項鍊\nall_lock＝全鎖定（不會出現在任何裝備部位上，也不會出現在屬性面板）\n多部位用 ; 分隔，例如 ring;amulet＝戒指與項鍊',
-    '每階perR', '屬性桶stats', '說明', '效果類型', '關聯技能', '限定武器類型', '效果參數JSON'],
+    '每階perR', '屬性桶stats', '說明', '效果類型', '關聯技能', '限定武器類型', '效果參數JSON', '屬性投點增加值'],
   extract(src) {
     const AFFIX_POOL = evalLiteral(extractLiteral(src, 'AFFIX_POOL').literal);
     const PASSIVE_POOL = evalLiteral(extractLiteral(src, 'PASSIVE_POOL').literal);
@@ -844,7 +844,8 @@ SCHEMAS.Equipment_Affix = {
       const a = AFFIX_POOL[id];
       rows.push(['詞條池', id, a.name, numStr(a.base), numStr(a.lv), boolCell(!!a.pct), numStr(a.weight),
         SCORE_WEIGHTS[id] == null ? '' : numStr(SCORE_WEIGHTS[id]),
-        a.minR == null ? '' : numStr(a.minR), a.slots ? joinList(a.slots) : '', '', '', '', '', '', '', '']);
+        a.minR == null ? '' : numStr(a.minR), a.slots ? joinList(a.slots) : '', '', '', '', '', '', '', '',
+        a.pointValue == null ? '' : numStr(a.pointValue)]);
     });
     // 防呆：SCORE_WEIGHTS 若出現「非詞條 id」的鍵（目前沒有），仍需落表以免 round-trip 遺失
     Object.keys(SCORE_WEIGHTS).forEach(id => {
@@ -860,6 +861,7 @@ SCHEMAS.Equipment_Affix = {
       const g = GODFORGE_POOL[id];
       rows.push(['神鑄特效', id, g.name, numStr(g.base), '', '', '', '', '', '', '', g.stats ? joinList(g.stats) : '', g.desc, '', '', '', '']);
     });
+    rows.forEach(r => { if (r.length < this.header.length) r.push(''); });
     return rows;
   },
   rebuild(dataRows, header) {
@@ -873,6 +875,12 @@ SCHEMAS.Equipment_Affix = {
           lv: toNum(get(r, '每級成長')), pct: toBool(get(r, '百分比')), weight: toNum(get(r, '權重')) };
         if (get(r, '最低稀有度').trim() !== '') o.minR = toNum(get(r, '最低稀有度'));
         const slots = splitList(get(r, '出現部位')); if (slots.length) o.slots = slots;
+        const point = get(r, '屬性投點增加值').trim();
+        if (point) {
+          o.pointValue = Number(point);
+          if (!Number.isFinite(o.pointValue) || o.pointValue <= 0)
+            throw new Error('Equipment_Affix ' + id + ' 屬性投點增加值須為正數或留白');
+        }
         affix.push('  ' + id + ': ' + jsLit(o));
         // 「戰力權重」欄：空白＝不列入 SCORE_WEIGHTS（評分以 1 計）
         if (get(r, '戰力權重').trim() !== '') weights.push('  ' + id + ': ' + numStr(toNum(get(r, '戰力權重'))));
