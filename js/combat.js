@@ -1032,6 +1032,7 @@ function applyEffect(ent, key, dur) {
     ccRegister(ent, statusControlCats(key), dur);
     // 無敵來源各自從施加時倒數，重疊只保留較晚到期，不相加或縮短。
     ent.effects[key] = key === 'invuln' ? Math.max(ent.effects[key] || 0, GT + dur) : GT + dur;
+    invalidateCombatTarget(ent);
     return dur;
 }
 function effectActive(ent, key) { return ((ent && ent.effects && ent.effects[key]) || 0) > GT; }
@@ -1074,6 +1075,28 @@ function cleanse(ent) {
         }
     }
     ent.dots = [];
+    invalidateCombatTarget(ent);
+}
+
+// 共用的是由狀態推導出的值，不保存命中結果、血盾、位置或擲骰。
+// 一步中可能包含兩段塔戰，GT 前進時即使沒有寫入，也要重新判斷到期狀態。
+function combatTargetFacts(ent) {
+    var step = typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS;
+    if (!step || !ent) return null;
+    var targets = step.targets || (step.targets = new Map());
+    var facts = targets.get(ent);
+    if (!facts || facts.time !== GT || facts.buffs !== ent.buffs || facts.effects !== ent.effects ||
+        facts.dots !== ent.dots || facts.dotCount !== (ent.dots && ent.dots.length)) {
+        facts = { time: GT, buffs: ent.buffs, effects: ent.effects, dots: ent.dots,
+            dotCount: ent.dots && ent.dots.length };
+        targets.set(ent, facts);
+    }
+    return facts;
+}
+function invalidateCombatTarget(ent) {
+    if (typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS && SG_STEP_ATTACKS.targets) {
+        SG_STEP_ATTACKS.targets.delete(ent);
+    }
 }
 
 /* ---- 增益 / 減益（技能系統用） ----
@@ -1091,6 +1114,7 @@ function applyBuff(ent, key, val, dur, sid, stackCfg) {
     ent.buffs[key] = { val: st.value, until: GT + dur, dur: dur, sid: sid || statusIdByKey(key),
         unit: st.unit, stacks: st.stacks };
     if (typeof sgInvalidateAttackInputs === 'function') sgInvalidateAttackInputs(ent);
+    invalidateCombatTarget(ent);
     return dur;
 }
 function buffVal(ent, key) {
@@ -1242,6 +1266,7 @@ function applyDot(ent, dps, dur, name, sid, interval, stackCfg, sourceCtx) {
     }
 
     if (!ent.dots) ent.dots = [];
+    invalidateCombatTarget(ent);
     var matchKey = (sKey || '') + ':' + (sid || name);
     for (var i = 0; i < ent.dots.length; i++) {
         var existingKey = (ent.dots[i].sourceKey || '') + ':' + (ent.dots[i].sid || ent.dots[i].name);
@@ -1798,12 +1823,21 @@ function monsterAtkCfg(m, mult) {
     };
 }
 function monsterDefCfg(m) {
+    var facts = combatTargetFacts(m);
     // 新版技能【破甲擊】sgDefBrk（獨立鍵、可疊層）與舊 defDown 減益加總；下限 0＝防禦最多被剝光、不為負
-    var defMul = Math.max(0, 1 - (buffVal(m, 'defDown') + buffVal(m, 'sgDefBrk')) / 100);
+    var defMul = facts && facts.defMul;
+    if (defMul == null) {
+        defMul = Math.max(0, 1 - (buffVal(m, 'defDown') + buffVal(m, 'sgDefBrk')) / 100);
+        if (facts) facts.defMul = defMul;
+    }
     /* 新版技能【寒冰逆轉】（水流彈 T2，js/skills2.js）：屬性標籤強制改為寒冰。
        這裡是全專案「防守方屬性標籤」的唯一出口，因此攻方的「對屬性敵人傷害%」與
        守方的「對屬性敵人抗性%」兩條既有規則會一起認得改寫，不必在各傷害端各補一次。 */
-    var forcedAttr = (typeof skill2ForcedAttr === 'function') ? skill2ForcedAttr(m) : '';
+    var forcedAttr = facts && facts.forcedAttr;
+    if (forcedAttr == null) {
+        forcedAttr = (typeof skill2ForcedAttr === 'function') ? skill2ForcedAttr(m) : '';
+        if (facts) facts.forcedAttr = forcedAttr;
+    }
     return {
         def: m.def * defMul, mdef: (m.mdef || m.def * 0.75) * defMul, level: m.level, dodge: m.dodge || 0,
         resist: m.resist || {}, ctrlRes: m.ctrlRes || 0, maxHp: m.maxHp,

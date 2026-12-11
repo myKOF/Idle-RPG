@@ -204,3 +204,169 @@ test('傳奇的負面狀態摘要與狀態列一致，保留去重、流血與�
     assert.equal(summary.bleed, c.GT < 2);
   }
 });
+
+test('同一目標重複命中只解析一次狀態，破甲、控場、易傷與淨化立即影響下一擊', () => {
+  const c = setup(), p = c.newPlayerEntity(c.getStats()), m = enemy(0), n = enemy(1);
+  const st = c.getStats();
+  st.legendaryEffects.chainReaction = true;
+  st.legendaryEffects.bloodthirst = true;
+  const summary = c.statusDebuffSummary, forced = c.skill2ForcedAttr, vuln = c.sgTargetVulnPct;
+  const reads = [0, 0, 0];
+  c.statusDebuffSummary = ent => { reads[0]++; return summary(ent); };
+  c.skill2ForcedAttr = ent => { reads[1]++; return forced(ent); };
+  c.sgTargetVulnPct = (ent, gid) => { reads[2]++; return vuln(ent, gid); };
+  const check = (ent, gid = 'fireball') => {
+    const atk = c.skill2VulnACfg({ isPlayer: true, totalDmgPct: 0 }, ent, gid);
+    const def = c.monsterDefCfg(ent);
+    return [atk.totalDmgPct, def.def, def.attr, c.legendaryOutgoingDamageMultiplier(p, ent, atk)];
+  };
+  c.fieldTick = () => {
+    m.def = 100;
+    const initial = check(m);
+    for (let i = 0; i < 1000; i++) assert.deepEqual(check(m), initial);
+    assert.deepEqual(reads, [1, 1, 1]);
+    c.applyBuff(m, 'sgDefBrk', 20, 2);
+    c.applyBuff(m, 'sgIceRevert', 10, 2);
+    c.applyBuff(m, 'sgThrustVuln', 40, 2);
+    c.applyBuff(m, 'sgWaterPrison', 15, 2);
+    assert.deepEqual(check(m).slice(0, 3), [15, 80, 'ice']);
+    assert.equal(check(m, 'thrust')[0], 55);
+    assert.equal(check(m)[0], 15);
+    assert.deepEqual(check(n).slice(0, 3), [0, 0, null]);
+    c.eliteStatusOff(m, 'sgIceRevert');
+    assert.equal(check(m)[2], null);
+    c.cleanse(m);
+    assert.deepEqual(check(m), initial);
+    c.applyBuff(m, 'sgThunderQuake', 32, 2);
+    assert.equal(check(m)[0], 0);
+    c.applyEffect(m, 'stun', 1);
+    assert.equal(check(m)[0], 32);
+    c.GT += 1.1;
+    assert.equal(check(m)[0], 0);
+    c.cleanse(m);
+    c.applyDot(m, 100, 1, 'bleed', 'sgBleed');
+    assert.ok(check(m)[3] > initial[3]);
+    c.applyDot(m, 100, 0, 'bleed', 'sgBleed');
+    assert.deepEqual(check(m), initial);
+    c.applyDot(m, 100, 1, 'bleed', 'sgBleed');
+    assert.ok(check(m)[3] > initial[3]);
+    m.dots = [];
+    m.def = 200;
+    assert.deepEqual(check(m), [0, 200, null, initial[3]]);
+  };
+  c.simStep(0.1);
+});
+
+test('燃燒與凍傷中途一次結清，下一擊不計已用盡的負面狀態', () => {
+  const c = setup(), st = c.getStats(), m = enemy(0), p = c.newPlayerEntity(st);
+  st.legendaryEffects.chainReaction = true;
+  st.legendaryEffects.burningLaw = true;
+  c.LEGACY_LEGENDARY_DISABLED.burningLaw = false;
+  c.chance = () => true;
+  const mult = () => c.legendaryOutgoingDamageMultiplier(p, m, { isPlayer: true });
+  c.fieldTick = () => {
+    const base = mult();
+    c.applyDot(m, 10, 5, '燃燒', 'burn');
+    assert.ok(mult() > base);
+    c.legendaryBurnDot(m, m.dots[0], 1, 1, false);
+    assert.equal(mult(), base);
+    const frost = c.sgRoleSids('frostBite')[0];
+    c.applyDot(m, 10, 5, c.statusDef(frost).name, frost);
+    assert.ok(mult() > base);
+    // 在重新塗上寒霜之前檢查，避免新狀態掩蓋舊資料。
+    let checked = false;
+    c.sgApplyFrost = () => { assert.equal(mult(), base); checked = true; };
+    c.sgFrostShatter(m, c.skills2Levels('icearrow'), 'mv-float', { dmg: 0 });
+    assert.ok(checked);
+  };
+  c.simStep(0.1);
+});
+
+test('同一步暴擊、格擋、護盾、附加傷害與命中觸發逐擊等同無快取路徑', () => {
+  function replay(cache) {
+    const c = setup(), st = c.getStats(), p = c.newPlayerEntity(st), m = enemy(0);
+    const rows = [], events = [], out = { dmg: 0 };
+    st.elemAtk.fire = 15;
+    st.elemDmgPct.lightning = 20;
+    st.critRate = 45;
+    st.legendaryEffects.chainReaction = true;
+    m.shield = 300;
+    m.resist = { fire: 25, lightning: 42 };
+    const defense = c.monsterDefCfg;
+    c.monsterDefCfg = e => ({ ...defense(e), blockRate: 40, blockDmgRed: 30, absDodge: 12 });
+    for (const key of ['skills2OnEnemyDamaged', 'legendaryOnPlayerSkillHit', 'sgApplyHitStatuses',
+      'playerDrainOnDamage', 'recordRunDamage', 'sgReduceSkillCooldownOnHit']) {
+      const original = c[key];
+      c[key] = function (...args) {
+        events.push([key, rows.length, ...args.filter(x => typeof x === 'number' || typeof x === 'string')]);
+        return original(...args);
+      };
+    }
+    const pick = c.SKILLS2.icearrow.ult.findIndex(u => u.id === 'infiniteIceRift');
+    c.G.player.skills2.ult.icearrow = { pick, lv: 10 };
+    c.fieldTick = () => {
+      if (!cache) c.SG_STEP_ATTACKS = null;
+      for (let i = 0; i < 500; i++) {
+        if (i === 40) c.applyBuff(m, 'sgWaterPrison', 25, 1);
+        if (i === 80) c.applyDot(m, 11, 1, 'bleed', 'sgBleed');
+        if (i === 120) c.applyBuff(m, 'sgThrustVuln', 40, 1);
+        if (i === 210) c.cleanse(m);
+        if (i === 320) c.applyBuff(p, 'sgCritUp', 20, 2);
+        if (i === 370) m.shield = 600;
+        const gid = ['icearrow', 'thrust', 'fireball', 'windblade'][i % 4];
+        const hit = c.sgHitOne(p, st, m, 100 + i, gid, 'mv-float', out, 0, i % 7, null, i % 13 === 0);
+        rows.push([hit.dmg, hit.miss, hit.crit, hit.blocked, hit.absorbed, m.hp, m.shield, p.hp, p.mp]);
+      }
+    };
+    c.simStep(0.1);
+    assert.ok(events.some(e => e[0] === 'sgReduceSkillCooldownOnHit'));
+    for (const index of [1, 2, 3, 4]) assert.ok(rows.some(row => row[index]));
+    return { rows, events, out };
+  }
+  assert.deepEqual(replay(true), replay(false));
+});
+
+test('角色增益在模擬步內到期仍更新，失效後免重讀時鐘，重掛立刻生效', () => {
+  const c = setup();
+  let remaining = 2, calls = 0;
+  c.angelAfterglowRemaining = () => { calls++; return remaining; };
+  c.G.player.angelAfterglowUntil = 12345;
+  c.fieldTick = () => {
+    c.angelAfterglowTick();
+    assert.equal(c._angelAfterglowWasActive, true);
+    remaining = 0;
+    c.angelAfterglowTick();
+    assert.equal(c._angelAfterglowWasActive, false);
+    const expired = calls;
+    for (let i = 0; i < 1000; i++) c.angelAfterglowTick();
+    assert.equal(calls, expired);
+    c.G.player.angelAfterglowUntil++;
+    remaining = 1;
+    c.angelAfterglowTick();
+    assert.equal(c._angelAfterglowWasActive, true);
+  };
+  c.simStep(0.1);
+});
+
+test('元素附傷依角色屬性快照換表，臨時覆寫不污染普攻，衍生傷害的統計標籤可交替', () => {
+  const c = setup(), m = enemy(0);
+  c.fieldTick = () => {
+    const a = { isPlayer: true }, st = c.getStats();
+    st.elemAtk.ice = 12;
+    st.elemDmgPct.wind = 8;
+    assert.deepEqual(Array.from(c.attackElementKeys(a, st.elemAtk, st.elemDmgPct)), ['ice', 'wind']);
+    assert.ok(c.attackElementKeys(a, { fire: 1 }, st.elemDmgPct).includes('fire'));
+    c.markStatsDirty();
+    const next = c.getStats();
+    next.elemAtk.dark = 3;
+    assert.deepEqual(Array.from(c.attackElementKeys(a, next.elemAtk, next.elemDmgPct)), ['dark']);
+    for (const label of ['🔥A', '🔥A', '💧B', '💥']) {
+      c.sgDerivedHit(m, 15, 'fireball', 'mv-float', { dmg: 0 }, label);
+    }
+    const types = c.RUN_STATS.skills['skill2:fireball'].subTypes;
+    assert.equal(types.A.hits, 2);
+    assert.equal(types.B.hits, 1);
+    assert.equal(types[c.SKILLS2.fireball.name].hits, 1);
+  };
+  c.simStep(0.1);
+});

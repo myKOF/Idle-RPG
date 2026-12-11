@@ -971,6 +971,32 @@ function areaDamageMultiplier(value) {
   return 1 + (isFinite(pct) ? Math.max(0, pct) : 0) / 100;
 }
 
+// 只索引同一份玩家屬性快照中有附傷的元素，順序沿用 ELEMENTS。
+// 其他攻擊組態（敵人、臨時覆寫等）照常讀完整清單。屬性重算後立即換表。
+function attackElementKeys(aCfg, elem, pct) {
+  if (!aCfg.isPlayer || typeof SG_STEP_ATTACKS === 'undefined' || !SG_STEP_ATTACKS ||
+      typeof _statsCache === 'undefined' || !_statsCache ||
+      elem !== _statsCache.elemAtk || pct !== _statsCache.elemDmgPct) return ELEMENTS;
+  var step = SG_STEP_ATTACKS;
+  if (step.elemStats !== _statsCache || step.elemAtk !== elem || step.elemPct !== pct) {
+    step.elemStats = _statsCache;
+    step.elemAtk = elem;
+    step.elemPct = pct;
+    step.elemKeys = ELEMENTS.filter(function (key) { return (elem && elem[key]) || (pct && pct[key]); });
+  }
+  return step.elemKeys;
+}
+
+function skillElementPart(aCfg, res, key, amount) {
+  var part = amount * elementalResistanceMultiplier(res, key, aCfg.level || 1);
+  // 雙屬性技能可傳入已加權合計的增傷；基礎傷害僅分攤一次，增傷係數不正規化。
+  var up = typeof aCfg.skillElemDmgUpPct === 'number' && isFinite(aCfg.skillElemDmgUpPct)
+    ? aCfg.skillElemDmgUpPct : (aCfg.elemDmgUp && aCfg.elemDmgUp[key]) || 0;
+  if (up) part *= 1 + up / 100;
+  if (aCfg.skillElemAmp && aCfg.skillElemAmp[key]) part *= aCfg.skillElemAmp[key];
+  return part;
+}
+
 function resolveHit(attacker, defender, aCfg, dCfg) {
   if (aCfg && aCfg.isPlayer) HIT_CALLS++;
   var defenderWasAlive = defender.hp > 0;
@@ -1021,21 +1047,22 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
      之後照常吃浮動、暴擊、對敵種/對屬性敵人/總傷加成。 */
   var skillElemParts = null;       // {屬性鍵: 該系傷害值}；供元素特效與後續縮放使用
   var skillElemBase = 0;           // 屬性化後、浮動與暴擊前的合計值（縮放基準）
-  var skillMix = skillElemMixOf(aCfg);
-  if (skillMix && dmg > 0) {
+  // 單一元素不需為每一擊建立只有一個鍵的權重表。
+  var singleElem = !aCfg.skillElemMix && aCfg.skillElem;
+  var skillMix = singleElem ? null : skillElemMixOf(aCfg);
+  if ((singleElem || skillMix) && dmg > 0) {
     var sRes = dCfg.resist || {};
-    var sLv = aCfg.level || 1;
     // 只有元素特效會讀取各系小計。關閉時仍逐系套用抗性與增傷，但免建表及二次縮放。
     if (ELEM_PROC_ENABLED) skillElemParts = {};
-    for (var sk in skillMix) {
-      var part = dmg * skillMix[sk] * elementalResistanceMultiplier(sRes, sk, sLv);
-      // 雙屬性技能可傳入已加權合計的增傷；基礎傷害僅分攤一次，增傷係數不正規化。
-      var skillUp = typeof aCfg.skillElemDmgUpPct === 'number' && isFinite(aCfg.skillElemDmgUpPct)
-        ? aCfg.skillElemDmgUpPct : (aCfg.elemDmgUp && aCfg.elemDmgUp[sk]) || 0;
-      if (skillUp) part *= 1 + skillUp / 100;
-      if (aCfg.skillElemAmp && aCfg.skillElemAmp[sk]) part *= aCfg.skillElemAmp[sk]; // 元素領域等外部乘區
-      if (skillElemParts) skillElemParts[sk] = part;
-      skillElemBase += part;
+    if (singleElem) {
+      skillElemBase = skillElementPart(aCfg, sRes, singleElem, dmg);
+      if (skillElemParts) skillElemParts[singleElem] = skillElemBase;
+    } else {
+      for (var sk in skillMix) {
+        var part = skillElementPart(aCfg, sRes, sk, dmg * skillMix[sk]);
+        if (skillElemParts) skillElemParts[sk] = part;
+        skillElemBase += part;
+      }
     }
     dmg = skillElemBase;
   }
@@ -1074,8 +1101,9 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
       elemMagicMit = (1 - defReduction(elemMDef, attackerLevel, defenderLevel)) *
         (1 - magicResistanceReduction(dCfg.mRes, aCfg.level || 1));
     }
-    for (var i = 0; i < ELEMENTS.length; i++) {
-      var ek = ELEMENTS[i];
+    var elemKeys = attackElementKeys(aCfg, elem, elemPct);
+    for (var i = 0; i < elemKeys.length; i++) {
+      var ek = elemKeys[i];
       var ev = (elem && elem[ek] || 0) + attachBase * (elemPct && elemPct[ek] || 0) / 100;
       if (!ev) continue;
       // 屬性傷害提升：自身該屬性元素傷害合計 ×(1+%)（元素特效的衍生值——連鎖電擊/中毒/暗影汲取——一併放大）

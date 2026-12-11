@@ -258,7 +258,12 @@ function legendaryOutgoingDamageMultiplier(attacker, defender, aCfg) {
   var rt = legendaryEnsureRT();
   var mult = 1;
   if (legendaryHas(st, 'bloodthirst') || legendaryHas(st, 'chainReaction')) {
-    var debuffs = statusDebuffSummary(defender);
+    var facts = typeof combatTargetFacts === 'function' && combatTargetFacts(defender);
+    var debuffs = facts && facts.debuffs;
+    if (!debuffs) {
+      debuffs = statusDebuffSummary(defender);
+      if (facts) facts.debuffs = debuffs;
+    }
     if (debuffs.bleed) mult *= 1 + legendaryValue(st, 'bloodthirst') / 100;
     if (legendaryHas(st, 'chainReaction')) mult *= 1 + Math.min(debuffs.count, legendaryFx('chainReaction').debuffDamage.maxStacks) * legendaryValue(st, 'chainReaction') / 100;
   }
@@ -315,6 +320,7 @@ function legendaryBurnDot(ent, d, seconds, tickCount, expired) {
       out.seconds += remain;
       out.tickCount += d.interval > 0 ? Math.floor(remain / d.interval) : 1;
       d.until = GT;   // 作用次數用盡：下一幀視為到期，不再有餘額
+      if (typeof invalidateCombatTarget === 'function') invalidateCombatTarget(ent);
       d.acc = 0;
     }
   }
