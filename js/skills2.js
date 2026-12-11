@@ -2298,6 +2298,11 @@ function sgSpreadBloodbladeDots(source, enemies, st, lvs, tiers) {
    傷害類型與屬性由群組決定：魔法群組走魔攻／魔穿，並把整段本體傷害歸屬該屬性
    （skillElem：技能屬性化）。 */
 function sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, isArea) {
+  var base = sgAttackBase(pEnt, st, dmgVal, bonusTotalPct, gid, elemOverride, isArea);
+  return skill2VulnACfg(base, target, gid);
+}
+
+function sgAttackBase(pEnt, st, dmgVal, bonusTotalPct, gid, elemOverride, isArea) {
   var g = SKILLS2[gid];
   var magic = sgIsMagic(g);
   var aCfg = {
@@ -2331,32 +2336,37 @@ function sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, is
   if (elem) aCfg.skillElem = elem;
   if (gid === 'windblade' && elem === 'wind') aCfg = sgWindbladeMountainACfg(aCfg);
   if (typeof skill2WindAmpACfg === 'function') aCfg = skill2WindAmpACfg(aCfg, pEnt);
-  return skill2VulnACfg(aCfg, target, gid);
+  return aCfg;
 }
 
 /* 一次獨立命中（走完整 resolveHit 傷害管線：防禦、爆擊、格擋、護盾、敵種倍率）。
    回傳 resolveHit 結果；同時記錄浮字／DPS／輸出統計並更新 out。 */
-function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTotalPct, elemOverride, guaranteedHit, subType, isArea) {
+function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTotalPct, elemOverride, guaranteedHit, subType, isArea, blast) {
   if (!target || target.hp <= 0 || !(dmgVal > 0)) return null;
   var g = SKILLS2[gid];
-  var atkCfg = sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, isArea), defCfg = monsterDefCfg(target);
+  // 易傷會改寫總傷與屬性乘區。各目標使用獨立副本，避免把第一隻的加成帶到下一隻。
+  var atkCfg = blast ? skill2VulnACfg({ ...blast.attack }, target, gid)
+    : sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, isArea);
+  var defCfg = monsterDefCfg(target);
   if (guaranteedHit) { atkCfg.hit = 100; defCfg.dodge = 0; defCfg.absDodge = 0; }
   var res = resolveHit(pEnt, target, atkCfg, defCfg);
   if (!res.miss) {
     out.dmg += res.dmg;
     if (res.crit) out.crit = true;
-    var s = fmt(res.dmg);
-    if (res.crit) s = STR(9, s);
-    if (res.blocked) s = STR(10, s);
     if (typeof floatEnemyEvent === 'function') {
-      floatEnemyEvent(target, floatSel, s,
-        (typeof combatDamageFloatClass === 'function') ? combatDamageFloatClass('enemy-skill', res) : 'enemy-skill',
-        res.dmg, delayMs);
+      var cls = typeof combatDamageFloatClass === 'function' ? combatDamageFloatClass('enemy-skill', res) : 'enemy-skill';
+      if (!blast || typeof shimGroupIceBlastFloat !== 'function' ||
+          !shimGroupIceBlastFloat(target, floatSel, cls, res, delayMs)) {
+        var s = fmt(res.dmg);
+        if (res.crit) s = STR(9, s);
+        if (res.blocked) s = STR(10, s);
+        floatEnemyEvent(target, floatSel, s, cls, res.dmg, delayMs);
+      }
     }
     if (typeof trackDps === 'function') trackDps(res.dmg);
     if (typeof recordRunDamage === 'function') {
       var effectiveSubType = subType || (g ? g.name : gid);
-      recordRunDamage(g.name, res.dmg, 'skill2:' + gid, sgTotalLevel(skills2Levels(gid)), effectiveSubType);
+      recordRunDamage(g.name, res.dmg, 'skill2:' + gid, blast ? blast.level : sgTotalLevel(skills2Levels(gid)), effectiveSubType);
     }
   } else if (typeof floatEnemyEvent === 'function') {
     floatEnemyEvent(target, floatSel, 'MISS', 'miss enemy-dodge', undefined, delayMs);
@@ -2365,7 +2375,7 @@ function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTo
     out.killed = true;
     if (gid === 'windblade') sgWindbladeKillHeal(pEnt, st, floatSel);
   }
-  if (!res.miss && SG_ULT_HIT_CDR[gid]) sgUltHitCdr(pEnt, gid);
+  if (!res.miss && SG_ULT_HIT_CDR[gid] && (!blast || blast.canReduceCooldown)) sgUltHitCdr(pEnt, gid);
   // Skills2「敵方狀態」的附加條目：本技能每次命中都附加（登記位置的條目由各技能自己的施加點處理）
   if (!res.miss) sgApplyHitStatuses(target, gid, dmgVal, st);
   return res;
@@ -9601,8 +9611,16 @@ function sgIceBlast(ent, enemies, ctx, hitOut) {
   });
   if (!victims.length) return;
   var out = hitOut || { killed: false, dmg: 0, crit: false };
+  // 同一個冰爆同步結算，攻擊端的技能、裝備與增益只讀一次。命中、血盾、控場、
+  // 反震、吸取及依目前生命變化的乘區仍逐隻進 resolveHit，不跨冰爆或模擬步共用。
+  var blast = {
+    attack: sgAttackBase(pEnt, st, dmgVal, 0, 'icearrow', null, true),
+    level: sgTotalLevel(lvs),
+    canReduceCooldown: !!sgUlt('icearrow', SG_ULT_HIT_CDR.icearrow.id)
+  };
   for (var i = 0; i < victims.length; i++) {
-    sgAreaHitOne(pEnt, st, victims[i], dmgVal, 'icearrow', floatSel, out, sgStaggerMs(i));
+    sgHitOne(pEnt, st, victims[i], dmgVal, 'icearrow', floatSel, out, sgStaggerMs(i),
+      0, null, false, null, true, blast);
   }
   if (!hitOut && ctx && ctx.onDamage && out.dmg > 0) ctx.onDamage(out.dmg);
   if (!hitOut && out.killed && ctx && ctx.onDeaths) ctx.onDeaths();

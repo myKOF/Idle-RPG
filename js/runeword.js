@@ -641,6 +641,9 @@ function rwStackedBuffValue(ent, key) {
   for (var sid in ent.buffs) {
     var b = ent.buffs[sid];
     if (!b || !(b.until > GT) || sid.indexOf('rw:') !== 0) continue;
+    // 疊層鍵為 rw:真言:狀態。先排除無關狀態，避免每次查詢增益都拆字串並複製整份定義。
+    var base = STATUS[sid.slice(sid.lastIndexOf(':') + 1)];
+    if (!base || base.key !== key) continue;
     var def = rwStackedStatusDef(sid);
     if (def && def.rwBaseKey === key) value += b.val || 0;
   }

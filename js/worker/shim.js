@@ -52,6 +52,40 @@ var _shimBirthSet = new Set();           // 這一批裡屬於「誕生」的事
 var _shimEventsDropped = 0;
 var _shimBackground = false;
 var _shimLatestBackgroundFloat = null;
+// 極寒冰爆每支箭的每次接觸都會炸到整群。只在同一模擬步合併重疊演出。
+var _shimStepImpacts = new Set();
+var _shimIceFloats = new Map();
+var _shimIceFloatCount = 0;
+var SHIM_ICE_FLOAT_GROUP_AFTER = 256;
+
+// 前段仍逐筆呈現。高密度時按目標和字型加總，保留各組首次命中的延遲。
+function shimGroupIceBlastFloat(target, floatSel, cls, result, delayMs) {
+  if (_shimBackground || _shimCatchupSilent || !(result.dmg > 0) ||
+      ++_shimIceFloatCount <= SHIM_ICE_FLOAT_GROUP_AFTER) return false;
+  var id = enemyEventFloatTarget(target, floatSel);
+  var key = id + '|' + cls + '|' + result.blocked;
+  var group = _shimIceFloats.get(key);
+  if (group) {
+    group.event.damageValue += result.dmg;
+  } else {
+    var event = { elId: id, cls: cls, damageValue: result.dmg, delayMs: delayMs > 0 ? delayMs : 0 };
+    _shimIceFloats.set(key, { event: event, crit: result.crit, blocked: result.blocked });
+    shimPushEvent('float', event);
+  }
+  return true;
+}
+
+function shimFinishStepVisuals() {
+  _shimIceFloats.forEach(function (group) {
+    var text = fmt(group.event.damageValue);
+    if (group.crit) text = STR(9, text);
+    if (group.blocked) text = STR(10, text);
+    group.event.text = text;
+  });
+  _shimStepImpacts.clear();
+  _shimIceFloats.clear();
+  _shimIceFloatCount = 0;
+}
 
 function shimIsTransientVisualKind(kind) {
   return kind === 'vfx' || kind === 'act' || kind === 'levelup';
@@ -64,6 +98,7 @@ function shimSetBackground(hidden) {
   hidden = !!hidden;
   if (hidden === _shimBackground) return;
   if (hidden) {
+    shimFinishStepVisuals();
     var latest = _shimLatestBackgroundFloat;
     var kept = [];
     for (var i = 0; i < _shimEvents.length; i++) {
@@ -115,6 +150,7 @@ function shimIsSustainBirth(data) {
 
 /* 一批清出去之後：換下一個步序、清掉這一批的誕生標記，並定期清掉很久沒出現的場域。 */
 function shimEndVisualBatch() {
+  shimFinishStepVisuals();
   _shimVisualStep++;
   _shimBirthSet.clear();
   if (_shimVisualStep % 50 === 0) {
@@ -161,6 +197,21 @@ function shimPushEvent(kind, data) {
   if (_shimCatchupSilent && (visual || kind === 'float')) { _shimSilentDropped++; return; }
   if (_shimBackground && visual) return;
   if (shimIsUrgentVisualEvent(kind, data)) {
+    // 多道風刃同時穿過怪群時，同一目標一拍會有數十次相同受擊演出。
+    // 只合併同時、同位置的命中特效。每道投射物及各自的飛行更新仍獨立派送。
+    if (kind === 'vfx' && !data.delayMs && data.targets && data.targets.length === 1) {
+      var impactKey;
+      if (data.variant === 'ice-blast' && data.fxKind === 'burst' && data.area) {
+        var area = data.area;
+        impactKey = 'ice|' + data.targets[0] + '|' + area.x + '|' + area.y + '|' + area.r;
+      } else if (data.variant === 'wind-blade' && data.fxKind === 'impact') {
+        impactKey = 'wind|' + data.targets[0] + '|' + (data.vfx && data.vfx.hit);
+      }
+      if (impactKey) {
+        if (_shimStepImpacts.has(impactKey)) return;
+        _shimStepImpacts.add(impactKey);
+      }
+    }
     var sustain = shimIsSustainVisualEvent(data);
     var birth = sustain && shimIsSustainBirth(data);
     if (_shimUrgentVisualEvents.length >= SHIM_URGENT_VISUAL_CAP && !shimEvictForUrgent(data, birth)) return;
@@ -202,6 +253,7 @@ function shimDrainUrgentVisualEvents() {
 }
 
 function shimDrainEvents() {
+  if (_shimIceFloatCount && !_shimUrgentVisualEvents.length) shimFinishStepVisuals();
   var out = _shimEvents;
   _shimEvents = [];
   if (_shimUrgentVisualEvents.length) {

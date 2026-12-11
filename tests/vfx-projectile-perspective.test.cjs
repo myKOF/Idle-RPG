@@ -174,6 +174,42 @@ test('持續場域維護的飛行雷球／追蹤冰箭／追跡風刃也走空�
     assert.equal((variant==='blizzard'?air:fx).nodes.size,0,variant);rt.destroy();
   }
 });
+test('追蹤冰箭在 Worker 慢步時保留原節點，恢復後續飛，正常到期與斷線都能回收', () => {
+  let gt = 5;
+  const air = backend();
+  const rt = Runtime.create({
+    core: Core, resolver: { has: () => true, resolve: id => id },
+    fxBackend: backend(), airBackend: air, zoneBackend: backend(),
+    ctx: { simulationTime: () => gt, playerPos: () => ({ x: 0, y: 0 }), posOf: () => ({ x: 10, y: 20 }) }
+  });
+  rt.registerPresets([{ schemaVersion: 1, id: 'arrow', duration: 1, loop: true,
+    layers: [{ id: 'body', type: 'sprite', assetId: 'test', duration: 1 }] }]);
+  const refresh = x => rt.tryPlay({ fxKind: 'aura', variant: 'ice-arrow-homing',
+    area: { id: 'arrow-1', x, y: 20, r: 15, speed: 300, moveA: 0 }, dur: 0.1,
+    vfx: { field: 'arrow' }, hit: false });
+  const advance = frames => { for (let i = 0; i < frames; i++) rt.update(0.02); };
+  refresh(0);
+  advance(5);
+  const node = [...air.nodes][0];
+  assert.ok(node);
+  advance(35);
+  assert.equal(rt.stats().grounds, 1);
+  const heldX = node.t.x;
+  advance(5);
+  assert.equal(node.t.x, heldX);
+  gt += 0.1;
+  refresh(30);
+  advance(5);
+  assert.equal([...air.nodes][0], node);
+  gt += 0.5;
+  advance(20);
+  assert.equal(rt.stats().grounds, 0);
+  refresh(60);
+  advance(110);
+  assert.equal(rt.stats().grounds, 0);
+  rt.destroy();
+});
+
 test('legacy 包裝只做等比縮放，死亡完整釋放包裝與登記',()=>{
   const c=projection();c.PIXI=fakePixi;c.legacyAirNodes=new Map();c.groundToScreenY=y=>y*.62;c.S.layers.airFx=new fakePixi.Container();
   for(const name of ['attachAirFx','syncLegacyAir','killFx'])vm.runInContext(extractFunction(source,name),c);
