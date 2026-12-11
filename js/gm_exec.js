@@ -209,6 +209,7 @@
       item.locked = false;
       if (upgrade > 0) item.upgrade = upgrade;
       G.inventory.push(item);
+      if (typeof forgeNoteRarity === 'function') forgeNoteRarity(item);
     }
     gmDirty();
     var extra = '';
@@ -263,6 +264,7 @@
       if (upgrade > 0) {
         item.upgrade = upgrade;
       }
+      if (typeof forgeNoteRarity === 'function') forgeNoteRarity(item);
       if (autoWear && typeof equipItem === 'function') {
         equipItem(item, piece.targetKey);
       } else {

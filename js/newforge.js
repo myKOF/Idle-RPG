@@ -29,6 +29,7 @@ function newForgeTotalQueued() {
 function newForgeTryIntake(item) {
   var nf = newForgeState();
   if (!nf) return false;
+  if (typeof forgeNoteRarity === 'function') forgeNoteRarity(item);
   if (newForgeTotalQueued() >= NEW_FORGE_QUEUE_CAP) return false;
   nf.queue.push(item);
   UI.dirty.newforge = true;

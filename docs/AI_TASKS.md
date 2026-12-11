@@ -1,3 +1,17 @@
+## FORGE-QUALITY-HISTORY-20261212 — 補齊取得品質紀錄與混沌頁籤
+
+- Owner：Codex；Done，單人處理。使用者授權修正直接進熔爐自動分解與舊檔補掃描，並確認原裝備由GM新增；一併修正GM單件／套裝（含自動穿戴）發裝的品質紀錄，維持首次取得創世／混沌才顯示品質頁。
+- 前置：現行seenRarity與讀檔遷移；工作區乾淨，已fetch及逐檔預檢。允許js/forge.js、js/newforge.js、js/chest.js、js/gm_exec.js、js/bridge.js、js/worker/sim.worker.js、index.html必要快取、tests/forge-quality-history.test.cjs、LV_upgrade_system.md及本段。禁止改動配置數值、品質／轉生門檻、掉落與拆解產出、存檔格式、其他任務或合併推送。
+- 同檔預檢：Claude工作區index.html正在修改style、String、auto-perf／renderer與UI載入；本項只改chest及bridge快取的獨立行，無共用值或語意相依，採分段修改並在完成後三方試跑確認。其餘允許檔案無其他來源修改。
+- 驗收：正式Worker GM指令與面板、直接入爐／滿載寶箱即拆、神鑄品質對應、讀檔補掃背包／穿戴／備用套裝／法陣／熔爐及舊輸送帶，歷史最高紀錄不下降、預設不誤開、遷移冪等與面板查詢不補掃。執行針對性與相關回歸、Build、String及Git差異檢查後獨立Commit，交使用者審閱整合。
+- 實作：GM單件／套裝發裝、熔爐導入與寶箱裝備生成時同步記錄品質，包含自動穿裝、滿載即拆及批次共用暫存物件；只在品質提高時整理神鑄狀態並標記面板更新。讀檔不再只補缺欄位，而是每次補掃現存裝備並取歷史最高；掃描涵蓋九種容器，沿用基底品質映射，不在面板／Tick反覆掃描。
+- 回歸：新增tests/forge-quality-history.test.cjs；修前19項18敗1過，修後加上非批次滿載即拆案例共20/20通過。以真Worker指令／存檔與正式UI品質按鈕更新區段驗證GM背包／套裝／穿戴即時顯示混沌，移除裝備後重開仍保留；九容器舊檔補掃、舊GM實際重開、神鑄基底、不下降、預設欄位省略、重讀冪等與面板唯讀均通過。指令`node --test --test-reporter=tap tests/forge-quality-history.test.cjs`。
+- 擴大驗證：`node --test --test-concurrency=4 --test-reporter=tap`執行forge-quality-history、equipment-rarity-order、divine-forge、divine-forge-interaction、forge-item-origin、forge-equipped-inventory、forge-unlock、forge-shared-inventory、legendary-enchant、chest、chest-opening、chest-batch-perf、chest-preview、forge-chest-badge、gm-command、gm-affix-limits、gm-modequip、save-schema、save-origin-isolation、two-hand-save-migration、newforge-panel-performance、sim-forge-parts、sim-forge-craft、worker-protocol、vfx-editor-cache-versions（均為tests/*.test.cjs）共299項287過12敗；另執行`node --test --test-reporter=tap tests/new-forge.test.cjs tests/salvage-rarity-threshold.test.cjs`35項32過3敗。合計334項319過15敗，新增20項全過；未降低任何既有斷言。
+- 既有失敗：裝備倍率／掉落／R3與R4強化4項、GM改詞條2項、存檔來源DOM2項、舊2轉神鑄策略2項、雙手存檔詞條數2項、熔爐產出／零件／接線3項。以Node記憶體讀取攔截載入HEAD原始檔、沿用相同配置與測試，比對七份失敗檔共83項：新舊均68過15敗，失敗名稱及完整診斷（只排除耗時）逐項雜湊相同；無新增失敗，無落地暫存或改寫玩家存檔。
+- 交付：本項修改forge／newforge／chest／gm_exec、Bridge／Worker／index快取、上述新測試、LV及本段。唯讀檢查AI規範／Workflow／Codex、save／player／factory／UI、品質與存檔／GM／熔爐回歸、Build／String工具；未改配置、String、玩法數值、協議或素材。`npm.cmd run build`831檔通過；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，異動JS／新測試node --check與git diff --check通過，已完成差異自我檢查。
+- 同檔與限制：Claude index的auto-perf等變更與本項快取三方試跑退出0，兩側內容保留。期間另一對話在同工作區執行GM-DIVINITY-STONE-20261212；該案index獨立快取、LV獨立段落及任務段落保留並分段提交，不納入本項未完成工作。本輪無瀏覽器、Excel、擷取、伺服器或臨時檔案；前案被自動審查拒絕刪除的資料不重試處理。
+- 下一步：本項程式與驗收已完成，可交使用者審閱合併；Commit為本段所在`[Codex] fix: 補齊GM與熔爐取得品質並修復混沌頁籤`，SHA見交付，不合併或推送。新版本重載讀檔即補回現有混沌裝備的頁籤；舊版已拆掉且完全沒留下任何取得紀錄的裝備無法憑空回推。未跑全庫、真人存檔實機UI或安裝包，不宣稱全庫通過。
+
 ## SYNC-RESUME-20261212 — 整合傳奇附魔、任務與捲動樣式
 
 - Owner：Codex；整合驗收完成。使用者簡寫1授權，接續develop HEAD b486e9dc與MERGE_HEAD f6f896fa的保留合併。範圍為必要衝突、任務紀錄、相關驗證及三AI工作區同步；不發布main、不覆寫他人修改。保留神話起傳奇特效與深橘字色、五轉傳奇附魔雙目標、第二項屬性投點任務，以及另一側合成捲動樣式。

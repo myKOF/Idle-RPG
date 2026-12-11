@@ -20,7 +20,10 @@ function forgeMigrateState(data, scanSeen) {
     if ([6, 7, 10].indexOf(f.quality) < 0) f.quality = 6;
     if (!Number.isInteger(f.stonePreference) || f.stonePreference < 0) f.stonePreference = Math.max(0, Math.floor(Number(f.stones) || 0));
     f.auto = f.operation === 'equip' && f.auto === true;
-    if (scanSeen && !Number.isInteger(f.seenRarity)) { var seen = forgeScanSeenRarity(data); if (seen > 6) f.seenRarity = seen; } // 預設 6 不寫入，存檔維持原樣
+    if (scanSeen) {
+      var seen = Math.max(Number.isInteger(f.seenRarity) ? f.seenRarity : 6, forgeScanSeenRarity(data));
+      if (seen > 6) f.seenRarity = seen; // 預設 6 不寫入；補回漏記品質且不降低歷史紀錄。
+    }
     return f;
   }
   // 舊製作尚未扣款，取消並完整退回素材，包括滿背包。
@@ -35,24 +38,39 @@ function forgeMigrateState(data, scanSeen) {
   data.forge = { version: 2, operation: 'ancient', slots: [null, null, null, null, null, null],
     stones: 0, stonePreference: 0, quality: 6, auto: false, result: null, log: [], unlocked: !!(f && (f.unlocked || f.unlockNotified)),
     unlockNotified: !!(f && f.unlockNotified) };
-  if (scanSeen) { var seen0 = forgeScanSeenRarity(data); if (seen0 > 6) data.forge.seenRarity = seen0; }
+  if (scanSeen) {
+    var seen0 = Math.max(f && Number.isInteger(f.seenRarity) ? f.seenRarity : 6, forgeScanSeenRarity(data));
+    if (seen0 > 6) data.forge.seenRarity = seen0;
+  }
   return data.forge;
 }
 /* 裝備品質分頁解鎖：記下玩家擁有過的最高裝備品質（創世／混沌第一次入手才開放對應分頁）。
-   舊存檔沒有這個欄位時，依目前背包、穿戴與法陣內的裝備補算。 */
+   每次讀檔補掃現有裝備，修復早期GM／直接入爐未記錄的品質；一般面板查詢不補掃。 */
 function forgeScanSeenRarity(data) {
   var best = 6;
   function note(it) { if (it && it.kind !== 'gem') best = Math.max(best, divineForgeBaseRarity(it.rarity)); }
   (data.inventory || []).forEach(note);
   Object.keys(data.equipment || {}).forEach(function (slot) { note(data.equipment[slot]); });
-  (data.equipmentSets || []).forEach(function (set) { Object.keys(set || {}).forEach(function (slot) { note(set[slot]); }); });
+  Object.keys(data.equipmentSets || {}).forEach(function (key) {
+    var set = data.equipmentSets[key];
+    Object.keys(set || {}).forEach(function (slot) { note(set[slot]); });
+  });
   ((data.forge && data.forge.slots) || []).forEach(note);
+  ((data.factory && data.factory.conveyor) || []).forEach(note);
+  ((data.factory && data.factory.synthBuffer) || []).forEach(note);
+  var nf = data.newForge;
+  ((nf && nf.queue) || []).forEach(note);
+  ((nf && nf.furnaces) || []).forEach(function (fu) {
+    ((fu && fu.queue) || []).forEach(note);
+    ((fu && fu.belt) || []).forEach(note);
+  });
   return best;
 }
 function forgeNoteRarity(it) {
   if (!it || it.kind === 'gem' || !G || !G.forge) return;
-  var f = forgeState();
   var base = divineForgeBaseRarity(it.rarity);
+  if (base <= (G.forge.seenRarity || 6)) return; // 大批開箱／入爐不為已見品質反覆整理神鑄狀態。
+  var f = forgeState();
   if (base > (f.seenRarity || 6)) { f.seenRarity = base; UI.dirty.forge = true; }
 }
 function forgeState() { return forgeMigrateState(G); }

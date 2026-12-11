@@ -393,6 +393,7 @@ function chestGrantBag(bag, tally, size) {
         }
         previousForge = tally.forge;
         var item = makeEquipment(stage, opts, batch, scratch);
+        if (typeof forgeNoteRarity === 'function') forgeNoteRarity(item); // 含自動穿裝及滿載時直接拆解的裝備。
         var iconKey = item.slot + ':' + (item.weaponType || '') + ':' + item.name;
         var visual = icons.get(iconKey);
         if (!visual) {
