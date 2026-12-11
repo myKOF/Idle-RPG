@@ -1,3 +1,14 @@
+## FORGE-EIGHT-REGRESSIONS-20261212 — 刻印數值與長按測試環境
+
+- Owner：Codex；Done，單人處理。使用者明確要求修復前案的8項失敗，先以最新來源配置核對刻印數值，再補齊長按測試環境，重跑驗證並獨立提交。
+- 前置為d4fb5b57；工作區乾淨，fetch及逐檔衝突預檢無其他來源。允許tests/divine-forge.test.cjs、tests/forge-stone-controls.test.cjs及本段；若重跑證實正式邏輯有缺陷，先預檢並記錄必要實作範圍。禁止調整權威配置來配合斷言、放寬正確性、修改無關玩法／素材／存檔／協議或合併推送。
+- 驗收：來源Excel／CSV／執行資料一致、手算刻印倍率與去除效果、七種刻印與取消／切換；載入真實畫面暫停判斷，逐項檢查長按頻率、預覽／提交、餘額與級距、隱藏／失焦／取消及單飛保護。執行兩份原失敗測試及相關神鑄／傳奇附魔回歸、Build、String與Git差異檢查，完成後交使用者審閱整合。
+- 核對：以既有xlsx_to_csv唯讀轉換至記憶體，比對Equipment_Affix.xlsx與game_parameters.xlsx的CSV；換行與既有浮點尾數依既有cleanNum正規化後全表語意差異0。atkFlat基礎4、每級0.15；100級神話品質倍率6.5、普通上限1.2、太古1.35、神聖刻印新倍率1.7。手算基準147.03，刻印249.951→250，移除刻印198.4905→198，與正式affixValue一致。測試固定檢查來源參數及250／198，保留七種刻印、無效果返還與覆蓋驗收；沒有修改配置或公式。
+- 長按：測試環境直接載入正式uiRenderingSuspended，保留document.hidden與GameVisibility兩種判斷。補齊後四項斷言另顯示舊每份1百分點的期待，依現行0.5百分點同步為8份44%、11份費用11、100%上限120份／480精華；第二條精鑄驗119／120與839／840精華跨50%／75%前後的完整費用，不以執行公式重算期望值。新增背景判斷分歧與長按中途換頁／鑄造／關閉／等待時停止Timer及拒送過期數量兩項行為回歸。
+- 驗證：原先兩份測試25項17過8敗；載入缺少函式並核對刻印後25項21過4敗，逐項確認與最新0.5百分點配置相符後，最終27/27。指令`node --test --test-reporter=tap tests/divine-forge.test.cjs tests/forge-stone-controls.test.cjs`。擴大沿前案16份測試，以`node --test --test-concurrency=4 --test-reporter=tap`執行140/140全過，包含傳奇附魔、神鑄互動／計時／背包／穿戴來源、太古材料、系統解鎖、Worker協議／指令覆蓋、參數套用／錨點、String與快取；沒有略過或取消任何案例。
+- 交付：僅修改上述兩份測試及本段。唯讀查核AI_RULES／Workflow／任務紀錄、Equipment_Affix與game_parameters來源Excel及CSV、data／formula／forge／UI、測試共用環境與既有配置匯出工具，其他程式及資料皆保持。`npm.cmd run build`828檔全過；`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，Git差異與自我檢查通過。沒有遊戲程式／參數／玩家文字／素材修改，無需更新快取、LV或素材庫。沒有建立本次暫存檔或啟動瀏覽器／Excel／桌面擷取；前案被自動審查拒絕刪除的暫存資料夾維持原樣，未重試清理。
+- 限制與下一步：本次未重跑全庫或真人存檔／實機UI，驗收範圍為指定8項及相關140項回歸；沒有本項未完成項目。可供使用者審閱合併。獨立Commit為本段所在`[Codex] test: 修正刻印數值與神鑄長按回歸測試`，SHA見交付；不合併或推送develop／main。
+
 ## LEGENDARY-ENCHANT-20261212 — 五轉傳奇附魔
 
 - Owner：Codex；Done，單人處理。使用者指定五轉開放，在神聖刻印之前新增傳奇附魔：R6～R11單件裝備選擇部位適用的目標特效，每兩秒隨機一次，命中各自停止，雙格不同目標且未命中格各付一份太古精華。
