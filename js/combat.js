@@ -1090,6 +1090,7 @@ function applyBuff(ent, key, val, dur, sid, stackCfg) {
     // unit／stacks＝疊層規則用（單層值與層數；val 恆為 unit × stacks）。
     ent.buffs[key] = { val: st.value, until: GT + dur, dur: dur, sid: sid || statusIdByKey(key),
         unit: st.unit, stacks: st.stacks };
+    if (typeof sgInvalidateAttackInputs === 'function') sgInvalidateAttackInputs(ent);
     return dur;
 }
 function buffVal(ent, key) {
@@ -1578,13 +1579,19 @@ function globalDamageMultiplierForEntity(ent) {
 /* ---- 攻防組態（pEnt 可帶入戰鬥實體以套用技能增益） ---- */
 function playerAtkCfg(pEnt) {
     var st = getStats();
+    // 普攻、反擊和持續傷害共用攻擊端。血量跨過神怒門檻時必須立刻重算。
+    var wrath = pEnt && (st.passives.godWrath || 0) > 0 && pEnt.hp < st.hp * 0.3;
+    var inputs = pEnt && typeof SG_STEP_ATTACKS !== 'undefined' && SG_STEP_ATTACKS &&
+        sgStepInputs(SG_STEP_ATTACKS, pEnt);
+    var cached = inputs && inputs.basic;
+    if (cached && cached.stats === st && cached.wrath === wrath) return { ...cached.base };
     // 敵方菁英【衰弱詛咒】會在我方身上掛 atkDown（js/elite.js）；下限 10%，不會被減到沒有輸出
     var atkMul = Math.max(0.1, 1 + (buffVal(pEnt, 'atkUp') - buffVal(pEnt, 'atkDown')) / 100);
     // 神鑄特效【神怒】：生命低於門檻時，造成的傷害提高
-    if (pEnt && (st.passives.godWrath || 0) > 0 && pEnt.hp < st.hp * 0.3) {
+    if (wrath) {
         atkMul *= 1 + st.passives.godWrath / 100;
     }
-    return {
+    var base = {
         atk: st.atk * atkMul, matk: st.matk * atkMul, dmgType: 'both', level: st.level,
         // 新版技能【狂暴之舞】：爆擊率／爆擊傷害增益（sgCritUp／sgCritDmgUp，普攻同樣受惠）
         // 新版技能【嗜血狂怒·狂暴】：爆擊傷害乘算（js/skills2.js，狂怒期間生效）
@@ -1605,6 +1612,9 @@ function playerAtkCfg(pEnt) {
         dmgVsElem: st.dmgVsElem,
         isPlayer: true
     };
+    if (!inputs) return base;
+    inputs.basic = { stats: st, wrath: wrath, base: base };
+    return { ...base };
 }
 function playerDefCfg(pEnt) {
     var st = getStats();

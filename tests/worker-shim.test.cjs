@@ -147,14 +147,35 @@ test('同一拍大量重疊冰爆仍送出所有追蹤箭位置，換目標、�
   assert.equal(c.shimDrainUrgentVisualEvents().length, 1);
 });
 
-test('密集冰爆的飄字只在同一步、同目標、同顯示類別加總，保留首次延遲', () => {
+test('所有技能只合併相同瞬間受擊，保留來源、素材、座標、飛行與多段節奏', () => {
+  const c = loadShim();
+  const emit = extra => c.playCombatVfx({
+    fxKind: 'impact', variant: 'fire-hit', targets: ['e1'], vfx: { hit: 'fire' }, ...extra
+  });
+  for (let i = 0; i < 500; i++) emit({});
+  for (const extra of [{ sourceId: 'other' }, { variant: 'lightning-hit' }, { vfx: { hit: 'other' } },
+    { sfx: { hit: 'other' } }, { area: { x: 1 } }, { area: { x: 2 } }, { angle: 1 }, { fxKind: 'burst' }]) {
+    emit(extra);
+    emit(extra);
+  }
+  for (const extra of [{ delayMs: 100 }, { travelMs: [100] }, { projectile: true }, { area: { id: 'moving' } },
+    { targets: ['e1', 'e2'] }]) {
+    emit(extra);
+    emit(extra);
+  }
+  assert.equal(c.shimDrainUrgentVisualEvents().length, 19);
+  emit({});
+  assert.equal(c.shimDrainUrgentVisualEvents().length, 1);
+});
+
+test('密集技能的飄字只在同一步、同目標、同顯示類別加總，保留首次延遲', () => {
   const c = loadShim();
   c.enemyEventFloatTarget = t => t.id;
   c.fmt = String;
   c.STR = (id, text) => (id === 9 ? '暴擊' : '格擋') + text;
-  c.SHIM_ICE_FLOAT_GROUP_AFTER = 1;
+  c.SHIM_DAMAGE_FLOAT_GROUP_AFTER = 1;
   const add = (id, damage, delay, crit = false, blocked = false) =>
-    c.shimGroupIceBlastFloat({ id }, 'mv-float', crit ? 'crit' : 'dmg', { dmg: damage, crit, blocked }, delay);
+    c.shimGroupDamageFloat({ id }, 'mv-float', crit ? 'crit' : 'dmg', damage, crit, blocked, delay);
   assert.equal(add('a', 1, 0), false);
   assert.equal(add('a', 10, 90), true);
   add('a', 15, 180);

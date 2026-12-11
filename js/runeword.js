@@ -635,17 +635,38 @@ function rwStackedStatusDef(sid) {
   }
   return null;
 }
+// 只索引靜態配置。數值、層數和到期時間仍直接讀取當下實體，普攻和技能共用。
+var RW_STACKED_INDEX;
+function rwBuildStackedIndex(words, statuses) {
+  var keys = Object.create(null);
+  for (var id in words) {
+    var procs = words[id].procs || [];
+    for (var p = 0; p < procs.length; p++) {
+      var acts = procs[p].acts || [];
+      for (var i = 0; i < acts.length; i++) {
+        var a = acts[i];
+        if (a.act !== 'buff' || !(a.max > 1)) continue;
+        var sid = 'rw:' + id + ':' + a.sid;
+        var def = rwStackedStatusDef(sid);
+        if (!def) continue;
+        var list = keys[def.rwBaseKey] || (keys[def.rwBaseKey] = []);
+        if (list.indexOf(sid) < 0) list.push(sid);
+      }
+    }
+  }
+  return { words: words, statuses: statuses, keys: keys };
+}
 function rwStackedBuffValue(ent, key) {
+  if (!ent || !ent.buffs || typeof RUNEWORD_BY_ID === 'undefined' || typeof STATUS === 'undefined') return 0;
+  if (!RW_STACKED_INDEX || RW_STACKED_INDEX.words !== RUNEWORD_BY_ID || RW_STACKED_INDEX.statuses !== STATUS) {
+    RW_STACKED_INDEX = rwBuildStackedIndex(RUNEWORD_BY_ID, STATUS);
+  }
+  var list = RW_STACKED_INDEX.keys[key];
+  if (!list) return 0;
   var value = 0;
-  if (!ent || !ent.buffs) return value;
-  for (var sid in ent.buffs) {
-    var b = ent.buffs[sid];
-    if (!b || !(b.until > GT) || sid.indexOf('rw:') !== 0) continue;
-    // 疊層鍵為 rw:真言:狀態。先排除無關狀態，避免每次查詢增益都拆字串並複製整份定義。
-    var base = STATUS[sid.slice(sid.lastIndexOf(':') + 1)];
-    if (!base || base.key !== key) continue;
-    var def = rwStackedStatusDef(sid);
-    if (def && def.rwBaseKey === key) value += b.val || 0;
+  for (var i = 0; i < list.length; i++) {
+    var b = ent.buffs[list[i]];
+    if (b && b.until > GT) value += b.val || 0;
   }
   return value;
 }

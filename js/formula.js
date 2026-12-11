@@ -1025,7 +1025,8 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   if (skillMix && dmg > 0) {
     var sRes = dCfg.resist || {};
     var sLv = aCfg.level || 1;
-    skillElemParts = {};
+    // 只有元素特效會讀取各系小計。關閉時仍逐系套用抗性與增傷，但免建表及二次縮放。
+    if (ELEM_PROC_ENABLED) skillElemParts = {};
     for (var sk in skillMix) {
       var part = dmg * skillMix[sk] * elementalResistanceMultiplier(sRes, sk, sLv);
       // 雙屬性技能可傳入已加權合計的增傷；基礎傷害僅分攤一次，增傷係數不正規化。
@@ -1033,7 +1034,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
         ? aCfg.skillElemDmgUpPct : (aCfg.elemDmgUp && aCfg.elemDmgUp[sk]) || 0;
       if (skillUp) part *= 1 + skillUp / 100;
       if (aCfg.skillElemAmp && aCfg.skillElemAmp[sk]) part *= aCfg.skillElemAmp[sk]; // 元素領域等外部乘區
-      skillElemParts[sk] = part;
+      if (skillElemParts) skillElemParts[sk] = part;
       skillElemBase += part;
     }
     dmg = skillElemBase;
@@ -1081,8 +1082,10 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
       if (aCfg.elemDmgUp && aCfg.elemDmgUp[ek]) ev *= 1 + aCfg.elemDmgUp[ek] / 100;
       var edmg = ev * elemMagicMit * elementalResistanceMultiplier(res, ek, aCfg.level || 1);
       dmg += edmg;
-      if (!elemTotals) elemTotals = {};
-      elemTotals[ek] = (elemTotals[ek] || 0) + edmg;
+      if (ELEM_PROC_ENABLED) {
+        if (!elemTotals) elemTotals = {};
+        elemTotals[ek] = (elemTotals[ek] || 0) + edmg;
+      }
     }
   }
   // 元素特效：以「技能屬性化段＋元素附加段」的該系合計值判定，每系只觸發一次
