@@ -688,6 +688,44 @@ test('結果格依單箱的混合掉落順序，重複金幣／材料／寶石�
   assert.equal(JSON.stringify(rewards),before);
 });
 
+test('9999 箱只為可見位置製作格子，深捲保持原數量及箱序，Bridge 可還原獨立明細', async () => {
+  const h = harness(), { c } = h;
+  const rewards = Array.from({ length: 9999 }, (_, opening) => [
+    { k: 'gold', n: 5000000000 + opening, opening },
+    { k: 'equip', r: 6, n: 1, items: [{ icon: 'equipment/x.png', level: 250, ancientCount: opening % 2, n: 1 }], opening },
+    { k: 'gem', type: 'ruby', lv: 3, n: 1, opening },
+    { k: 'rune', id: c.RUNES[0].id, n: 1, opening },
+    { k: 'relic', id: 7, n: 1, opening }
+  ]).flat();
+  const pack = c.chestPackResult({ rewards });
+  assert.equal(pack.templates.length, 6);
+  const received = structuredClone(pack, { transfer: [pack.codes.buffer, pack.openings.buffer, pack.amounts.buffer] });
+  assert.equal(pack.codes.byteLength, 0);
+  const result = { chestId: c.CHESTS[0].id, opened: 9999, rewardPack: received };
+  c.chestUnpackResult(result);
+  const original = c.chestSlotHTML;
+  const built = [];
+  c.chestSlotHTML = (rw, item) => { built.push(rw); return original(rw, item); };
+  c.chestShowResult(result);
+  await h.flush();
+  assert.ok(c.chestResultPacks.has(result));
+  assert.ok(built.length > 0 && built.length <= 40);
+  const { viewport, grid } = h.gridNodes();
+  const ctrl = c.chestBindResultGrid(viewport, { pack: received, total: received.codes.length });
+  built.length = 0;
+  viewport.scrollTop = 28000; viewport.emit('scroll'); h.paint();
+  const index = Number(grid.children[0].getAttribute('data-nfc-index'));
+  assert.ok(index > 4000);
+  assert.ok(built.length > 0 && built.length <= 40);
+  assert.deepEqual(JSON.parse(JSON.stringify(built)), rewards.slice(index, index + built.length));
+  ctrl.disconnect();
+  const all = result.rewards;
+  assert.deepEqual(JSON.parse(JSON.stringify(all)), rewards);
+  assert.equal(result.rewards, all);
+  all[1].items[0].level = 1;
+  assert.equal(all[11].items[0].level, 250);
+});
+
 test('全開的相鄰相同圖示共用模板，虛擬格仍逐箱顯示原數量且可深捲', () => {
   const h=harness(), {viewport,grid}=h.gridNodes();
   const result=h.c.chestResultSlots(Array.from({length:9999},(_,opening)=>({k:'gold',n:100,opening})));

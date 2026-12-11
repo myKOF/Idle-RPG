@@ -129,7 +129,7 @@ function decideFilter(it) {
    bonus：零件加成來源 function(key)→數值。熔爐拆解傳入該爐零件格加成（newforge.js
    newForgePartBonus）；省略時沿用舊分解槽安裝表（partBonus，節點移除後恆為 0，
    即手動「一鍵分解」不吃零件加成）。 */
-function doSalvage(it, silent, bonus) {
+function doSalvage(it, silent, bonus, batch) {
   var raw = bonus || function (key) { return partBonus('salvage', key); };
   var eff = function (key) { return effectivePartEffectValue(key, raw(key)); };
   // 鑲嵌的寶石先取回，不隨分解銷毀（含融合寶石）
@@ -160,7 +160,9 @@ function doSalvage(it, silent, bonus) {
 
   // 裝備分解金幣沿用 salvageResult；淘金濾網只額外取得當前關卡敵人金幣的百分比。
   var currentStage = Math.max(1, Math.floor(Number(G.stage && G.stage.current) || 1));
-  var currentEnemy = (typeof monsterStatsFor === 'function') ? monsterStatsFor(currentStage, false, false) : null;
+  var currentEnemy = batch && batch.enemyStage === currentStage ? batch.enemy :
+    (typeof monsterStatsFor === 'function') ? monsterStatsFor(currentStage, false, false) : null;
+  if (batch) { batch.enemyStage = currentStage; batch.enemy = currentEnemy; }
   var currentZone = (typeof currentZoneDef === 'function') ? currentZoneDef() : null;
   var currentEnemyGold = Number(currentEnemy && currentEnemy.gold) || 0;
   currentEnemyGold *= Number(currentZone && currentZone.rewardMult) || 1;
@@ -168,20 +170,26 @@ function doSalvage(it, silent, bonus) {
   res.gold += goldSluiceGold;
 
   // 產量倍率：碎片熔煉爐＋遺物「黃銅齒輪」（同一個加成括號相加）
-  var relicV = function (key) { return typeof relicValue === 'function' ? relicValue(key) : 0; };
+  var effects = batch && batch.salvageEffects;
+  var relicV = function (key) {
+    if (effects && effects[key] !== undefined) return effects[key];
+    var value = typeof relicValue === 'function' ? relicValue(key) : 0;
+    if (effects) effects[key] = value;
+    return value;
+  };
   res.scrap = Math.max(1, Math.round(res.scrap * (1 + (raw('scrapForge') + relicV('salvageScrap')) / 100)));
   // 遺物「附魔印章」「篩金網」：附魔精華、金幣另外乘上 (1 + 數值%)；精華是小整數，用機率取整保住期望值
   if (res.essence && relicV('salvageEssence') > 0) res.essence = relicRoundChance(res.essence * (1 + relicV('salvageEssence') / 100));
   if (res.gold && relicV('salvageGold') > 0) res.gold = Math.round(res.gold * (1 + relicV('salvageGold') / 100));
   var extras = []; // 額外掉落 / 事件（記入日誌）
-  if (goldSluiceGold > 0) extras.push(STR(1044, fmt(goldSluiceGold)));
+  if (!silent && goldSluiceGold > 0) extras.push(STR(1044, fmt(goldSluiceGold)));
 
   // 寶石採集器：成功時先保留掉落，等幸運之心判定後再一次入帳。
   var gemDrops = [];
   var gemChance = raw('gemCollector') + relicV('salvageGemChance');   // 遺物「寶石回收器」與寶石採集器相加
   if (gemChance > 0 && chance(gemChance)) {
     var player = G.player;
-    var gemType = randomGemTypeForLevel(zeroRebirthLevel(player.level, player.reincarnations));
+    var gemType = randomGemTypeForLevel(zeroRebirthLevel(player.level, player.reincarnations), batch);
     if (gemType) gemDrops.push({ type: gemType, level: 1, count: 1 });
   }
 
@@ -189,9 +197,6 @@ function doSalvage(it, silent, bonus) {
   var xpGain = 0;
   var knowledgeRate = raw('knowledgeCore') + relicV('salvageXp');   // 遺物「智慧分揀器」與知識核心相加
   if (knowledgeRate > 0) {
-    var currentStage = Math.max(1, Math.floor(Number(G.stage && G.stage.current) || 1));
-    var currentEnemy = (typeof monsterStatsFor === 'function') ? monsterStatsFor(currentStage, false, false) : null;
-    var currentZone = (typeof currentZoneDef === 'function') ? currentZoneDef() : null;
     var currentEnemyXp = Number(currentEnemy && currentEnemy.xp) || 0;
     currentEnemyXp *= Number(currentZone && currentZone.rewardMult) || 1;
     xpGain = Math.max(0, Math.round(currentEnemyXp * knowledgeRate / 100));
@@ -206,7 +211,7 @@ function doSalvage(it, silent, bonus) {
     res.ancientEssence *= 3;
     xpGain *= 3;
     gemDrops.forEach(function (drop) { drop.count *= 3; });
-    extras.push(STR(1045));
+    if (!silent) extras.push(STR(1045));
   }
 
   // 入帳（順序固定，日誌可完整列出本次所有實得產物）
@@ -222,23 +227,26 @@ function doSalvage(it, silent, bonus) {
   if (res.ancientEssence) {
     G.player.ancientEssence = (G.player.ancientEssence || 0) + res.ancientEssence;
     if (window.recordLootMat) window.recordLootMat('ancientEssence', res.ancientEssence, 'factory');
-    extras.push('<img src="images/icon_ancient_essence.png" class="res-icon" alt="' + STR(13) + '">' + STR(1046, res.ancientEssence));
+    if (!silent) extras.push('<img src="images/icon_ancient_essence.png" class="res-icon" alt="' + STR(13) + '">' + STR(1046, res.ancientEssence));
   }
 
   for (var gi = 0; gi < gemDrops.length; gi++) {
     var gemDrop = gemDrops[gi];
     addGem(gemDrop.type, gemDrop.level, gemDrop.count);
     if (window.recordLootGem) window.recordLootGem(gemDrop.type, gemDrop.level, gemDrop.count, 'factory');
-    extras.push('💎' + gemLabel(gemDrop.type, gemDrop.level) + 'x' + gemDrop.count);
+    if (!silent) extras.push('💎' + gemLabel(gemDrop.type, gemDrop.level) + 'x' + gemDrop.count);
   }
   if (xpGain > 0) {
     gainXp(xpGain);
-    extras.push(STR(1047, fmt(xpGain)));
+    if (!silent) extras.push(STR(1047, fmt(xpGain)));
   }
 
   G.factory.stats.salvaged++;
   // 熔爐寶箱：所有拆解（熔爐、背包手動、滿載自動、離線補算）都在這裡累積鍛造經驗（js/chest.js）
-  if (typeof chestGainSalvageXp === 'function') chestGainSalvageXp(it.rarity);
+  if (typeof chestGainSalvageXp === 'function') {
+    if (batch) chestGainSalvageXp(it.rarity, 1, batch);
+    else chestGainSalvageXp(it.rarity);
+  }
   UI.dirty.header = true;
   if (!silent) {
     var outputs = [STR(1048, fmt(res.scrap)), STR(1049, fmt(res.gold))];

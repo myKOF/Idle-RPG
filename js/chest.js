@@ -169,15 +169,19 @@ function chestAddXp(def, st, gain) {
   return got;
 }
 /* 拆解一件（或 count 件同品質）裝備：各寶箱依目前等級的拆解經驗累加。 */
-function chestGainSalvageXp(rarity, count) {
+function chestGainSalvageXp(rarity, count, batch) {
   if (typeof CHESTS === 'undefined' || typeof G === 'undefined' || !G || !G.player) return;
   count = count === undefined ? 1 : Number(count);
   if (!(count > 0)) return;
   var mult = demoMult(DEMO_CHEST_FORGE_XP_MULT);   // demo 版鍛造經驗倍率（js/data.js）
   var changed = false, countChanged = false;
+  var plans = batch && (batch.chestXp || (batch.chestXp = []));
   for (var i = 0; i < CHESTS.length; i++) {
-    var def = CHESTS[i], st = chestState(def.id), row = chestLevelDef(def, st.lv);
-    var keyMult = typeof relicChestXpMult === 'function' ? relicChestXpMult(def.quality) : 1;   // 五把鑰匙遺物：只加成同品質寶箱
+    var def = CHESTS[i], plan = plans && plans[i];
+    var st = plan ? plan.state : chestState(def.id);
+    var row = plan ? plan.row : chestLevelDef(def, st.lv);
+    var keyMult = plan ? plan.mult : (typeof relicChestXpMult === 'function' ? relicChestXpMult(def.quality) : 1);
+    if (plans && !plan) plans[i] = { state: st, row: row, mult: keyMult };
     var gain = row ? (Number(row.xp[rarity]) || 0) * count * mult * keyMult : 0;
     if (!(gain > 0)) continue;
     if (!st.on) { st.on = true; chestLog(STR(2490, def.name), 'good'); }
@@ -237,7 +241,7 @@ function chestRollInto(bag, d, mul, opening, order) {
   chestRecordRoll(bag, key, entry, n, opening, order);
 }
 /* 批次開箱先依品質分流，避免保留裝備把拆解佇列塞滿。 */
-function chestDeliverEquipment(it, tally) {
+function chestDeliverEquipment(it, tally, batch) {
   var nf = G.newForge;
   if (nf && typeof newForgeDispatchTarget === 'function') {
     if (G.factory && G.factory.autoEquip && tryAutoEquip(it)) {
@@ -249,13 +253,13 @@ function chestDeliverEquipment(it, tally) {
       if (newForgeTryIntake(it)) tally.forge++;
       else {
         // 滿載時使用同一座符合品質設定的熔爐結算，保留零件產出。
-        newForgeSalvage(it, target.furnace, true);
+        newForgeSalvage(it, target.furnace, true, batch);
         tally.salvaged++;
       }
       return;
     }
   }
-  if (addToInventory(it, true)) {
+  if (addToInventory(it, true, batch)) {
     if (nf) nf.stats.kept++;
     tally.inv++;
   } else tally.salvaged++;
@@ -264,7 +268,8 @@ var CHEST_REWARD_ORDER = ['gold', 'scrap', 'essence', 'ancientEssence', 'dust', 
 var CHEST_SIMPLE_RES = { scrap: 1, essence: 1, ancientEssence: 1, dust: 1, soulOrigin: 1 };
 /* 發放順序與聚合入帳保持，顯示清單依各箱的原掉落順序展開。 */
 function chestGrantBag(bag, tally) {
-  var p = G.player, out = [], keys = Object.keys(bag), i, j;
+  var p = G.player, rows = [], keys = Object.keys(bag), i, j;
+  var batch = {};
   var playerLevel = zeroRebirthLevel(p.level, p.reincarnations);
   var stage = Math.max(1, Math.floor(Number(G.stage && G.stage.current) || 1));
   var parts, partIndex, partEnd;
@@ -274,8 +279,12 @@ function chestGrantBag(bag, tally) {
   }
   function add(rw, part) {
     rw.opening = part.opening;
-    rw._order = part.order;
-    out.push(rw);
+    // 同一掉落含多件物品或不同太古條數時，保留原本穩定排序的先後次序。
+    var row = rows[part.opening] || (rows[part.opening] = []);
+    var prev = row[part.order];
+    if (!prev) row[part.order] = rw;
+    else if (Array.isArray(prev)) prev.push(rw);
+    else row[part.order] = [prev, rw];
   }
   function addAmounts(k) {
     parts.forEach(function (part) { add({ k: k, n: part.n }, part); });
@@ -292,7 +301,7 @@ function chestGrantBag(bag, tally) {
     else if (e.k === 'gem') {
       var byType = {};
       for (j = 0; j < n; j++) {
-        var t = randomGemTypeForLevel(playerLevel);
+        var t = randomGemTypeForLevel(playerLevel, batch);
         if (!t) break;
         byType[t] = (byType[t] || 0) + 1;
         add({ k: 'gem', type: t, lv: e.p, n: 1 }, partAt(j));
@@ -305,14 +314,17 @@ function chestGrantBag(bag, tally) {
         for (j = 0; j < n; j++) add({ k: 'rune', id: rune.id, n: 1 }, partAt(j));
       }
     } else if (e.k === 'equip') {
+      // 前一組可能剛解鎖遺物，拆解加成只在同一組裝備內共用。
+      batch.salvageEffects = Object.create(null);
+      batch.chestXp = null;
       var opts = { rarity: e.p };
       if (e.ancient !== undefined) opts.ancientCount = e.ancient;
       for (j = 0; j < n; j++) {
-        var item = makeEquipment(stage, opts);
+        var item = makeEquipment(stage, opts, batch);
         var icon = equipIconFile(item);
         var ancientCount = getItemAncientCount(item);
         add({ k: 'equip', r: e.p, n: 1, items: [{ icon: icon, level: item.level, ancientCount: ancientCount, n: 1 }] }, partAt(j));
-        chestDeliverEquipment(item, tally);
+        chestDeliverEquipment(item, tally, batch);
       }
     } else if (e.k === 'relic') {
       for (j = 0; j < n; j++) {
@@ -321,8 +333,17 @@ function chestGrantBag(bag, tally) {
       }
     }
   }
-  out.sort(function (a, b) { return a.opening - b.opening || a._order - b._order; });
-  out.forEach(function (rw) { delete rw._order; });
+  var out = [];
+  for (i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    if (!row) continue;
+    for (j = 0; j < row.length; j++) {
+      var value = row[j];
+      if (Array.isArray(value)) {
+        for (var u = 0; u < value.length; u++) out.push(value[u]);
+      } else if (value) out.push(value);
+    }
+  }
   return out;
 }
 /* 指令 chest.open：開 count 個（上限＝持有數）。成功回 { chestId, opened, doubled, rewards, equip }，失敗回錯誤字串。 */
@@ -332,8 +353,8 @@ function chestOpen(chestId, count) {
   var st = chestState(chestId);
   if (!st.on) return STR(2486, def.name);
   if (st.n <= 0) return STR(2487, def.name);
-  var row = chestLevelDef(def, st.lv), pairs = chestDropPairs(row);
-  if (!pairs.length || !(chestRollsRange(row)[1] > 0)) return STR(2488, def.name);
+  var row = chestLevelDef(def, st.lv), pairs = chestDropPairs(row), rr = chestRollsRange(row);
+  if (!pairs.length || !(rr[1] > 0)) return STR(2488, def.name);
   count = Math.max(1, Math.min(st.n, Math.floor(Number(count) || 1)));
   var dbl = typeof relicChestDoubleChance === 'function' ? relicChestDoubleChance() : 0;
   var bag = {}, doubled = 0;
@@ -341,7 +362,7 @@ function chestOpen(chestId, count) {
     var mul = dbl > 0 && chance(dbl) ? 2 : 1;
     if (mul > 1) doubled++;
     // 每開 1 個先決定輪數（固定或 a~b 隨機）；每一輪裡每個掉落格各自獨立擲骰
-    var rr = chestRollsRange(row), rounds = rr[0] === rr[1] ? rr[0] : ri(rr[0], rr[1]), order = 0;
+    var rounds = rr[0] === rr[1] ? rr[0] : ri(rr[0], rr[1]), order = 0;
     for (var r = 0; r < rounds; r++) {
       for (var k = 0; k < pairs.length; k++) {
         var hits = chestRollDropCount(pairs[k][1]);
@@ -357,6 +378,64 @@ function chestOpen(chestId, count) {
   UI.dirty.newforge = true; UI.dirty.header = true; UI.dirty.inv = true; UI.dirty.gems = true;
   return { chestId: def.id, opened: count, doubled: doubled, rewards: rewards, equip: tally };
 }
+/* v94 大量開箱只傳一次相同圖示與屬性，依原順序逐格保留數量及箱序。
+   每筆裝備在 chestGrantBag 已展開為一件。可變的資源量用 Float64，不能截成 32 位。 */
+function chestPackResult(result) {
+  var rewards = result.rewards, size = rewards.length;
+  var codes = new Uint32Array(size), openings = new Uint16Array(size), amounts = new Float64Array(size);
+  var templates = [], ids = new Map();
+  for (var i = 0; i < size; i++) {
+    var rw = rewards[i], key = rw.k;
+    if (rw.k === 'equip') {
+      var item = rw.items[0];
+      key += ':' + rw.r + ':' + item.level + ':' + item.ancientCount + ':' + item.icon;
+    } else if (rw.k === 'gem') key += ':' + rw.lv + ':' + rw.type;
+    else if (rw.k === 'rune' || rw.k === 'relic') key += ':' + rw.id;
+    var code = ids.get(key);
+    if (code === undefined) {
+      code = templates.length;
+      ids.set(key, code);
+      templates.push(rw);
+    }
+    codes[i] = code;
+    openings[i] = rw.opening;
+    amounts[i] = rw.n;
+  }
+  return { templates: templates, codes: codes, openings: openings, amounts: amounts };
+}
+// 量測模式在轉移或還原前取樣，避免 JSON.stringify 展開整份獎勵。
+function chestAckSize(msg) {
+  var pack = msg.result.rewardPack;
+  return JSON.stringify({ id: msg.id, type: msg.type, ok: msg.ok, result: {
+    chestId: msg.result.chestId, opened: msg.result.opened, doubled: msg.result.doubled,
+    equip: msg.result.equip, rewardPack: { templates: pack.templates }
+  } }).length + pack.codes.byteLength + pack.openings.byteLength + pack.amounts.byteLength;
+}
+function chestReadReward(pack, index) {
+  var rw = Object.assign({}, pack.templates[pack.codes[index]]);
+  rw.opening = pack.openings[index];
+  rw.n = pack.amounts[index];
+  if (rw.items) rw.items = [Object.assign({}, rw.items[0])];
+  return rw;
+}
+// 只有需要完整陣列的呼叫端才展開。開箱視窗直接從壓縮資料讀取可見格。
+var chestResultPacks = new WeakMap();
+function chestUnpackResult(result) {
+  var pack = result.rewardPack;
+  delete result.rewardPack;
+  chestResultPacks.set(result, pack);
+  Object.defineProperty(result, 'rewards', {
+    configurable: true, enumerable: true,
+    get: function () {
+      var list = new Array(pack.codes.length);
+      for (var i = 0; i < list.length; i++) list[i] = chestReadReward(pack, i);
+      Object.defineProperty(result, 'rewards', { value: list, writable: true, configurable: true, enumerable: true });
+      chestResultPacks.delete(result);
+      return list;
+    }
+  });
+}
+
 /* 指令 chest.upgrade：成功回 null，失敗回錯誤字串。 */
 function chestUpgrade(chestId) {
   var def = CHEST_BY_ID[chestId];

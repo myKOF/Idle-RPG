@@ -128,8 +128,18 @@ function newForgeConsumeOne(fu) {
 
 /* ---- 拆解：沿用舊分解槽 doSalvage（碎片/金幣/附魔精華/太古精華、鑲嵌寶石取回、
    零件事件），零件加成以該熔爐零件格搭配全域等級計算。 ---- */
-function newForgeSalvage(it, fu, silent) {
-  var res = doSalvage(it, !!silent, function (key) { return newForgePartBonus(fu, key); });
+function newForgeSalvage(it, fu, silent, batch) {
+  var bonuses;
+  if (batch) {
+    var furnaces = batch.furnaces || (batch.furnaces = new Map());
+    bonuses = furnaces.get(fu);
+    if (!bonuses) { bonuses = Object.create(null); furnaces.set(fu, bonuses); }
+  }
+  var res = doSalvage(it, !!silent, function (key) {
+    if (!bonuses) return newForgePartBonus(fu, key);
+    if (bonuses[key] === undefined) bonuses[key] = newForgePartBonus(fu, key);
+    return bonuses[key];
+  }, batch);
   var nf = newForgeState();
   if (nf) nf.stats.salvaged++;
   UI.dirty.newforge = true;

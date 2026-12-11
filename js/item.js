@@ -30,10 +30,19 @@ function gemDropWeight(type, monsterLevel) {
   }
   return w;
 }
-function randomGemTypeForLevel(monsterLevel) {
+function gemDropPoolForLevel(monsterLevel) {
   var lv = Math.max(1, Math.floor(Number(monsterLevel) || 1));
   var keys = Object.keys(GEM_TYPES), weights = [], total = 0, i;
   for (i = 0; i < keys.length; i++) { var w = gemDropWeight(keys[i], lv); weights.push(w); total += w; }
+  return { level: lv, keys: keys, weights: weights, total: total };
+}
+function randomGemTypeForLevel(monsterLevel, batch) {
+  var pool = batch && batch.gemPool;
+  if (!pool || pool.level !== monsterLevel) {
+    pool = gemDropPoolForLevel(monsterLevel);
+    if (batch) batch.gemPool = pool;
+  }
+  var keys = pool.keys, weights = pool.weights, total = pool.total, i;
   if (total <= 0) return null;
   var roll = Math.random() * total;
   for (i = 0; i < keys.length; i++) {
@@ -584,7 +593,7 @@ function unsocketGem(it, idx) {
 // 所以這裡不需要裝備等級來算值，rarityIdx 只用於過濾高階詞條池（minR）。
 // itemLevel：裝備等級，只用來過濾「等級前不出現」的詞條（AFFIX_LEVEL_GATES → data.js）；
 // 不傳（undefined）＝不過濾，呼叫端手上沒有裝備時維持舊行為。
-function rollAffixes(count, rarityIdx, slot, ancientSet, affixCap, itemLevel) {
+function equipmentAffixPool(rarityIdx, slot, itemLevel) {
   var pool = [];
   for (var k in AFFIX_POOL) {
     var d = AFFIX_POOL[k];
@@ -594,12 +603,22 @@ function rollAffixes(count, rarityIdx, slot, ancientSet, affixCap, itemLevel) {
     if (typeof affixAvailableAtLevel === 'function' && !affixAvailableAtLevel(k, itemLevel)) continue;  // 等級前不出現
     pool.push([k, d.weight]);
   }
-  var out = [], used = {};
+  return pool;
+}
+// 同一批只共用由配置決定的候選池，抽取、去重與強度仍逐條處理。
+function rollAffixes(count, rarityIdx, slot, ancientSet, affixCap, itemLevel, batch) {
+  var pool;
+  if (batch) {
+    var pools = batch.affixes || (batch.affixes = Object.create(null));
+    var id = rarityIdx + ':' + slot + ':' + itemLevel;
+    pool = pools[id] || (pools[id] = equipmentAffixPool(rarityIdx, slot, itemLevel));
+  } else pool = equipmentAffixPool(rarityIdx, slot, itemLevel);
+  var out = [], used = [];
   var guard = 0;
   while (out.length < count && guard++ < 300) {
     var key = wpick(pool);
-    if (used[key]) continue;
-    used[key] = true;
+    if (used.indexOf(key) !== -1) continue;
+    used.push(key);
     var ancient = !!(ancientSet && ancientSet[out.length]);
     // 太古位置的強度值記為滿值（affixValue 另乘太古倍率），一般位置照 affixCap 擲骰
     out.push({ key: key, roll: ancient ? STRENGTH_ROLL_MAX : rollAffixStrength(affixCap), ancient: ancient });
@@ -617,7 +636,7 @@ function pickAncientPositions(n, k) {
   return set;
 }
 
-function makeEquipment(stage, opts) {
+function makeEquipment(stage, opts, batch) {
   opts = opts || {};
   var slot = opts.slot || pick(ITEM_TYPES);
   var rarity = (opts.rarity !== undefined) ? opts.rarity : rollRarity(stage, opts.lootBonus);
@@ -652,7 +671,7 @@ function makeEquipment(stage, opts) {
     rarity: rarity,
     level: lvl,
     name: RARITY_PREFIX[rarity] + pick(weaponType ? WEAPON_TYPES[weaponType].basenames : SLOT_BASENAMES[slot]),
-    affixes: rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, opts.affixCap, lvl),
+    affixes: rollAffixes(affixCount, rarity === 8 ? 6 : rarity, slot, ancientSet, opts.affixCap, lvl, batch),
     passive: null,
     enchant: null,   // { key, val }
     sockets: [],     // 寶石插槽 [{type, level}|null, ...]
@@ -668,7 +687,12 @@ function makeEquipment(stage, opts) {
   ensureSockets(it);
   // 傳說級以上附帶傳奇特效；帶 weaponTypes 的效果只會進入對應武器類型池。
   if (rarity >= PASSIVE_MIN_RARITY) {
-    var passiveKeys = passiveKeysForItem(it);
+    var passiveKeys;
+    if (batch) {
+      var passives = batch.passives || (batch.passives = Object.create(null));
+      var poolKey = rarity + ':' + slot + ':' + weaponType;
+      passiveKeys = passives[poolKey] || (passives[poolKey] = passiveKeysForItem(it));
+    } else passiveKeys = passiveKeysForItem(it);
     if (passiveKeys.length) {
       // 只存 key：傳奇特效數值完全由 key + 稀有度決定（passiveValue → formula.js §6）
       it.passive = { key: pick(passiveKeys) };

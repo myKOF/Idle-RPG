@@ -11,7 +11,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    模擬層檔案一律原封不動載入，不得在此改寫其行為——那 17 支同時是 116 支
    既有測試的受測對象。 */
 
-  importScripts('protocol.js?v=20261211-attribute-points-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261211-shared-combat-v1');
+  importScripts('protocol.js?v=20261211-chest-batch-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261211-shared-combat-v1');
 // 離線結算等分批工作亦共用暫停時鐘；訊息與loop仍能回應存檔及PING。
 if (typeof GameClock !== 'undefined') {
   globalThis.setTimeout = GameClock.setTimeout;
@@ -20,12 +20,12 @@ if (typeof GameClock !== 'undefined') {
 /* String 表：資料檔版本由主執行緒（bridge.js）以網址 sv= 傳入，改文字不必動本檔。 */
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
-  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261211-field-frenzy-v2', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261208-sync-chest-strategy-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261211-first-level-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
-  '../item.js?v=20261208-merchant-equipment-forge-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261211-shared-combat-v1',
+  '../util.js?v=20261210-tower-multi-boss-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261211-field-frenzy-v2', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261211-chest-batch-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261211-first-level-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
+  '../item.js?v=20261211-chest-batch-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261211-shared-combat-v1',
   '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261211-combat-peak-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
-  '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261211-combat-peak-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
+  '../save-schema.js?v=20261204-develop-merge-55db77f-b5eadd8', '../player.js?v=20261211-chest-batch-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261211-combat-peak-v1', '../elite.js?v=20261211-combat-peak-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261211-combat-peak-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
-  '../factory.js?v=20261204-gem-reward-level-v1', '../newforge.js?v=20261207-chest-equipment-routing-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261211-attribute-points-v1',
+  '../factory.js?v=20261211-chest-batch-v1', '../newforge.js?v=20261211-chest-batch-v1', '../forge.js?v=20261210-forge-tabs-v1', '../save.js?v=20261211-attribute-points-v1',
   '../tasks.js?v=20261204-gem-reward-level-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
@@ -108,14 +108,14 @@ var _maxRunId = 1;          // 由 boot 帶入；重新開局時用來決定新�
 var MEASURE = (typeof location !== 'undefined') && /[?&]measure=1(&|$)/.test(location.search || '');
 var MEASURE_STATS = Object.create(null);
 
-function measureRecord(type, payload, postMs) {
+function measureRecord(type, payload, postMs, packedBytes) {
   var s = MEASURE_STATS[type];
   if (!s) s = MEASURE_STATS[type] = { count: 0, bytes: 0, maxBytes: 0, postMs: 0, maxPostMs: 0 };
   s.count++;
   s.postMs += postMs;
   if (postMs > s.maxPostMs) s.maxPostMs = postMs;
   try {
-    var bytes = JSON.stringify(payload).length;
+    var bytes = packedBytes || JSON.stringify(payload).length;
     s.bytes += bytes;
     if (bytes > s.maxBytes) s.maxBytes = bytes;
   } catch (e) { /* 無法序列化就只記時間 */ }
@@ -137,13 +137,15 @@ function measureSnapshot() {
   return out;
 }
 
-function post(type, payload) {
+function post(type, payload, transfer) {
   payload = payload || {};
   payload.type = type;
-  if (!MEASURE) { self.postMessage(payload); return; }
-  var t0 = performance.now();
-  self.postMessage(payload);
-  measureRecord(type, payload, performance.now() - t0);
+  var packedBytes = MEASURE && payload.result && payload.result.rewardPack ? chestAckSize(payload) : 0;
+  var t0 = MEASURE ? performance.now() : 0;
+  if (transfer) self.postMessage(payload, transfer);
+  else self.postMessage(payload);
+  if (!MEASURE) return;
+  measureRecord(type, payload, performance.now() - t0, packedBytes);
 }
 
 function reportError(where, err) {
@@ -198,7 +200,13 @@ function dispatchGameCommand(msg) {
     _menuDeferredCommands.push(msg); return;
   }
   var result = runCommand(msg.name, msg.args);
-  post(MSG_OUT.ACK, { id: msg.id, ok: result.ok, result: result.result, error: result.error });
+  var data = result.result, transfer;
+  if (msg.name === 'chest.open' && result.ok && data && data.rewards && data.rewards.length >= 512) {
+    var pack = chestPackResult(data);
+    data = { chestId: data.chestId, opened: data.opened, doubled: data.doubled, equip: data.equip, rewardPack: pack };
+    transfer = [pack.codes.buffer, pack.openings.buffer, pack.amounts.buffer];
+  }
+  post(MSG_OUT.ACK, { id: msg.id, ok: result.ok, result: data, error: result.error }, transfer);
   if (result.ok) emitTick();
 }
 // 與離線收益同上限：背景掛機不該比關掉遊戲更優待。typeof 保護是因為既有測試會以

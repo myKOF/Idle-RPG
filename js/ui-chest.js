@@ -209,27 +209,31 @@ function chestRewardGlowHTML() {
   return '<span class="nfc-res-quality-fx" aria-hidden="true"><i></i></span>';
 }
 
+function chestSlotHTML(rw, item) {
+  var frameColor = chestRewardFrameColor(rw);
+  var color = frameColor ? ' style="--nfc-rarity:' + frameColor + '"' : '';
+  var cls = 'nfc-res-slot' + (rw.k === 'relic' ? ' is-relic' : '');
+  var glow = frameColor && (rw.k !== 'equip' || rw.r >= 6) ? chestRewardGlowHTML() : '';
+  if (rw.k === 'equip') cls += itemRarityEffectClass(rw.r);
+  var label = chestRewardName(rw), icon, badge = '';
+  if (item) {
+    label += ' ' + STR(1146, item.level) + ' ' + STR(1184, item.ancientCount);
+    icon = item.icon ? chestResultImage('images/' + item.icon) : '⚔';
+    badge = chestEquipmentBadgesHTML(item);
+  } else {
+    label = STR(2495, label, fmtFull(rw.n));
+    icon = chestRewardIconHTML(rw);
+    if (rw.n > 1) badge = '<b aria-hidden="true">×' + fmt(rw.n) + '</b>';
+  }
+  return '<li class="' + cls + '"' + color + ' aria-label="' + chestUiEsc(label) + '">' +
+    glow + '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>';
+}
+
 function chestResultSlots(rewards) {
   var slots = [], end = 0;
   function add(rw, item) {
-    var frameColor = chestRewardFrameColor(rw);
-    var color = frameColor ? ' style="--nfc-rarity:' + frameColor + '"' : '';
-    var cls = 'nfc-res-slot' + (rw.k === 'relic' ? ' is-relic' : '');
-    var glow = frameColor && (rw.k !== 'equip' || rw.r >= 6) ? chestRewardGlowHTML() : '';
-    if (rw.k === 'equip') cls += itemRarityEffectClass(rw.r);
-    var label = chestRewardName(rw), icon, badge = '';
-    if (item) {
-      label += ' ' + STR(1146, item.level) + ' ' + STR(1184, item.ancientCount);
-      icon = item.icon ? chestResultImage('images/' + item.icon) : '⚔';
-      badge = chestEquipmentBadgesHTML(item);
-    } else {
-      label = STR(2495, label, fmtFull(rw.n));
-      icon = chestRewardIconHTML(rw);
-      if (rw.n > 1) badge = '<b aria-hidden="true">×' + fmt(rw.n) + '</b>';
-    }
+    var html = chestSlotHTML(rw, item);
     end += item ? item.n : 1;
-    var html = '<li class="' + cls + '"' + color + ' aria-label="' + chestUiEsc(label) + '">' +
-      glow + '<span class="nfc-res-ico" aria-hidden="true">' + icon + '</span>' + badge + '</li>';
     // 只共用相鄰相同格子的模板，虛擬清單仍按end逐格展開，不加總顯示數量。
     var last = slots[slots.length - 1];
     if (last && last.html === html) last.end = end;
@@ -246,7 +250,7 @@ function chestResultSlots(rewards) {
 function chestBindResultGrid(viewport, rewards, deferReveal) {
   var grid = viewport.querySelector('.nfc-res-list');
   var track = grid.parentNode;
-  var slots = rewards.slots, total = rewards.total;
+  var slots = rewards.slots, total = rewards.total, pack = rewards.pack;
   var columns = 1, stride = 1, first = -1, last = -1;
   var revealed = 0, revealTimer = null, stopped = false;
   var started = 0, revealing = false, revealTicks = 0;
@@ -266,23 +270,30 @@ function chestBindResultGrid(viewport, rewards, deferReveal) {
   }
 
   function rangeHTML(start, end) {
-    // 分組只存累計結束位置；深處跳捲直接二分定位，不從第一組重新掃描。
-    var low = 0, high = slots.length;
+    // 大批結果已逐件展開，可直接索引。舊式分組清單則用累計結束位置二分定位。
+    var low = 0, high = pack ? 0 : slots.length;
     while (low < high) {
       var mid = (low + high) >>> 1;
       if (slots[mid].end <= start) low = mid + 1;
       else high = mid;
     }
     var html = '';
-    for (var i = low; i < slots.length && start < end; i++) {
-      var slot = slots[i];
-      var count = Math.min(end, slot.end) - start;
-      for (var j = 0; j < count; j++) {
-        var index = start + j, pending = index >= revealed;
-        var cell = slot.html.replace('<li ', '<li data-nfc-index="' + index + '" aria-hidden="' + pending + '" ');
+    while (start < end) {
+      var template, limit;
+      if (pack) {
+        var rw = chestReadReward(pack, start);
+        template = chestSlotHTML(rw, rw.items && rw.items[0]);
+        limit = start + 1;
+      } else {
+        var slot = slots[low++];
+        template = slot.html;
+        limit = Math.min(end, slot.end);
+      }
+      for (; start < limit; start++) {
+        var pending = start >= revealed;
+        var cell = template.replace('<li ', '<li data-nfc-index="' + start + '" aria-hidden="' + pending + '" ');
         html += pending ? cell.replace('class="', 'class="is-pending ') : cell;
       }
-      start += count;
     }
     return html;
   }
@@ -468,7 +479,8 @@ function chestShowResult(res) {
   if (res.doubled) summary.push(STR(2516, fmtFull(res.doubled)));
   var eq = res.equip || {};
   if (eq.forge || eq.inv || eq.salvaged) summary.push(STR(2517, fmtFull(eq.forge || 0), fmtFull(eq.inv || 0), fmtFull(eq.salvaged || 0)));
-  var rewards = chestResultSlots(res.rewards);
+  var pack = chestResultPacks.get(res);
+  var rewards = pack ? { pack: pack, total: pack.codes.length } : chestResultSlots(res.rewards);
   var el = document.createElement('dialog');
   el.id = 'nfc-result';
   var quality = Object.hasOwn(CHEST_ART_FILES, def.quality) ? def.quality : 'common';
@@ -611,7 +623,7 @@ function chestUiBind(box) {
       sendUiCommand('chest.open', { chestId: id, count: count }, {
         keys: [chestUiPendingKey(id)], panels: ['newforge', 'header']
       }).then(function (res) {
-        if (res && typeof res === 'object' && res.rewards) chestShowResult(res);
+        if (res && typeof res === 'object' && (chestResultPacks.has(res) || res.rewards)) chestShowResult(res);
       }).catch(function (error) { reportUiCommandFailure(STR(2519), error, ['newforge']); });
       return;
     }
