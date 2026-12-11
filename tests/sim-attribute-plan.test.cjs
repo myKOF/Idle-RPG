@@ -64,9 +64,9 @@ test('沒有可投點數、或全部增幅為 0 時不送指令', () => {
   assert.deepEqual(cmds(pol(), st({ available: 50, keys: zero })), []);
 });
 
-test('七份策略都接上：attr-alloc 規則、needPanels 有 attrPlan、評估清單不含無用屬性', () => {
+test('九份策略都接上（含照存檔擬的兩份手動策略）：attr-alloc 規則、needPanels 有 attrPlan、評估清單不含無用屬性', () => {
   const fs = require('fs');
-  for (const f of ['default', 'light', 'moderate', 'heavy', 'lategame', 'extreme', 'extreme.roi']) {
+  for (const f of ['default', 'light', 'moderate', 'heavy', 'lategame', 'extreme', 'extreme.roi', 'manual', 'manual.casual']) {
     const p = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts/sim/policy.' + f + '.json'), 'utf8'));
     const r = p.rules.find((x) => x.id === 'attr-alloc');
     assert.ok(r && r.cmd === 'player.adjustAttribute', f);

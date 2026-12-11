@@ -18,7 +18,8 @@
      node scripts/run_batch.js --hours=10 --seeds=3 --policy=scripts/sim/policy.light.json,scripts/sim/policy.extreme.json
    選項：
      --hours=N          每次模擬的遊戲小時數（預設 1）
-     --seeds=N          用 N 個seed（1..N）；也可寫 --seeds=7,11,13 指定
+     --seeds=N          用 N 個seed（seedBase 起連號，N ≤ 1000）；也可寫 --seeds=7,11,13 指定
+     --seed=X           只跑這一個 seed（⚠️ 不要寫成 --seeds=X，那是「跑 X 個」）
      --policy=a,b       策略檔，逗號分隔可多個（預設 policy.default.json）
      --concurrency=N    同時執行數（預設 CPU 核心數 - 2）
      --out=dir          輸出目錄（預設 sim_batch）
@@ -54,10 +55,17 @@ const CONCURRENCY = Math.max(1, Number(arg('concurrency', Math.max(1, os.cpus().
    ⚠️ 沒有這個參數時本檔是寫死從 1 開始數的，於是同樣張數的批次每次跑出來
    一模一樣——批次的意義本來就是看散佈，結果每次看到的是同一份散佈。 */
 const SEED_BASE = Math.max(1, Math.floor(Number(arg('seedBase', 1))) || 1);
-const seedSpec = String(arg('seeds', '5'));
-const SEEDS = seedSpec.includes(',')
-  ? seedSpec.split(',').map((s) => Number(s.trim())).filter((n) => Number.isFinite(n))
-  : Array.from({ length: Number(seedSpec) }, (_, i) => SEED_BASE + i);
+/* ⚠️ --seeds=203661429（沒有逗號）是「跑兩億個 seed」，不是「跑這一個 seed」——
+   以前照做，啟動兩秒就 heap OOM。解析與上限檢查集中在 batch_seeds.js，報錯會指出正確寫法。 */
+let SEEDS;
+try {
+  SEEDS = require('./sim/batch_seeds').resolveBatchSeeds({
+    seedsSpec: arg('seeds', undefined), seedSpec: arg('seed', undefined), seedBase: SEED_BASE
+  });
+} catch (e) {
+  console.error('❌ ' + e.message);
+  process.exit(2);
+}
 
 const POLICIES = String(arg('policy', 'scripts/sim/policy.default.json'))
   .split(',').map((s) => s.trim()).filter(Boolean);
