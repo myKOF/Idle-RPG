@@ -285,10 +285,10 @@ test('裝備詳情的符文真言區塊：效果逐行上色，創世紀的元�
   assert.equal((html.match(/全屬性傷害提升/g) || []).length, 1);
   assert.doesNotMatch(html, /火屬性傷害提升|雷屬性傷害提升/);
   assert.ok(html.includes('<div class="it-runeword-line" style="color:' + c.RARITIES[3].color + '">全屬性傷害提升'), '屬性行＝詞條要求稀有度的顏色');
-  assert.ok(html.includes('style="color:' + c.RARITIES[c.PASSIVE_MIN_RARITY].color + '">傳奇特效【'), '傳奇特效＝傳說色');
+  assert.ok(html.includes('style="color:var(--ancient-affix-color, #fb923c)">傳奇特效【'), '傳奇特效＝太古詞條深橘色');
 });
 
-test('符文真言效果分色：屬性行＝詞條要求的稀有度色（沒要求就不上色）、傳奇特效＝傳說色、機制＝該真言的品質色；文字版與彩色版內容一致', () => {
+test('符文真言效果分色：屬性行＝詞條要求的稀有度色（沒要求就不上色）、傳奇特效＝太古深橘色、機制＝該真言的品質色；文字版與彩色版內容一致', () => {
   const c = loadRuneEnv();
   const gen = c.RUNEWORD_BY_ID.rw_genesis;
   const es = c.rwDescribeEntries(gen);
@@ -300,7 +300,7 @@ test('符文真言效果分色：屬性行＝詞條要求的稀有度色（沒�
   assert.equal(stat('elemDmgAll').color, c.RARITIES[el.minR].color, '元素傷害提升要求 ' + c.RARITIES[el.minR].name + ' 以上，用那個品質色');
   const lg = es.filter((e) => e.kind === 'legend');
   assert.ok(lg.length >= 1);
-  lg.forEach((e) => assert.equal(e.color, c.RARITIES[c.PASSIVE_MIN_RARITY].color, '傳奇特效用傳說品質色'));
+  lg.forEach((e) => assert.equal(e.color, 'var(--ancient-affix-color, #fb923c)', '傳奇特效用太古詞條深橘色'));
   const mech = es.filter((e) => e.kind === 'mech');
   assert.ok(mech.length >= 1);
   mech.forEach((e) => assert.equal(e.color, c.RUNEWORD_TIER_COLORS[gen.tier]));

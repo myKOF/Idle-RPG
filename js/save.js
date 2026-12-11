@@ -497,8 +497,9 @@ function migrateSave(data) {
   var fixLoadedItem = function (it, slotKey) {
     if (!it || typeof it !== 'object') return;
     delete it.useAncientEssence;
-    // 已下架的傳奇特效（舊版技能專屬特效，PASSIVE_POOL 已無此 key）：整條移除
-    if (it.passive && typeof PASSIVE_POOL !== 'undefined' && !PASSIVE_POOL[it.passive.key]) delete it.passive;
+    // 低於目前品質門檻或已下架的裝備傳奇特效，讀取時整條移除（冪等）。
+    if (it.passive && (!(it.rarity >= PASSIVE_MIN_RARITY) || (typeof PASSIVE_POOL !== 'undefined' && !PASSIVE_POOL[it.passive.key]))) delete it.passive;
+    if (it.imprint && it.imprint.passive && !(it.rarity >= PASSIVE_MIN_RARITY)) delete it.imprint.passive;
     if (typeof ensureWeaponMeta === 'function') {
       ensureWeaponMeta(it, slotKey === 'weapon2' ? 'dagger1h' : undefined);
     }

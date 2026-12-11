@@ -1102,7 +1102,7 @@ function rwProcText(p) {
 /* 符文真言的效果（陣列，一行一條）：[{ text, color, kind }]。it 有給時，屬性行會帶該裝備上實際算出的數值。
    顏色規則（與裝備詞條提示的品質色一致）：
      屬性行 kind='stat'    ＝該詞條要求的最低稀有度的顏色（詞條提示裡「(史詩+)」那種；沒有限制的詞條回 ''，用預設文字色）
-     傳奇特效 kind='legend' ＝傳說品質色（橘色，PASSIVE_MIN_RARITY 那一階）
+     傳奇特效 kind='legend' ＝太古詞條共用的深橘色，與裝備品質門檻分開
      被動／靜態效果／事件觸發 kind='mech' ＝這組真言自己的品質色（RUNEWORD_TIER_COLORS） */
 function rwStatColor(key) {
   var d = rwStatDef(key);
@@ -1131,7 +1131,7 @@ function rwDescribeEntries(word, it) {
   var pr = word.procs || [];
   for (var j = 0; j < pr.length; j++) mech(rwProcText(pr[j]));
   var lg = word.legend || [];
-  var legendColor = (typeof PASSIVE_MIN_RARITY !== 'undefined' && RARITIES[PASSIVE_MIN_RARITY]) ? RARITIES[PASSIVE_MIN_RARITY].color : '';
+  var legendColor = 'var(--ancient-affix-color, #fb923c)';
   for (var l = 0; l < lg.length; l++) {
     var pd = (typeof PASSIVE_POOL !== 'undefined') ? PASSIVE_POOL[lg[l]] : null;
     if (pd) out.push({ text: STR(1747, pd.name, pd.desc), color: legendColor, kind: 'legend' });

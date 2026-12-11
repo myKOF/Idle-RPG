@@ -58,10 +58,10 @@ test('獨特級只保留指定普通詞條，其餘特殊/高階詞條自史詩�
   });
 });
 
-test('特殊被動僅從傳說級開始生成', () => {
+test('特殊被動僅從神話級開始生成', () => {
   const context = loadFormulaContext();
-  assert.equal(context.PASSIVE_MIN_RARITY, 5);
-  assert.equal(context.RARITIES[context.PASSIVE_MIN_RARITY].name, '傳說');
+  assert.equal(context.PASSIVE_MIN_RARITY, 6);
+  assert.equal(context.RARITIES[context.PASSIVE_MIN_RARITY].key, 'mythic');
 });
 
 test('對普通傷害加成僅對非菁英且非 BOSS 的敵人生效', () => {

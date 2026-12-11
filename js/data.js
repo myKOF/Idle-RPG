@@ -154,7 +154,7 @@ var RARITIES = [
   { key: 'chaos', name: '混沌', color: '#c084fc', mult: 16, affix: [9, 9], sockets: 4, enchants: 3, runeSlots: 4, salv: 67.5 },
   { key: 'chaosGodforged', name: '神鑄混沌', color: '#ff6bcb', mult: 23, affix: [10, 10], sockets: 4, enchants: 3, runeSlots: 4, salv: 101.25 }
 ];
-var PASSIVE_MIN_RARITY = 5; // 傳說級（含）以上附帶傳奇特效
+var PASSIVE_MIN_RARITY = 6; // 裝備傳奇特效的最低品質，來源為參數表「6-裝備／傳奇特效最低品質」
 var MAX_AFFIXES = 10; // 單件裝備詞條數安全硬上限（目前稀有度表最高 10 條）
 var EQUIP_TIER_SIZE = 50; // 裝備等級分段大小：來源等級 1~49 → 1 級裝，之後每 50 級一套（50/100/150…；equipmentTierLevel → formula.js §6）
 var REROLL_ESSENCE_LEVEL_DIVISOR = 50; // 洗煉精華費用的裝備等級除數（參數表「7-洗煉／精華費用」d）

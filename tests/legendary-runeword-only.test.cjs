@@ -302,7 +302,7 @@ test('整合：符文真言借用專屬傳奇，經 computeStats 生效；沒有
   assert.equal(st.blockDmgRedExtra, 0);
 
   // 舊裝備上殘留的專屬傳奇詞條不生效
-  const holder = require('./helpers/runeword-env.cjs').makeItem(c, { slot: 'ring', weaponType: undefined });
+  const holder = require('./helpers/runeword-env.cjs').makeItem(c, { slot: 'ring', weaponType: undefined, rarity: 6 });
   holder.passive = { key: 'deadTime', val: 0 };
   c.G.equipment.ring = holder;
   c.markStatsDirty();
@@ -314,7 +314,7 @@ test('裝備詳情：停用與符文真言專屬的傳奇特效顯示灰字＋�
   const c = loadContext(['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js',
     'js/battlefield.js', 'js/item.js', 'js/player.js', 'js/combat.js', 'js/skills.js', 'js/skills2.js', 'js/legendary.js', 'js/save.js']);
   c.G = c.newGameState(); c.GT = 0;
-  const item = (id, key) => ({ id, name: id, kind: 'equip', slot: 'weapon', weaponType: 'sword1h', rarity: 5, level: 100, upgrade: 0,
+  const item = (id, key) => ({ id, name: id, kind: 'equip', slot: 'weapon', weaponType: 'sword1h', rarity: 6, level: 100, upgrade: 0,
     affixes: [], sockets: [], enchants: [], passive: { key } });
   const disabledKey = Object.keys(c.LEGACY_LEGENDARY_DISABLED)[0];
   assert.equal(c.passiveInactiveNote(disabledKey), '(已停用)');

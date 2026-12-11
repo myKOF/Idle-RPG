@@ -439,6 +439,7 @@ for (const [name, scope] of [
 }
 
 /* ---- data.js 具名純量常數 ---- */
+scalar('data', 'PASSIVE_MIN_RARITY', '6-裝備', '傳奇特效最低品質', 0);
 scalar('data', 'MAX_AFFIXES', '表-固定參數', '詞條數硬上限', 0);
 scalar('data', 'REROLL_CHAOS_ESSENCE_COST', '7-洗煉', '混沌精華費用', 0);
 scalar('data', 'REROLL_CHAOS_GODFORGED_ESSENCE_COST', '7-洗煉', '神鑄混沌精華費用', 0);

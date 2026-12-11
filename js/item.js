@@ -710,7 +710,7 @@ function makeEquipment(stage, opts, batch, scratch) {
     }
     ensureSockets(it);
   }
-  // 傳說級以上附帶傳奇特效；帶 weaponTypes 的效果只會進入對應武器類型池。
+  // 達到參數表的最低品質才附帶傳奇特效；候選池沿用各效果的限制。
   if (rarity >= PASSIVE_MIN_RARITY) {
     var passiveKeys;
     if (batch) {
@@ -1108,10 +1108,12 @@ function itemDetailHTML(it, cmp, opts) {
   }
   h += '</div>';
 
-  if (cmp && cmp.passive && (!it.passive || it.passive.key !== cmp.passive.key)) {
+  var passive = it.rarity >= PASSIVE_MIN_RARITY ? it.passive : null;
+  var cmpPassive = cmp && cmp.rarity >= PASSIVE_MIN_RARITY ? cmp.passive : null;
+  if (cmpPassive && (!passive || passive.key !== cmpPassive.key)) {
     h += '<div class="it-passive" style="color: #f87171; text-decoration: line-through;">' + esc(passiveLine(cmp, cmp.passive)) + '</div>';
   }
-  if (it.passive) {
+  if (passive) {
     var inactiveNote = passiveInactiveNote(it.passive.key);
     if (inactiveNote) {
       h += '<div class="it-passive it-passive-inactive" style="color: #6b7280">' + esc(passiveLine(it, it.passive) + inactiveNote) + '</div>';
@@ -1119,8 +1121,8 @@ function itemDetailHTML(it, cmp, opts) {
       h += '<div class="it-passive it-passive-repeated" style="color: #6b7280">' + esc(passiveLine(it, it.passive) + STR(2145)) + '</div>';
     } else if (!cmp) {
       h += '<div class="it-passive">' + esc(passiveLine(it, it.passive)) + '</div>';
-    } else if (!cmp.passive || cmp.passive.key !== it.passive.key) {
-      h += '<div class="it-passive" style="color: #4ade80">' + esc(passiveLine(it, it.passive)) + '</div>';
+    } else if (!cmpPassive || cmpPassive.key !== it.passive.key) {
+      h += '<div class="it-passive">' + esc(passiveLine(it, it.passive)) + '</div>';
     } else {
       h += '<div class="it-passive">' + esc(passiveLine(it, it.passive)) + '</div>';
     }
@@ -1134,11 +1136,11 @@ function itemDetailHTML(it, cmp, opts) {
       var ipForgedClass = ip.affix.ancient ? ancientForgeAffixClass(ip.affix.ancientForgeOrder) : '';
       h += '<div class="it-imprint' + ipForgedClass + '" style="color:#60a5fa">' + (ipForgedClass ? '<span class="ancient-star">✡</span> ' : '') + esc(def.name) + ' +' + (def.pct ? pctStr(value) : fmt(value)) + '</div>';
     }
-    if (ip.passive) {
+    if (ip.passive && it.rarity >= PASSIVE_MIN_RARITY) {
       var ipInactiveNote = passiveInactiveNote(ip.passive.key);
       h += ipInactiveNote
         ? '<div class="it-imprint it-passive-inactive" style="color: #6b7280">' + esc(passiveLine(it, ip.passive) + ipInactiveNote) + '</div>'
-        : '<div class="it-imprint" style="color:#60a5fa">' + esc(passiveLine(it, ip.passive)) + '</div>';
+        : '<div class="it-imprint" style="color:var(--ancient-affix-color)">' + esc(passiveLine(it, ip.passive)) + '</div>';
     }
   }
 
