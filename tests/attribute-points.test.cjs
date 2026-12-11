@@ -2,7 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../scripts/sim/engine.js');
-const { SCHEMAS } = require('../tools/config_tables.cjs');
+const { SCHEMAS, csvParse } = require('../tools/config_tables.cjs');
+const readTable = name => csvParse(require('node:fs').readFileSync(
+  require('node:path').join(__dirname, '../config/CSV', name + '.csv'), 'utf8'));
 
 function boot(save) {
   return createEngine({ seed: 63 }).boot(save || null);
@@ -13,40 +15,71 @@ function adjust(e, key, delta) {
   return reply.result;
 }
 
-test('升級、離線連升與轉生依轉數取不同欄位，不計起始等級', () => {
+test('每輪含首級，0～10 轉逐輪核對參數表，轉生即領獎勵及新一輪首級點數', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
-  assert.equal(c.attributePointBudget(p), 0);
-  assert.equal(Object.keys(c.AFFIX_POOL).length, 79);
-  assert.ok(Object.values(c.AFFIX_POOL).every(a => a.pointValue === 1));
-  assert.equal(Object.keys(c.AFFIX_POOL).filter(k => c.attributePointValue(k)).length, 74);
+  const params = readTable('game_parameters');
+  const levels = params.find(r => r[0] === '277').slice(6,17).map(Number);
+  const turns = params.find(r => r[0] === '278').slice(6,16).map(Number);
+  let total = 0;
   for (let turn = 0; turn <= 10; turn++) {
-    assert.equal(c.attributePointsPerLevel(turn), 1);
-    if (turn) assert.equal(c.attributePointsForTurn(turn), 100);
+    assert.equal(c.attributePointsPerLevel(turn), levels[turn]);
+    assert.equal(p.level, 1);
+    assert.equal(p.reincarnations, turn);
+    assert.equal(c.attributePointState(p).available, total + levels[turn]);
+    p.level = c.REINCARNATION_LEVEL;
+    total += p.level * levels[turn];
+    assert.equal(c.attributePointBudget(p), total);
+    if (turn === 10) break;
+    assert.equal(c.attributePointsForTurn(turn + 1), turns[turn]);
+    assert.equal(e.cmd('player.reincarnate').result, null);
+    total += turns[turn];
   }
+});
+
+test('每項投點增量與詞條表一致，空白及全鎖定不開放', () => {
+  const c = boot().ctx;
+  const [header,...rows] = readTable('Equipment_Affix');
+  const col = header.indexOf('屬性投點增加值');
+  assert.ok(col >= 0);
+  const pool = rows.filter(r => r[0] === '詞條池');
+  assert.equal(pool.length,79);
+  for (const r of pool) {
+    const key = r[1];
+    assert.equal(c.AFFIX_POOL[key].pointValue, r[col] ? Number(r[col]) : undefined, key);
+    assert.equal(c.attributePointValue(key), c.affixIsAllLocked(key) ? 0 : Number(r[col]), key);
+  }
+});
+
+test('新角與離線連升含首級，轉生拒絕、每級 0 點均不重複給點', () => {
+  const e = boot(), c = e.ctx, p = e.state().player;
   c.ATTRIBUTE_POINTS.level0 = 2;
   c.ATTRIBUTE_POINTS.level1 = 3;
   c.ATTRIBUTE_POINTS.turn1 = 59;
+  assert.equal(c.attributePointBudget(p), 2);
   p.xp = c.xpForLevel(1) + c.xpForLevel(2);
   assert.equal(c.settlePlayerXp({ silent: true }), 2);
-  assert.equal(c.attributePointBudget(p), 4);
-  assert.equal(adjust(e, 'agi', 3).available, 1);
+  assert.equal(c.attributePointBudget(p), 6);
+  assert.equal(adjust(e, 'agi', 3).available, 3);
   p.level = 1000;
   assert.equal(e.cmd('player.reincarnate').result, null);
   assert.equal(p.level, 1);
-  assert.equal(c.attributePointState(p).available, 1998 + 59 - 3);
+  assert.equal(c.attributePointState(p).available, 2000 + 59 + 3 - 3);
   c.gainXp(c.xpForLevel(1));
-  assert.equal(c.attributePointState(p).available, 2057);
+  assert.equal(c.attributePointState(p).available, 2062);
   assert.equal(p.attributeAllocations.agi, 3);
   assert.equal(typeof e.cmd('player.reincarnate').result, 'string');
-  assert.equal(c.attributePointBudget(p), 2060);
+  assert.equal(c.attributePointBudget(p), 2065);
+  const beforeLast = c.attributePointBudget({level: 1000, reincarnations: 9});
   c.ATTRIBUTE_POINTS.turn10 = 23;
   c.ATTRIBUTE_POINTS.level10 = 0;
-  assert.equal(c.attributePointBudget({level: 1000, reincarnations: 10}), 999 * 13 + 59 + 800 + 23);
+  assert.equal(c.attributePointBudget({level: 1, reincarnations: 10}), beforeLast + 23);
+  assert.equal(c.attributePointBudget({level: 1000, reincarnations: 10}), beforeLast + 23);
 });
 
 test('單項加減與重置不透支，不影響其他屬性，切換裝備預覽及戰鬥皆生效', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
-  p.level = 21;
+  p.level = 20;
+  c.AFFIX_POOL.str.pointValue = c.AFFIX_POOL.vit.pointValue = 1;
   c.markStatsDirty();
   const before = e.panel('header').stats;
   assert.equal(adjust(e, 'str', 6).allocated, 6);
@@ -72,6 +105,7 @@ test('單項加減與重置不透支，不影響其他屬性，切換裝備預�
 test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵和塔戰不能投點', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   p.reincarnations = 2;
+  const budget = c.attributePointBudget(p);
   c.markStatsDirty();
   const start = c.getStats();
   c.AFFIX_POOL.int.pointValue = 5;
@@ -81,7 +115,7 @@ test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵�
   delete c.AFFIX_POOL.hpFlat.pointValue;
   for (const key of ['hpFlat','unknown','constructor','__proto__']) assert.equal(typeof adjust(e, key, 1), 'string');
   for (const key of ['castSpeed','moveSpeed','decomposeYield','hybridMutation','enrageThreshold']) {
-    assert.equal(c.AFFIX_POOL[key].pointValue, 1);
+    c.AFFIX_POOL[key].pointValue = 1; // 即使填值，全鎖定仍不可投
     assert.equal(c.attributePointValue(key), 0);
     assert.equal(typeof adjust(e, key, 1), 'string');
   }
@@ -91,7 +125,7 @@ test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵�
   assert.equal(e.cmd('player.adjustAttribute', {key:'int', delta:0}).ok, false);
   assert.equal(p.attributeAllocations.int, 4);
   delete c.AFFIX_POOL.int.pointValue;
-  assert.equal(c.attributePointState(p).available, 2198);
+  assert.equal(c.attributePointState(p).available, budget);
 });
 
 test('所有開放詞條各有唯一操作列，百分比與全抗走原公式和解鎖門檻', () => {
@@ -108,8 +142,9 @@ test('所有開放詞條各有唯一操作列，百分比與全抗走原公式�
   c.markStatsDirty();
   const before = c.getStats();
   c.AFFIX_POOL.hpPct.pointValue = 0.25;
-  assert.equal(adjust(e, 'hpPct', 8).available, 192);
-  assert.equal(adjust(e, 'resAll', 10).available, 182);
+  c.AFFIX_POOL.resAll.pointValue = 1;
+  assert.equal(adjust(e, 'hpPct', 8).available, 193);
+  assert.equal(adjust(e, 'resAll', 10).available, 183);
   const after = c.getStats();
   assert.equal(after.A.hpPct, before.A.hpPct + 2);
   assert.ok(after.hp > before.hp);
@@ -122,6 +157,7 @@ test('所有開放詞條各有唯一操作列，百分比與全抗走原公式�
 test('格擋率按穿戴中的小數加成精算，批次與重複指令只收能完整生效的點數', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   p.level = 600;
+  c.AFFIX_POOL.blockRate.pointValue = 1;
   const chest = c.makeEquipment(10, { rarity: 2, slot: 'chest' });
   chest.affixes = [{key:'blockRate',roll:5000}];
   e.state().equipment.chest = chest;
@@ -132,22 +168,25 @@ test('格擋率按穿戴中的小數加成精算，批次與重複指令只收�
   assert.equal(adjust(e, 'blockRate', 10000).allocated, max);
   assert.equal(c.getStats().blockRate, bonus + max);
   assert.equal(c.attributePointRoom('blockRate', e.panel('header').stats), 0);
-  assert.equal(adjust(e, 'blockRate', 1).available, 599 - max);
+  assert.equal(adjust(e, 'blockRate', 1).available, 600 - max);
   assert.equal(adjust(e, 'blockRate', -2).allocated, max - 2);
   assert.equal(adjust(e, 'blockRate', 500).allocated, max);
   delete e.state().equipment.chest;
   c.markStatsDirty();
   assert.equal(adjust(e, 'blockRate', 500).allocated, 50);
-  assert.equal(adjust(e, 'blockRate', 1).available, 549);
+  assert.equal(adjust(e, 'blockRate', 1).available, 550);
   e.state().equipment.chest = chest;
   c.markStatsDirty();
-  assert.equal(adjust(e, 'blockRate', 1).available, 549);
-  assert.equal(adjust(e, 'blockRate', 0).available, 599);
+  assert.equal(adjust(e, 'blockRate', 1).available, 550);
+  assert.equal(adjust(e, 'blockRate', 0).available, 600);
   assert.equal(c.getStats().blockRate, bonus);
 });
 
 test('各種上限依公式換算，格擋減傷含基礎值、攻速按百分比，無上限不誤擋', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
+  for (const key of ['blockRate','blockDmgRed','cdr','tenacity','ccRed','aspd','critRate','globalDmgRed']) {
+    c.AFFIX_POOL[key].pointValue = 1;
+  }
   p.level = 1000;
   c.markStatsDirty();
   for (const [key, cap] of Object.entries({blockRate:50,blockDmgRed:50,cdr:60,tenacity:80,ccRed:60})) {
@@ -178,12 +217,12 @@ test('每點小數不因浮點尾差少投或超收，調低上限後保留可�
   p.level = 100;
   c.AFFIX_POOL.blockRate.pointValue = 0.1;
   c.STAT_CAPS.blockRate = 1;
-  assert.equal(adjust(e,'blockRate',9).available,90);
+  assert.equal(adjust(e,'blockRate',9).available,91);
   assert.equal(adjust(e,'blockRate',30).allocated,10);
   c.STAT_CAPS.blockRate = 0.5;
   c.markStatsDirty();
-  assert.equal(adjust(e,'blockRate',10).available,89);
-  assert.equal(adjust(e,'blockRate',0).available,99);
+  assert.equal(adjust(e,'blockRate',10).available,90);
+  assert.equal(adjust(e,'blockRate',0).available,100);
 });
 
 test('舊檔依進度補足，存讀不重複，移除不合法或超額的分配', () => {
@@ -192,15 +231,19 @@ test('舊檔依進度補足，存讀不重複，移除不合法或超額的分�
   saved.player.reincarnations = 8;
   delete saved.player.attributeAllocations;
   const e = boot(saved);
-  assert.equal(e.ctx.attributePointState(e.state().player).available, 9181);
-  assert.equal(adjust(e, 'agi', 500).available, 8681);
+  const params = readTable('game_parameters');
+  const perLevel = params.find(r=>r[0]==='277').slice(6,15).map(Number);
+  const rewards = params.find(r=>r[0]==='278').slice(6,14).map(Number);
+  const total = rewards.reduce((sum, grant, i)=>sum+grant+1000*perLevel[i],390*perLevel[8]);
+  assert.equal(e.ctx.attributePointState(e.state().player).available, total);
+  assert.equal(adjust(e, 'agi', 500).available, total-500);
   const restored = boot(JSON.parse(e.saveJson()));
-  assert.equal(restored.ctx.attributePointState(restored.state().player).available, 8681);
+  assert.equal(restored.ctx.attributePointState(restored.state().player).available, total-500);
   assert.equal(restored.state().player.attributeAllocations.agi, 500);
   const broken = JSON.parse(restored.saveJson());
   broken.player.attributeAllocations = { castSpeed: 42, str: -5, agi: 1.2, int: 999999999, vit: 32 };
   const repaired = boot(broken);
-  assert.deepEqual({...repaired.state().player.attributeAllocations}, {int: 9181});
+  assert.deepEqual({...repaired.state().player.attributeAllocations}, {int: total});
   assert.equal(repaired.ctx.attributePointState(repaired.state().player).available, 0);
 });
 

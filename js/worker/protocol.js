@@ -127,7 +127,8 @@
 // v91：relic.upgradeAll 一次結算全部遺物，回傳各有變動的等級差（101 → 102）。
 /* v92：battle.combatRating 投影目前攻防數值及生效中的效果。 */
 // v93：player.adjustAttribute 批次加減或重置單項屬性，header.player 帶各詞條的已投點數。
-var WORKER_PROTOCOL_VERSION = 93;
+// v94：大量 chest.open ACK 使用 rewardPack（樣板、索引、箱序、數量），Bridge 仍提供 v88 的 rewards 陣列。
+var WORKER_PROTOCOL_VERSION = 94;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {

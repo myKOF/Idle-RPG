@@ -16,7 +16,7 @@ var WorkerBridge = (function () {
   /* Worker 與其模擬層不是由 bundler 產生，瀏覽器可能把舊的 Worker
      腳本留在快取裡。每次修改 Worker 啟動／核心邏輯時更新這個鍵，避免
      使用者刷新後仍執行舊版升級公式。 */
-  var WORKER_ASSET_VERSION = '20261211-combat-peak-v1';
+  var WORKER_ASSET_VERSION = '20261211-chest-overflow-v1';
   var _menuPaused = false;
   /* 開機等待：Loading 黑幕期間 Worker 不開始戰鬥，揭幕那一刻才放行。
      否則 Loading 期間模擬照跑、視覺事件堆在佇列，揭幕後一次播出（特效暴增、FPS 掉到個位數）。
@@ -49,14 +49,14 @@ var WorkerBridge = (function () {
 
   /* 量的是「收到訊息到分派完成」的主執行緒耗時。這是 Worker 架構真正要保護的東西：
      即使模擬在另一條執行緒，訊息處理仍發生在主執行緒上，過大的 payload 一樣會卡畫面。 */
-  function recordRecv(type, msg, ms) {
+  function recordRecv(type, msg, ms, packedBytes) {
     var s = recvStats[type];
     if (!s) s = recvStats[type] = { count: 0, bytes: 0, maxBytes: 0, ms: 0, maxMs: 0 };
     s.count++;
     s.ms += ms;
     if (ms > s.maxMs) s.maxMs = ms;
     try {
-      var bytes = JSON.stringify(msg).length;
+      var bytes = packedBytes || JSON.stringify(msg).length;
       s.bytes += bytes;
       if (bytes > s.maxBytes) s.maxBytes = bytes;
     } catch (e) {}
@@ -192,10 +192,11 @@ var WorkerBridge = (function () {
       emit('workerRecovered', { at: Date.now() });
     }
     if (!MEASURE) { dispatch(e.data || {}); return; }
-    var t0 = performance.now();
     var msg = e.data || {};
+    var packedBytes = msg.result && msg.result.rewardPack ? chestAckSize(msg) : 0;
+    var t0 = performance.now();
     dispatch(msg);
-    recordRecv(msg.type, msg, performance.now() - t0);
+    recordRecv(msg.type, msg, performance.now() - t0, packedBytes);
   }
 
   function dispatch(msg) {
@@ -223,6 +224,7 @@ var WorkerBridge = (function () {
         stats.events += (msg.events || []).length;
         break;
       case MSG_OUT.ACK:
+        if (msg.ok && msg.result && msg.result.rewardPack) chestUnpackResult(msg.result);
         var p = _pending[msg.id];
         if (p) {
           delete _pending[msg.id];

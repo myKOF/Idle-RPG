@@ -14,7 +14,7 @@ function fixture(t, rows) {
   fs.mkdirSync(path.join(tmp, 'tools'));
   fs.mkdirSync(path.join(tmp, 'js'));
   fs.cpSync(path.join(root, 'config/CSV'), path.join(tmp, 'config/CSV'), { recursive: true });
-  for (const name of ['data', 'formula', 'combat', 'item', 'player', 'save', 'battle-renderer', 'ui-chest']) {
+  for (const name of ['data', 'formula', 'combat', 'item', 'player', 'save', 'battle-renderer', 'ui-chest', 'ui']) {
     fs.copyFileSync(path.join(root, 'js', name + '.js'), path.join(tmp, 'js', name + '.js'));
   }
   fs.copyFileSync(path.join(root, 'tools/apply_params.cjs'), path.join(tmp, 'tools/apply_params.cjs'));

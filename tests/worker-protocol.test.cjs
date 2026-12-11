@@ -140,7 +140,8 @@ test('凍結的 Worker 指令表有 103 條且分類數量固定', () => {
   // v91：新增 relic.upgradeAll，101 → 102。
   // v92：新增 battle.combatRating，指令數不變。
   // v93：新增 player.adjustAttribute。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 93);
+  // v94：大量開箱回傳可轉移的獎勵資料。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 94);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');

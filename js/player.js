@@ -526,7 +526,15 @@ function autoSalvageScore(it) {
   try { return itemScore(it); }
   catch (e) { return (it && it.level ? it.level : 0) + (it && it.rarity ? it.rarity : 0) * 1000; }
 }
-function findAutoSalvageCandidateIndex(items) {
+// 同批開箱時背包裝備沒有強化或換鑲，僅在這次指令內重用評分。
+function inventorySalvageScore(it, batch) {
+  if (!batch) return autoSalvageScore(it);
+  var scores = batch.scores || (batch.scores = new WeakMap());
+  var score = scores.get(it);
+  if (score === undefined) { score = autoSalvageScore(it); scores.set(it, score); }
+  return score;
+}
+function findAutoSalvageCandidateIndex(items, batch) {
   if (!items || !items.length) return -1;
   var best = -1;
   for (var i = 0; i < items.length; i++) {
@@ -534,14 +542,14 @@ function findAutoSalvageCandidateIndex(items) {
     if (!it || it.locked || isAutoSalvageProtected(it)) continue;
     if (best < 0 ||
       it.rarity < items[best].rarity ||
-      (it.rarity === items[best].rarity && autoSalvageScore(it) < autoSalvageScore(items[best]))) {
+      (it.rarity === items[best].rarity && inventorySalvageScore(it, batch) < inventorySalvageScore(items[best], batch))) {
       best = i;
     }
   }
   return best;
 }
-function takeAutoSalvageCandidate(items) {
-  var idx = findAutoSalvageCandidateIndex(items);
+function takeAutoSalvageCandidate(items, batch) {
+  var idx = findAutoSalvageCandidateIndex(items, batch);
   return idx >= 0 ? items.splice(idx, 1)[0] : null;
 }
 
@@ -551,7 +559,7 @@ function takeAutoSalvageCandidate(items) {
    若包內全為神話+，則與「未鎖定中評分最低者」捨弱留強交換，
    新物品較弱（或包內全上鎖）時分解新物品。上鎖裝備永不被動分解。
    silent 用於批次發放，省略逐件滿載日誌。 */
-function addToInventory(it, silent) {
+function addToInventory(it, silent, batch) {
   if (typeof forgeNoteRarity === 'function') forgeNoteRarity(it);
   var cap = typeof inventoryCapacityWithTalents === 'function' ? inventoryCapacityWithTalents() : INVENTORY_CAP + (G.player.invUpgrades || 0);
   if (G.inventory.length < cap) {
@@ -560,9 +568,9 @@ function addToInventory(it, silent) {
     return true;
   }
   if (isAutoSalvageProtected(it)) {
-    var cand = takeAutoSalvageCandidate(G.inventory);
+    var cand = takeAutoSalvageCandidate(G.inventory, batch);
     if (cand) {
-      var cres = doSalvage(cand, true);
+      var cres = doSalvage(cand, true, null, batch);
       G.inventory.push(it);
       UI.dirty.inv = true;
       if (!silent) flog(STR(381, rarityTag(it), rarityTag(cand), cres.scrap), 'warn');
@@ -573,22 +581,22 @@ function addToInventory(it, silent) {
     for (var i = 0; i < G.inventory.length; i++) {
       var x = G.inventory[i];
       if (!x || x.locked) continue;
-      var s = autoSalvageScore(x);
+      var s = inventorySalvageScore(x, batch);
       if (s < worstScore) { worstScore = s; worstIdx = i; }
     }
-    if (worstIdx >= 0 && worstScore < autoSalvageScore(it)) {
+    if (worstIdx >= 0 && worstScore < inventorySalvageScore(it, batch)) {
       var old = G.inventory.splice(worstIdx, 1)[0];
-      var ores = doSalvage(old, true);
+      var ores = doSalvage(old, true, null, batch);
       G.inventory.push(it);
       UI.dirty.inv = true;
       if (!silent) flog(STR(382, rarityTag(old), ores.scrap, rarityTag(it)), 'warn');
       return true;
     }
-    var nres = doSalvage(it, true);
+    var nres = doSalvage(it, true, null, batch);
     if (!silent) flog(STR(383, rarityTag(it), nres.scrap), 'warn');
     return false;
   }
-  var res = doSalvage(it, true);
+  var res = doSalvage(it, true, null, batch);
   if (!silent) flog(STR(384, rarityTag(it), res.scrap), 'warn');
   return false;
 }
