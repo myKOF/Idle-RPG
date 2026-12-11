@@ -11,13 +11,24 @@ function controls() {
   const handlers = {}, calls = [];
   let now = 0, timer = null, used = 10000;
   const listen = (key, f) => { handlers[key] = f; };
-  const panel = { dataset: {}, addEventListener: listen };
+  const classes = () => ({toggle(key,v){this[key]=v;}});
+  const balance = {classList:classes(), 'aria-expanded':'false',
+    addEventListener:(_,f)=>{handlers.toggle=f;}, setAttribute(k,v){this[k]=v;}, getAttribute(k){return this[k];}};
+  const buttons = [0,-1,1,10,100].map(delta=>({delta,getAttribute:()=>String(delta)}));
+  const box = {dataset:{pointKey:'str'},parentElement:{classList:classes()},querySelectorAll:()=>buttons,querySelector:()=>({})};
+  const panel = { dataset: {}, addEventListener: listen, classList:classes(),pointControls:[box] };
+  const player = {total:10000,available:10000,allocated:{},room:Infinity};
   const button = { closest: () => button, getClientRects: () => [1], setPointerCapture() {},
     dataset: {pointDelta:'1'}, parentElement:{dataset:{pointKey:'str'}} };
   const c = vm.createContext({
     clamp: (n,min,max) => Math.min(max,Math.max(min,n)), UI: {tab:'char'},
     window:{addEventListener:listen}, document:{hidden:false,addEventListener:listen},
     performance:{now:()=>now}, bossFightConfigLocked:()=>false,
+    $id:id=>id==='attribute-points'?balance:null, uiHeaderPanelSnapshot:()=>({player}),
+    setTextIfChanged:(el,v)=>{el.textContent=v;}, setAttrIfChanged:(el,k,v)=>{el[k]=v;},
+    attributePointState:p=>p, attributePointBudget:p=>p.total, attributePointRoom:()=>player.room,
+    attributePointValue:()=>1, attributePointsPerLevel:()=>1, AFFIX_POOL:{str:{name:'力量'}},
+    STR:(k,v)=>k+' '+v, fmtFull:String,fmt:String,
     setTimeout(fn,delay) { timer = {fn,at:now+delay};return timer; },
     clearTimeout() { timer = null; },
     sendUiCommand(name,args) {
@@ -42,8 +53,36 @@ function controls() {
     }
     now=end;
   }
-  return {handlers,button,c,pointer,calls,advance};
+  const render=()=>c.renderAttributePoints(panel,player,{},player);
+  return {handlers,button,c,pointer,calls,advance,render,player,balance,panel,buttons,box};
 }
+
+test('餘額按鈕切換投點，依總額解鎖倍數，投完停止閃爍且能退點',()=>{
+  const {handlers:h,player,panel,box,render,buttons,balance,c}=controls();
+  render();
+  assert.equal(balance.classList['has-unspent'],true);
+  assert.equal(panel.classList.allocating,false);
+  assert.equal(box.hidden,true);
+  h.toggle();
+  assert.equal(panel.classList.allocating,true);
+  assert.equal(balance.classList['has-unspent'],true);
+  assert.equal(box.hidden,false);
+  for(const [total,steps] of [[999,[1]],[1000,[1,10]],[9999,[1,10]],[10000,[1,10,100]]]){
+    player.total=total;player.available=1;player.allocated.str=total-1;
+    render();
+    assert.deepEqual(buttons.slice(2).filter(b=>!b.hidden).map(b=>b.delta),steps);
+  }
+  player.available=0;player.allocated.str++;render();
+  assert.equal(balance.classList['has-unspent'],false);
+  assert.deepEqual(buttons.map(b=>b.disabled),[false,false,true,true,true]);
+  h.toggle();h.toggle();
+  assert.equal(balance['aria-expanded'],'true');
+  player.available=10;player.room=0;render();
+  assert.equal(balance.classList['has-unspent'],true);
+  assert.ok(buttons.slice(2).every(b=>b.disabled));
+  c.bossFightConfigLocked=()=>true;render();
+  assert.ok(buttons.every(b=>b.disabled));
+});
 
 test('一般點擊只操作一次，鍵盤點擊與單項重置可用',async()=>{
   const {handlers:h,button,pointer:p,calls,advance}=controls();
@@ -56,28 +95,55 @@ test('一般點擊只操作一次，鍵盤點擊與單項重置可用',async()=>
   assert.deepEqual(calls.map(x=>x.delta),[1,-1,0]);
 });
 
-test('按住 400ms 開始連投，2 秒達當前可用點數的一成，低餘額每秒 10 點',async()=>{
-  const {handlers:h,pointer:p,calls,advance,c}=controls();
-  assert.equal(c.attributeHoldRate(400,10000),10);
-  assert.equal(c.attributeHoldRate(1200,10000),505);
-  assert.equal(c.attributeHoldRate(2000,10000),1000);
-  assert.equal(c.attributeHoldRate(3000,1200),120);
-  assert.equal(c.attributeHoldRate(3000,50),10);
-  h.pointerdown(p);
-  await advance(399);assert.equal(calls.length,1);
-  await advance(1);assert.equal(calls[1].at,400);
-  await advance(2600);
-  assert.equal(calls.filter(x=>x.at>2000).reduce((n,x)=>n+x.delta,0),1000);
-  h.pointerup(p);
-  const last=calls.length;await advance(1000);assert.equal(calls.length,last);
+test('投點期間每份角色快照立即更新餘額與加成，不等一般角色頁重畫',()=>{
+  const {handlers:h,c,panel,balance,player,box}=controls();
+  const gain={};
+  box.querySelector=()=>gain;
+  h.toggle();
+  let onPanel;
+  Object.assign(c,{
+    _attrPanelBuilt:true,uiPanelRefreshScheduled:false,uiRenderingSuspended:()=>false,
+    MSG_OUT:{PANEL:'panel'},WorkerBridge:{on(_,fn){onPanel=fn;}},
+    UI_WORKER_STATE:{panels:{},panelVersions:{},panelRequests:{},panelQueued:{},panelResponseSeq:{}},
+    validUiPanelKey:key=>key==='header',isUiCommandPending:()=>true,
+    $id:id=>id==='attr-panel'?panel:balance,releaseUiPendingByPanel(){},
+    updateForgeChestBadge(){},updateForgeAddBadge(){},showPendingTowerResultModalIfReady(){}
+  });
+  c.UI.dirty={};
+  const start=src.indexOf('WorkerBridge.on(MSG_OUT.PANEL,');
+  vm.runInContext(src.slice(start,src.indexOf("WorkerBridge.on('workerDead'",start)),c);
+  for(let used=1;used<=10;used++){
+    onPanel({name:'header',data:{player:{...player,available:10000-used,allocated:{str:used}}}});
+    assert.equal(balance.textContent,'2634 '+(10000-used));
+    assert.equal(gain.textContent,'+'+used);
+  }
 });
 
-test('長按減點可批量退回，失去捕獲、失焦、取消、切頁與文件隱藏立即停止',async()=>{
-  for(const event of ['lostpointercapture','blur','pointercancel','visibilitychange','tab']) {
+test('按住 400ms 起每 100ms 單獨送一次，每種步長固定、不加速、不累積批扣',async()=>{
+  for(const delta of [-1,1,10,100]){
+    const {handlers:h,pointer:p,button,calls,advance}=controls();
+    button.dataset.pointDelta=String(delta);
+    h.pointerdown(p);
+    await advance(399);assert.deepEqual(calls,[{at:0,delta}]);
+    await advance(1);
+    for(let i=0;i<31;i++){
+      if(i)await advance(100);
+      assert.equal(calls.length,i+2);
+      assert.deepEqual(calls.at(-1),{at:400+i*100,delta});
+    }
+    h.pointerup(p);
+    const last=calls.length;await advance(1000);assert.equal(calls.length,last);
+  }
+});
+
+test('長按逐次退回，收起、失去捕獲、失焦、取消、切頁與文件隱藏皆停止',async()=>{
+  for(const event of ['toggle','lostpointercapture','blur','pointercancel','visibilitychange','tab']) {
     const {handlers:h,button,pointer:p,calls,advance,c}=controls();
+    h.toggle();
     button.dataset.pointDelta='-1';h.pointerdown(p);
     await advance(1200);
-    assert.ok(calls.some(x=>x.delta < -1));
+    assert.equal(calls.length,10);
+    assert.ok(calls.every(x=>x.delta===-1));
     if(event==='tab')c.UI.tab='equip';else h[event](p);
     const last=calls.length;await advance(2000);assert.equal(calls.length,last,event);
   }
@@ -123,8 +189,9 @@ test('全部 74 項可投點，定值、百分比單位與轉生確認文字取�
   const keys=Array.from(rows.filter(r=>c.attributePointControls(r[3])),r=>r[3]);
   assert.equal(keys.length,74);
   assert.deepEqual(keys.sort(), Object.keys(c.AFFIX_POOL).filter(k=>!c.affixIsAllLocked(k)).sort());
-  assert.equal(c.attributePointText('blockRate',1),'0.1%');
-  assert.equal(c.attributePointText('globalDmgRed',1),'0.1');
+  assert.equal(c.attributePointText('blockRate',1),c.AFFIX_POOL.blockRate.pointValue+'%');
+  assert.equal(c.attributePointText('globalDmgRed',1),String(c.AFFIX_POOL.globalDmgRed.pointValue));
+  assert.match(c.attributePointControls('str'),/data-point-delta="10".*?>×10<.*data-point-delta="100".*?>×100</);
   assert.equal(c.attributePointControls('castSpeed'),'');
   delete c.AFFIX_POOL.str.pointValue;
   assert.equal(c.attributePointControls('str'),'');

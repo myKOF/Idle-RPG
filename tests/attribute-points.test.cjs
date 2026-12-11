@@ -79,6 +79,7 @@ test('新角與離線連升含首級，轉生拒絕、每級 0 點均不重複�
 test('單項加減與重置不透支，不影響其他屬性，切換裝備預覽及戰鬥皆生效', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   p.level = 20;
+  c.AFFIX_POOL.str.pointValue = c.AFFIX_POOL.vit.pointValue = 1;
   c.markStatsDirty();
   const before = e.panel('header').stats;
   assert.equal(adjust(e, 'str', 6).allocated, 6);
@@ -104,6 +105,7 @@ test('單項加減與重置不透支，不影響其他屬性，切換裝備預�
 test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵和塔戰不能投點', () => {
   const e = boot(), c = e.ctx, p = e.state().player;
   p.reincarnations = 2;
+  const budget = c.attributePointBudget(p);
   c.markStatsDirty();
   const start = c.getStats();
   c.AFFIX_POOL.int.pointValue = 5;
@@ -123,7 +125,7 @@ test('詞條欄位可改每點數值並套用轉生倍率，空白、無效鍵�
   assert.equal(e.cmd('player.adjustAttribute', {key:'int', delta:0}).ok, false);
   assert.equal(p.attributeAllocations.int, 4);
   delete c.AFFIX_POOL.int.pointValue;
-  assert.equal(c.attributePointState(p).available, 2601);
+  assert.equal(c.attributePointState(p).available, budget);
 });
 
 test('所有開放詞條各有唯一操作列，百分比與全抗走原公式和解鎖門檻', () => {
@@ -229,15 +231,19 @@ test('舊檔依進度補足，存讀不重複，移除不合法或超額的分�
   saved.player.reincarnations = 8;
   delete saved.player.attributeAllocations;
   const e = boot(saved);
-  assert.equal(e.ctx.attributePointState(e.state().player).available, 23870);
-  assert.equal(adjust(e, 'agi', 500).available, 23370);
+  const params = readTable('game_parameters');
+  const perLevel = params.find(r=>r[0]==='277').slice(6,15).map(Number);
+  const rewards = params.find(r=>r[0]==='278').slice(6,14).map(Number);
+  const total = rewards.reduce((sum, grant, i)=>sum+grant+1000*perLevel[i],390*perLevel[8]);
+  assert.equal(e.ctx.attributePointState(e.state().player).available, total);
+  assert.equal(adjust(e, 'agi', 500).available, total-500);
   const restored = boot(JSON.parse(e.saveJson()));
-  assert.equal(restored.ctx.attributePointState(restored.state().player).available, 23370);
+  assert.equal(restored.ctx.attributePointState(restored.state().player).available, total-500);
   assert.equal(restored.state().player.attributeAllocations.agi, 500);
   const broken = JSON.parse(restored.saveJson());
   broken.player.attributeAllocations = { castSpeed: 42, str: -5, agi: 1.2, int: 999999999, vit: 32 };
   const repaired = boot(broken);
-  assert.deepEqual({...repaired.state().player.attributeAllocations}, {int: 23870});
+  assert.deepEqual({...repaired.state().player.attributeAllocations}, {int: total});
   assert.equal(repaired.ctx.attributePointState(repaired.state().player).available, 0);
 });
 

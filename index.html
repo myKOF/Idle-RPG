@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="images/ui/heaven-power/dark-gold-seal.png?v=1" fetchpriority="low">
   <link rel="stylesheet" href="css/style.css?v=20261210-combat-rating-v1">
   <link rel="stylesheet" href="css/inventory-offset.css">
-  <link rel="stylesheet" href="css/ashen-forge.css?v=20261211-attribute-limits-v1">
+  <link rel="stylesheet" href="css/ashen-forge.css?v=20261211-point-controls-v1">
   <link rel="stylesheet" href="css/ashen-forge-flat.css?v=1.0.5">
   <link rel="stylesheet" href="css/brass-and-slate.css?v=20261119-inventory-dim-hide-frames">
   <link rel="stylesheet" href="css/battle-hud.css?v=1.0.19">
@@ -122,7 +122,9 @@
           <div class="char-hero">
             <div class="sidebar-avatar char-avatar"><img id="char-portrait" src="images/ui/hero-portraits/rebirth-0.webp" data-str-attr="alt:370"></div>
             <div class="char-hero-main">
-              <div class="char-hero-line"><span class="sidebar-title" id="p-class" data-str="371"></span><span id="p-level" class="plevel">Lv.1</span><span id="attribute-points" hidden></span></div>
+              <div class="char-hero-line"><span class="sidebar-title" id="p-class" data-str="371"></span><span id="p-level" class="plevel">Lv.1</span>
+                <button type="button" class="btn sm" id="attribute-points" aria-expanded="false" aria-controls="attr-panel" hidden></button>
+              </div>
               <div id="xp-bar">
                 <div id="xp-fill"></div>
               </div>
@@ -1284,7 +1286,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261210-background-first-frame-v1"></script>
   <script src="js/util.js?v=20261211-chest-overflow-v1"></script>
-  <script src="js/strings_data.js?v=9ad4d470"></script>
+  <script src="js/strings_data.js?v=b04826c8"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1354,7 +1356,7 @@
   <script src="js/ui-forged-fx.js?v=20261210-inventory-pool-v1"></script>
   <script src="js/ui-sound.js?v=20261210-bronze-chest-v1"></script>
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
-  <script src="js/ui.js?v=20261211-first-level-v1"></script>
+  <script src="js/ui.js?v=20261211-point-controls-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
   <script src="js/quest-guide.js?v=20261204-develop-merge-55db77f-b5eadd8"></script>

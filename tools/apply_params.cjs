@@ -25,7 +25,7 @@ const FILES = {
   combat: path.join(ROOT, 'js', 'combat.js'), item: path.join(ROOT, 'js', 'item.js'),
   player: path.join(ROOT, 'js', 'player.js'),
   save: path.join(ROOT, 'js', 'save.js'), renderer: path.join(ROOT, 'js', 'battle-renderer.js'),
-  chestUi: path.join(ROOT, 'js', 'ui-chest.js')
+  chestUi: path.join(ROOT, 'js', 'ui-chest.js'), ui: path.join(ROOT, 'js', 'ui.js')
 };
 const WRITE = process.argv.includes('--write');
 
@@ -468,6 +468,16 @@ for (const [key, name, first] of [['level', '每級獲得屬性點', 0], ['turn'
     if (!Number.isSafeInteger(value) || value < 0) throw new Error(name + '（' + turn + ' 轉）須為非負整數');
     objFieldML('data', '', key + turn, '1-成長經驗', name, turn - first, 'ATTRIBUTE_POINTS', 'ATTRIBUTE_POINTS');
   }
+}
+{
+  const name = '屬性投點操作';
+  const fields = ['smallStep', 'largeStep', 'smallUnlock', 'largeUnlock', 'perSecond', 'holdDelayMs'];
+  const values = fields.map((key, i) => Number(P('1-成長經驗', name, i)));
+  if (values.some(v => !Number.isSafeInteger(v) || v <= 0) || values[0] <= 1 ||
+      values[1] <= values[0] || values[3] < values[2] || values[4] > 1000) {
+    throw new Error(name + '的數值須為正整數，倍數須遞增、門檻不得遞減，每秒次數不得超過 1000');
+  }
+  fields.forEach((key, i) => objFieldML('ui', '', key, '1-成長經驗', name, i, 'ATTRIBUTE_POINT_UI', 'ATTRIBUTE_POINT_UI'));
 }
 // 功能解鎖條件（system_unlock 表；等級/轉生次數）
 {

@@ -1483,6 +1483,12 @@ function bindWorkerUiState() {
     }
     if (paintEquip && msg.name === 'header' &&
         equipRuneUiUnlocked(previousPanel || null) !== equipRuneUiUnlocked(msg.data)) renderDetail();
+    // 一般角色頁更新慢於連續投點。收到投點後的角色快照就更新餘額和增量，避免略過中間值。
+    if (msg.name === 'header' && UI.tab === 'char' && _attrPanelBuilt &&
+        isUiCommandPending('attribute-' + attributeCommandSeq) && msg.data && msg.data.player &&
+        !uiPanelRefreshScheduled && !uiRenderingSuspended()) {
+      renderAttributePoints($id('attr-panel'), msg.data.player, msg.data.stats, attributePointState(msg.data.player));
+    }
     releaseUiPendingByPanel(msg.name);
     if (paintEquip && msg.name === 'gems' && equipSlotPageModeFor(findSelItem())) renderDetail();
     if ((msg.name === 'gems' || msg.name === 'header') && UI.tab === 'gems' &&
@@ -3607,34 +3613,51 @@ function attributePointText(key, count) {
   return text + (AFFIX_POOL[key].pct ? '%' : '');
 }
 
+// game_parameters「屬性投點操作」。門檻採累計總額，與可用餘額分開。
+var ATTRIBUTE_POINT_UI = {
+  smallStep: 10, largeStep: 100, smallUnlock: 1000, largeUnlock: 10000,
+  perSecond: 10, holdDelayMs: 400
+};
+
 function attributePointControls(key) {
   if (!key || !attributePointValue(key)) return '';
   var label = AFFIX_POOL[key].name;
-  function button(delta, icon, tip) {
+  function button(delta, text, tip) {
     return '<button type="button" class="btn sm" data-point-delta="' + delta +
-      '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' + STR(icon) + '</button>';
+      '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' + esc(text) + '</button>';
+  }
+  function addButton(step) {
+    return button(step, step === 1 ? STR(2643) : STR(2645, step),
+      STR(2637, label, attributePointText(key, step), step));
   }
   return '<div class="attr-points" data-point-key="' + esc(key) + '" hidden>' +
-    button(0, 2641, STR(2635, label)) + button(-1, 2642, STR(2636, label)) +
-    button(1, 2643, STR(2637, label, attributePointText(key, 1))) + '<output></output></div>';
+    button(0, STR(2641), STR(2635, label)) + button(-1, STR(2642), STR(2636, label)) +
+    addButton(1) + addButton(ATTRIBUTE_POINT_UI.smallStep) + addButton(ATTRIBUTE_POINT_UI.largeStep) +
+    '<output></output></div>';
 }
 
 function renderAttributePoints(panel, player, activeStats, points) {
   var balance = $id('attribute-points');
   if (!balance || !player) return;
   var locked = bossFightConfigLocked();
+  var editing = balance.getAttribute('aria-expanded') === 'true';
+  var total = attributePointBudget(player);
+  var tier = total >= ATTRIBUTE_POINT_UI.largeUnlock ? 2 : total >= ATTRIBUTE_POINT_UI.smallUnlock ? 1 : 0;
   balance.hidden = false;
+  balance.classList.toggle('has-unspent', points.available > 0);
+  panel.classList.toggle('allocating', editing);
   setTextIfChanged(balance, STR(2634, fmtFull(points.available)));
   setAttrIfChanged(balance, 'title', STR(2638, attributePointsPerLevel(player.reincarnations || 0)));
   panel.pointControls.forEach(function (box) {
     var key = box.dataset.pointKey;
     var used = points.allocated[key] || 0;
-    var hidden = !points.available && !used;
-    var capped = !hidden && attributePointRoom(key, activeStats) === 0;
+    var hidden = !editing && !used;
+    var capped = editing && attributePointRoom(key, activeStats) === 0;
     // 面板每秒更新多次。裝備變更只需重繪受上限影響的列，長按時只更新變動項。
     var disabled = locked || !points.available || capped;
     if (box.hidden === hidden && box.pointCount === used && box.pointLocked === locked &&
-        box.pointDisabled === disabled && box.pointCapped === capped) return;
+        box.pointDisabled === disabled && box.pointCapped === capped && box.pointTier === tier) return;
+    box.pointTier = tier;
     box.pointCount = used;
     box.pointLocked = locked;
     box.pointDisabled = disabled;
@@ -3644,9 +3667,12 @@ function renderAttributePoints(panel, player, activeStats, points) {
     if (hidden) return;
     var buttons = box.querySelectorAll('button');
     buttons[0].disabled = buttons[1].disabled = locked || !used;
-    buttons[2].disabled = disabled;
-    setAttrIfChanged(buttons[2], 'title', capped
-      ? STR(2644, AFFIX_POOL[key].name.replace(/%$/, '')) : buttons[2].getAttribute('aria-label'));
+    for (var i = 2; i < buttons.length; i++) {
+      buttons[i].hidden = i > 2 + tier;
+      buttons[i].disabled = disabled;
+      setAttrIfChanged(buttons[i], 'title', capped
+        ? STR(2644, AFFIX_POOL[key].name.replace(/%$/, '')) : buttons[i].getAttribute('aria-label'));
+    }
     var output = box.querySelector('output');
     var gain = attributePointText(key, used);
     setTextIfChanged(output, used ? '+' + gain : '');
@@ -3662,13 +3688,8 @@ function stopAttributeHold(event) {
   attributeHold = null;
 }
 
-function attributeHoldRate(elapsedMs, remaining) {
-  var ramp = clamp((elapsedMs - 400) / 1600, 0, 1);
-  return 10 + (Math.max(10, remaining * 0.1) - 10) * ramp;
-}
-
 function sendAttributeDelta(key, delta, hold) {
-  // 每批各自等待 header，讓快速連點不因上一批尚未繪製而漏掉。
+  // 每次操作都要求新的角色快照，畫面逐次顯示實際扣點。
   sendUiCommand('player.adjustAttribute', { key: key, delta: delta }, {
     keys: ['attribute-' + (++attributeCommandSeq)], panels: ['header']
   }).then(function (result) {
@@ -3676,9 +3697,8 @@ function sendAttributeDelta(key, delta, hold) {
     if (!result || typeof result !== 'object') { stopAttributeHold(); return; }
     if (delta > 0 && hold.previous === result.allocated) { stopAttributeHold(); return; }
     hold.previous = result.allocated;
-    hold.remaining = delta > 0 ? result.available : result.allocated;
     hold.waiting = false;
-    if (!hold.remaining) stopAttributeHold();
+    if (!(delta > 0 ? result.available : result.allocated)) stopAttributeHold();
   }).catch(function (error) {
     if (hold && hold === attributeHold) stopAttributeHold();
     reportUiCommandFailure(STR(2639), error, ['header']);
@@ -3690,37 +3710,43 @@ function repeatAttributeHold() {
   if (!h) return;
   if (document.hidden || UI.tab !== 'char' || h.button.disabled || !h.button.getClientRects().length ||
       bossFightConfigLocked()) { stopAttributeHold(); return; }
-  var now = performance.now();
-  // 依經過時間累積小數點，慢幀不補發一長串指令。每次只允許一筆長按指令在途。
-  var dt = Math.min(150, Math.max(0, now - h.last));
-  h.last = now;
-  h.credit += attributeHoldRate(now - h.start, h.remaining) * dt / 1000;
-  var count = Math.min(h.remaining, Math.floor(h.credit));
-  if (count && !h.waiting) {
-    h.credit -= count;
+  // 每拍只送一次按鈕本身的步長。慢幀跳過錯過的拍，不累積成一大筆。
+  if (!h.waiting) {
     h.waiting = true;
-    sendAttributeDelta(h.key, count * h.direction, h);
+    sendAttributeDelta(h.key, h.delta, h);
   }
-  h.timer = setTimeout(repeatAttributeHold, 50);
+  var now = performance.now();
+  var interval = 1000 / ATTRIBUTE_POINT_UI.perSecond;
+  h.nextAt += interval;
+  if (h.nextAt <= now) h.nextAt = now + interval;
+  h.timer = setTimeout(repeatAttributeHold, Math.ceil(h.nextAt - now));
 }
 
 function bindAttributePoints(panel) {
   if (panel.dataset.pointsBound) return;
   panel.dataset.pointsBound = '1';
+  var balance = $id('attribute-points');
+  balance.addEventListener('click', function () {
+    var header = uiHeaderPanelSnapshot();
+    if (!header || !header.player) return;
+    stopAttributeHold();
+    balance.setAttribute('aria-expanded', String(balance.getAttribute('aria-expanded') !== 'true'));
+    renderAttributePoints(panel, header.player, header.stats, attributePointState(header.player));
+  });
   panel.addEventListener('pointerdown', function (e) {
     var button = e.target.closest('[data-point-delta]');
     if (!button || e.button !== 0 || !e.isPrimary || button.disabled) return;
-    var direction = Number(button.dataset.pointDelta);
-    if (!direction) return;
+    var delta = Number(button.dataset.pointDelta);
+    if (!delta) return;
     stopAttributeHold();
     var key = button.parentElement.dataset.pointKey;
-    var start = performance.now();
     button.setPointerCapture(e.pointerId);
     var hold = attributeHold = {
-      button: button, key: key, direction: direction, pointerId: e.pointerId, start: start,
-      last: start + 400, remaining: 0, waiting: true, credit: 1, timer: setTimeout(repeatAttributeHold, 400)
+      button: button, key: key, delta: delta, pointerId: e.pointerId, waiting: true,
+      nextAt: performance.now() + ATTRIBUTE_POINT_UI.holdDelayMs,
+      timer: setTimeout(repeatAttributeHold, ATTRIBUTE_POINT_UI.holdDelayMs)
     };
-    sendAttributeDelta(key, direction, hold);
+    sendAttributeDelta(key, delta, hold);
   });
   panel.addEventListener('click', function (e) {
     var button = e.target.closest('[data-point-delta]');
