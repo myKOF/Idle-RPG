@@ -265,4 +265,5 @@ function main() {
     '（' + rows.length + ' 列 × ' + width + ' 欄）');
 }
 
-main();
+module.exports = { cleanNum };
+if (require.main === module) main();

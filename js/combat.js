@@ -1684,6 +1684,19 @@ var ENEMY_FRENZY_INTERVAL_SEC = 1;
 var ENEMY_FRENZY_STEP_PCT = 1;
 var ENEMY_FRENZY_FAST_COUNT_THRESHOLD = 30;
 var ENEMY_FRENZY_FAST_MULTIPLIER = 2;
+// game_parameters 的百分比以倍率存放，依 Zones 順序套用到地圖識別碼。
+var FIELD_FRENZY_NORMAL = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1, god_battlefield: 1, god_chaos: 1, god_sanctuary: 1
+};
+var FIELD_FRENZY_ELITE = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1, god_battlefield: 1, god_chaos: 1, god_sanctuary: 1
+};
+var FIELD_FRENZY_BOSS = {
+    desert: 1, Icefield: 1, mist_forest: 1, lava_mountain: 1, swamp: 1,
+    thunder_peak: 1, undead_mountains: 1, god_battlefield: 1, god_chaos: 1, god_sanctuary: 1
+};
 /* 只有離玩家這個距離（米，中心距離）以內的敵人才會累積狂暴化；遠處的敵人計時暫停，
    不會因為遲遲沒進入視野就一路增強。走出範圍不歸零，回到範圍內從原本的進度繼續。 */
 var ENEMY_FRENZY_RANGE_M = 60;
@@ -1698,6 +1711,13 @@ function enemyFrenzyInRange(m) {
 
 function enemyFrenzyPct(m, now) {
     return m && Number.isFinite(m._frenzyPct) ? m._frenzyPct : 0;
+}
+
+function enemyFrenzySpeed(m) {
+    if (m.towerBoss) return 1;
+    var zone = (typeof G !== 'undefined' && G && G.stage && G.stage.zone) || 'desert';
+    var speeds = m.isBoss ? FIELD_FRENZY_BOSS : (m.elite ? FIELD_FRENZY_ELITE : FIELD_FRENZY_NORMAL);
+    return Number.isFinite(speeds[zone]) ? speeds[zone] : 1;
 }
 
 function tickEnemyFrenzy(enemies, now) {
@@ -1725,7 +1745,7 @@ function tickEnemyFrenzy(enemies, now) {
         var steps = Math.floor(age / ENEMY_FRENZY_INTERVAL_SEC + 1e-9);
         var previous = m._frenzySteps || 0;
         if (steps > previous) {
-            m._frenzyPct = enemyFrenzyPct(m, now) + (steps - previous) * increment;
+            m._frenzyPct = enemyFrenzyPct(m, now) + (steps - previous) * increment * enemyFrenzySpeed(m);
             m._frenzySteps = steps;
         }
     }

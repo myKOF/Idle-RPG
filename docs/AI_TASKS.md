@@ -1,3 +1,11 @@
+## FIELD-FRENZY-20261211 — 野外敵人依場景設定狂暴化速度
+
+- Owner 為 Codex，Done。依 Zones 順序在 game_parameters 加入普通 NPC、菁英 NPC、野外 BOSS 三列，編號 313～315，預設各場景 100%。沿用原有寬限、距離、交戰人數加速與塔戰規則。前置為既有參數套用流程與狂暴累積，已完成 fetch、逐檔預檢及 Excel 獨占檢查。
+- 允許修改 game_parameters Excel／CSV、tools/apply_params.cjs、js/combat.js、js/worker/sim.worker.js 與 js/bridge.js 及 index.html 的快取、tests/enemy-frenzy.test.cjs、game_formula.md、LV_upgrade_system.md 及本段。依使用者補充，併入 tools/config_tables.cjs 與 tools/xlsx_to_csv.cjs 的參數表浮點尾數處理、js/data.js 的太古權重及 tests/ancient-affix.test.cjs，同步核對各列合計。排除其他配置、解鎖、存檔、Worker 協議、素材及分支整合。
+- 原生 Excel 重開及 4,915 條公式檢查通過，261 列與 CSV 逐格一致。移除數值文字的浮點尾數，保留洗煉指數 0.3333。太古詞條權重以最大餘數法保留至小數第三位，每列合計 100%，單項差異小於 0.0006 個百分點。
+- 30 格不同倍率、地圖反序、6 組非法輸入、Worker 實戰與封魔塔隔離均通過。預設值與 f32e29bc 的 10 場景三敵種實戰結果相同。670 個參數錨點與 620 個數值擾動、Build 822 檔通過。相關測試 61 項中 60 項通過，太古精華掉落率預期 6、實際 2.5 的失敗在 f32e29bc 亦重現。未變更掉落表。
+- 小數整理前啟動的全庫測試（`node --test --test-timeout=120000 --test-reporter=tap "tests/*.test.cjs"`）共 6,003 通過、827 失敗、2 略過，含執行 40 分鐘後停止的 sync-auto-conflicts。整理後重跑 Excel／CSV 一致性通過，最終狂暴化及快取測試 13 項通過。未合併或推送，交使用者審閱。
+
 ## ATTRIBUTE-POINTS-20261211 — 角色屬性投點
 
 - Owner 為 Codex，Done。每級 1 點、每轉 100 點，初始僅力量、敏捷、智力、體質開放，各加 1 基礎值。每輪從 1 級起算，舊角色依進度及現行參數補足，轉生保留分配。支援單項加減、長按加速、重置和轉生預告。

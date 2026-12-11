@@ -212,7 +212,7 @@ function parseSharedStrings(xml) {
   });
   return out;
 }
-function parseSheet(xml, shared) {
+function parseSheet(xml, shared, formatNumber) {
   xml = stripNsPrefix(xml);
   const rows = [];
   xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g, (m, rowAttr, inner) => {
@@ -230,7 +230,7 @@ function parseSheet(xml, shared) {
       if (t === 's') { if (vm) val = shared[parseInt(vm[1], 10)] || ''; }
       else if (t === 'inlineStr') { let s = ''; body.replace(/<t[^>]*>([\s\S]*?)<\/t>/g, (x, y) => { s += y; return ''; }); val = decodeXml(s); }
       else if (t === 'str') { if (vm) val = decodeXml(vm[1]); }
-      else { if (vm) val = vm[1]; }
+      else if (vm) val = formatNumber && (!t || t === 'n') ? formatNumber(vm[1]) : vm[1];
       cells[colIndex(refM[1])] = val; return '';
     });
     rows[rowIdx] = cells; return '';
@@ -238,7 +238,7 @@ function parseSheet(xml, shared) {
   for (let r = 0; r < rows.length; r++) if (!rows[r]) rows[r] = [];
   return rows;
 }
-function resolveFirstSheetPath(entries) {
+function resolveFirstSheet(entries) {
   const wb = stripNsPrefix(entries['xl/workbook.xml'] ? entries['xl/workbook.xml'].toString('utf8') : '');
   const rels = stripNsPrefix(entries['xl/_rels/workbook.xml.rels'] ? entries['xl/_rels/workbook.xml.rels'].toString('utf8') : '');
   const relMap = {};
@@ -251,19 +251,23 @@ function resolveFirstSheetPath(entries) {
   });
   const sheets = [];
   wb.replace(/<sheet\b[^>]*\/?>/g, (tag) => {
-    const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1] || ''; sheets.push({ rid }); return '';
+    const rid = (/r:id="([^"]+)"/.exec(tag) || [])[1] || '';
+    const name = (/\bname="([^"]*)"/.exec(tag) || [])[1] || '';
+    sheets.push({ rid, name }); return '';
   });
   const chosen = sheets[0]; if (!chosen) throw new Error('xlsx 無工作表');
   let target = relMap[chosen.rid]; if (!target) throw new Error('找不到工作表關聯');
   target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
-  return 'xl/' + target;
+  return { path: 'xl/' + target, name: chosen.name };
 }
 function readXlsxRows(xlsxPath) {
   const buf = fs.readFileSync(xlsxPath);
   const entries = readZipEntries(buf);
   const shared = parseSharedStrings(entries['xl/sharedStrings.xml'] ? entries['xl/sharedStrings.xml'].toString('utf8') : '');
-  const sheetPath = resolveFirstSheetPath(entries);
-  const rows = parseSheet(entries[sheetPath].toString('utf8'), shared);
+  const sheet = resolveFirstSheet(entries);
+  // 參數表與專用 CSV 匯出器共用數值格式，避免 Excel 公式快取帶入浮點尾數。
+  const formatNumber = sheet.name === 'game_parameters' ? require('./xlsx_to_csv.cjs').cleanNum : null;
+  const rows = parseSheet(entries[sheet.path].toString('utf8'), shared, formatNumber);
   const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
   return rows.map(r => { const o = []; for (let c = 0; c < width; c++) o.push(r[c] == null ? '' : r[c]); return o; });
 }
