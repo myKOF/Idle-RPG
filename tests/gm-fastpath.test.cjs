@@ -95,6 +95,33 @@ test('FastPath 本地直譯：材料與貨幣（金幣、碎片、精華、魔�
   assert.deepEqual(Array.from(ai.parseFastPath('加魔塵20000')), ['dust 20000']);
 });
 
+test('神性之石沿用dust指令，支援數量前後、顆數、中文單位與扣減', () => {
+  const ai = loadAiKeyContext();
+  for (const [text, expected] of [
+    ['加神性之石1000', 'dust 1000'],
+    ['請幫我加神性之石1.5萬顆', 'dust 15000'],
+    ['給我100顆神性之石', 'dust 100'],
+    ['神性之石 100', 'dust 100'],
+    ['加2億神性之石', 'dust 200000000'],
+    ['扣除神性之石20顆', 'dust -20'],
+    ['減少25顆神性之石', 'dust -25'],
+    ['神性之石-10', 'dust -10'],
+    ['加魔塵100', 'dust 100'],
+    ['加dust100', 'dust 100']
+  ]) assert.deepEqual(Array.from(ai.parseFastPath(text) || []), [expected], text);
+});
+
+test('神性之石支援多材料共用數量及複合句，未完整辨識不部分執行', () => {
+  const ai = loadAiKeyContext();
+  assert.deepEqual(Array.from(ai.parseFastPath('金幣、裝備碎片、附魔精華、神性之石各加1000億個') || []),
+    ['gold 100000000000', 'scrap 100000000000', 'essence 100000000000', 'dust 100000000000']);
+  assert.deepEqual(Array.from(ai.parseFastPath('加神性之石100顆，然後加金幣200') || []), ['dust 100', 'gold 200']);
+  for (const text of ['不要加神性之石100顆', '加神性之石100顆嗎？', '加神性之石100顆但不要扣金幣',
+    '加神性之石100顆，然後做未知操作', '加神性之石', '加神性之石abc', '扣除神性之石-10顆']) {
+    assert.equal(ai.parseFastPath(text), null, text);
+  }
+});
+
 test('FastPath 本地直譯：常用功能（技能滿級、鑲滿寶石、等級、背包、無敵）', () => {
   const ai = loadAiKeyContext();
   assert.deepEqual(Array.from(ai.parseFastPath('全技能滿級')), ['skillmax all']);

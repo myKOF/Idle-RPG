@@ -19,7 +19,7 @@
   ];
   var TRANSLATIONS_KEY = 'idle_rpg_gm_translations';
   // GM指令契約／翻譯規則變動時升版，避免重用舊語意。
-  var TRANSLATIONS_VERSION = 6;
+  var TRANSLATIONS_VERSION = 7;
   var TRANSLATIONS_TTL_MS = 7 * 86400000;
   var TRANSLATIONS_LIMIT = 32;
   var translationMemory = [];
@@ -307,7 +307,7 @@
   function getNaturalPresets() {
     if (!isInternal()) return [];
     return [
-      { label: '常用材料', prompt: '金幣、裝備碎片、附魔精華、魔塵各加1000億個' },
+      { label: '常用材料', prompt: '金幣、裝備碎片、附魔精華、神性之石各加1000億個' },
       { label: '神話全套', prompt: '加全身強化+50神話4太古裝備' },
       { label: '鑲滿10級', prompt: '全身鑲滿10級寶石' },
       { label: '技能滿級', prompt: '技能全部滿級' },
@@ -346,14 +346,14 @@
   // 僅完整匹配已知資源名稱，避免數字以外的需求被忽略。
   function parseFastResources(text) {
     var s = normalizeFastClause(text);
-    var names = '(?:金幣|錢|裝備碎片|碎片|附魔精華|精華|魔塵|gold|scrap|essence|dust)';
+    var names = '(?:金幣|錢|裝備碎片|碎片|附魔精華|精華|神性之石|魔塵|gold|scrap|essence|dust)';
     var amount = '([+-]?\\d+(?:\\.\\d+)?\\s*[兆億萬千百kmb]?)';
     var list = '(' + names + '(?:\\s*[、和與及,，]\\s*' + names + ')*)';
-    var m = s.match(new RegExp('^(加|增加|給我|獲得|扣除|減少|扣)?\\s*' + list + '\\s*(?:各)?\\s*(加|增加|扣除|減少|扣)?\\s*' + amount + '\\s*(?:個|枚|份)?$', 'i'));
+    var m = s.match(new RegExp('^(加|增加|給我|獲得|扣除|減少|扣)?\\s*' + list + '\\s*(?:各)?\\s*(加|增加|扣除|減少|扣)?\\s*' + amount + '\\s*(?:個|顆|枚|份)?$', 'i'));
     var resources, raw, verb;
     if (m) { resources = m[2]; raw = m[4]; verb = (m[1] || '') + (m[3] || ''); }
     else {
-      m = s.match(new RegExp('^(加|增加|給我|獲得|扣除|減少|扣)?\\s*' + amount + '\\s*(?:個|枚|份)?\\s*' + list + '$', 'i'));
+      m = s.match(new RegExp('^(加|增加|給我|獲得|扣除|減少|扣)?\\s*' + amount + '\\s*(?:個|顆|枚|份)?\\s*' + list + '$', 'i'));
       if (!m) return null;
       resources = m[3]; raw = m[2]; verb = m[1] || '';
     }
@@ -455,7 +455,7 @@
     }
     s = s.replace(/(\d)\s*(?:個|顆|點)$/, '$1');
 
-    // 1. 貨幣與材料：金幣 / 碎片 / 精華 / 魔塵
+    // 1. 貨幣與材料：金幣 / 碎片 / 精華 / 神性之石（舊稱魔塵）
     var mGold = s.match(/^(?:加|增加|給我|獲得)?\s*(?:金幣|錢|gold)\s*([+-]?\d+[\w億萬千kmb]*)$/i) ||
                 s.match(/^(?:加|增加|給我|獲得)?\s*([+-]?\d+[\w億萬千kmb]*)\s*(?:金幣|錢|gold)$/i);
     if (mGold) {
@@ -477,8 +477,8 @@
       if (esVal !== null) return 'essence ' + esVal;
     }
 
-    var mDust = s.match(/^(?:加|增加|給我|獲得)?\s*(?:魔塵|dust)\s*([+-]?\d+[\w億萬千kmb]*)$/i) ||
-                s.match(/^(?:加|增加|給我|獲得)?\s*([+-]?\d+[\w億萬千kmb]*)\s*(?:魔塵|dust)$/i);
+    var mDust = s.match(/^(?:加|增加|給我|獲得)?\s*(?:神性之石|魔塵|dust)\s*([+-]?\d+[\w億萬千kmb]*)$/i) ||
+                s.match(/^(?:加|增加|給我|獲得)?\s*([+-]?\d+[\w億萬千kmb]*)\s*(?:神性之石|魔塵|dust)$/i);
     if (mDust) {
       var duVal = parseChineseNum(mDust[1]);
       if (duVal !== null) return 'dust ' + duVal;
@@ -676,7 +676,7 @@
       '   - gold <數量>：加金幣（中文單位請換算為整數，例如 1000億 -> 100000000000，10萬 -> 100000，負數為扣除）\n' +
       '   - scrap <數量>：加裝備碎片（例如 1000億 -> 100000000000）\n' +
       '   - essence <數量>：加附魔精華\n' +
-      '   - dust <數量>：加魔塵\n' +
+      '   - dust <數量>：加神性之石（舊稱魔塵），例如「加神性之石100顆」→dust 100；負數為扣除\n' +
       '2. 裝備與套裝（全身 13 件部位）：\n' +
       '   - equipset <品質> [裝備等級] [強化等級] [太古數] [wear/inv]\n' +
       '     * 品質 key：common(普通/0), uncommon(精良/1), rare(稀有/2), unique(獨特/3), epic(史詩/4), legendary(傳說/5), mythic(神話/6), genesis(創世/7), godforged(神鑄創世/8), chaos(混沌/9), chaosGodforged(神鑄混沌/10)\n' +

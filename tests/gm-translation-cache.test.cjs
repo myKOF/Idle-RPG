@@ -13,13 +13,57 @@ const success = (commands = ['modequip weapon atkFlat 50000']) => ({ ok: true, j
   candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(commands) }] } }]
 }) });
 
+test('神性之石無金鑰經GM面板送往真Worker並增減dust庫存', async () => {
+  const { createEngine } = require('../scripts/sim/engine.js');
+  const engine = createEngine({ seed: 125 }).boot(null);
+  engine.ctx.setCombatPaused(true);
+  engine.ctx.location.hostname = 'localhost';
+  engine.ctx.G.player.dust = 10;
+  const before = JSON.parse(JSON.stringify(engine.ctx.G.player));
+  const env = setup();
+  delete env.storage.idle_rpg_gemini_api_key;
+  env.ctx.worker = async (name, payload) => engine.cmd(name, payload).result;
+  env.type('請幫我加神性之石1.5萬顆'); await flush();
+  assert.equal(env.calls.length, 0);
+  assert.equal(env.sent.length, 1);
+  assert.equal(env.sent[0].name, 'gm.exec');
+  assert.equal(env.sent[0].line, 'dust 15000');
+  assert.equal(engine.ctx.G.player.dust, 15010);
+  assert.match(env.status.textContent, /增加/);
+  env.type('扣除20000顆神性之石'); await flush();
+  assert.equal(env.calls.length, 0);
+  assert.equal(engine.ctx.G.player.dust, 0);
+  assert.match(env.status.textContent, /扣除/);
+  const after = JSON.parse(JSON.stringify(engine.ctx.G.player));
+  delete before.dust; delete after.dust;
+  assert.deepEqual(after, before);
+});
+
+test('神性之石雲端提示沿用dust，舊版錯譯快取失效且常用材料採新名稱', async () => {
+  const env = setup();
+  const text = '協助提供神性之石100顆';
+  env.ai.rememberNaturalCommand(text, ['essence 100']);
+  const old = JSON.parse(env.storage[CACHE]);
+  assert.equal(old.version, 7);
+  old.entries.forEach(entry => { entry.signature = entry.signature.replace(/^7:/, '6:'); });
+  old.version = 6;
+  env.storage[CACHE] = JSON.stringify(old);
+  assert.equal(env.ai.getCachedNaturalCommand(text), null);
+  env.ctx.respond = async () => success(['dust 100']);
+  assert.deepEqual(Array.from(await env.ai.parseNaturalCommand(text)), ['dust 100']);
+  const request = JSON.stringify(JSON.parse(env.calls[0].options.body));
+  assert.match(request, /dust <數量>：加神性之石/);
+  assert.match(request, /舊稱魔塵/);
+  assert.match(env.ai.getNaturalPresets()[0].prompt, /神性之石/);
+});
+
 test('護手洗出命中率無金鑰本機解析，舊版hitFlat快取失效', async () => {
   const env = setup();
   const text = '把護手部位洗出命中率屬性';
   env.ai.rememberNaturalCommand(text, ['modequip gloves hitFlat 1']);
   const old = JSON.parse(env.storage[CACHE]);
   old.version = 4;
-  old.entries.forEach(entry => { entry.signature = entry.signature.replace(/^6:/, '4:'); });
+  old.entries.forEach(entry => { entry.signature = entry.signature.replace(/^7:/, '4:'); });
   env.storage[CACHE] = JSON.stringify(old);
   assert.equal(env.ai.getCachedNaturalCommand(text), null);
   delete env.storage.idle_rpg_gemini_api_key;
@@ -71,7 +115,7 @@ test('雲端使用品質條件與具名替換時才送Worker，成功後保留�
   assert.equal(env.sent.length, 1);
   assert.match(env.sent[0].line, /^modequip worn:ring:chaos replace 物理攻擊 cdr ancient/);
   const cache = JSON.parse(env.storage[CACHE]);
-  assert.equal(cache.version, 6);
+  assert.equal(cache.version, 7);
   assert.equal(cache.entries[0].commands[0], 'modequip worn:ring:chaos replace 物理攻擊 cdr ancient');
 });
 
@@ -322,7 +366,7 @@ test('詞條規則升版後，舊版追加語意的翻譯快取失效', () => {
   const env = setup();
   env.ai.rememberNaturalCommand(prompt, ['modequip weapon lifesteal 100']);
   const data = JSON.parse(env.storage[CACHE]);
-  assert.equal(data.version, 6);
+  assert.equal(data.version, 7);
   data.version = 1;
   env.storage[CACHE] = JSON.stringify(data);
   assert.equal(env.ai.getCachedNaturalCommand(prompt), null);

@@ -1,3 +1,14 @@
+## GM-DIVINITY-STONE-20261212 — GM辨識神性之石
+
+- Owner：Codex；Done，單人處理。使用者要求GM指令辨識神性之石；前置為既有dust庫存、白話材料解析與Worker執行流程。
+- 允許js/ai-key-setting.js、index.html對應腳本快取、tests/gm-fastpath.test.cjs、tests/gm-translation-cache.test.cjs、GM_command.md、LV_upgrade_system.md及本段。補上新材料名稱、保留魔塵／dust舊稱、數量前後與顆數／中文單位、複合材料及雲端提示／翻譯快取；禁止變更庫存欄位、玩法數值、存檔／協議、配置／素材及其他進行中任務，不合併或推送。
+- 已fetch及逐檔衝突預檢。Claude的index.html修改style／String／auto-perf／renderer／UI，本項只改ai-key-setting獨立載入行，無語意相依；包含本副本神鑄品質案快取的三方合併試跑退出0，分段處理與提交。保留神鑄品質案的所有未提交內容。
+- 驗收：新增辨識回歸修前失敗、修後通過；GM面板無金鑰送出正確dust指令、實際Worker庫存與扣減、否定／疑問／未完整辨識不部分執行、舊稱相容、雲端提示與舊翻譯快取失效。執行相關GM／快取回歸、Build、String與Git差異檢查後獨立Commit，交使用者審閱整合。
+- 實作：兩條既有材料解析路徑新增神性之石別名，多材料解析接受數量前後的「顆」，沿用dust及最低0的扣減規則。常用材料與雲端提示改用正式名稱，翻譯快取由6升7，首頁僅更新ai-key-setting版本；GM手冊與LV同步。本案共7檔，未修改配置、玩家顯示文字或素材，素材庫無需提交。
+- 回歸：修改前相關74項全過；新增4項神性之石專項修前全敗、修後全過。最終指令`node --test --test-concurrency=4 --test-reporter=spec tests/gm-fastpath.test.cjs tests/gm-translation-cache.test.cjs tests/gm-command.test.cjs tests/gm-natural-timeout.test.cjs tests/vfx-editor-cache-versions.test.cjs`，78/78通過，無略過。GM面板實際送出gm.exec至正式Worker，dust由10加15000成15010，扣20000歸0，其他玩家資料一致；不需金鑰且未發雲端請求。雲端提示使用模擬回應檢查契約，未連實際API。
+- 唯讀檢查：AI_RULES／AGENTS／Workflow／Codex與任務紀錄、js/gm.js／gm_exec.js、bridge／sim.worker載入鏈、scripts/sim/engine.js、神鑄品質與GM回歸、build_check及衝突工具。String掃描寫死顯示文字0，Git差異檢查與最後index三方試跑通過；無畫面瀏覽器檢查無殘留。本次未啟動瀏覽器／Excel／擷取session、未讀真人存檔。另一神鑄案已獨立提交4b9d25ab，本案保持獨立。
+- 交付：`npm.cmd run build`831檔全過，`node tools/string-table/build_string_csv.cjs --check`寫死顯示文字0，Git差異及自我檢查通過。修改清單為本段7檔；完整測試命令及未修改但查核檔案如上。沒有本項未完成的程式修改，已知限制為未做實機瀏覽器或實際雲端API驗收、未跑全庫；可由使用者審閱合併，建議重載遊戲後輸入範例驗收。不合併或推送develop／main；獨立Commit為本段所在`[Codex] fix: GM指令支援神性之石名稱`，SHA見交付。
+
 ## FORGE-QUALITY-HISTORY-20261212 — 補齊取得品質紀錄與混沌頁籤
 
 - Owner：Codex；Done，單人處理。使用者授權修正直接進熔爐自動分解與舊檔補掃描，並確認原裝備由GM新增；一併修正GM單件／套裝（含自動穿戴）發裝的品質紀錄，維持首次取得創世／混沌才顯示品質頁。
