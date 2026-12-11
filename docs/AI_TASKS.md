@@ -1,3 +1,12 @@
+## SYNC-ALL-AI-20261211 — 整合開箱效能、屬性介面與模擬投點策略
+
+- Owner：Codex，整合。使用者輸入 `1`；起點 develop `0087de6c7f19dd291b225e2b8748fdbd5cebdb4c`，三個固定AI工作區皆乾淨。先合併 Codex `16f3e276e24960180df482ec525822ced774c9ab` 的5筆開箱／屬性／平衡更新，原合併樹與來源樹 `dfcefaa6adc9f7e304c46ebc261c69c44752a773` 相同，建立 `f0747009`。再合併 Claude `a61ae8ea9ad342c56141820bcc6ae038d03225a8` 的2筆屬性投點策略更新；文字合併乾淨，原整合樹與試跑 `45d6821edfef245a19ebe7eb8b12cfa0ee0d9fac` 一致。
+- 保留批次開箱與直接傳輸獎勵、每輪首級屬性點、倍數與連投介面、最新平衡設定，以及Claude依生存／傷害評估並一次全投的策略。合併測試發現Claude尚預期0轉200級199點，而既有使用者首級規則已改為200點；只把sim-attribute-plan兩個舊期待同步至新規則，並新增「可用點數一次全投後為0」斷言。試算不改狀態、指令接受與逐筆扣點／入帳檢查均保留，沒有改動玩法或來源表來配合測試。
+- Codex驗證：17份屬性／寶箱／參數／Worker／快取／字串回歸153項152過1敗；唯一attribute-points上限期待4而實際2004，在未修改的Codex來源獨立重現。`npm.cmd run build`824檔通過後才合併Claude。Claude原分支屬性策略專項7/7，整合更新斷言後屬性策略及UI14/14。
+- 最終指令：`node --test --test-concurrency=6 tests/sim-attribute-plan.test.cjs tests/sim-policy-smoke.test.cjs tests/sim-command-coverage.test.cjs tests/policy-keys.test.cjs tests/chest-batch-perf.test.cjs tests/worker-protocol.test.cjs tests/ui-worker-panels.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/attribute-points-ui.test.cjs tests/reincarnate-gate.test.cjs`75項74過1敗。唯一ui-worker-panels為背包舊原碼正規式，同樣在未修改的Codex來源重現；未放寬該斷言。所有策略各0.5小時煙霧測試通過。第二次`npm.cmd run build`825檔通過，最後調整測試另通過node --check及Git差異檢查。未跑全庫或重新開啟真人存檔／實機長時驗收。
+- 配置：Chest／Equipment_Affix生成器乾跑0語意變更，676個參數一致、0待改／錨點問題；擾動626個數值後676個錨點各命中一次。String2628條／b04826c8同步，寫死文字0。唯讀檢查共通規範／Workflow／Codex、各來源提交與工作區、屬性預算／分配、模擬面板及指令、同步／生成／Build工具與素材庫。驗證記錄位於`logs/merge-20261211/`，保留合併前後與兩項來源既有失敗基準。
+- 本段所在整合提交為 `[Codex] merge: 整合Claude屬性投點策略並同步首級規則`；正常BAT（-NoAutoResolve）接續素材庫同步、所有可同步來源祖先核對、develop推送及三個固定AI工作區回同步，最終SHA／狀態見本次報告。明確隔離`codex/background-catchup`（`08013b4db0e3f03f336810a128cd801547f89f6d`）保持，歷史瓦爾格分支已在主線歷史內，不發布main。兩項來源既有回歸失敗另依最新規格處理，本輪整合沒有新增已知功能問題。
+
 ## ATTRIBUTE-UI-20261211 — 屬性點開關與倍數投點
 
 - Codex 已完成。角色頁按可用點數展開或收起操作，餘額大於零時持續閃爍。依總額開放 ×10、×100，長按各步長逐次送出，角色快照到達就更新餘額與加成。沿用原有單項退點、上限、戰鬥鎖與存檔。同步樣式、入口快取、String、game_parameters、參數工具、規則文件、投點及參數測試。只提交參數表新增的 316，保留工作區第 277、313～315 筆與其他數值修改。

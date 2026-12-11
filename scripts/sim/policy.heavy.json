@@ -24,7 +24,8 @@
     "fieldLoad",
     "gearTier",
     "towerFarm",
-    "enhStash"
+    "enhStash",
+    "attrPlan"
   ],
   "enhanceStash": {
     "panel": "panels.enhStash",
@@ -2024,6 +2025,35 @@
       "why": "player_strategy.md §5：①真言優先（手上符文湊得齊、類型符合的最高階真言）②其餘空孔補滿最高階符文③合成只在升階後該符文仍留有5顆以上時才做。首飾的打寶真言（preferWords）優先於其他真言，必要時抹除擋路的符文。規則（孔數、真言適用的裝備、合成上限階、抹除費用）全部取自遊戲面板 panels.rune，策略不自己抄"
     },
     {
+      "id": "attr-alloc",
+      "everySec": 60,
+      "cmd": "player.adjustAttribute",
+      "attributePlan": {
+        "panel": "panels.attrPlan",
+        "batchFrac": 1,
+        "danger": {
+          "deaths": "panels.battle.lootStats.sources.field.deaths",
+          "windowMin": 60,
+          "maxDeaths": 3,
+          "best": "panels.battle.stage.best",
+          "zone": "panels.battle.stage.zone"
+        },
+        "special": {
+          "keys": [
+            "gemEff",
+            "enhanceSuccess",
+            "xpBonus",
+            "loot",
+            "luck"
+          ],
+          "fromReinc": 2,
+          "share": 0.2
+        }
+      },
+      "依據": "使用者 2026-12-11：「生存不夠補生存，夠的話就補傷害，特殊屬性例如經驗值或是寶石鑲嵌率這種，在初期屬性點數較少的情況下效果很低不建議投放，但是中後期開始也納入選擇，至少應該在2轉或3轉後再納入」。掛不住（與技能生存群組同一把尺）投生存增幅最高的、掛得住投輸出增幅最高的；2 轉起掛得住時先把總點數 20% 投到特殊屬性（gemEff→enhanceSuccess→xpBonus→loot→luck 依序，到上限換下一項；20% 是待確認的詮釋）",
+      "投點量_依據": "使用者 2026-12-11：「直接全投吧，不用先投1/4之類的，反正隨時能改，而且沒成本的」——可用點數一次全投給這一輪增幅最高的那項（受該項上限限制，到上限的下一輪換別項）"
+    },
+    {
       "id": "skill-plan",
       "everySec": 60,
       "cmd": "skill2.learn",
@@ -3424,6 +3454,53 @@
         }
       },
       "依據": "權重是策略詮釋（§7 只說第 2 套重 BOSS 傷害與抗性＋生命護盾、第 3 套重菁英），數字待設計者審"
+    },
+    "attrPlan": {
+      "keys": [
+        "hpFlat",
+        "hpPct",
+        "vit",
+        "hpRegen",
+        "defFlat",
+        "defPct",
+        "mdefFlat",
+        "mdefPct",
+        "globalDmgRed",
+        "eliteDmgRed",
+        "bossDmgRed",
+        "pRes",
+        "mRes",
+        "resAll",
+        "blockRate",
+        "blockDmgRed",
+        "evasion",
+        "shieldEff",
+        "lifesteal",
+        "atkFlat",
+        "atkPct",
+        "matkFlat",
+        "matkPct",
+        "str",
+        "agi",
+        "int",
+        "aspd",
+        "critRate",
+        "critDmg",
+        "pPen",
+        "mPen",
+        "hit",
+        "eliteDmg",
+        "bossDmg",
+        "aoeDmg",
+        "cdr",
+        "gemEff",
+        "enhanceSuccess",
+        "xpBonus",
+        "loot",
+        "luck"
+      ],
+      "probe": 20,
+      "依據": "屬性投點要評估的項目（evaluator.js buildAttributePlanPanel 逐項試投 probe 點，回報每點輸出／生存增幅）。不列對普通敵人、對單一元素敵人、單一元素抗性、韌性等無用屬性（player_strategy.md §12 無用詞條）"
     }
   },
   "survivalStall": {

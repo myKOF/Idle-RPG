@@ -318,6 +318,7 @@ function createEngine(opts) {
       if (name === 'merchantPlan') return ctx.buildMerchantPlanPanel(); // 神祕商人貨架與實際售價（harness 專用，見 evaluator.js）
       if (name === 'gearTier') return ctx.buildGearTierPanel();         // 各場景掉落裝等與是否通關（harness 專用，見 evaluator.js）
       if (name === 'towerFarm') return ctx.buildTowerFarmPanel();       // 高塔各樓層掉落裝等與稀有度上限（harness 專用，見 evaluator.js）
+      if (name === 'attrPlan') return ctx.buildAttributePlanPanel(params);   // 屬性投點（harness 專用，見 evaluator.js）
       if (name === 'enhStash') return ctx.buildEnhanceStashPanel();   // 強化備用首飾（harness 專用，見 evaluator.js）
       if (name === 'gemRules') return ctx.buildGemRulesPanel();       // 寶石比例與停用種類（harness 專用，見 evaluator.js）
       if (name === 'equipSets') return ctx.buildEquipSetsPanel(params); // 三套裝備（harness 專用，見 evaluator.js）
