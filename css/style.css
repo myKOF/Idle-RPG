@@ -2864,6 +2864,29 @@ textarea#save-io {
   scrollbar-gutter: stable;
 }
 
+/* ---- 合成捲動：捲動時由 GPU 平移已畫好的內容，不要每幀重畫整個可視區 ----
+   低 DPI（DPR < 1.5，例如 1.25）下，Chromium 為了保留文字的次像素反鋸齒，
+   不會替「背景不是不透明」的捲動容器開合成捲動——捲動位移每改一次，
+   整個可視區（背包是 120 格，每格有內陰影模糊、多層漸層、圖示 drop-shadow）都在主執行緒重畫。
+   2026-12-12 實測（1920×1080、DPR 1.25、戰鬥暫停、每幀捲 20px，取 3 次中位數）：
+     背包 #inventory-grid  每幀 55ms → 7ms（7ms＝144Hz 螢幕的一格，等於捲動不再花錢）
+     遺物 #relic-list      21ms → 7ms
+     技能 #sgb-items       21ms → 7ms
+     封魔塔 #tower-floors   7～14ms → 7ms
+   戰鬥進行中（永恆神殿 690 關、100 隻敵人、效能模式）捲動背包原本只剩 8～10 FPS。
+   寶石 #gem-table、符文 .rx-panel 量起來本來就是 7ms，不必加。
+   拿掉偽元素、濾鏡或讓每格各自成層都試過：加了這一行之後再做那些都沒有額外差別。
+   代價是這幾個區塊的文字改用灰階反鋸齒，肉眼幾乎看不出來。
+   ⚠️ 不要改成 will-change: transform：那會把容器本身變成圖層，戰鬥中實測只從 8 FPS 到 12 FPS，
+   而且會新建堆疊環境（stacking context），影響裡面工具提示與流光 canvas 的層級。 */
+#inventory-grid,
+#forge-gem-grid,
+#relic-list,
+#sgb-items,
+#tower-floors {
+  will-change: scroll-position;
+}
+
 .item-cell {
   position: relative;
   aspect-ratio: 1;
