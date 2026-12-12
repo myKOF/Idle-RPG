@@ -84,7 +84,7 @@
   initial-value: 64%;
 }
 
-/* 直接照亮按鈕底色及輪廓，保留原有尺寸與文字對比。 */
+/* 綠框固定在按鈕外側，與內層的金色閃光分開。 */
 #ui-stage #ui-shell :is(.quest-guide-highlight:not(.nf-qchip), .nf-qchip.quest-guide-highlight > span) {
   --quest-guide-light-low: 14%;
   --quest-guide-light-high: 100%;
@@ -94,11 +94,14 @@
     color-mix(in srgb, #9b6b2d, #ffd04d var(--quest-guide-light))) !important;
   color: #21160d !important;
   border-color: var(--quest-guide-button-edge) !important;
+  outline: 4px solid #39ff70;
+  outline-offset: 2px;
   text-shadow: none !important;
   box-shadow:
     inset 0 0 0 1px #fff1aa91,
     inset 0 0 10px color-mix(in srgb, transparent, #fff9cf var(--quest-guide-light)),
-    0 0 15px color-mix(in srgb, transparent, #ffce54dc var(--quest-guide-light)) !important;
+    0 0 0 2px #072113,
+    0 0 10px 3px #21ff6570 !important;
   transition: none;
   animation: quest-guide-pulse 1.32s ease-in-out infinite;
 }

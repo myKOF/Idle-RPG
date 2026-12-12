@@ -1,3 +1,13 @@
+## QUEST-GUIDE-GREEN-20261212 — 任務跳轉按鈕加亮綠外框
+
+- Owner 為 Codex，Done。依使用者截圖及要求，在任務導引定位的可操作按鈕原邊框外加常亮綠框，保留按鈕金色閃光與既有收起時機。前置為現有 QuestGuide 導航與高亮類別，無外部依賴。
+- 允許修改 css/quest-guide.css、index.html 的該樣式快取、tests/quest-guide-input.test.cjs、LV_upgrade_system.md 與本段。禁止改動任務路由、解鎖／獎勵、玩家文字、存檔、素材及其他任務，不合併或推送。
+- 驗收涵蓋投點按鈕、一般按鈕與熔爐品質選項的外框、玩家操作後清除、不改尺寸與點擊，執行相關回歸、建置、靜音瀏覽器驗證及 Git 檢查。完成後獨立提交，交使用者審閱整合。
+- 使用者追加要求將綠框加粗一倍，線寬從 2px 改為 4px，複驗密集選項及縮放後的畫面。
+- 共用樣式採 4px 亮綠 outline、2px 間距及綠色外光暈。實測使用隔離靜音 Edge、合成存檔與正式首頁及 Worker，在 1920×1080 點任務列驗證「可用屬性點 28」、熔爐精良與零件按鈕。縮至 1280×800 並啟用減少動態後再驗投點。按鈕尺寸位置不變，點擊展開、按鍵收起導引，頁面例外與 Console 警告／錯誤均為 0。測試瀏覽器與伺服器已關閉。純 CSS，無新增素材或素材庫提交。
+- `node --test tests/quest-guide-input.test.cjs tests/task-attribute-points.test.cjs tests/vfx-editor-cache-versions.test.cjs` 12/12 通過。擴至 task-*.test.cjs 共 103 項、78 過、25 敗，回讀 HEAD 84c626ae 的檔案對照未修改的 100 項，75 過、相同 25 項失敗，含舊任務數量、順序及遷移預期。未改動失敗測試。npm.cmd run build 通過 835 檔，加粗後另跑 node --check 檢查測試檔與重跑上述測試，String 檢查寫死 0 條。
+- 唯讀查核 js/quest-guide.js、js/ui.js、css/ashen-forge.css、css/brass-and-slate.css、Task.csv 及相關測試。已 fetch 並預檢，Claude 74aaf498 的任務紀錄在檔尾，50582b8c 的首頁修改為效能模式相關載入。本次只動任務檔頭與第 30 行樣式版本，三方試跑乾淨，未碰前案與 Claude 已有的 ui.js 快取同行差異。無本項未完成工作，可交使用者審閱整合。提交為本段所在的「[Codex] feat: 任務導引按鈕加上亮綠色外框」，編號見交付。
+
 ## DIVINE-GEM-LIBRARY-20261212 — 神級寶石入庫顯示與七彩外觀
 
 - Owner：Codex；Done，單人處理。使用者要求神級寶石加入寶石介面，保留融合雙圖示並包覆較大的七彩圓形底石與高級外框。依既有fusedGems快照顯示，不改庫存及合成規則。

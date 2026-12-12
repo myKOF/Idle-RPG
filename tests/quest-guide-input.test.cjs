@@ -66,6 +66,14 @@ function setup() {
   };
 }
 
+test('任務導引在按鈕與熔爐品質標籤的原邊框外加亮綠框', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../css/quest-guide.css'), 'utf8');
+  const rule = css.match(/\.quest-guide-highlight:not\(\.nf-qchip\),\s*\.nf-qchip\.quest-guide-highlight > span\)\s*\{([^}]+)\}/);
+  assert.ok(rule, '按鈕與品質標籤的可見部分共用高亮樣式');
+  assert.match(rule[1], /outline:\s*4px solid #39ff70\b/i);
+  assert.match(rule[1], /outline-offset:\s*2px\b/);
+});
+
 test('任務按鈕閃爍不限時間，重繪後仍指向新的按鈕', () => {
   const page = setup();
   page.open();
