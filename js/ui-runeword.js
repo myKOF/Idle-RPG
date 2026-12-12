@@ -213,7 +213,9 @@ function runeUiFocusHTML(snapshot, id) {
   var r = RUNE_BY_ID[id];
   if (!r) return '';
   var n = runesViewCount(snapshot, id);
-  var canCompose = n >= RUNE_COMPOSE_COUNT && r.tier < RUNE_COMPOSE_MAX_TIER;
+  var atComposeLimit = r.tier >= RUNE_COMPOSE_MAX_TIER;
+  var composeAttrs = n >= RUNE_COMPOSE_COUNT && !atComposeLimit ? '' : ' disabled';
+  if (atComposeLimit) composeAttrs += ' data-tip="' + esc(STR(2670, RUNE_COMPOSE_MAX_TIER)) + '"';
   var canDismantle = n >= 1 && r.tier > 1;
   var next = r.tier < RUNES.length ? RUNES[r.tier] : null;
   var lower = r.tier > 1 ? RUNES[r.tier - 2] : null;
@@ -221,10 +223,14 @@ function runeUiFocusHTML(snapshot, id) {
   h += '<div class="rx-stats">' +
     runeUiStatLine(STR(1773), r.w) + runeUiStatLine(STR(1774), r.a) + runeUiStatLine(STR(1775), r.j) +
     (r.flavor ? '<div class="rx-flavor">「' + esc(r.flavor) + '」</div>' : '') + '</div>';
-  h += '<div class="rx-actions"><button type="button" class="btn" data-rune-act="compose"' + (canCompose ? '' : ' disabled') + '>' + STR(2591) + '</button><button type="button" class="btn" data-rune-act="compose10"' + (canCompose ? '' : ' disabled') + '>' + STR(2592) + '</button><button type="button" class="btn" data-rune-act="composeAll"' + (canCompose ? '' : ' disabled') + '>' + STR(108) + '</button><button type="button" class="btn warn" data-rune-act="dismantle"' + (canDismantle ? '' : ' disabled') + '>' + STR(109) + '</button></div>';
+  h += '<div class="rx-actions">' +
+    '<button type="button" class="btn" data-rune-act="compose"' + composeAttrs + '>' + STR(2591) + '</button>' +
+    '<button type="button" class="btn" data-rune-act="compose10"' + composeAttrs + '>' + STR(2592) + '</button>' +
+    '<button type="button" class="btn" data-rune-act="composeAll"' + composeAttrs + '>' + STR(108) + '</button>' +
+    '<button type="button" class="btn warn" data-rune-act="dismantle"' + (canDismantle ? '' : ' disabled') + '>' + STR(109) + '</button></div>';
   var note = [];
-  if (next && r.tier < RUNE_COMPOSE_MAX_TIER) note.push(STR(1777, RUNE_COMPOSE_COUNT, r.name, next.name));
-  else if (r.tier >= RUNE_COMPOSE_MAX_TIER) note.push(STR(1778, RUNE_COMPOSE_MAX_TIER));
+  if (next && !atComposeLimit) note.push(STR(1777, RUNE_COMPOSE_COUNT, r.name, next.name));
+  else if (atComposeLimit) note.push(STR(1778, RUNE_COMPOSE_MAX_TIER));
   if (lower) note.push(STR(1779, RUNE_DISMANTLE_YIELD, lower.name));
   h += '<div class="rx-note">' + esc(note.join('；')) + '</div>';
   var uses = [];

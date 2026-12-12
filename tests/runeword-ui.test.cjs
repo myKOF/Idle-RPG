@@ -126,12 +126,26 @@ test('符文庫：33 格、持有量與選中符文的合成／拆解狀態', ()
   assert.match(f4, /rx-flavor[^>]*>「風的聲息稍縱即逝，發出嘆息之悲鳴。」/);
   assert.doesNotMatch(f4, /rx-stat-note|與詞條同一套算法|只能降階頂替/);
   assert.match(f4, /拆解：可獲得 [0-9]+ 顆「霜痕」/);
-  // 達合成上限後兩個合成按鈕皆停用。
-  c.setPanels({ gems: {}, fusedGems: [], runes: { r21: 9 } });
-  c.selectRune('r21');
-  assert.match(c.els['rune-focus'].innerHTML, /data-rune-act="compose" disabled>合成1次</);
-  assert.match(c.els['rune-focus'].innerHTML, /data-rune-act="compose10" disabled>合成10</);
-  assert.match(c.els['rune-focus'].innerHTML, /只能靠擊殺與封魔塔掉落/);
+});
+
+test('符文庫：達階級上限時三個合成按鈕都停用並顯示掉落提示', () => {
+  const c = mount();
+  c.setPanels({ gems: {}, fusedGems: [], runes: { r19: 9, r20: 9 } });
+  const buttons = id => Array.from(c.runeUiFocusHTML(c.uiGemsPanelSnapshot(), id)
+    .matchAll(/<button[^>]+data-rune-act="([^"]+)"([^>]*)>/g));
+  const actions = ['compose', 'compose10', 'composeAll'];
+  for (const id of ['r20', 'r21']) {
+    const all = buttons(id);
+    assert.deepEqual(all.map(button => button[1]), [...actions, 'dismantle']);
+    for (const [, , attrs] of all.slice(0, 3)) {
+      assert.match(attrs, / disabled\b/);
+      assert.match(attrs, / data-tip="20階以上符文無法合成，只能由怪物掉落"/);
+    }
+    assert.doesNotMatch(all[3][2], /data-tip/);
+    assert.match(c.runeUiFocusHTML(c.uiGemsPanelSnapshot(), id), /只能靠擊殺與封魔塔掉落/);
+  }
+  assert.deepEqual(buttons('r19').slice(0, 3).map(button => button[2]), ['', '', '']);
+  assert.deepEqual(buttons('r05').slice(0, 3).map(button => button[2]), [' disabled', ' disabled', ' disabled']);
 });
 
 test('圖鑑：全部配方、材料齊全旗標（含重複符文的數量需求）、穿戴中成形旗標', () => {

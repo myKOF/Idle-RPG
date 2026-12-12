@@ -1915,6 +1915,7 @@
 1776,符文,文字｜ui-runeword.js:152 runeUiFocusHTML,{0}=代入參數：esc(next.name)（文字(已轉義)）,合成「{0}」,,,,,,,,,,,
 1777,符文,文字｜ui-runeword.js:158 runeUiFocusHTML,{0}=代入參數：RUNE_COMPOSE_COUNT；{1}=代入參數：r.name（名稱）；{2}=代入參數：next.name（名稱）,合成：{0} 顆「{1}」→ 1 顆「{2}」,,,,,,,,,,,
 1778,符文,文字｜ui-runeword.js:159 runeUiFocusHTML,{0}=代入參數：RUNE_COMPOSE_MAX_TIER,第 {0} 階以上的符文無法合成，只能靠擊殺與封魔塔掉落,,,,,,,,,,,
+2670,符文,提示｜符文庫合成按鈕的階級限制,{0}=現有符文合成上限,{0}階以上符文無法合成，只能由怪物掉落,,,,,,,,,,,
 1779,符文,文字｜ui-runeword.js:160 runeUiFocusHTML,{0}=代入參數：RUNE_DISMANTLE_YIELD；{1}=代入參數：lower.name（名稱）,拆解：可獲得 {0} 顆「{1}」,,,,,,,,,,,
 1780,符文,文字｜ui-runeword.js:166 runeUiFocusHTML,{0}=代入參數：uses.length（數量）,用在這些符文真言（{0}）,,,,,,,,,,,
 1781,符文,界面文字(含標記)｜ui-runeword.js:188 runeUiWordHTML,"<span class=""rx-flag worn"">…</span>=套用樣式 rx-flag worn","<span class=""rx-flag worn"">穿戴中・已成形</span>",,,,,,,,,,,
