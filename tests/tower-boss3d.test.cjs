@@ -48,7 +48,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
   assert.deepEqual(context.makeBoss(39).model3d.clips,third.model3d.clips);
   assert.equal(context.makeBoss(89).model3d.file,'images/models/npc3d/boss3_lv3.glb');
   assert.equal(context.makeBoss(139).model3d.file,'images/models/npc3d/boss3_lv3.glb');
-  assert.equal(context.makeBoss(30).model3d,null,'other independent rows retain their appearance');
+  assert.equal(context.makeBoss(31).model3d,null,'other independent rows retain their appearance');
   for(const [f,id,file] of [[5,'tower_boss_5','boss5'],[55,'tower_boss_5','boss5'],[105,'tower_boss_5','boss5'],[23,'tower_boss_23','boss5_lv2'],[73,'tower_boss_23','boss5_lv2'],[123,'tower_boss_23','boss5_lv2'],[41,'tower_boss_41','boss5_lv3'],[91,'tower_boss_41','boss5_lv3'],[141,'tower_boss_41','boss5_lv3']]){
     const b=context.makeBoss(f);
     assert.equal(b.npcId,id);
@@ -65,7 +65,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
     assert.deepEqual(b.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(b.aspd,0.4,'1.5-2.25 s spear attacks are not squeezed into a 0.33 s interval');
   }
-  assert.equal(context.makeBoss(12).model3d,null,'the other iron-golem rows keep their previous appearance');
+  assert.equal(context.makeBoss(48).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance');
   const knightClips = context.makeBoss(6).model3d.clips;
   for (const [baseFloor, suffix] of [[6, ''], [24, '_lv2'], [42, '_lv3']]) {
     for (const offset of [0, 50, 100]) {
@@ -95,5 +95,14 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
   assert.equal(f11.model3d.file,'images/models/npc3d/boss11.glb');
   assert.deepEqual(f11.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
   for(const f of [61,111]) assert.equal(context.makeBoss(f).npcId,'tower_boss_11');
+  for(const [floor,name,suffix] of [[12,'冥府死神',''],[30,'腐朽死神','_lv2']]){
+    for(const f of [floor,floor+50,floor+100]){
+      const reaper=context.makeBoss(f);
+      assert.equal(reaper.npcId,'tower_boss_'+floor);
+      assert.equal(reaper.name,f+' '+name);
+      assert.equal(reaper.model3d.file,'images/models/npc3d/boss12'+suffix+'.glb');
+      assert.deepEqual(reaper.model3d.clips,f11.model3d.clips);
+    }
+  }
   assert.equal(context.makeBoss(51).npcId,'tower_boss_1','51 層起從第 1 關那列重新輪');
 });

@@ -19692,3 +19692,15 @@ Worker 存活且頁面正常完成載入。
 - 畫面與建置：內建瀏覽器未連線，改用既有launchHeadless入口的隔離靜音Edge，正式裝備HTML／CSS實測7項通過，含太古／自身／刻印RGB(251,146,60)、傳奇無特效及停用／重覆灰字，頁面例外0。未讀玩家存檔。npm.cmd run build通過827檔，最後兩份測試前置另跑node --check；String顯示文字寫死0，Worker語法與Git差異檢查通過，測試瀏覽器及伺服器已關閉。
 - 唯讀檢查：AI_RULES／AGENTS／Workflow／Codex規範、stats／ui裝備搜尋、Worker協議與載入鏈、合成與真言工具、配置表讀寫／參數套用、相關測試、Build／String／無畫面瀏覽器工具。修改檔案為本段所列範圍及23檔提交清單；完整驗證保存在logs/legendary-mythic-20261211。本段所在Commit為[Codex] fix: 傳奇特效改為神話品質起並統一深橘字色，SHA見交付。可由使用者審閱合併；未合併或推送develop／main，沒有本項未完成的程式修改，完整遊戲真人存檔及安裝包未驗收。
 - 清理限制：自動核准審查以「blocked by policy」拒絕刪除本次tmp/legendary-mythic-20261211資料夾，整段清理未執行；暫存腳本、來源備份及預覽原位保留，不提交，不換工具或重試刪除。無畫面瀏覽器及原生Excel測試執行個體已退出，使用者原有Excel維持。
+
+## BOSS12-SCYTHE-REAPER-20261212 — 鐮刀死神接入封魔塔第 12 隻（第 1、2 套材質）
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS12.glb（無骨架），要求綁骨並依 keyframe-coach 規範做移動、攻擊×3、死亡；看過 GIF 後修正三點（右手握柄中點、左手握柄尾起 1/4；攻擊2 轉完上下半身同時回正；攻擊3 直劈刀刃全程朝向敵人），再要求「接進遊戲」，並追加第 2 套貼圖 BOSS12_2.glb「套用相同動作後接入遊戲」。
+- 位置：沿用 18 隻 × 3 套排法，第 12 隻取代暫用的鋼鐵魔像；第 1 套 tower_boss_12（12／62／112 層）「冥府死神」、第 2 套 tower_boss_30（30／80／130 層）「腐朽死神」；第 48 列（第 3 套）仍暫用鋼鐵魔像。名稱、屬性與技能使用者未指定，比照炎斧魔王同一套近戰設定由 Claude 暫定：dark、近戰射程 5、非魔法型、攻速 1、移速 21，專屬褻瀆領域＋嗜血，隨機 4~6；兩套共用屬性與技能。各列五項樓層倍率不動。
+- 模型：素材庫 claude-authored/boss12-scythe-reaper-20261212/ 的 build.py 一支腳本完成鐮刀分割、骨架（21 骨，懸浮長袍以 Robe1～4 代替腿）、蒙皮、五段動作與匯出；第 2 套網格與首套逐頂點相同，以同一支腳本從原檔重建，兩個 GLB 除貼圖外 252 個資料區塊逐位元相同。頭像 portrait.py 算繪（1080 透明半身 3/4）。遊戲檔 images/models/npc3d/boss12(_lv2).glb、images/sprites/boss/boss12_reaper(_lv2).png，由 tools/boss12/export.cjs --apply／--check 匯出驗證。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 493、511 列共 34 格（數字寫數字），存檔後兩次正常重開逐格比對、圖形數 7 不變、來源 hash 期間未變才覆蓋；--sync 後只保留 NPC.csv（其他表既有 xlsx／CSV 落差未動），--apply NPC --write 只改 BOSS_LIST 兩列。NPC_MODEL_LOOK 加 boss12「鐮刀死神」。
+- 測試：新增 tests/boss12-materials.test.cjs（兩套六個樓層對應、倍率、Excel＝CSV、兩 GLB 除貼圖外逐位元相同）；npc3d-config、tower-boss3d、boss4-character-asset 補第 12 隻；tower-boss3d 原本拿第 12、30 層當「無模型列」的斷言改用第 31、48 層。npc3d-config 與 tower-boss3d 在新增斷言之前就卡在既有的過期斷言（角獸騎士攻速 0.4、多個舊名稱、骷髏王頭像），以暫時略過這些舊斷言的副本確認新斷言全過。
+- 快取版本：data.js?v=、bridge.js?v=、WORKER_ASSET_VERSION 這幾行 ai/codex 有未合併 commit 在改（同一行，必定衝突），本次不動；Codex 那幾筆合併後版本號即換新，瀏覽器快取同樣失效。模型與頭像是新檔名，無快取問題。
+- 驗證：npm.cmd run build 833 檔通過；String 檢查寫死 0 條。全庫 node --test：HEAD 基準 6939 項 818 敗、修改後 6941 項 818 敗，逐名比對唯一新增的 RENAME-17（VFX 編輯器改名）單獨重跑 3 次皆過，屬平行負載下的不穩定，與本案無關。實機（tools/boss12/verify-runtime.cjs，一次性無畫面瀏覽器、靜音、不讀玩家存檔）：第 12、30 層 Npc3D 各 180 個姿勢無空白／裁切；無腳所以步幅 0，移動以原速播放；塔戰 Walk／Attack1／2／3 皆播出，死亡停在最後一格後淡出，頭像載入 1080，Console 錯誤／警告 0；結果存於素材庫 qa/runtime(_lv2)。
+- 素材庫 Commit：2ef100dd（攻擊3 直劈）、15f7f2a4（第 2 套、頭像、實機驗證）。
+- 已知：攻擊動作 1.8～2.13 秒，在攻速 1 下與炎斧魔王一樣約以 2.1～2.5 倍速播放（既有 BOSS 同一套規則）；攻擊1 第 30 格柄貼身 −0.7 公分、攻擊3 第 56 格 0.1 公分，未見明顯穿模；第 3 套材質尚待製作。
