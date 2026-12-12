@@ -1,3 +1,13 @@
+## TOWER-HIGHEST-RUNE-20261212 — 封魔塔通關獎勵顯示最高掉落符文
+
+- Owner 為 Codex，Done。使用者要求封魔塔 BOSS 通關獎勵只列一行最高階可掉落符文及其名稱與機率。前置為 Zone_Stage_Drops 逐層掉落表及符文配置。
+- 允許修改 ui.js 的封魔塔獎勵區、首頁及 VFX 編輯器快取、String Excel／CSV／生成檔、封魔塔獎勵測試、LV 與本段。純顯示，維持 Worker 的掉落數值、掉落運算、真言解鎖與其他獎勵。沿用已授權的共用 UI／String 快取整合方式。
+- 驗收全塔每層最多一列、最高正機率階級、小數精度、零機率隱藏與大於 100% 格式；驗證實際塔頁換層及建置，完成後交使用者審閱合併。
+- 逐層核對 Zone_Stage_Drops 的 Excel／CSV／模擬層共 150 層、4950 個符文掉落率一致。獎勵區新增一列，選出正機率的最高階，顯示基礎機率；超過 100% 沿用必掉數量加剩餘機率的表示方式。同步通關說明以區分基礎機率與實際加成。
+- 以隔離靜音 Edge、正式首頁／Worker、合成存檔點選試煉、地獄及煉獄各層，確認第 4、31、51、150 層的名稱、階級、機率及裝備掉落區。1536 寬與縮至 1080 寬後的第 31 層列均無文字裁切，頁面錯誤與 Console 警告均為 0。測試瀏覽器已關閉。
+- `node --test` 執行 tower-rewards-ui、soul-origin-icon、rune-compose-bulk、string-table、vfx-editor-cache-versions 五套共 37 項全過。擴至 tower-equipment-drop-table、tower-xp 共 48 項，45 過、3 項既有失敗，以 9ab0d65c 重現同樣 3 項。建置通過 835 檔，String 同步與寫死文字檢查通過。
+- 唯讀查核 tower.js、runeword.js、formula.js、data.js、符文名稱表、掉落配置與樣式。js/ui.js 的塔層區段與 Claude 效能模式區段分開，三方試跑成功。String 1211、2671 以 Excel 原生 API 寫入並正常重開驗證，更新首頁與編輯器快取。本案新增符文列並保留前案 2670，整合試跑保留 Claude 的 2662–2669。整合時重產共用字串與快取，UI 共用版號已升至 v3。可供審閱合併，Commit 為本段所在的「[Codex] feat: 顯示封魔塔最高掉落符文」。
+
 ## MERCHANT-GIFT-TOOLTIP-20261212 — 饋贈後持續顯示更新提示
 
 - Owner 為 Codex，Done。依使用者要求，饋贈成功且滑鼠仍停在按鈕時，顯示更新後的提示、商店等級與金額。前置為既有商店投影、懸停提示及升級成功浮字。

@@ -8072,6 +8072,19 @@ function towerRewardRows(fl, highest) {
   var soulRate = hellSoulOriginDropChance(fl);
   if (soulRate > 0) rows.push({ icon: soulOriginIconHTML(), label: STR(101), value: fmt1(soulRate) + '%', note: '×1' });
   if (isPurgatoryTowerFloor(fl)) rows.push({ icon: '🌱', label: STR(120), value: fmt1(demonSeedDropChanceForBoss(fl)) + '%', note: STR(1828) });
+  var runeRates = towerBossDropFor(fl).runeRates;
+  for (var i = Math.min(runeRates.length, RUNES.length) - 1; i >= 0; i--) {
+    var rate = runeRates[i];
+    if (!(rate > 0)) continue;
+    var rune = RUNES[i];
+    var value = rate + '%';
+    if (rate > 100) {
+      var extra = Number((rate % 100).toPrecision(12));
+      value = '×' + Math.floor(rate / 100) + (extra > 0 ? ' +' + extra + '%' : '');
+    }
+    rows.push({ icon: '🔷', label: STR(2671, rune.tier, esc(rune.name)), value: value });
+    break;
+  }
   return rows;
 }
 

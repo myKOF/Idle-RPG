@@ -78,11 +78,43 @@ test('全塔以 BOSS 卡片右上角按鈕顯示屬性，樓層列與配置的�
       assert.ok(html.includes('第 ' + word.tier + ' 級（' + c.RUNEWORD_TIER_NAMES[word.tier] + '）【' + word.name + '】'));
     }
     assert.equal(html.includes('twx-word-unlocks'), c.RUNEWORDS.some(w => w.towerUnlockFloor === floor));
-    const labels = c.towerRewardRows(floor).map(r => r.label);
-    assert.ok(!labels.includes('金幣') && !labels.includes('符文'));
+    const rewards = c.towerRewardRows(floor);
+    const labels = rewards.map(r => r.label);
+    assert.ok(!labels.includes('金幣'));
     assert.ok(labels.includes('經驗') && labels.includes('附魔精華') && labels.includes('隨機寶石'));
+    const expectedRune = Array.from(c.RUNES).filter(r => c.towerBossDropFor(floor).runeRates[r.tier - 1] > 0)
+      .sort((a, b) => b.tier - a.tier)[0];
+    const runeRows = rewards.filter(r => r.label.startsWith('最高掉落'));
+    assert.equal(runeRows.length, expectedRune ? 1 : 0, '第 ' + floor + ' 層');
+    if (expectedRune) {
+      const label = '最高掉落 ' + expectedRune.tier + '階【' + expectedRune.name + '】符文';
+      const value = c.towerBossDropFor(floor).runeRates[expectedRune.tier - 1] + '%';
+      assert.equal(runeRows[0].label, label);
+      assert.equal(runeRows[0].value, value);
+      assert.ok(html.includes(label + '</span><b>' + value + '</b>'));
+    }
   }
   assert.doesNotMatch(ui, /showTowerTooltip|data-tower-tip/);
+});
+
+test('符文掉落列依最高有機率的階級，顯示原機率與必掉件數，無符文時省略', () => {
+  const c = uiContext();
+  const floor = 31;
+  const runeRow = () => c.towerRewardRows(floor).find(r => r.label.startsWith('最高掉落'));
+  assert.equal(runeRow().label, '最高掉落 18階【寒月】符文');
+  assert.equal(runeRow().value, '0.015%');
+  const rates = Array(c.RUNES.length).fill(0);
+  c.TOWER_BOSS_DROP_TABLE[floor].runeRates = rates;
+  assert.equal(runeRow(), undefined);
+  rates[1] = 99;
+  rates[17] = 150.125;
+  assert.equal(runeRow().label, '最高掉落 18階【寒月】符文');
+  assert.equal(runeRow().value, '×1 +50.125%');
+  rates[17] = 100;
+  assert.equal(runeRow().value, '100%');
+  rates[17] = 200;
+  assert.equal(runeRow().value, '×2');
+  assert.match(c.towerDetailHTML(floor, 30), /裝備與符文顯示基礎機率，實際掉落受加成影響/);
 });
 
 test('同層多個真言完整列出，停用／非整數門檻不顯示，原技能解鎖保留', () => {
@@ -110,7 +142,7 @@ test('附魔開關兩種狀態均不再顯示附魔書獎勵，其他材料仍�
   assert.ok(!c.towerRewardRows(35).some(r => r.label === '附魔書'));
   assert.ok(c.towerRewardRows(35).some(r => r.label === '附魔精華'));
   c.ENCHANT_ENABLED = false;
-  assert.ok(c.towerRewardRows(35).every(r => r.label !== '附魔書' && r.label !== '符文'));
+  assert.ok(c.towerRewardRows(35).every(r => r.label !== '附魔書'));
 });
 
 test('選中樓層提示使用基礎屬性與配置的固定技能，且內容省略掉落', () => {
