@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-bolt-hit-frost",
+  "groups": [
+    {
+      "id": "boss-lich-bolt-hit-frost",
+      "name": "boss-lich-bolt-hit-frost",
+      "layerIds": [
+        "halo",
+        "ring",
+        "flash",
+        "sparks",
+        "smoke"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-bolt-hit-frost"
+  ]
+}

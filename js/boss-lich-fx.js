@@ -1,4 +1,4 @@
-/* 第13隻封魔塔BOSS「骸骨巫妖」的法術特效（tower_boss_13）。
+/* 第13隻封魔塔BOSS「骸骨巫妖」的法術特效（tower_boss_13 紫色、tower_boss_31 冰青色）。
    模型與動作見 docs/assets/BOSS13_SOURCE.md；Preset 由 tools/vfx/authoring/author/boss-lich.cjs 製作，
    id 在 js/data.js 的 VFX_COMBAT_DEFAULTS.bossLich，並登記於 docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md。
 
@@ -12,9 +12,9 @@
    座標一律是畫面座標（與 VFX Runtime 的 ctx.posOf／footOf 相同）。 */
 (function (global) {
   'use strict';
-  /* 巫妖的貼圖版本：第 13 層（及每 50 層重複；18 隻 BOSS × 3 套材質，第 n 套在第 (n−1)×18＋13 列）。
-     目前只有第 1 套；第 31、49 列仍是暫用的舊 BOSS。 */
-  var NPC_IDS = { tower_boss_13: 1 };
+  /* 巫妖的貼圖版本：第 13、31 層（及每 50 層重複；18 隻 BOSS × 3 套材質，第 n 套在第 (n−1)×18＋13 列）。
+     第 1 套紫袍用紫色法術，第 2 套白袍青綠用冰青色法術（presets.variants[npcId]）；第 49 列仍是暫用的舊 BOSS。 */
+  var NPC_IDS = { tower_boss_13: 1, tower_boss_31: 1 };
   var PX_PER_MODEL_M = 80;          // Preset 的製作基準：每個模型公尺約 80 畫面像素（第 13 層實戰縮放下子彈約 1.3 倍）
   var ACT_WAIT_MS = 1800;           // 敵人出手事件（立即）與動作播放（延後＋站定）之間最多等多久
   var BOLT_SPEED = 420, BIG_SPEED = 300;   // 畫面像素／秒
@@ -30,7 +30,12 @@
   function alive(ent) { return !!(ent && ent.state !== 'dying' && ent.state !== 'gone' && ent.root && !ent.root.destroyed); }
 
   function create(o) {
-    var vfx = o.vfx, ids = o.presets || {};
+    var vfx = o.vfx, baseIds = o.presets || {};
+    /* 這隻巫妖用哪一套顏色的 Preset（variants[npcId] 整組覆蓋；沒有就用第 1 套） */
+    function idsOf(ent) {
+      var v = baseIds.variants && ent && ent.data && baseIds.variants[ent.data.npcId];
+      return v ? Object.assign({}, baseIds, v) : baseIds;
+    }
     var ents = typeof o.entities === 'function' ? o.entities : function () { return o.entities; }, screenPosOf = o.screenPosOf, hitReact = o.hitReact || function () {}, footOf = o.footOf || screenPosOf;
     var glows = Object.create(null), charges = [], bolts = [], timers = [], pending = null, clock = 0;
     var FRONT = 2;
@@ -61,7 +66,7 @@
         var rel = relScale(ent), p = anchor(ent, 'Fx_Orb');
         if (!(rel > 0) || !p) return;
         var q = { position: p, scale: rel, depthY: depthOf(ent) + FRONT };
-        if (!glows[id]) glows[id] = play(ids.orbGlow, q);
+        if (!glows[id]) glows[id] = play(idsOf(ent).orbGlow, q);
         else if (!glows[id].move(q)) delete glows[id];
       });
     }
@@ -76,14 +81,14 @@
     function startCharge(ent, from, untilMs) {
       var p = anchor(ent, from);
       if (!p) return;
-      var c = { entId: ent.id, from: from, until: untilMs, ref: play(ids.charge, { position: p, scale: relScale(ent), depthY: depthOf(ent) + FRONT }) };
+      var c = { entId: ent.id, from: from, until: untilMs, ref: play(idsOf(ent).charge, { position: p, scale: relScale(ent), depthY: depthOf(ent) + FRONT }) };
       if (c.ref) charges.push(c);
     }
     function launch(ent, from, targetId, hit, big) {
       var m = anchor(ent, from) || anchor(ent, 'Fx_Orb');
       var tp = targetPos(targetId);
       if (!m || !tp) { if (hit) hitReact(targetId); return; }
-      var rel = relScale(ent), fy = depthOf(ent) + FRONT, ang = Math.atan2(tp.y - m.y, tp.x - m.x);
+      var ids = idsOf(ent), rel = relScale(ent), fy = depthOf(ent) + FRONT, ang = Math.atan2(tp.y - m.y, tp.x - m.x);
       play(ids.muzzle, { position: m, rotation: ang, scale: rel, depthY: fy });
       var ref = play(big ? ids.orbBig : ids.bolt, { position: { x: m.x, y: m.y }, rotation: ang, scale: rel, depthY: fy });
       if (!ref) { if (hit) hitReact(targetId); return; }

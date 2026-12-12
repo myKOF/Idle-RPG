@@ -49,8 +49,11 @@ const of = (f, id) => f.played.filter((p) => p.id === id);
 const pt = (p) => ({ x: p.x, y: p.y });
 
 test('every boss-lich preset id in VFX_COMBAT_DEFAULTS exists as a preset file and is registered as hardcoded', () => {
-  const ids = Object.values(IDS);
-  assert.equal(ids.length, 7);
+  const { variants, ...base } = IDS;
+  assert.deepEqual(Object.keys(variants), ['tower_boss_31']);
+  assert.deepEqual(Object.keys(variants.tower_boss_31), Object.keys(base), 'the frost set replaces every role');
+  const ids = Object.values(base).concat(Object.values(variants.tower_boss_31));
+  assert.equal(new Set(ids).size, 14);
   const doc = fs.readFileSync(path.join(root, 'docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md'), 'utf8');
   for (const id of ids) {
     assert.ok(fs.existsSync(path.join(root, 'vfx/presets', id + '.json')), id);
@@ -68,6 +71,21 @@ test('the orb glows at Fx_Orb in front of the body, follows it, and stops on dea
   f.lich.state = 'dying'; f.fx.onDeath(f.lich); f.run(0.05);
   assert.ok(glow[0].finished);
   assert.equal(f.fx.attack({ sourceId: 'x' }), false);
+});
+
+test('the second texture set (floor 31) plays the frost presets for every role; floor 13 keeps the purple ones', () => {
+  const f = fixture(); f.lich.data.npcId = 'tower_boss_31';
+  const v = IDS.variants.tower_boss_31;
+  f.run(0.1);
+  assert.equal(of(f, v.orbGlow).length, 1); assert.equal(of(f, IDS.orbGlow).length, 0);
+  for (const [key, bolt, hit] of [['attack1', v.bolt, v.boltHit], ['attack3', v.orbBig, v.orbBigHit]]) {
+    f.lich.body.npc3d.attackKey = key;
+    assert.equal(f.fx.attack({ sourceId: 'tb-float', targets: ['pv-float'], hit: true }), true);
+    f.fx.onActPlayed(f.lich, 1.2); f.run(4);
+    assert.equal(of(f, bolt).length, 1, key); assert.equal(of(f, hit).length, 1, key);
+  }
+  assert.equal(of(f, v.charge).length, 2); assert.equal(of(f, v.muzzle).length, 2);
+  for (const id of ['orbGlow', 'charge', 'muzzle', 'bolt', 'boltHit', 'orbBig', 'orbBigHit']) assert.equal(of(f, IDS[id]).length, 0, 'no purple ' + id);
 });
 
 test('attack 1 charges at the orb, then fires a bolt from the orb at the release frame that homes onto the target', () => {

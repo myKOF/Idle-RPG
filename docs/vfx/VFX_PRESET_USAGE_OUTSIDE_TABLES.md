@@ -101,6 +101,13 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 | `boss-lich-bolt-hit` | 巫妖法術子彈命中 | 骸骨巫妖法術子彈抵達目標時的爆點。 |
 | `boss-lich-orb-big` | 巫妖大法球 | 骸骨巫妖攻擊3（浮空雙手施法）的大法球飛行物。 |
 | `boss-lich-orb-big-hit` | 巫妖大法球命中 | 骸骨巫妖大法球抵達目標時的爆點。 |
+| `boss-lich-orb-glow-frost` | 巫妖法球冰青光 | 第31層霜骨巫妖（tower_boss_31，骸骨巫妖第 2 套白袍青綠貼圖）左手法球的常駐光，冰青色；規則同紫色版。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-charge-frost` | 巫妖冰青蓄力 | 霜骨巫妖（tower_boss_31）施法蓄力漩渦，冰青色；規則同紫色版。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-muzzle-frost` | 巫妖冰青出手閃光 | 霜骨巫妖（tower_boss_31）出手格閃光，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-bolt-frost` | 巫妖冰青法術子彈 | 霜骨巫妖（tower_boss_31）攻擊1／攻擊2 的法術子彈，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-bolt-hit-frost` | 巫妖冰青子彈命中 | 霜骨巫妖（tower_boss_31）法術子彈命中爆點，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-orb-big-frost` | 巫妖冰青大法球 | 霜骨巫妖（tower_boss_31）攻擊3 的大法球，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-orb-big-hit-frost` | 巫妖冰青大法球命中 | 霜骨巫妖（tower_boss_31）大法球命中爆點，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
 | `en-poison-cross` | 毒素加持 | 配置表指定；`js/vfx-runtime.js` 將 flow 圖層拆成同份 Preset 的四臂，各含三段無縫材質，依權威事件逐步顯露／投影與回收 |
 | `ground-firewall` | 火牆 | `js/vfx-runtime.js` 寫死的火牆三柱播放處理（火龍捲第 7 階在 2026-09-12 由無限火牆改成無限火龍後，技能表已經沒有任何一列填它） |
 | `bolt-chain-travel-bluewhite` | 連鎖閃電彈射 | Skills2 第 1 階攻擊特效指定；`js/vfx-runtime.js` 另有此 Preset 的圖集寬度及移動端點追蹤處理 |
