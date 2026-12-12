@@ -51,7 +51,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 
 /* 傷害管線替身：記下每一次命中的目標與攻擊組態，測「機制與範圍」不測「公式」。 */

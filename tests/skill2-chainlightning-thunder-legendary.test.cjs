@@ -70,7 +70,8 @@ function enemy(hp, x, y, name, kind) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 /* 命中紀錄：resolveHit 是所有「一次攻擊」的唯一出口，因此數這裡就等於數命中。 */
 function stubHits(c) {

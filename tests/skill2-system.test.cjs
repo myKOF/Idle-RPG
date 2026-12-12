@@ -53,7 +53,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 100, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 /* vm 內建立的陣列與宿主的 Array 原型不同，strict deepEqual 會因原型不相等而失敗；
    數值陣列一律先轉純資料再比。 */
@@ -453,7 +454,7 @@ test('突刺：Lv.1 對前方 12×3 米範圍造成 2 次命中；自身冷卻�
   const out = c.castSkill2(p, [m], 'thrust', 'mv-float');
   assert.equal(calls.length, 2);
   assert.equal(out.dmg, 200);
-  assert.equal(p.mp, 100 - c.SKILLS2.thrust.cost);
+  assert.equal(p.mp, 1e9 - c.SKILLS2.thrust.cost);
   assert.ok(p.skillCds['sg:thrust'] > 0, '應寫入群組冷卻');
   assert.equal(p.skillGcd, undefined, '技能 2 不應建立共用 GCD');
   assert.ok(p.skillCds['sg:thrust'] >= c.SKILL_MIN_CAST_INTERVAL, '自身冷卻不得低於技能施放最短間隔');
