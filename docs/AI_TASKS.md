@@ -1,3 +1,11 @@
+## MERCHANT-GIFT-TOOLTIP-20261212 — 饋贈後持續顯示更新提示
+
+- Owner 為 Codex，Done。依使用者要求，饋贈成功且滑鼠仍停在按鈕時，顯示更新後的提示、商店等級與金額。前置為既有商店投影、懸停提示及升級成功浮字。
+- 允許修改 `js/ui.js`、主頁對應快取、`tests/upgrade-feedback.test.cjs`、`LV_upgrade_system.md`、商人說明及本段。禁止修改費用公式、配置表、玩家文字、存檔、協議及素材。
+- 饋贈成功浮字保留目前提示，商店及頂欄的既有投影更新等級、費用和餘額。隔離靜音 Edge 以合成存檔及正式 Worker 實點 Lv.17 至 Lv.20，中途滑鼠未移動，逐次核對扣款、滿級提示與離開後收起。頁面例外及 Console 警告為 0。
+- `node --test --test-reporter=spec` 執行 `merchant-cards-ui`、`mystery-merchant`、`merchant-equipment-delivery`、`upgrade-feedback`、`tooltip-modal-close`、`vfx-editor-cache-versions` 共 64 項，59 過、5 項既有失敗。新增提示回歸在修前失敗、修後通過。`npm.cmd run build` 檢查 835 檔通過，String 掃描寫死 0 條。
+- 唯讀檢查商人扣款與 Worker 指令、頂欄與提示刷新、商人相關樣式及測試。Claude 的同檔效能改動與本項成功回呼分屬不同區段，文件與未提交項目也分段，沿用先前已授權的共用快取基礎並遞增版本，三方試跑通過。可供使用者審閱合併。
+
 ## QUEST-GUIDE-GREEN-20261212 — 任務跳轉按鈕加亮綠外框
 
 - Owner 為 Codex，Done。依使用者截圖及要求，在任務導引定位的可操作按鈕原邊框外加常亮綠框，保留按鈕金色閃光與既有收起時機。前置為現有 QuestGuide 導航與高亮類別，無外部依賴。

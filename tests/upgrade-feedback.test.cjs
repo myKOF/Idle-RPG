@@ -120,6 +120,30 @@ test('饋贈只使用成功回呼；商人不在場或傳輸失敗不會把空�
   click.call(target); await tick(); assert.equal(floats.length, 1);
 });
 
+test('饋贈成功等級增加並顯示浮字，保留滑鼠下的提示；移開後不重開', async () => {
+  const { c, button, floats } = mount(), target = button();
+  const click = listener(c, "upgradeBtn.addEventListener('click', function () {", '\n      });');
+  c.G.player.gold = 1e12;
+  c.addMerchantInvitations(1);
+  assert.equal(c.openMysteryMerchant(), null);
+  const before = c.G.player.gemShop.level;
+  c.hideTooltip = () => { c.UI.tooltipAnchor = null; };
+
+  c.UI.tooltipAnchor = target;
+  click.call(target);
+  await tick();
+  assert.equal(c.G.player.gemShop.level, before + 1);
+  assert.equal(floats.length, 1);
+  assert.equal(c.UI.tooltipAnchor, target);
+
+  click.call(target);
+  c.hideTooltip();
+  await tick();
+  assert.equal(c.G.player.gemShop.level, before + 2);
+  assert.equal(floats.length, 2);
+  assert.equal(c.UI.tooltipAnchor, null);
+});
+
 test('威能與技能單級／一鍵滿級都依實際升級回覆浮字，已滿級空操作與降級不浮字', async () => {
   const { c, button, floats } = mount(), target = button();
   c.G.player.reincarnations = 6; c.G.player.gold = 1e15;

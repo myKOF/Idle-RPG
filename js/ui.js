@@ -7115,7 +7115,8 @@ function makeUpgradeSuccessFeedback(button, commandName) {
     if (!point || UI.tab !== tab || (typeof document !== 'undefined' && document.hidden) ||
         (typeof GameClock !== 'undefined' && GameClock.isPaused()) ||
         (panel && (!panel.isConnected || !panel.getClientRects().length))) return;
-    hideTooltip();
+    // 饋贈的懸停提示由商店面板用最新投影刷新。
+    if (commandName !== 'gem.shopUpgrade') hideTooltip();
     var floating = showFloatingText(button, STR(152), '#7dd3fc', point);
     if (floating && floating.style) floating.style.zIndex = '16001';
   };
