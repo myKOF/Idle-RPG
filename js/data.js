@@ -415,7 +415,11 @@ var FIELD_BOSS_ATK_MULT = 4;      // 攻擊倍率
 var FIELD_BOSS_STAGE_MULTIPLIERS = [
   { min: 1, max: 50, hp: 0.8, atk: 0.5 },
   { min: 51, max: 100, hp: 1, atk: 0.85 },
-  { min: 101, max: 9999, hp: 1, atk: 1 }
+  { min: 101, max: 399, hp: 1, atk: 1 },
+  { min: 400, max: 499, hp: 1.3, atk: 1.3 },
+  { min: 500, max: 599, hp: 2, atk: 2 },
+  { min: 600, max: 699, hp: 2, atk: 2 },
+  { min: 700, max: 9999, hp: 4, atk: 4 }
 ];
 var FIELD_BOSS_DEF_MULT = 2;      // 物理／魔法防禦倍率
 var FIELD_BOSS_REWARD_MULT = 10;  // 金幣與經驗倍率
