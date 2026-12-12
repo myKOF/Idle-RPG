@@ -51,6 +51,9 @@ body {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
   font-family: var(--af-serif);
   color: #d8d3c0;
   letter-spacing: .13em;
@@ -60,6 +63,17 @@ body {
 .brand-sub {
   color: #9b9c8e;
   letter-spacing: .24em;
+}
+
+.topbar-combat-stats {
+  min-width: 0;
+  flex-wrap: nowrap;
+  letter-spacing: .12em;
+}
+
+.topbar-combat-stats > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .res {

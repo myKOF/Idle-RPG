@@ -1,3 +1,10 @@
+## TOPBAR-COMBAT-ROW-20261212 — 頂欄攻防摘要固定單行
+
+- Owner 為 Codex，Done。固定寬度的品牌欄在防禦數值變長時會換行。以單列排列品牌與物傷、魔傷、物防、魔防，縮小攻防摘要的字距。極長數值超出欄寬時顯示省略號，完整數字仍可由既有攻防提示查看。同步主頁樣式快取及解鎖總表。
+- 隔離靜音 Edge 使用正式頂欄、字串、樣式與縮放。800、1280、1920 寬度共 12 組通過，涵蓋截圖的 0 與 208M、9.99Q、超長科學記號、更新按鈕顯隱／命中及右側資源。修正前有 9 組換行，修正後頁面例外與警告為 0。驗證採獨立頁面與合成數值。
+- 執行 `node --test --test-reporter=spec`，涵蓋 header-resources、fullscreen-toggle、battle-fullscreen、char-core-summary、elem-dmg-tooltip、vfx-editor-cache-versions，共 29 項，26 過、3 項既有資源測試缺少 progressReached 的替身，已用修前主頁重現。`npm.cmd run build` 的 835 檔全數通過，String 掃描寫死顯示文字 0，Git 差異檢查通過。確認測試瀏覽器均已關閉。
+- 唯讀查核頂欄渲染、縮放、全螢幕雙擊、共用樣式與相關測試。首頁 ashen-forge.css 快取列及任務紀錄均與 Claude 的修改分段，各自三方試跑通過。可供審閱合併。
+
 ## TOWER-HIGHEST-RUNE-20261212 — 封魔塔通關獎勵顯示最高掉落符文
 
 - Owner 為 Codex，Done。使用者要求封魔塔 BOSS 通關獎勵只列一行最高階可掉落符文及其名稱與機率。前置為 Zone_Stage_Drops 逐層掉落表及符文配置。
