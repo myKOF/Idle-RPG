@@ -43,6 +43,7 @@ function setup({ canvas = true } = {}) {
       start: () => true,
       status: () => bridge,
       releaseStartupHold() {},
+      prepare() {},
       on(type, fn) { (handlers[type] ||= []).push(fn); }
     },
     BattleRenderer: { status: () => renderer },
@@ -58,6 +59,9 @@ function setup({ canvas = true } = {}) {
     hideLoadingScreen() { log.push('hide'); },
     initUI() { log.push('init'); },
     initGM() { log.push('gm'); },
+    /* 2026-12-10 起 enterGame／開始選單預備會先建立戰鬥畫布、啟動任務導引；這裡只需要它們存在 */
+    initBattleCanvasMode() {},
+    QuestGuide: { start() {} },
     markVisibleUiDirty() { c.UI.dirty.header = c.UI.dirty.battle = true; },
     uiRenderingSuspended: () => c.document.hidden,
     uiTick() {
