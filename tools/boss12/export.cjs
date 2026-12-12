@@ -1,5 +1,5 @@
 'use strict';
-/* 鐮刀死神 BOSS12：第 1、2 套材質從素材庫 → 遊戲。
+/* 鐮刀死神 BOSS12：三套材質從素材庫 → 遊戲。
    node tools/boss12/export.cjs --apply   匯出模型與頭像到遊戲
    node tools/boss12/export.cjs --check   驗證素材庫檔案與 manifest、遊戲檔與素材庫一致（預設） */
 const fs = require('node:fs');
@@ -12,7 +12,7 @@ const libraryRoot = resolveLibraryRoot().root;
 const mode = process.argv[2] || '--check';
 if (!['--check', '--apply'].includes(mode)) throw new Error('Use --check or --apply');
 const packages = {
-  'claude-authored/boss12-scythe-reaper-20261212': ['', '_lv2']
+  'claude-authored/boss12-scythe-reaper-20261212': ['', '_lv2', '_lv3']
 };
 const sha = (bytes, file) => crypto.createHash('sha256').update(/\.(py|cjs|json|md)$/.test(file)
   ? bytes.toString('utf8').replace(/\r\n/g, '\n') : bytes).digest('hex');

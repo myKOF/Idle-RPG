@@ -65,7 +65,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
     assert.deepEqual(b.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(b.aspd,0.4,'1.5-2.25 s spear attacks are not squeezed into a 0.33 s interval');
   }
-  assert.equal(context.makeBoss(48).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance');
+  assert.equal(context.makeBoss(49).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance');
   const knightClips = context.makeBoss(6).model3d.clips;
   for (const [baseFloor, suffix] of [[6, ''], [24, '_lv2'], [42, '_lv3']]) {
     for (const offset of [0, 50, 100]) {
@@ -95,7 +95,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
   assert.equal(f11.model3d.file,'images/models/npc3d/boss11.glb');
   assert.deepEqual(f11.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
   for(const f of [61,111]) assert.equal(context.makeBoss(f).npcId,'tower_boss_11');
-  for(const [floor,name,suffix] of [[12,'冥府死神',''],[30,'腐朽死神','_lv2']]){
+  for(const [floor,name,suffix] of [[12,'冥府死神',''],[30,'腐朽死神','_lv2'],[48,'血袍死神','_lv3']]){
     for(const f of [floor,floor+50,floor+100]){
       const reaper=context.makeBoss(f);
       assert.equal(reaper.npcId,'tower_boss_'+floor);

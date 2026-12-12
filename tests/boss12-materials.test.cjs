@@ -23,7 +23,7 @@ function glb(file) {
   return { json, views: views.filter(Boolean) };
 }
 
-test('BOSS12 materials 1 and 2 map to all six floors and keep their floor multipliers', () => {
+test('BOSS12 materials 1-3 map to all nine floors and keep their floor multipliers', () => {
   const csv = config.csvParse(read('config/CSV/NPC.csv', 'utf8'));
   const xlsx = config.readXlsxRows(path.join(root, 'config/Excel/NPC.xlsx'), 'NPC');
   const context = vm.createContext({ console });
@@ -32,7 +32,8 @@ test('BOSS12 materials 1 and 2 map to all six floors and keep their floor multip
   }
   for (const [tier, firstFloor, name, multipliers] of [
     [1, 12, '冥府死神', [1.22, 1.22, 1.22, 1.11, 1.11]],
-    [2, 30, '腐朽死神', [1.58, 1.58, 1.58, 1.29, 1.29]]
+    [2, 30, '腐朽死神', [1.58, 1.58, 1.58, 1.29, 1.29]],
+    [3, 48, '血袍死神', [1.94, 1.94, 1.94, 1.47, 1.47]]
   ]) {
     const id = `tower_boss_${firstFloor}`;
     const suffix = tier === 1 ? '' : `_lv${tier}`;
@@ -57,12 +58,14 @@ test('BOSS12 materials 1 and 2 map to all six floors and keep their floor multip
   }
 });
 
-test('BOSS12 material 2 shares the first material\'s mesh, skin and five clips byte for byte', () => {
+test('BOSS12 materials 2 and 3 share the first material\'s mesh, skin and five clips byte for byte', () => {
   const first = glb('images/models/npc3d/boss12.glb');
-  const second = glb('images/models/npc3d/boss12_lv2.glb');
   assert.deepEqual(first.json.animations.map(a => a.name).sort(), ['Attack1', 'Attack2', 'Attack3', 'Die', 'Walk']);
-  assert.deepEqual(second.json.nodes, first.json.nodes);
-  assert.deepEqual(second.json.animations, first.json.animations);
-  assert.equal(second.views.length, first.views.length);
-  first.views.forEach((view, index) => assert.ok(view.equals(second.views[index]), 'data block ' + index));
+  for (const suffix of ['_lv2', '_lv3']) {
+    const other = glb(`images/models/npc3d/boss12${suffix}.glb`);
+    assert.deepEqual(other.json.nodes, first.json.nodes);
+    assert.deepEqual(other.json.animations, first.json.animations);
+    assert.equal(other.views.length, first.views.length);
+    first.views.forEach((view, index) => assert.ok(view.equals(other.views[index]), suffix + ' data block ' + index));
+  }
 });

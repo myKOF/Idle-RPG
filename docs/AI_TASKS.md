@@ -19704,3 +19704,11 @@ Worker 存活且頁面正常完成載入。
 - 驗證：npm.cmd run build 833 檔通過；String 檢查寫死 0 條。全庫 node --test：HEAD 基準 6939 項 818 敗、修改後 6941 項 818 敗，逐名比對唯一新增的 RENAME-17（VFX 編輯器改名）單獨重跑 3 次皆過，屬平行負載下的不穩定，與本案無關。實機（tools/boss12/verify-runtime.cjs，一次性無畫面瀏覽器、靜音、不讀玩家存檔）：第 12、30 層 Npc3D 各 180 個姿勢無空白／裁切；無腳所以步幅 0，移動以原速播放；塔戰 Walk／Attack1／2／3 皆播出，死亡停在最後一格後淡出，頭像載入 1080，Console 錯誤／警告 0；結果存於素材庫 qa/runtime(_lv2)。
 - 素材庫 Commit：2ef100dd（攻擊3 直劈）、15f7f2a4（第 2 套、頭像、實機驗證）。
 - 已知：攻擊動作 1.8～2.13 秒，在攻速 1 下與炎斧魔王一樣約以 2.1～2.5 倍速播放（既有 BOSS 同一套規則）；攻擊1 第 30 格柄貼身 −0.7 公分、攻擊3 第 56 格 0.1 公分，未見明顯穿模；第 3 套材質尚待製作。
+
+## BOSS12-SCYTHE-REAPER-LV3-20261212 — 鐮刀死神第 3 套材質接入封魔塔第 48 列
+
+- Owner：Claude；Done，單人處理。使用者同意上一段暫定的名稱、屬性與技能「照暫定的用」，並交付第 3 套貼圖 BOSS12_3.glb「一樣套上動作後接入遊戲」。
+- BOSS12_3.glb 網格與首套逐頂點相同（紅袍、紫刃）；素材庫同一支 build.py 產生 boss12_lv3.glb，除貼圖外 252 個資料區塊與首套逐位元相同；portrait.py 產生 boss12_reaper_lv3.png。tools/boss12/export.cjs 加 _lv3 後 --apply／--check。
+- tower_boss_48（48／98／148 層）由暫用的鋼鐵魔像改為「血袍死神」，Claude 依外觀暫定名稱，其餘設定與第 1、2 套相同，樓層倍率不動。NPC.xlsx 第 529 列 17 格以原生 Excel COM 修改、兩次重開驗證；--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。
+- 測試：boss12-materials 擴為三套九個樓層與兩個貼圖版逐位元比對；npc3d-config 第 12 隻三套都檢查；tower-boss3d 加第 48 層，「無模型列」斷言改用第 49 層（以略過既有過期斷言的副本確認新斷言全過）。BOSS12_SOURCE.md、TOWER_BOSS_MODEL_NAMING.md、verify-runtime（加第 48 層）同步。
+- 驗證：npm.cmd run build 833 檔通過；String 檢查寫死 0 條；全庫 node --test 6941 項 817 敗，與 HEAD 基準逐名比對無新增失敗。實機第 48 層 180 個姿勢無空白／裁切，塔戰 Walk／Attack1／2／3 播出，死亡定格後淡出，頭像 1080，Console 錯誤／警告 0（素材庫 qa/runtime_lv3）。素材庫 Commit：bbb12171。

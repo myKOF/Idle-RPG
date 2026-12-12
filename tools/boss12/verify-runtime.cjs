@@ -1,14 +1,14 @@
 'use strict';
 // 鐮刀死神 BOSS12：正式頁面與共用 Hero3D／Npc3D 逐動作取樣，再以 Worker 實際挑戰指定層。
-// node tools/boss12/verify-runtime.cjs [12|30] [輸出資料夾]
-// 預設輸出到素材庫 boss12-scythe-reaper-20261212/qa/runtime（第 30 層為 qa/runtime_lv2）。
+// node tools/boss12/verify-runtime.cjs [12|30|48] [輸出資料夾]
+// 預設輸出到素材庫 boss12-scythe-reaper-20261212/qa/runtime（第 30、48 層為 qa/runtime_lv2、qa/runtime_lv3）。
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {launchHeadless}=require('../lib/headless-browser.cjs');
 const {resolveLibraryRoot}=require('../vfx/vfx-library-root.cjs');
 const root=path.resolve(__dirname,'../..');
 const floor=Number(process.argv[2]||12);
-const packagePath={12:'claude-authored/boss12-scythe-reaper-20261212/qa/runtime',30:'claude-authored/boss12-scythe-reaper-20261212/qa/runtime_lv2'}[floor];
-assert.ok(packagePath,'Use floor 12 or 30');
+const packagePath={12:'claude-authored/boss12-scythe-reaper-20261212/qa/runtime',30:'claude-authored/boss12-scythe-reaper-20261212/qa/runtime_lv2',48:'claude-authored/boss12-scythe-reaper-20261212/qa/runtime_lv3'}[floor];
+assert.ok(packagePath,'Use floor 12, 30 or 48');
 const out=process.argv[3]?path.resolve(process.argv[3]):path.join(resolveLibraryRoot({libraryId:'effects-materials'}).root,packagePath);
 const mime={'.html':'text/html','.js':'text/javascript','.cjs':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.css':'text/css','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(e?'missing':b);});});

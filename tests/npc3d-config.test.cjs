@@ -96,9 +96,9 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss11' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (k === 11 && skin <= 2) {
-      /* 鐮刀死神：第 1、2 套已有模型（第 3 套第 48 列仍是暫用的 2D BOSS） */
-      assert.equal(result[i].name, skin === 1 ? '冥府死神' : '腐朽死神');
+    } else if (k === 11) {
+      /* 鐮刀死神：三套材質（第 12、30、48 列） */
+      assert.equal(result[i].name, ['冥府死神', '腐朽死神', '血袍死神'][skin - 1]);
       assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', null, 5, 1]);
       assert.deepEqual(result[i].skills.ex, ['e_darkzone', 'e_vampiric']);
       assert.equal(result[i].img, 'sprites/boss/boss12_reaper' + skinSuffix + '.png');
