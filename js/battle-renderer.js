@@ -1748,7 +1748,8 @@ var BattleRenderer = (function () {
   }
   function syncNpcRankGlow(ent) {
     var style = npcRankStyle(ent.data), body = ent.body, glow = ent.rankGlow;
-    if (ent.state === 'dying' || ent.state === 'gone') {
+    /* 零血量就隱藏（同血條與腳下光圈）：擊殺後死亡動畫會延後 DEATH_ANIM_DELAY_MS，這段期間外框不能還亮著。 */
+    if (ent.state === 'dying' || ent.state === 'gone' || (ent.data && ent.data.hp <= 0)) {
       if (glow) { glow.outer.visible = false; glow.inner.visible = false; }
       return;
     }
@@ -2938,10 +2939,11 @@ var BattleRenderer = (function () {
       var ent = S.entities[d.floatSel];
       /* 身分指紋：mv-float-N 在 Worker 重啟後會從 0 重新發號（workerRestarting 已整批清，
          這裡是最後一道保險）。同 id 但名字/等級/階級對不上＝其實是另一隻怪；
-         垂死中的實體被活體資料頂替也一樣——砍掉重建，不要讓舊外觀頂著新數值演下去。 */
+         垂死中的實體被活體資料頂替也一樣——砍掉重建，不要讓舊外觀頂著新數值演下去。
+         延後死亡中（deathPending）也算垂死：否則延後到期會把頂替上來的活體當成死者播死亡。 */
       if (ent && (ent.data.name !== d.name || ent.data.level !== d.level ||
                   ent.isBoss !== !!d.isBoss || ent.isElite !== (!d.isBoss && !!d.elite) ||
-                  (alive && ent.state === 'dying'))) {
+                  (alive && (ent.state === 'dying' || ent.deathPending)))) {
         destroyEntity(d.floatSel);
         ent = null;
       }

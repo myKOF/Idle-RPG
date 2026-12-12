@@ -16,9 +16,15 @@ function headerResources(player) {
     updateTalentTabVisibility() {}, setAttrIfChanged() {}, removeAttrIfPresent() {}, setTextIfChanged() {},
     $id: id => nodes[id], STR: () => '', fmt: String, fmtFull: String,
     document: { querySelector: () => null },
-    peekUiPanelData: () => ({ forge: { unlocked: false } })
+    peekUiPanelData: () => ({ forge: { unlocked: false } }),
+    updateResourceTip() {}
   };
-  vm.runInNewContext(ui.slice(start, end) + '}\nrenderHeader();', context);
+  /* renderHeader 後來用 data.js 的 progressReached＋神鑄門檻常數判斷頁籤顯示：直接取正式來源，不另寫替身。 */
+  const data = fs.readFileSync(path.join(root, 'js/data.js'), 'utf8');
+  const prStart = data.indexOf('function progressReached(');
+  const prSrc = data.slice(prStart, data.indexOf('\n}\n', prStart) + 3);
+  const forgeGate = data.match(/^var FORGE_UNLOCK_(LEVEL|REINCARNATION) = [^;]+;/gm).join('\n') + '\n';
+  vm.runInNewContext(prSrc + forgeGate + ui.slice(start, end) + '}\nrenderHeader();', context);
   return ids.filter(id => nodes[id].parentNode.style.display !== 'none');
 }
 

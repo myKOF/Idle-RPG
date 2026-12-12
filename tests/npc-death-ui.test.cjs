@@ -21,8 +21,9 @@ function setup() {
   Object.assign(c, { nowMs: () => 100, documentHidden: () => false, syncZone() {}, posTrack() {},
     enemyNameText: d => d.name, statusTextOf: () => '', syncVfxStatuses() {}, LASTPOS_KEEP_MS: 3000 });
   vm.runInContext(renderer.slice(renderer.indexOf('  var NPC_RANK_MASKS'), renderer.indexOf('  function npcRankStyle')) +
+    renderer.match(/var DEATH_ANIM_DELAY_MS = [^;]+;/)[0] + '\n' +
     ['npcRankStyle', 'syncNpcRankGlow', 'drawHpBar', 'drawBossBar', 'removeBossBar', 'entityCenterHeight',
-      'startDeath', 'destroyEntity', 'makeAnimSprite', 'animFrames', 'playAnim', 'tickEntityAnimation', 'reconcileBattle']
+      'deathCleanupTimeoutMs', 'startDeath', 'destroyEntity', 'makeAnimSprite', 'animFrames', 'playAnim', 'tickEntityAnimation', 'reconcileBattle']
       .map(n => extractFunction(renderer, n)).join('\n'), c);
   c.buildNpcRankMasks = () => ({ inner: P.Texture.EMPTY, outer: P.Texture.EMPTY, width: 1, height: 1, k: 1, pad: 0 });
   const elite = c.BattleElite.create({ PIXI: P, layer: new P.Container() });
@@ -60,7 +61,13 @@ test('NPC死亡入口同步隱藏光圈／整份血條／階級框，暫停不�
     assert.equal(e.hpBar.visible, true); assert.equal(e.eliteDeco.ring.visible, true);
     if (e.rankGlow) assert.equal(e.rankGlow.outer.visible, true);
     c.S.paused = true;
+    /* 2026-11-04 起真正的擊殺會先等 DEATH_ANIM_DELAY_MS 才進死亡（2b6f5488），等待期間外觀不變；
+       這裡驗的是進入死亡那一刻，所以直接走 noDelay 入口。 */
     c.startDeath(e, true);
+    assert.equal(e.deathPending, true, '擊殺先排程延後死亡');
+    assert.equal(e.hpBar.visible, true, '延後期間維持原樣');
+    e.deathPending = false;
+    c.startDeath(e, true, true);
     hidden(e); assert.equal(e.curAnim, 'die'); assert.equal(e.body.playing, true);
     c.tickEntityAnimation(e, { deltaTime: 1 }, 0);
     assert.equal(e.body.currentFrame, 0);
@@ -81,8 +88,9 @@ test('死亡快照、重複快照及未持留的死亡離場都隱藏；同ID新
     const { c, elite, enemy } = setup(), e = enemy({ elite: true });
     const d = { ...e.data, hp: 0, _rewarded: true, _deathClearCd: hold ? .8 : 0 };
     const panel = { stage: { zone: 'desert' } };
-    c.reconcileBattle(panel, { monsters: [d] }); hidden(e);
-    c.reconcileBattle(panel, { monsters: [d] }); hidden(e);
+    /* 擊殺先延後 DEATH_ANIM_DELAY_MS 才進死亡；這段期間零血量由逐幀的 drawHpBar／elite.update／syncNpcRankGlow 隱藏裝飾。 */
+    c.reconcileBattle(panel, { monsters: [d] }); elite.update(c.S.entities, .016, 300); c.syncNpcRankGlow(e); hidden(e);
+    c.reconcileBattle(panel, { monsters: [d] }); elite.update(c.S.entities, .016, 316); c.syncNpcRankGlow(e); hidden(e);
     c.makeEnemy = fresh => enemy(fresh);
     c.reconcileBattle(panel, { monsters: [{ ...e.data, hp: 100 }] });
     const fresh = c.S.entities.npc;
@@ -97,7 +105,7 @@ test('零血量尚未進死亡狀態也不顯示血條／群組環，缺死亡�
   const { c, elite, enemy } = setup(), e = enemy({ elite: true }, false);
   e.data.hp = 0; c.drawHpBar(e); elite.update(c.S.entities, .016, 200);
   assert.equal(e.hpBar.visible, false); assert.equal(e.eliteDeco.ring.visible, false);
-  c.startDeath(e, true); hidden(e); assert.equal(e.sprDie, undefined);
+  c.startDeath(e, true, true); hidden(e); assert.equal(e.sprDie, undefined);
   c.documentHidden = () => true; c.startDeath(e, true);
   assert.equal(c.S.entities.npc, undefined); assert.equal(e.root.destroyed, true);
   elite.destroy();
