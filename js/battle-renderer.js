@@ -3183,7 +3183,7 @@ var BattleRenderer = (function () {
     syncNpcRankGlow(ent);
     ent.dieAt = nowMs();
     ent.realDeath = !!realDeath;
-    if (S.oni) S.oni.onDeath(ent);
+    if (S.bossFx) bossFxEach('onDeath', ent);
     S.lastPos[ent.id] = { x: ent.root.x, y: ent.root.y - entityCenterHeight(ent), footY: ent.root.y, at: nowMs() };
     if (ent.isBoss) removeBossBar(ent.id);
     var dieSheet = ent.npcSprite ? S.sheets[ent.sheetName] : null;
@@ -3329,7 +3329,7 @@ var BattleRenderer = (function () {
     S.fx.length = 0;
     sweepOrphanFxNodes();
     /* Preset 端是另一套生命週期（Core 自己管節點），要分別清。 */
-    if (S.oni) S.oni.clear();
+    if (S.bossFx) bossFxEach('clear');
     if (S.vfxrt) S.vfxrt.clear();
   }
 
@@ -6772,8 +6772,8 @@ var BattleRenderer = (function () {
        回 false＝沒有對應的 preset，照舊走下面的程式畫法。 */
     // 角色出手與特效後端分開；Preset接手或載入中都要播，重試同一事件不能重播動作。
     if (isEnemyAttack) animateEnemyAttack(spec);
-    /* 鬼面BOSS：特效依實際播放的攻擊動作接到關鍵格，不再播一般的敵方出手特效（命中與傷害仍由模擬層決定） */
-    if (isEnemyAttack && S.oni && S.oni.attack(spec)) return;
+    /* 有專屬戰鬥特效的BOSS（鬼面、巫妖）：特效依實際播放的攻擊動作接到關鍵格，不再播一般的敵方出手特效（命中與傷害仍由模擬層決定） */
+    if (isEnemyAttack && S.bossFx && bossFxClaims(spec)) return;
     if (S.vfxLoading && deferVfxUntilReady(spec)) return;
     // 普攻先播角色起手；受擊的兩種後端共用同一段等待，不延後整個出手事件。
     var isBasicMelee = spec.cat === 'basic' && (spec.variant === 'melee' || spec.variant === 'melee-extra');
@@ -7697,9 +7697,9 @@ var BattleRenderer = (function () {
           if (movedLen > .01 * dt) e.pendingTowerAction.seconds -= dt;
           else if (e.pendingTowerAction.seconds > 0) {
             e.towerActionSeconds = e.pendingTowerAction.seconds;
-            if (S.oni && e.npc3d) S.oni.beforeAct(e);
+            if (S.bossFx && e.npc3d) bossFxEach('beforeAct', e);
             playAnim(e, e.npc3d ? e.pendingTowerAction.anim : 'attack', 'idle');
-            if (S.oni && e.npc3d) S.oni.onActPlayed(e, e.towerActionSeconds);
+            if (S.bossFx && e.npc3d) bossFxEach('onActPlayed', e, e.towerActionSeconds);
             e.towerActionSeconds = 0; e.pendingTowerAction = null;
           }
           if (e.pendingTowerAction && e.pendingTowerAction.seconds <= 0) e.pendingTowerAction = null;
@@ -7858,8 +7858,21 @@ var BattleRenderer = (function () {
 
     /* Preset 化 VFX：飛行物前進、場域到期、光環跟隨都在這裡推進。
        暫停時 dt 已經是 0，因此不必另外判斷 S.paused。 */
-    if (S.oni) S.oni.update(dt);
+    if (S.bossFx) bossFxEach('update', dt);
     if (S.vfxrt) S.vfxrt.update(dt);
+  }
+
+  /* 專屬戰鬥特效的BOSS（S.bossFx：鬼面、巫妖…）共用同一組掛勾：attack／beforeAct／onActPlayed／onDeath／update／clear。 */
+  function bossFxEach(method, a, b) {
+    var list = S.bossFx;
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) list[i][method](a, b);
+  }
+  function bossFxClaims(spec) {
+    var list = S.bossFx;
+    if (!list) return false;
+    for (var i = 0; i < list.length; i++) if (list[i].attack(spec)) return true;
+    return false;
   }
 
   function updateFlashJolt(ent, dt) {
@@ -8778,10 +8791,15 @@ var BattleRenderer = (function () {
     }).then(function (rt) {
       S.vfxrt = rt || null;
       S.vfxLoading = false;
-      /* 第5隻封魔塔BOSS 的戰鬥特效（js/boss-oni-fx.js）：Preset 載入後才接上 */
-      S.oni = rt && typeof BossOniFx !== 'undefined' && typeof VFX_COMBAT_DEFAULTS !== 'undefined' && rt.playFree
-        ? BossOniFx.create({ vfx: rt, presets: VFX_COMBAT_DEFAULTS.bossOni, entities: function () { return S.entities; }, screenPosOf: screenPosOf, footOf: screenFootOf,
-            hitReact: function (id) { hitReact(id, null, false); } }) : null;
+      /* 封魔塔BOSS 的專屬戰鬥特效：第5隻鬼面（js/boss-oni-fx.js）、第13隻巫妖（js/boss-lich-fx.js）；Preset 載入後才接上 */
+      var bossFxOpts = function (presets) {
+        return { vfx: rt, presets: presets, entities: function () { return S.entities; }, screenPosOf: screenPosOf, footOf: screenFootOf,
+          hitReact: function (id) { hitReact(id, null, false); } };
+      };
+      var bossFxReady = rt && typeof VFX_COMBAT_DEFAULTS !== 'undefined' && rt.playFree;
+      S.oni = bossFxReady && typeof BossOniFx !== 'undefined' ? BossOniFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossOni)) : null;
+      S.lich = bossFxReady && typeof BossLichFx !== 'undefined' ? BossLichFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossLich)) : null;
+      S.bossFx = [S.oni, S.lich].filter(Boolean);
       flushPendingVfx();
       if (!rt) { scheduleVfxBootRetry(STR(450)); return; }   // VFXRuntime.boot 把所有失敗都吞成 null
       S.vfxBootTry = 0;
@@ -9056,6 +9074,8 @@ var BattleRenderer = (function () {
       preset: S.vfxrt ? S.vfxrt.stats() : null,
       oni: S.oni ? S.oni._state() : null,
       oniAnchors: S.oni ? S.oni.anchors() : null,
+      lich: S.lich ? S.lich._state() : null,
+      lichAnchors: S.lich ? S.lich.anchors() : null,
       paused: S.paused, zone: S.zoneKey,
       persp: S.persp ? S.persp.layout.topScale : 1,     // 輕微透視的上緣縮放（1 ＝ 沒開）
       /* 地形裝飾：區塊數、地面裝飾／擺件／粒子數（擺件掛在 entity 層，nodes.entity 會含這些） */
@@ -9129,6 +9149,7 @@ var BattleRenderer = (function () {
        與內部狀態快照。正式流程不得依賴。 */
     _app: function () { return S.app; },
     _oni: function () { return S.oni; },
+    _lich: function () { return S.lich; },
     _vfxrt: function () { return S.vfxrt; },
     /* 地形裝飾（量測／除錯用）：setVisible(false) 可在同一場戰鬥裡做開關對照 */
     _decor: function () { return S.decor; },

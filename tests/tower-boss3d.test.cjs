@@ -56,7 +56,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
     assert.deepEqual(b.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(b.aspd,bosses[(f-1)%50].atkSpeed,'stats and skills are untouched by the new look');
   }
-  assert.equal(context.makeBoss(13).model3d,null,'the other poison rows keep their previous appearance');
+  assert.equal(context.makeBoss(31).model3d,null,'the other poison rows keep their previous appearance (floor 13 is now the lich)');
   // fourth tower boss: the spear centaur (three textures) on 4/54/104, 22/72/122, 40/90/140; melee row keeps its name and skills
   for(const [f,id,file] of [[4,'tower_boss_4','boss4'],[54,'tower_boss_4','boss4'],[104,'tower_boss_4','boss4'],[22,'tower_boss_22','boss4_lv2'],[72,'tower_boss_22','boss4_lv2'],[122,'tower_boss_22','boss4_lv2'],[40,'tower_boss_40','boss4_lv3'],[90,'tower_boss_40','boss4_lv3'],[140,'tower_boss_40','boss4_lv3']]){
     const b=context.makeBoss(f);
@@ -103,6 +103,13 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
       assert.equal(reaper.model3d.file,'images/models/npc3d/boss12'+suffix+'.glb');
       assert.deepEqual(reaper.model3d.clips,f11.model3d.clips);
     }
+  }
+  for(const f of [13,63,113]){
+    const lich=context.makeBoss(f);
+    assert.equal(lich.npcId,'tower_boss_13');
+    assert.equal(lich.name,f+' 骸骨巫妖');
+    assert.equal(lich.model3d.file,'images/models/npc3d/boss13.glb');
+    assert.deepEqual(lich.model3d.clips,f11.model3d.clips);
   }
   assert.equal(context.makeBoss(51).npcId,'tower_boss_1','51 層起從第 1 關那列重新輪');
 });

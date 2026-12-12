@@ -1425,6 +1425,11 @@ var VFX_COMBAT_DEFAULTS = {
       tower_boss_41: { eye: 'boss-oni-eye-purple', mist: 'boss-oni-mist-purple', spit: 'boss-oni-spit-purple', skull: 'boss-oni-skull-purple', skullHit: 'boss-oni-skull-hit-purple', flame: 'boss-oni-flame-purple' }
     }
   },
+  /* 第13隻封魔塔BOSS「骸骨巫妖」（js/boss-lich-fx.js）：常駐法球紫光、施法蓄力、出手閃光、法術子彈與命中、攻擊3 的大法球。 */
+  bossLich: {
+    orbGlow: 'boss-lich-orb-glow', charge: 'boss-lich-charge', muzzle: 'boss-lich-muzzle', bolt: 'boss-lich-bolt',
+    boltHit: 'boss-lich-bolt-hit', orbBig: 'boss-lich-orb-big', orbBigHit: 'boss-lich-orb-big-hit'
+  },
   /* 小隕石：由 Runtime 依 variant 取用，不佔表上的欄位。 */
   meteorSmall: { projectile: 'proj-meteor-small', hit: 'hit-fire-explosion' }
 };
@@ -1964,7 +1969,7 @@ var BOSS_LIST = [
   { name: '熔岩巨人', emoji: '🌑', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss10_lava.png', id: 'tower_boss_10', sightRange: 50, runSpeed: 21, atkSpeed: 1.2, atkRange: 32, model3d: { file: 'images/models/npc3d/boss10.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, hpMult: 1.18, atkMult: 1.18, defMult: 1.18, hitMult: 1.09, dodgeMult: 1.09, skills: { ex: ['e_curse', 'e_manadrain'], rnd: [4, 6] } },
   { name: '地獄屠戮者', emoji: '🪓', elem: null, attr: 'fire', img: 'sprites/boss/boss11_axe_demon.png', id: 'tower_boss_11', sightRange: 50, model3d: { file: 'images/models/npc3d/boss11.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.2, atkMult: 1.2, defMult: 1.2, hitMult: 1.1, dodgeMult: 1.1, skills: { ex: ['e_whirlwind', 'e_moltenblast'], rnd: [4, 6] } },
   { name: '冥府死神', emoji: '☠️', elem: null, attr: 'dark', img: 'sprites/boss/boss12_reaper.png', id: 'tower_boss_12', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.22, atkMult: 1.22, defMult: 1.22, hitMult: 1.11, dodgeMult: 1.11, model3d: { file: 'images/models/npc3d/boss12.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkzone', 'e_vampiric'], rnd: [4, 6] } },
-  { name: '劇毒之母', emoji: '🕷️', elem: 'poison', attr: 'poison', img: 'sprites/boss/boss_poison.png', id: 'tower_boss_13', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.24, atkMult: 1.24, defMult: 1.24, hitMult: 1.12, dodgeMult: 1.12, skills: { ex: ['e_poisonspit', 'e_vampiric'], rnd: [4, 6] } },
+  { name: '骸骨巫妖', emoji: '💀', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss13_lich.png', id: 'tower_boss_13', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 30, hpMult: 1.24, atkMult: 1.24, defMult: 1.24, hitMult: 1.12, dodgeMult: 1.12, model3d: { file: 'images/models/npc3d/boss13.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkorbs', 'e_curse'], rnd: [4, 6] } },
   { name: '深淵領主', emoji: '😈', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss_abyss.png', id: 'tower_boss_14', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.26, atkMult: 1.26, defMult: 1.26, hitMult: 1.13, dodgeMult: 1.13, skills: { ex: ['e_darkzone', 'e_darkorbs'], rnd: [4, 6] } },
   { name: '亡靈霜龍', emoji: '🐲', elem: 'ice', attr: 'ice', img: 'sprites/boss/boss_dragon.png', id: 'tower_boss_15', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.28, atkMult: 1.28, defMult: 1.28, hitMult: 1.14, dodgeMult: 1.14, skills: { ex: ['e_iceshards', 'e_waterprison'], rnd: [4, 6] } },
   { name: '聖焰審判官', emoji: '😇', elem: 'light', attr: 'light', img: 'sprites/boss/boss_light.png', id: 'tower_boss_16', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.3, atkMult: 1.3, defMult: 1.3, hitMult: 1.15, dodgeMult: 1.15, skills: { ex: ['e_fireball', 'e_heal'], rnd: [4, 6] } },

@@ -105,6 +105,15 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss12' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
+    } else if (k === 12 && skin === 1) {
+      /* 骸骨巫妖（法師）：第 13 列第 1 套材質；遠程魔法，攻擊距離 30 米 */
+      assert.equal(result[i].name, '骸骨巫妖');
+      assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', 'dark', 30, 1]);
+      assert.deepEqual(result[i].skills.ex, ['e_darkorbs', 'e_curse']);
+      assert.equal(result[i].img, 'sprites/boss/boss13_lich.png');
+      assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss13.glb');
+      assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));
     assert.deepEqual(result[i], current[i]);
