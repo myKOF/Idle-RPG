@@ -198,12 +198,15 @@ var GameMenu = (function () {
   // 成就頁與設置頁同級：開著時遊戲維持暫停，返回回到菜單
   function achievementsVisible() { return typeof AchievementUI !== 'undefined' && AchievementUI.isOpen(); }
   function closeAchievementsView() { if (achievementsVisible()) AchievementUI.close(); }
-  function openAchievements(savedAchievements) {
-    if (busy || typeof AchievementUI === 'undefined') return;
-    if (!atStartMenu()) pauseGame(true);
+  function openAchievements(savedAchievements, achievementId) {
+    if (busy || typeof AchievementUI === 'undefined') return false;
+    var atStart = atStartMenu();
+    if (atStart && achievementId != null) return false;
+    if (!atStart) pauseGame(true);
     if (!visible('game-menu') && !visible('settings-modal') && !achievementsVisible()) previousFocus = document.activeElement;
     show('game-menu', false); show('settings-modal', false);
-    AchievementUI.open(savedAchievements);
+    AchievementUI.open(savedAchievements, achievementId);
+    return true;
   }
   function closeAchievements() { if (!busy) open(); }
   function handleEscape() {
