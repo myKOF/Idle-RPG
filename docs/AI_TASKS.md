@@ -19735,3 +19735,13 @@ Worker 存活且頁面正常完成載入。
 - 驗證：tools/boss13/verify-runtime.cjs 31（無畫面瀏覽器、靜音）：180 姿勢無空白／裁切；第 31 層實戰 Walk／Attack1／2／3 播出、冰青法球光與子彈發射命中、掛點正確、死亡淡出、Console 錯誤 0（素材庫 qa/runtime_lv2）。
 - 備註：本工作區另有其他工作階段的未提交修改（tests/multi-enemy.test.cjs），不屬本任務、未提交。
 
+## BOSS13-LICH-LV3-20261213 — 骸骨巫妖第 3 套材質接入封魔塔第 49 列＋血紅色法術子彈
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS13_3.glb：「第三個材質，比照處理」，並交代「做好就commit」。
+- 模型：BOSS13_3 頂點位置與首套相同（1e-6 內），但 UV 排法不同（9,818／10,000 面不同），不能只換貼圖。素材庫 skin_swap.cjs 加 --uv：依成品每面的首套 UV 找到首套原檔同一面 → 同位置的第 3 套那一面 → 換上它的 UV；新接縫兩側頂點複製（15,750→15,954，16 位元索引仍夠），位置／法線／權重照抄。骨架、掛點、五段動畫與蒙皮矩陣逐位元相同；第 2 套重跑結果不變；從素材庫重跑兩套都逐位元重現。正背面算繪確認貼圖無錯位。頭像 boss13_lich_lv3.png。
+- 特效：boss-lich.cjs 加第三組調色盤（血紅，配合血紅長袍與粉紫法球），新增 7 個 boss-lich-*-blood Preset（其餘 14 個不變），已登記；bossLich.variants.tower_boss_49；boss-lich-fx.js NPC_IDS 加 tower_boss_49。
+- Excel：原生 Excel COM 改 NPC.xlsx 第 530 列 18 格（圖形數 7 不變），--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。名稱「血咒巫妖」由 Claude 暫定；其餘設定同第 1 套，樓層倍率不動。三列劇毒之母暫用位置全部換掉。
+- 測試：boss13-materials 擴為三套九層，並新增第 3 套「骨架／動畫逐位元相同、每個三角面角的位置法線權重相同、UV 換成自己的」檢查；boss-lich-fx 第 2、3 套各自全部角色用自己的 Preset；npc3d-config、tower-boss3d 擴為三套（無模型列斷言改用第 14、50 層）。三個舊測試檔原本就因其他 BOSS 的過期斷言失敗，以略過那些斷言的暫存副本確認新斷言全過。
+- 快取版本：index.html 只換 boss-lich-fx.js 的 ?v=；data.js?v= 那行 ai/codex 仍有同一行改動，本次不動。
+- 驗證：verify-runtime.cjs 49：180 姿勢無空白／裁切；第 49 層實戰四個動作播出、血紅法球光與子彈發射命中、掛點正確、死亡淡出、Console 錯誤 0（素材庫 qa/runtime_lv3）。
+

@@ -56,7 +56,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
     assert.deepEqual(b.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(b.aspd,bosses[(f-1)%50].atkSpeed,'stats and skills are untouched by the new look');
   }
-  assert.equal(context.makeBoss(49).model3d,null,'the remaining poison row keeps its previous appearance (floors 13 and 31 are now the lich)');
+  assert.equal(context.makeBoss(50).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance (all three poison rows are now the lich)');
   // fourth tower boss: the spear centaur (three textures) on 4/54/104, 22/72/122, 40/90/140; melee row keeps its name and skills
   for(const [f,id,file] of [[4,'tower_boss_4','boss4'],[54,'tower_boss_4','boss4'],[104,'tower_boss_4','boss4'],[22,'tower_boss_22','boss4_lv2'],[72,'tower_boss_22','boss4_lv2'],[122,'tower_boss_22','boss4_lv2'],[40,'tower_boss_40','boss4_lv3'],[90,'tower_boss_40','boss4_lv3'],[140,'tower_boss_40','boss4_lv3']]){
     const b=context.makeBoss(f);
@@ -65,7 +65,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
     assert.deepEqual(b.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(b.aspd,0.4,'1.5-2.25 s spear attacks are not squeezed into a 0.33 s interval');
   }
-  assert.equal(context.makeBoss(49).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance');
+  assert.equal(context.makeBoss(14).model3d,null,'rows still on a placeholder 2D boss keep their previous appearance');
   const knightClips = context.makeBoss(6).model3d.clips;
   for (const [baseFloor, suffix] of [[6, ''], [24, '_lv2'], [42, '_lv3']]) {
     for (const offset of [0, 50, 100]) {
@@ -104,7 +104,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
       assert.deepEqual(reaper.model3d.clips,f11.model3d.clips);
     }
   }
-  for(const [floor,name,suffix] of [[13,'骸骨巫妖',''],[31,'霜骨巫妖','_lv2']]){
+  for(const [floor,name,suffix] of [[13,'骸骨巫妖',''],[31,'霜骨巫妖','_lv2'],[49,'血咒巫妖','_lv3']]){
     for(const f of [floor,floor+50,floor+100]){
       const lich=context.makeBoss(f);
       assert.equal(lich.npcId,'tower_boss_'+floor);

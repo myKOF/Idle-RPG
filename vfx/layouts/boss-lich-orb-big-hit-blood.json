@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-orb-big-hit-blood",
+  "groups": [
+    {
+      "id": "boss-lich-orb-big-hit-blood",
+      "name": "boss-lich-orb-big-hit-blood",
+      "layerIds": [
+        "halo",
+        "ring",
+        "ring2",
+        "flash",
+        "smoke",
+        "sparks",
+        "ghostfire"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-orb-big-hit-blood"
+  ]
+}

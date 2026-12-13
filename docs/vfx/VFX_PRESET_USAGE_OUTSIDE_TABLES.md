@@ -108,6 +108,13 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 | `boss-lich-bolt-hit-frost` | 巫妖冰青子彈命中 | 霜骨巫妖（tower_boss_31）法術子彈命中爆點，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
 | `boss-lich-orb-big-frost` | 巫妖冰青大法球 | 霜骨巫妖（tower_boss_31）攻擊3 的大法球，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
 | `boss-lich-orb-big-hit-frost` | 巫妖冰青大法球命中 | 霜骨巫妖（tower_boss_31）大法球命中爆點，冰青色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31` 取用。 |
+| `boss-lich-orb-glow-blood` | 巫妖法球血紅光 | 第49層血咒巫妖（tower_boss_49，骸骨巫妖第 3 套血紅長袍貼圖）左手法球的常駐光，血紅色；規則同紫色版。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-charge-blood` | 巫妖血紅蓄力 | 血咒巫妖（tower_boss_49）施法蓄力漩渦，血紅色；規則同紫色版。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-muzzle-blood` | 巫妖血紅出手閃光 | 血咒巫妖（tower_boss_49）出手格閃光，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-bolt-blood` | 巫妖血紅法術子彈 | 血咒巫妖（tower_boss_49）攻擊1／攻擊2 的法術子彈，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-bolt-hit-blood` | 巫妖血紅子彈命中 | 血咒巫妖（tower_boss_49）法術子彈命中爆點，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-orb-big-blood` | 巫妖血紅大法球 | 血咒巫妖（tower_boss_49）攻擊3 的大法球，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
+| `boss-lich-orb-big-hit-blood` | 巫妖血紅大法球命中 | 血咒巫妖（tower_boss_49）大法球命中爆點，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_49` 取用。 |
 | `en-poison-cross` | 毒素加持 | 配置表指定；`js/vfx-runtime.js` 將 flow 圖層拆成同份 Preset 的四臂，各含三段無縫材質，依權威事件逐步顯露／投影與回收 |
 | `ground-firewall` | 火牆 | `js/vfx-runtime.js` 寫死的火牆三柱播放處理（火龍捲第 7 階在 2026-09-12 由無限火牆改成無限火龍後，技能表已經沒有任何一列填它） |
 | `bolt-chain-travel-bluewhite` | 連鎖閃電彈射 | Skills2 第 1 階攻擊特效指定；`js/vfx-runtime.js` 另有此 Preset 的圖集寬度及移動端點追蹤處理 |

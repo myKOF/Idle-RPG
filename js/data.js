@@ -1429,10 +1429,12 @@ var VFX_COMBAT_DEFAULTS = {
   bossLich: {
     orbGlow: 'boss-lich-orb-glow', charge: 'boss-lich-charge', muzzle: 'boss-lich-muzzle', bolt: 'boss-lich-bolt',
     boltHit: 'boss-lich-bolt-hit', orbBig: 'boss-lich-orb-big', orbBigHit: 'boss-lich-orb-big-hit',
-    /* 第 2 套白袍青綠貼圖（第31層）：全部換成冰青色版本，形狀與時序相同 */
+    /* 第 2 套白袍青綠（第31層）／第 3 套血紅長袍（第49層）：全部換成冰青／血紅色版本，形狀與時序相同 */
     variants: {
       tower_boss_31: { orbGlow: 'boss-lich-orb-glow-frost', charge: 'boss-lich-charge-frost', muzzle: 'boss-lich-muzzle-frost', bolt: 'boss-lich-bolt-frost',
-        boltHit: 'boss-lich-bolt-hit-frost', orbBig: 'boss-lich-orb-big-frost', orbBigHit: 'boss-lich-orb-big-hit-frost' }
+        boltHit: 'boss-lich-bolt-hit-frost', orbBig: 'boss-lich-orb-big-frost', orbBigHit: 'boss-lich-orb-big-hit-frost' },
+      tower_boss_49: { orbGlow: 'boss-lich-orb-glow-blood', charge: 'boss-lich-charge-blood', muzzle: 'boss-lich-muzzle-blood', bolt: 'boss-lich-bolt-blood',
+        boltHit: 'boss-lich-bolt-hit-blood', orbBig: 'boss-lich-orb-big-blood', orbBigHit: 'boss-lich-orb-big-hit-blood' }
     }
   },
   /* 小隕石：由 Runtime 依 variant 取用，不佔表上的欄位。 */
@@ -2010,7 +2012,7 @@ var BOSS_LIST = [
   { name: '熔岩巨人', emoji: '🌑', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss10_lava_lv3.png', id: 'tower_boss_46', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.9, atkMult: 1.9, defMult: 1.9, hitMult: 1.45, dodgeMult: 1.45, model3d: { file: 'images/models/npc3d/boss10_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_curse', 'e_manadrain'], rnd: [4, 6] } },
   { name: '炎斧魔王', emoji: '🪓', elem: null, attr: 'fire', img: 'sprites/boss/boss11_axe_demon_lv3.png', id: 'tower_boss_47', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.92, atkMult: 1.92, defMult: 1.92, hitMult: 1.46, dodgeMult: 1.46, model3d: { file: 'images/models/npc3d/boss11_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_whirlwind', 'e_moltenblast'], rnd: [4, 6] } },
   { name: '血袍死神', emoji: '☠️', elem: null, attr: 'dark', img: 'sprites/boss/boss12_reaper_lv3.png', id: 'tower_boss_48', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.94, atkMult: 1.94, defMult: 1.94, hitMult: 1.47, dodgeMult: 1.47, model3d: { file: 'images/models/npc3d/boss12_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkzone', 'e_vampiric'], rnd: [4, 6] } },
-  { name: '劇毒之母', emoji: '🕷️', elem: 'poison', attr: 'poison', img: 'sprites/boss/boss_poison.png', id: 'tower_boss_49', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.96, atkMult: 1.96, defMult: 1.96, hitMult: 1.48, dodgeMult: 1.48, skills: { ex: ['e_poisonspit', 'e_vampiric'], rnd: [4, 6] } },
+  { name: '血咒巫妖', emoji: '💀', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss13_lich_lv3.png', id: 'tower_boss_49', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 30, hpMult: 1.96, atkMult: 1.96, defMult: 1.96, hitMult: 1.48, dodgeMult: 1.48, model3d: { file: 'images/models/npc3d/boss13_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkorbs', 'e_curse'], rnd: [4, 6] } },
   { name: '深淵領主', emoji: '😈', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss_abyss.png', id: 'tower_boss_50', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.98, atkMult: 1.98, defMult: 1.98, hitMult: 1.49, dodgeMult: 1.49, skills: { ex: ['e_darkzone', 'e_darkorbs'], rnd: [4, 6] } }
 ];
 /* ---- 高塔 BOSS 各塔獨立參數 ----

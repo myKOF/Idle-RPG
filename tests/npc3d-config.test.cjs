@@ -105,9 +105,9 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss12' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (k === 12 && skin <= 2) {
-      /* 骸骨巫妖（法師）：第 13、31 列第 1、2 套材質；遠程魔法，攻擊距離 30 米（第 3 套第 49 列仍是暫用的 2D BOSS） */
-      assert.equal(result[i].name, skin === 1 ? '骸骨巫妖' : '霜骨巫妖');
+    } else if (k === 12) {
+      /* 骸骨巫妖（法師）：三套材質（第 13、31、49 列）；遠程魔法，攻擊距離 30 米 */
+      assert.equal(result[i].name, ['骸骨巫妖', '霜骨巫妖', '血咒巫妖'][skin - 1]);
       assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', 'dark', 30, 1]);
       assert.deepEqual(result[i].skills.ex, ['e_darkorbs', 'e_curse']);
       assert.equal(result[i].img, 'sprites/boss/boss13_lich' + skinSuffix + '.png');

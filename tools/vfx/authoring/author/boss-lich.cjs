@@ -9,12 +9,12 @@
      boss-lich-bolt-hit     法術子彈命中爆點（原點＝目標身體中心）
      boss-lich-orb-big      攻擊3 的大法球（循環，朝 +X，主體約 80px）
      boss-lich-orb-big-hit  大法球命中爆點
-   第 2 套貼圖（白袍青綠，第 31 列）用同名加 -frost 的冰青版本。
+   第 2 套貼圖（白袍青綠，第 31 列）用同名加 -frost 的冰青版本，第 3 套（血紅長袍，第 49 列）用加 -blood 的血紅版本。
    用法：node tools/vfx/authoring/author/boss-lich.cjs */
 const kit = require('../preset-kit.cjs');
 const { A, sprite, particle } = kit;
 
-/* 兩個貼圖版本各一套顏色：第 1 套紫袍（紫色法術），第 2 套白袍青綠（冰青法術）；形狀、時序完全相同 */
+/* 三個貼圖版本各一套顏色：第 1 套紫袍（紫色法術）、第 2 套白袍青綠（冰青法術）、第 3 套血紅長袍（血紅法術）；形狀、時序完全相同 */
 const PALETTES = {
   '': {
     core: '#f6e8ff',     // 白紫核心
@@ -33,6 +33,15 @@ const PALETTES = {
     haze: '#08303c',     // 暗青煙
     spark: '#d2fff8',
     ghost: '#b8d6ff'     // 少量冰藍點綴
+  },
+  '-blood': {
+    core: '#fff0f4',     // 白粉核心
+    bright: '#ff6f9a',   // 亮緋紅
+    mid: '#e0244f',      // 主色（對應貼圖的血紅長袍）
+    deep: '#6e0a24',     // 深血紅
+    haze: '#33040f',     // 暗紅煙
+    spark: '#ffc2d2',
+    ghost: '#d7a0ff'     // 少量紫點綴（對應粉紫法球）
   }
 };
 

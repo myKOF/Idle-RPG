@@ -1,15 +1,15 @@
 'use strict';
 // 骸骨巫妖 BOSS13：正式頁面與共用 Hero3D／Npc3D 逐動作取樣，再以 Worker 實際挑戰第 13 層，
 // 並確認專屬法術子彈（js/boss-lich-fx.js）在實戰中確實發射、命中。
-// node tools/boss13/verify-runtime.cjs [13|31] [輸出資料夾]
-// 預設輸出到素材庫 boss13-antler-lich-20261212/qa/runtime（第 31 層第 2 套為 qa/runtime_lv2）。
+// node tools/boss13/verify-runtime.cjs [13|31|49] [輸出資料夾]
+// 預設輸出到素材庫 boss13-antler-lich-20261212/qa/runtime（第 31、49 層第 2、3 套為 qa/runtime_lv2、qa/runtime_lv3）。
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {launchHeadless}=require('../lib/headless-browser.cjs');
 const {resolveLibraryRoot}=require('../vfx/vfx-library-root.cjs');
 const root=path.resolve(__dirname,'../..');
 const floor=Number(process.argv[2]||13);
-const packagePath={13:'claude-authored/boss13-antler-lich-20261212/qa/runtime',31:'claude-authored/boss13-antler-lich-20261212/qa/runtime_lv2'}[floor];
-assert.ok(packagePath,'Use floor 13 or 31');
+const packagePath={13:'claude-authored/boss13-antler-lich-20261212/qa/runtime',31:'claude-authored/boss13-antler-lich-20261212/qa/runtime_lv2',49:'claude-authored/boss13-antler-lich-20261212/qa/runtime_lv3'}[floor];
+assert.ok(packagePath,'Use floor 13, 31 or 49');
 const out=process.argv[3]?path.resolve(process.argv[3]):path.join(resolveLibraryRoot({libraryId:'effects-materials'}).root,packagePath);
 const mime={'.html':'text/html','.js':'text/javascript','.cjs':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.css':'text/css','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(e?'missing':b);});});
