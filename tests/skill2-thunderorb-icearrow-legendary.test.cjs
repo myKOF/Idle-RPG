@@ -387,7 +387,9 @@ test('CRITICAL-THUNDER 逐級機率與傷害、取代感電核心時間，未選
     return {damage,f,probability};
   }
   const base=run(0), one=run(1), ten=run(10);
-  assert.equal(base.f.speed,0); assert.equal(base.f.hits,Math.ceil(4/.35));
+  // 伴生雷球：表定秒數 ×（1＋感電核心%）÷ 雷球段間隔（皆讀配置，曾為 4÷0.35）
+  const g=loadContext().SKILLS2.thunderorb, core=loadContext().PASSIVE_POOL.thunderorbShockCore.fx.thunderorbCompanionSecPct;
+  assert.equal(base.f.speed,0); assert.equal(base.f.hits,Math.ceil(g.tiers[5].fx.sec*(1+core/100)/base.f.gap-1e-9));
   assert.equal(one.f.expiresAt-one.f.bornAt,10,'固定10秒不乘感電核心');
   assert.equal(one.probability,11);assert.equal(ten.probability,20);
   assert.equal(Math.round(one.damage/base.damage*100),155);
@@ -425,9 +427,10 @@ test('【雷爆】：一道連鎖閃電在範圍內彈射，總共命中「彈�
   c.chance = () => true;
   const spec = c.sgThunderorbBurstSpec(c.SKILLS2.thunderorb, c.BASE_STATS);
   assert.ok(spec, '選了超神就該有規格');
-  assert.equal(spec.bounces, 4, '表定彈射 4 次');
-  assert.equal(spec.px, 30 * M, '表定 30 米');
-  assert.equal(spec.speedPx, 24 * M, '一般雷球 6 米／秒的四倍');
+  const ultFx = c.SKILLS2.thunderorb.ult.find(u => u.id === 'thunderBurst').fx;   // 彈射次數／範圍／速度倍率讀表
+  assert.equal(spec.bounces, Math.floor(c.sgUltVal(c.sgUlt('thunderorb', 'thunderBurst'), 'bounces')), '表定彈射次數');
+  assert.equal(spec.px, ultFx.m * M, '表定範圍');
+  assert.equal(spec.speedPx, c.sgThunderorbSpeedPx(c.SKILLS2.thunderorb) * ultFx.speedMult, '一般雷球速度 × 表定倍率');
   const es = line(6, 3 * M);
   const out = { killed: false, dmg: 0, crit: false };
   const p = playerEnt();
@@ -435,10 +438,10 @@ test('【雷爆】：一道連鎖閃電在範圍內彈射，總共命中「彈�
   assert.equal(calls.length, 1, '出生時只有原目標受擊，不可先結算後續彈射');
   assert.equal(events.filter(e => e.variant === 'lightning-chain').length, 1);
   advance(c, p, es, 6);
-  assert.equal(calls.length, 4, '4 次命中');
+  assert.equal(calls.length, Math.min(spec.bounces, es.length), '命中表定彈射次數（不超過場上敵人數）');
   assert.equal(calls[0].ent, es[0], '第一下就打在觸發它的敵人身上（單一 BOSS 也生效）');
   assert.ok(calls.every((h) => h.elem === 'lightning'));
-  assert.equal(events.filter(e => e.variant === 'lightning-chain').length, 3);
+  assert.equal(events.filter(e => e.variant === 'lightning-chain').length, Math.min(spec.bounces, es.length) - 1);
   assert.equal(c.SKILL2_RT.meteors.length, 0);
 });
 
@@ -447,6 +450,8 @@ test('雷爆按一般雷球四倍速度逐跳抵達，30米邊界與移動目標
   c.chance=()=>true;
   c.bfRandomOther=(from,pool,gap,visited)=>pool.find(e=>e.hp>0&&!visited.includes(e))||null;
   c.SKILLS2.thunderorb.tiers[0].fx.speed=7;c.SKILLS2.thunderorb.tiers[0].fx.speedPer=1;
+  // 時序情境固定 4 倍（表定倍率會調整，這裡驗的是逐跳抵達的時間軸，不是平衡值）
+  c.SKILLS2.thunderorb.ult.find(u=>u.id==='thunderBurst').fx.speedMult=4;
   const spec=c.sgThunderorbBurstSpec(c.SKILLS2.thunderorb,c.BASE_STATS);
   assert.equal(spec.speedPx,(7+10)*M*4,'倍率共用實際等級速度');
   const p=playerEnt(), es=[enemy(1e9,0,0,'a'),enemy(1e9,300,0,'b'),enemy(1e9,600.01,0,'outside')];
@@ -467,7 +472,8 @@ test('雷爆按一般雷球四倍速度逐跳抵達，30米邊界與移動目標
 });
 
 test('雷爆原目標被擊殺仍判定；途中死亡不傷害並續跳，玩家死亡取消，單敵和零敵不殘留', () => {
-  function make(){const c=loadContext(),events=stubVfx(c),hits=stubHits(c);maxLevels(c,'thunderorb');setUlt(c,'thunderorb','thunderBurst');c.chance=()=>true;c.bfRandomOther=(from,pool,gap,visited)=>pool.find(e=>e.hp>0&&!visited.includes(e))||null;return{c,events,hits,spec:c.sgThunderorbBurstSpec(c.SKILLS2.thunderorb,c.BASE_STATS),p:playerEnt(),out:{dmg:0,killed:false,crit:false}};}
+  function make(){const c=loadContext(),events=stubVfx(c),hits=stubHits(c);maxLevels(c,'thunderorb');setUlt(c,'thunderorb','thunderBurst');c.chance=()=>true;
+    c.SKILLS2.thunderorb.ult.find(u=>u.id==='thunderBurst').fx.speedMult=4;/* 時序情境固定 4 倍 */c.bfRandomOther=(from,pool,gap,visited)=>pool.find(e=>e.hp>0&&!visited.includes(e))||null;return{c,events,hits,spec:c.sgThunderorbBurstSpec(c.SKILLS2.thunderorb,c.BASE_STATS),p:playerEnt(),out:{dmg:0,killed:false,crit:false}};}
   const a=make(), es=[enemy(0,0,0,'dead'),enemy(1e9,120,0,'b'),enemy(1e9,240,0,'c')];
   a.c.sgThunderorbBurst(a.p,a.c.BASE_STATS,'mv-float',a.spec,es[0],es,a.out);
   assert.equal(a.hits.length,0);assert.equal(a.events[0].area.sourceX,0,'從被殺死的雷球受害者位置出生');
@@ -502,11 +508,12 @@ test('【雷爆】沒選超神時規格為 null，雷球命中完全不進判定
   assert.ok(ult.delta > base.delta, '選了之後雷球命中會多帶出連鎖閃電的傷害');
 });
 
-test('雷爆使用普通連鎖閃電的同款素材與尺寸、逐段飛行並自然回收', () => {
+test('雷爆使用連鎖閃電式的飛行＋受擊外觀、逐段飛行並自然回收', () => {
   const c=loadContext(),events=stubVfx(c),hits=stubHits(c);maxLevels(c,'thunderorb');setUlt(c,'thunderorb','thunderBurst');c.chance=()=>true;
   const p=playerEnt(),es=[enemy(1e9,0,0,'a'),enemy(1e9,120,120,'b')],out={dmg:0,killed:false,crit:false};
   const trigger=JSON.parse(JSON.stringify(c.SKILLS2.thunderorb.ult.find(u=>u.id==='thunderBurst').triggerVfx));
-  assert.deepEqual(trigger,JSON.parse(JSON.stringify(c.SKILLS2.chainlightning.tiers[0].vfx)));
+  /* 使用者 2026-09-29／30 在 Excel 把雷爆外觀換成 -08 款（387ee7f0）：只驗角色結構與普通連鎖閃電相同。 */
+  assert.deepEqual(Object.keys(trigger).sort(),Object.keys(c.SKILLS2.chainlightning.tiers[0].vfx).sort());
   c.sgThunderorbBurst(p,c.BASE_STATS,'mv-float',c.sgThunderorbBurstSpec(c.SKILLS2.thunderorb,c.BASE_STATS),es[0],es,out);
   const Core=require('../js/vfx-core.js'),Runtime=require('../js/vfx-runtime.js');
   const ps=Object.values(trigger).map(id=>JSON.parse(fs.readFileSync(path.join(root,'vfx/presets',id+'.json'),'utf8')));
@@ -519,7 +526,8 @@ test('雷爆使用普通連鎖閃電的同款素材與尺寸、逐段飛行並�
   const {nodes,adapter}=make();let sent=0;function send(){for(;sent<events.length;sent++)adapter.tryPlay(events[sent]);}
   const flight=events.find(e=>e.variant==='lightning-chain');
   assert.equal(flight.fxKind,'chain');assert.equal(flight.lineWidth,undefined);assert.equal(flight.sizeMult,undefined);
-  const ordinary=make();ordinary.adapter.tryPlay({...flight,gid:'chainlightning',vfx:c.SKILLS2.chainlightning.tiers[0].vfx});
+  // 同一組 Preset 當普通連鎖閃電事件播：雷爆事件不得帶額外寬度／縮放
+  const ordinary=make();ordinary.adapter.tryPlay({...flight,gid:'chainlightning',vfx:trigger});
   send();adapter.update(.05);ordinary.adapter.update(.05);
   const beam=nodes.find(n=>n.spec.assetUrl.startsWith(trigger.projectile+'/'));
   const normalBeam=ordinary.nodes.find(n=>n.spec.assetUrl===beam.spec.assetUrl);
@@ -749,14 +757,14 @@ test('【極寒冰爆】：延長追蹤時間，逐箭命中冰爆，傷害與T7
   const delays=[...new Set(specs.filter(s=>s.variant==='ice-arrow-pierce').map(s=>s.delayMs||0))];
   assert.deepEqual(delays,[0,300,600]);assert.equal(c.SKILL2_RT.projectiles[0].dmgVal,baseDamage);
   const f=c.SKILL2_RT.grounds.find(f=>f.kind==='icearrow');
-  const duration=3*(1+(50+5*level)/100);
+  const duration=3*(1+table.fx('icearrow','absoluteZeroBurst','durPct',level)/100);   // 延長比例讀表
   assert.ok(Math.abs(f.expiresAt-f.startAt-duration)<1e-8,'權威到期時間包含小數秒');
   assert.ok(Math.abs(f.hits*f.gap-duration)<=f.gap,'持續時間包含逐級增幅');
   specs.length=0;hits.length=0;const out={dmg:0,killed:false,crit:false};
   c.sgIcearrowHit(p,c.getStats(),es[0],100,null,c.skills2Levels('icearrow'),'mv-float',out,0,tickCtx(c,p,es),null,es);
   const blasts=specs.filter(s=>s.variant==='ice-blast');assert.equal(blasts.length,1,'命中必定一次冰爆且不遞迴');
   assert.equal(blasts[0].area.r,75);assert.equal(blasts[0].area.x,40);
-  const blastDamage=500*(300+30*10+200+20*level)/100;
+  const blastDamage=500*(table.fx('icearrow',7,'pct',10)+table.fx('icearrow','absoluteZeroBurst','pct',level))/100;   // T7＋超神 pct 讀表
   assert.equal(hits.length,3,'箭加兩個範圍內冰爆目標');assert.equal(hits[1].atk,blastDamage);assert.equal(hits[2].atk,blastDamage);
   assert.equal(out.dmg,300,'箭与冰爆合併回報，不能重複結算');
   specs.length=0;c.resolveHit=()=>({miss:true,dmg:0});
