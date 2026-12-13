@@ -27,7 +27,7 @@ function demonRealmDamagePlayer(run, amount, element, mode) {
         p.shield = Math.max(0, (p.shield || 0) - shielded);
         damage -= shielded;
     }
-    var applied = Math.max(0, Math.min(p.hp, damage));
+    var applied = Math.max(0, Math.min(p.hp - gmHpFloor(p), damage));
     p.hp -= applied;
     return applied;
 }
@@ -454,7 +454,7 @@ function demonRealmSpecials(run, dt) {
     }
     var living = liveFieldEnemies();
     every('special-03', function (cfg) { demonRealmAddSpecial(run, null, 'boss', cfg.bossCount); });
-    every('special-08', function (cfg) { demonRealmAddSpecial(run, null, run.effects['special-06'] ? 'elite' : 'normal', cfg.count); });
+    every('special-08', function (cfg) { demonRealmAddSpecial(run, null, 'normal', cfg.count); });
     every('special-12', function () {
         var upper = demonRealmPick(ELEMENTS);
         run.resistCycle = [upper, demonRealmPick(ELEMENTS.filter(function (el) { return el !== upper; }))];

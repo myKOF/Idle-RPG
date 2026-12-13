@@ -157,7 +157,7 @@ var BattleRenderer = (function () {
     W: 0, H: 0,
     canvasW: 0, canvasH: 0, cameraScale: 1, cameraStage: null,
     cameraDistancePercent: 100, cameraWheelBound: false,
-    /* 正在畫的場景：'field:<地圖>'＝某張野外地圖，'tower:<BOSS 生成時刻>'＝某一場魔王戰（見 sceneKeyOf）。
+    /* 正在畫的場景可由野外地圖、塔戰生成時刻或入侵門號識別（見 sceneKeyOf）。
        模擬層換場景是瞬間的，畫面要先跑完黑圈收合才真的換（phase：closing → black → opening）。 */
     scene: { key: 'field', phase: '', t: 0 },
     lastPanel: null,
@@ -495,6 +495,7 @@ var BattleRenderer = (function () {
      45° 是 √2（0° 是 1）。兩者綁在一起，只改其一地板捲動會在取餘數時跳格（見 syncGroundScroll）。 */
   var GROUND_TILE_ROTATION = Math.PI / 4;
   var GROUND_TILE_PERIOD = Math.SQRT2;
+  var DEMON_REALM_GROUND_TINT = 0x885778;
   function groundToScreenY(y) { return y * GROUND_Y_SCALE; }
   function screenToGroundY(y) { return y / GROUND_Y_SCALE; }
 
@@ -1530,7 +1531,7 @@ var BattleRenderer = (function () {
     if (S.arena && S.arena.active()) return;   // 魔王祭壇有自己的地板；野外的貼圖晚到也不能蓋掉它
     S.groundTile.texture = tex;
     // 用圖本身的顏色；地形裝飾的「地下」階段帶會壓暗（S.groundTint，見 js/battle-decor.js）
-    S.groundTile.tint = S.groundTint || 0xffffff;
+    S.groundTile.tint = S.demonRealmVisible ? DEMON_REALM_GROUND_TINT : (S.groundTint || 0xffffff);
   }
   /* 地板捲動：地板鋪在螢幕座標的 bg 層，靠 tilePosition 反向捲動假裝自己釘在世界上。
      地板的 TilingSprite 掛在 scale.y = GROUND_Y_SCALE 的地面平面容器裡（見 buildScene），
@@ -2787,13 +2788,15 @@ var BattleRenderer = (function () {
     };
   }
 
-  /* ============ 野外 ⇄ 魔王戰的轉場（黑圈收合） ============
+  /* ============ 野外 ⇄ 封魔塔／魔軍入侵的轉場（黑圈收合） ============
      黑圈從四周收到全黑 → 黑幕中換場景 → 再往外擴開。模擬層換場景是瞬間的：
      收合期間畫面凍結在舊場景（面板照收、只是不 reconcile），全黑那一刻才拿最新的面板換過去。
-     塔戰的「登場」（js/tower.js TOWER_INTRO_SEC）讓戰鬥在黑圈展開完才開始，三段加起來要對齊它。
+     封魔塔和魔軍入侵沿用 TOWER_INTRO_SEC，等黑圈展開完才開始戰鬥。
      連挑的下一場也走一次轉場（BOSS 換人、祭壇以新的站位重新擺）。 */
   var IRIS_CLOSE_SEC = 1.0, IRIS_HOLD_SEC = 0.35, IRIS_OPEN_SEC = 1.05;
   function sceneKeyOf(panel) {
+    var invasion = panel && panel.demonRealm && panel.demonRealm.active;
+    if (invasion) return 'invasion:' + invasion.id;
     var tv = towerFieldView(panel);
     if (!tv) {
       /* 野外以地圖為場景：玩家切換地圖（G.stage.zone）也走黑圈轉場並清場 */
@@ -2860,7 +2863,8 @@ var BattleRenderer = (function () {
     if (S.bossBar) { S.bossBar.root.destroy({ children: true }); S.bossBar = null; }
     var tv = (key.indexOf('tower:') === 0 && panel) ? towerFieldView(panel) : null;
     if (tv) enterArena(tv, panel); else exitArena();
-    if (S.decor) S.decor.setVisible(!tv);
+    sampleDemonRealm(panel && panel.demonRealm);
+    if (S.decor) S.decor.setVisible(!tv && !S.demonRealmVisible);
     if (panel) reconcileBattle(panel, tv || panel.field || {});
   }
   function enterArena(tv, panel) {
@@ -2899,17 +2903,19 @@ var BattleRenderer = (function () {
     if (!S.ready || !panel) return;
     S.lastPanel = panel;
     setTestMapScene(!!(panel.field && panel.field._testMap));
-    sampleDemonRealm(panel.demonRealm);
     S.arenaEnraged = !!(panel.tower && panel.tower.enraged);
+    var key = sceneKeyOf(panel);
     /* 第一張面板：初始鍵 'field' 還不知道地圖，直接採用（不是玩家切換，不轉場） */
-    if (S.scene.key === 'field' && !S.scene.phase && sceneKeyOf(panel).indexOf('field:') === 0) {
-      S.scene.key = sceneKeyOf(panel);
+    if (S.scene.key === 'field' && !S.scene.phase && key.indexOf('field:') === 0) {
+      S.scene.key = key;
     }
-    if (!S.scene.phase && sceneKeyOf(panel) !== S.scene.key) beginSceneTransition();
+    if (!S.scene.phase && key !== S.scene.key) beginSceneTransition();
     // 收合中與全黑時畫面凍結在舊場景（全黑那一刻 applySceneSwitch 會用最新面板重建）
     if (S.scene.phase === 'closing' || S.scene.phase === 'black') return;
+    if (key !== S.scene.key) return;
+    sampleDemonRealm(panel.demonRealm);
     var field = S.scene.key.indexOf('tower:') !== 0 ? (panel.field || {}) : towerFieldView(panel);
-    if (!field) return;   // 畫的是魔王戰、這張面板卻已經沒有塔戰：等下一次轉場
+    if (!field) return;
     reconcileBattle(panel, field);
   }
 
@@ -8524,15 +8530,14 @@ var BattleRenderer = (function () {
     S.app.renderer.render({ container: S.sceneRoot, target: P.rt, clear: true });
   }
   function sampleDemonRealm(view) {
-    var active = view && view.active && !view.result ? view.active : null;
+    var active = view && view.active;
     var visible = !!active;
     if (visible !== !!S.demonRealmVisible) {
       S.demonRealmVisible = visible;
-      if (S.decor) S.decor.setVisible(!visible && !S.testMap);
-      if (S.groundTile) S.groundTile.tint = visible ? 0x885778 : (S.groundTint || 0xffffff);
+      if (S.groundTile) S.groundTile.tint = visible ? DEMON_REALM_GROUND_TINT : (S.groundTint || 0xffffff);
       S.demonRealmFrames = [];
     }
-    if (!active) return;
+    if (!active || active.entering || view.result) return;
     var frames = S.demonRealmFrames;
     if (frames.length && frames[frames.length - 1].state.elapsed === active.elapsed) return;
     frames.push({ at: nowMs(), state: active });
@@ -8975,7 +8980,7 @@ var BattleRenderer = (function () {
         billboard: sceneBillboardBasis,
         onTint: function (tint) {
           S.groundTint = tint;
-          if (S.groundTile && !(S.arena && S.arena.active())) S.groundTile.tint = tint;
+          if (S.groundTile && !S.demonRealmVisible && !(S.arena && S.arena.active())) S.groundTile.tint = tint;
         }
       });
       if (!S.decor.enabled) S.decor = null;

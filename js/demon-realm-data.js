@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = 'd60c49c8';
+var DEMON_REALM_DATA_VERSION = '1125ef74';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -11,9 +11,19 @@ var DEMON_REALM_CONFIG = {
     "waveCount": 30,
     "stageIncrementPerWave": 1,
     "enabled": true,
-    "unlock": {
-      "zone": "Icefield",
-      "clearedStage": 150
+    "colorUnlocks": {
+      "red": {
+        "zone": "Icefield",
+        "clearedStage": 150
+      },
+      "purple": {
+        "zone": "mist_forest",
+        "clearedStage": 200
+      },
+      "blackPurple": {
+        "zone": "lava_mountain",
+        "clearedStage": 250
+      }
     },
     "portalCooldownSecRange": [
       8,
@@ -21,7 +31,7 @@ var DEMON_REALM_CONFIG = {
     ],
     "challengeLimitSec": 300,
     "fieldDamageIntervalSec": 1,
-    "spawnRadiusM": 30,
+    "spawnRadiusM": 120,
     "groupSpreadM": 2,
     "goldPerWaveMultiplier": 1,
     "xpPerWaveMultiplier": 1,
@@ -47,6 +57,21 @@ var DEMON_REALM_CONFIG = {
         27
       ],
       [
+        "human",
+        77,
+        57
+      ],
+      [
+        "human",
+        48,
+        35
+      ],
+      [
+        "human",
+        23,
+        72
+      ],
+      [
         "god",
         34,
         38
@@ -65,8 +90,25 @@ var DEMON_REALM_CONFIG = {
         "god",
         83,
         24
+      ],
+      [
+        "god",
+        91,
+        43
+      ],
+      [
+        "god",
+        66,
+        42
+      ],
+      [
+        "god",
+        13,
+        58
       ]
     ],
+    "maxActivePortals": 5,
+    "minimumWaveIntervalSec": 3,
     "enemyLoot": true
   },
   "difficulties": {
@@ -2076,8 +2118,10 @@ var DEMON_REALM_CONFIG = {
     "special-06": {
       "id": "special-06",
       "name": "菁英世界",
-      "description": "所有普通敵人皆替換為菁英怪物。",
-      "params": {},
+      "description": "每群菁英額外出現 2 隻菁英怪物。",
+      "params": {
+        "extraElites": 2
+      },
       "weights": [
         1,
         1,

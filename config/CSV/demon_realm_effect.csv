@@ -1,21 +1,23 @@
 ﻿識別碼,類別,名稱,說明,紅門權重,紫門權重,黑紫門權重,參數
 waveIntervalSec,rules,,兩波之間的正常出怪間隔（秒）。剩餘敵人低於加速門檻時可以提前出怪。,,,,10
 eliteGroupsPerWave,rules,,每個非首領波生成的精英小隊數。,,,,4
-accelerateBelowEnemyCount,rules,,場上存活敵人少於此數量時，立即推進到下一波。,,,,6
+accelerateBelowEnemyCount,rules,,場上存活敵人少於此數量，且已達最短波間隔時，可以提前生成下一波。,,,,6
 bossWaveInterval,rules,,每隔幾波改為首領波，例如 10 代表第 10、20、30 波。,,,,10
 bossesPerBossWave,rules,,一般首領波生成的野外首領數。魔王盛宴可在最終波額外增加首領。,,,,4
 waveCount,rules,,單次挑戰的總波數。清完最後一波與所有存活敵人後通關。,,,,30
 stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依玩家已解鎖區域的最高進度和門色偏移計算。,,,,1
 enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true
-unlock,rules,,魔軍入侵解鎖條件。參數依序為場景識別碼與必須實際打通的關卡。,,,,"{""zone"":""Icefield"",""clearedStage"":150}"
-portalCooldownSecRange,rules,,初次解鎖及每次確認結算後，抽取此範圍內的整數秒數；倒數結束後才出現傳送門。,,,,"[8,12]"
+colorUnlocks,rules,,門色解鎖條件。紅門須通關冰原 150 關，紫門須通關迷霧森林 200 關，黑紫門須通關熔岩山 250 關。每種門色的參數為場景識別碼及須實際通關的關卡。,,,,"{""red"":{""zone"":""Icefield"",""clearedStage"":150},""purple"":{""zone"":""mist_forest"",""clearedStage"":200},""blackPurple"":{""zone"":""lava_mountain"",""clearedStage"":250}}"
+portalCooldownSecRange,rules,,傳送門刷新間隔的整數秒範圍。解鎖後開始倒數，每扇出現後為下一扇另抽一次；達上限時停排，有空位時恢復。,,,,"[8,12]"
 challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,300
 fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1
-spawnRadiusM,rules,,出怪時各小隊中心與玩家位置的距離（公尺）。,,,,30
+spawnRadiusM,rules,,小隊出生中心離玩家的距離（公尺），至少 50 公尺。敵人由外圍跑向玩家。,,,,120
 groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,2
 goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
 xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
-portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24]]"
+portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""human"",77,57],[""human"",48,35],[""human"",23,72],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24],[""god"",91,43],[""god"",66,42],[""god"",13,58]]"
+maxActivePortals,rules,,傳送門同時存在最大數量。達到上限即停止倒數，空出名額後再抽下一次生成秒數。,,,,5
+minimumWaveIntervalSec,rules,,相鄰兩波生成的最短間隔（秒）。即使敵人先被清完，仍須等到此時間才能出下一波。,,,,3
 red,difficulty,地獄兵團入侵,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
 purple,difficulty,地獄魔將入侵,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
 blackPurple,difficulty,深淵魔王軍入侵,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
@@ -144,7 +146,7 @@ special-02,special,不死軍團,所有敵人首次死亡後，將以 100% 生命
 special-03,special,魔王入侵,每隔 10 秒隨機召喚一隻 BOSS 加入戰場。,1,1,1,"{""repeatSec"":10,""bossCount"":1}"
 special-04,special,敵我不分,玩家自身的技能也會對自己造成原始傷害量 10% 的傷害。,1,1,1,"{""rawDamagePct"":10}"
 special-05,special,無限分裂,普通敵人死亡後分裂成兩隻小型敵人，分裂產生的敵人不會再次分裂。,1,1,1,"{""splitCount"":2,""maxSplitDepth"":1,""childHpMultiplier"":0.5,""childDamageMultiplier"":0.5}"
-special-06,special,菁英世界,所有普通敵人皆替換為菁英怪物。,1,1,1,{}
+special-06,special,菁英世界,每群菁英額外出現 2 隻菁英怪物。,1,1,1,"{""extraElites"":2}"
 special-07,special,魔王盛宴,祕境最終 BOSS 數量由一隻增加為三隻。,1,1,1,"{""extraBosses"":2}"
 special-08,special,無盡援軍,每隔 10 秒在玩家周圍額外召喚 10 名敵人。,1,1,1,"{""repeatSec"":10,""count"":10}"
 special-09,special,絕對庇護,場上存在指定菁英守護者時，其餘敵人處於無敵狀態，必須優先擊殺守護者。,1,1,1,"{""guardiansPerWave"":1}"

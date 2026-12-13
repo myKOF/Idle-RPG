@@ -1100,6 +1100,7 @@
     var targetIdx = zoneKeys.indexOf(targetZone);
     if (targetIdx < 0) targetIdx = 0;
 
+    if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
     if (typeof FIELD !== 'undefined' && FIELD && FIELD._testMap && typeof gmTestMapOff === 'function') gmTestMapOff();
 
     if (!G) G = {};
@@ -1509,14 +1510,25 @@
     }
     var currentRealm = demonRealmCurrentRealm();
     if (!currentRealm) return { ok: false, message: '目前的世界尚未開放魔軍入侵。' };
-    if (G.tower.active || demonRealmActive()) return { ok: false, message: '請先結束目前的挑戰並確認結算。' };
+    if (color !== 'random' && !demonRealmDifficultyUnlocked(color)) {
+      return { ok: false, message: config.difficulties[color].name + '尚未解鎖。' + gmInvasionUnlockText(color) };
+    }
+    if (G.tower.active) return { ok: false, message: '請先結束目前的挑戰並確認結算。' };
     if (realm !== 'current' && realm !== currentRealm) return { ok: false, message: '請先前往指定的世界，傳送門只能在人目前所在的界刷新。' };
-    var points = demonRealmPortalPoints(currentRealm);
-    if (!points.length) return { ok: false, message: '目前所在界沒有配置傳送門候選點。' };
     var state = demonRealmState();
+    if (state.portals.length >= config.rules.maxActivePortals) {
+      return { ok: false, message: '傳送門已達同時存在上限（' + config.rules.maxActivePortals + ' 扇）。' };
+    }
+    var points = demonRealmPortalPoints(currentRealm, state.portals);
+    if (!points.length) return { ok: false, message: '目前所在界沒有空的傳送門候選點。' };
     var point = points[Math.floor(Math.random() * points.length)];
     var portal = demonRealmSpawnPortal(state, point, color === 'random' ? null : color, args[2] ? effects : null);
     return { ok: true, message: '已刷新魔軍入侵傳送門：' + gmInvasionPortalText(portal) };
+  }
+
+  function gmInvasionUnlockText(color) {
+    var unlock = DEMON_REALM_CONFIG.rules.colorUnlocks[color];
+    return '請先通關' + ZONES[unlock.zone].name + '第 ' + unlock.clearedStage + ' 關。';
   }
 
   function gmInvasion(args) {
@@ -1526,20 +1538,23 @@
     if (action === 'spawn') return gmSpawnInvasionPortal(args);
 
     var view = demonRealmView() || {};
-    var portal = view.portal;
+    var portals = view.portals || [];
     var result = view.result;
     if (action === 'status' && args.length <= 1) {
       var queryColor = gmInvasionColor(args[0]);
       if (queryColor && !Object.hasOwn(DEMON_REALM_CONFIG.difficulties, queryColor)) return { ok: false, message: usage };
       if (!result && !view.active && !demonRealmUnlocked()) {
-        var unlock = DEMON_REALM_CONFIG.rules.unlock;
-        return { ok: true, message: '魔軍入侵尚未解鎖。請先通關' + ZONES[unlock.zone].name + '第 ' + unlock.clearedStage + ' 關。' };
+        return { ok: true, message: '魔軍入侵尚未解鎖。' + gmInvasionUnlockText('red') };
       }
       if (queryColor) {
         var queryDifficulty = DEMON_REALM_CONFIG.difficulties[queryColor];
-        if (!portal || portal.difficulty !== queryColor) {
-          return { ok: true, message: '目前沒有' + queryDifficulty.name + '。' + (portal ? '現有：' + gmInvasionPortalText(portal) : '') };
+        if (!demonRealmDifficultyUnlocked(queryColor)) return { ok: true, message: queryDifficulty.name + '尚未解鎖。' + gmInvasionUnlockText(queryColor) };
+        var matching = portals.filter(function (portal) { return portal.difficulty === queryColor; });
+        if (!matching.length) {
+          return { ok: true, message: '目前沒有' + queryDifficulty.name + '。' +
+            (portals.length ? '現有：' + portals.map(gmInvasionPortalText).join('；') : '') };
         }
+        portals = matching;
       }
       if (result) {
         var outcome = { win: '通關', death: '戰敗', timeout: '超時' };
@@ -1551,16 +1566,18 @@
         return { ok: true, message: '入侵進行中：第 ' + active.wave + '/' + active.waveCount + ' 波，剩餘 ' +
           Math.ceil(active.timeLeft) + ' 秒｜減益：' + gmInvasionEffectsText(active.effects) };
       }
-      if (portal) return { ok: true, message: gmInvasionPortalText(portal) + (view.entryBlock ? '｜' + view.entryBlock : '') };
       var nextPortalAt = (G.demonRealm && G.demonRealm.nextPortalAt) || 0;
       var seconds = Math.max(0, Math.ceil((nextPortalAt - Date.now()) / 1000));
+      if (portals.length) return { ok: true, message: portals.map(gmInvasionPortalText).join('；') +
+        (seconds ? '｜下一扇剩餘 ' + seconds + ' 秒刷新' : '｜已達同時存在上限') + (view.entryBlock ? '｜' + view.entryBlock : '') };
       return { ok: true, message: seconds ? '目前沒有傳送門，剩餘 ' + seconds + ' 秒刷新。' : '目前沒有傳送門。' };
     }
     if (action === 'start' && args.length <= 1) {
       var expected = gmInvasionColor(args[0]);
       if (expected && !Object.hasOwn(DEMON_REALM_CONFIG.difficulties, expected)) return { ok: false, message: usage };
-      if (!portal) return { ok: false, message: '目前沒有可進入的魔軍傳送門。' };
-      if (expected && portal.difficulty !== expected) return { ok: false, message: '現有傳送門的顏色與指定門色不符。' };
+      if (!portals.length) return { ok: false, message: '目前沒有可進入的魔軍傳送門。' };
+      var portal = portals.find(function (candidate) { return !expected || candidate.difficulty === expected; });
+      if (!portal) return { ok: false, message: '現有傳送門的顏色與指定門色不符。' };
       var startError = demonRealmStart(portal.id);
       return startError ? { ok: false, message: startError } : { ok: true, message: '已進入魔軍入侵。', invasionStarted: true };
     }
@@ -2132,11 +2149,13 @@
       if (typeof gmTestMapEnter !== 'function') return { ok: false, message: '戰鬥模組未載入（gmTestMapEnter）' };
       var tmFirst = String(args[0] || '').toLowerCase();
       if (tmFirst === 'off' || tmFirst === 'clear' || tmFirst === '0') {
+        if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
         gmTestMapOff();
         GM_GLOBAL.GM_TEST.god = false;
         return { ok: true, message: '測試場景關閉：已清場、恢復自然出怪與鎖血關閉' };
       }
       if (G.tower && G.tower.active) return { ok: false, message: '封魔塔戰鬥中不可進入測試場景' };
+      if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
       var tmCount = gmTestMapEnter();
       GM_GLOBAL.GM_TEST.god = true;   // 被動怪被打後會還擊，測試期間我方鎖血避免被打死
       return { ok: true, message: '測試場景：已擺放 ' + tmCount + ' 隻 NPC（含封魔塔 BOSS，被動；點地面移動、點怪攻擊；已開鎖血；test_map off 離開）' };
@@ -2155,6 +2174,7 @@
       var spawnFirst = String(args[0] || '').toLowerCase();
       if (spawnFirst === 'off' || spawnFirst === 'clear' || spawnFirst === '0') {
         if (typeof gmArenaOff !== 'function') return { ok: false, message: '戰鬥模組未載入（gmArenaOff）' };
+        if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
         gmArenaOff();
         return { ok: true, message: '演武場關閉：已清場並恢復自然出怪' };
       }
@@ -2167,6 +2187,7 @@
       if (spawnHpx === null) return { ok: false, message: '血量倍率範圍 0.01~1000000' };
       if (typeof gmArenaSpawn !== 'function') return { ok: false, message: '戰鬥模組未載入（gmArenaSpawn）' };
       if (G.tower && G.tower.active) return { ok: false, message: '封魔塔戰鬥中不可使用演武場出怪' };
+      if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
       var spawned = gmArenaSpawn(count, kind, spawnHpx);
       return { ok: true, message: '演武場：生成 ' + spawned + ' 隻' + (kind === 'boss' ? 'BOSS' : (kind === 'elite' ? '菁英' : '小怪')) +
         '（血量 ×' + spawnHpx + '；自然出怪與過關結算已暫停，spawn off 恢復）' };
@@ -2205,6 +2226,7 @@
       var eliteTierRaw = String(args[4] || 'elite').toLowerCase();
       var eliteTier = { elite: 'elite', adv: 'elite_adv', elite_adv: 'elite_adv', boss: 'boss' }[eliteTierRaw];
       if (!eliteTier) return { ok: false, message: '類型只能是 elite、adv 或 boss' };
+      if (typeof demonRealmLeaveForGM === 'function') demonRealmLeaveForGM();
       var eliteSpawned = gmArenaSpawnElite(eliteGroups, eliteIds, eliteSize, eliteHpx, eliteTier);
       return { ok: true, message: '演武場：生成 ' + eliteGroups + ' 群' + (eliteTier === 'boss' ? 'BOSS' : (eliteTier === 'elite_adv' ? '高級菁英' : '菁英')) + '共 ' + eliteSpawned + ' 隻（' +
         (eliteIds.length ? eliteIds.map(eliteAffixLabel).join('、') : '依 NPC 表隨機配技能') + '；自然出怪暫停，spawn off 恢復）' };

@@ -149,7 +149,7 @@ var WorldMapUI = (function () {
     signature.push(header.player && header.player.reincarnations);
     signature.push(godAvailable);
     var invasion = (peekUiPanelData('battle') || {}).demonRealm;
-    signature.push(JSON.stringify(invasion && invasion.portal));
+    signature.push(JSON.stringify(invasion && invasion.portals));
     signature.push(invasion && invasion.entryBlock);
     signature = signature.join('|');
     if (signature === state.signature) return;

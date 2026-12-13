@@ -3,6 +3,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
 var DemonRealmUI = (function () {
     var currentPortal = null;
+    var portalButtons = new Map();
     var currentResult = null;
     var busy = false;
     var entryBlock = '';
@@ -66,9 +67,12 @@ var DemonRealmUI = (function () {
         if (preview.hidden) return false;
         hideEffectTooltip(preview);
         preview.hidden = true;
-        var portal = el('demon-realm-portal');
-        portal.setAttribute('aria-expanded', 'false');
-        if (restoreFocus && !portal.hidden && !portal.disabled) portal.focus();
+        var portal = portalButtons.get(currentPortal.id);
+        currentPortal = null;
+        if (portal) {
+            portal.setAttribute('aria-expanded', 'false');
+            if (restoreFocus && !portal.disabled) portal.focus();
+        }
         return true;
     }
 
@@ -93,7 +97,7 @@ var DemonRealmUI = (function () {
         var canvas = el('world-map-canvas');
         var bounds = canvas.getBoundingClientRect();
         if (!bounds.width || !bounds.height) return;
-        var anchor = el('demon-realm-portal').querySelector('i').getBoundingClientRect();
+        var anchor = portalButtons.get(currentPortal.id).querySelector('i').getBoundingClientRect();
         var scaleX = canvas.clientWidth / bounds.width;
         var scaleY = canvas.clientHeight / bounds.height;
         var gap = 10;
@@ -121,6 +125,29 @@ var DemonRealmUI = (function () {
         dock.style.setProperty('--demon-realm-dock-height', Math.max(0, scene.clientHeight - bottom - 32) + 'px');
     }
 
+    function selectPortal(event) {
+        WorldMapUI.refresh();
+        var button = event.currentTarget;
+        if (busy || button.disabled || !button.isConnected) return;
+        var id = button.dataset.demonPortal;
+        var toggleOff = currentPortal && currentPortal.id === id;
+        closePortalPreview(false);
+        if (toggleOff) return;
+        var data = (peekUiPanelData('battle') || {}).demonRealm;
+        var portal = data && data.portals.find(function (item) { return item.id === id; });
+        if (!portal) return;
+        currentPortal = portal;
+        entryError = '';
+        el('demon-realm-enter').textContent = STR(2673, DEMON_REALM_CONFIG.difficulties[portal.difficulty].name);
+        renderEffects(el('demon-realm-preview-effects'), el('demon-realm-preview-empty'), portal.effects || []);
+        updatePortalEntry();
+        var preview = el('demon-realm-preview');
+        preview.setAttribute('aria-labelledby', button.lastElementChild.id);
+        preview.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        placePortalPreview();
+    }
+
     function initPortal(closeMap) {
         var preview = el('demon-realm-preview');
         var enter = el('demon-realm-enter');
@@ -137,19 +164,6 @@ var DemonRealmUI = (function () {
             observer.observe(el('demon-realm-effect-hud').parentElement);
             effectDockAnchors.forEach(function (node) { observer.observe(node); });
         }
-        el('demon-realm-portal').addEventListener('click', function () {
-            WorldMapUI.refresh();
-            if (!currentPortal || busy) return;
-            if (closePortalPreview(false)) return;
-            var difficulty = DEMON_REALM_CONFIG.difficulties[currentPortal.difficulty];
-            entryError = '';
-            enter.textContent = STR(2673, difficulty.name);
-            renderEffects(el('demon-realm-preview-effects'), el('demon-realm-preview-empty'), currentPortal.effects || []);
-            updatePortalEntry();
-            preview.hidden = false;
-            placePortalPreview();
-            this.setAttribute('aria-expanded', 'true');
-        });
         el('demon-realm-preview-cancel').addEventListener('click', function () { closePortalPreview(true); });
         enter.addEventListener('click', function () {
             WorldMapUI.refresh();
@@ -182,24 +196,36 @@ var DemonRealmUI = (function () {
 
     function renderPortal(realm, blocked) {
         var data = (peekUiPanelData('battle') || {}).demonRealm;
-        var button = el('demon-realm-portal');
-        if (!button) return;
-        var portal = data && data.portal && data.portal.realm === realm ? data.portal : null;
-        var changed = JSON.stringify(portal) !== JSON.stringify(currentPortal);
-        var nextBlock = portal && data.entryBlock || '';
-        if (changed || entryBlock !== nextBlock) entryError = '';
+        var portals = (data && data.portals || []).filter(function (portal) { return portal.realm === realm; });
+        var ids = new Set(portals.map(function (portal) { return portal.id; }));
+        var nextBlock = data && data.entryBlock || '';
+        if (entryBlock !== nextBlock) entryError = '';
         entryBlock = nextBlock;
-        currentPortal = portal;
-        var difficulty = currentPortal && DEMON_REALM_CONFIG.difficulties[currentPortal.difficulty];
-        button.hidden = !difficulty;
-        if (changed || blocked || !difficulty) closePortalPreview(false);
-        if (!difficulty) return;
+        if (currentPortal && (blocked || !ids.has(currentPortal.id))) closePortalPreview(false);
+        portalButtons.forEach(function (button, id) {
+            if (ids.has(id)) return;
+            button.remove();
+            portalButtons.delete(id);
+        });
+        var preview = el('demon-realm-preview');
+        portals.forEach(function (portal) {
+            var button = portalButtons.get(portal.id);
+            if (!button) {
+                var difficulty = DEMON_REALM_CONFIG.difficulties[portal.difficulty];
+                button = el('demon-realm-portal-template').content.firstElementChild.cloneNode(true);
+                button.dataset.demonPortal = portal.id;
+                button.lastElementChild.id = 'demon-realm-portal-name-' + portal.id;
+                button.lastElementChild.textContent = difficulty.name;
+                button.style.left = portal.x + '%';
+                button.style.top = portal.y + '%';
+                button.style.setProperty('--demon-portal-color', difficulty.color);
+                button.addEventListener('click', selectPortal);
+                preview.before(button);
+                portalButtons.set(portal.id, button);
+            }
+            button.disabled = blocked;
+        });
         updatePortalEntry();
-        button.disabled = blocked;
-        button.style.left = currentPortal.x + '%';
-        button.style.top = currentPortal.y + '%';
-        button.style.setProperty('--demon-portal-color', difficulty.color);
-        el('demon-realm-portal-name').textContent = difficulty.name;
     }
 
     function renderFirstPortalHint(mapButton, hasPortal) {
@@ -223,7 +249,7 @@ var DemonRealmUI = (function () {
         var hud = el('demon-realm-hud');
         if (!hud) return;
         var mapButton = el('btn-world-map');
-        var hasPortal = !!(data && data.portal);
+        var hasPortal = !!(data && data.portals && data.portals.length);
         if (mapButton.classList.contains('has-invasion-portal') !== hasPortal) {
             mapButton.classList.toggle('has-invasion-portal', hasPortal);
             if (hasPortal) mapButton.setAttribute('aria-description', STR(2672));
@@ -232,7 +258,7 @@ var DemonRealmUI = (function () {
         renderFirstPortalHint(mapButton, hasPortal);
         var active = data && data.active;
         var result = data && data.result;
-        var hidden = !active || !!result;
+        var hidden = !active || active.entering || !!result;
         var effectsHud = el('demon-realm-effect-hud');
         var opening = !hidden && effectsHud.hidden;
         if (hidden && !effectsHud.hidden) hideEffectTooltip(effectsHud);

@@ -303,9 +303,9 @@ body:not(.battle-canvas-mode) #demon-realm-hud {
 }
 #demon-realm-effect-hud .demon-realm-effect {
   box-sizing: border-box;
-  flex: 0 0 60px;
-  width: 60px;
-  height: 60px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
 }
 #demon-realm-no-effects:not([hidden]) { display: block; font-size: 12px; }
 

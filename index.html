@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
   <link rel="stylesheet" href="css/achievements.css?v=20261213-toast-nav-v1">
   <link rel="stylesheet" href="css/world-map.css?v=20261213-demon-portal-anchor-v1">
-  <link rel="stylesheet" href="css/demon-realm.css?v=11">
+  <link rel="stylesheet" href="css/demon-realm.css?v=20261214-invasion-transition-v1">
   <link rel="stylesheet" href="css/divine-forge.css?v=20261212-enchant-categories-v1">
   <link rel="stylesheet" href="css/equipment-chaos.css?v=1.0.7">
   <link rel="stylesheet" href="css/equipment-tooltip.css?v=20261118-tooltip-quality-color">
@@ -1112,11 +1112,13 @@
         <button id="world-map-close" class="btn sm" type="button" data-str-attr="aria-label:2126"><svg class="world-map-close-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </div>
       <div id="world-map-canvas" class="world-map-canvas">
-        <button id="demon-realm-portal" class="demon-realm-portal" type="button" aria-controls="demon-realm-preview" aria-expanded="false" hidden>
-          <i aria-hidden="true"><span class="demon-realm-vortex"></span><span class="demon-realm-sparks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></i>
-          <span id="demon-realm-portal-name"></span>
-        </button>
-        <aside id="demon-realm-preview" class="demon-realm-preview" aria-labelledby="demon-realm-portal-name" hidden>
+        <template id="demon-realm-portal-template">
+          <button class="demon-realm-portal" type="button" aria-controls="demon-realm-preview" aria-expanded="false">
+            <i aria-hidden="true"><span class="demon-realm-vortex"></span><span class="demon-realm-sparks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></i>
+            <span></span>
+          </button>
+        </template>
+        <aside id="demon-realm-preview" class="demon-realm-preview" hidden>
           <div id="demon-realm-preview-effects" class="demon-realm-effects" role="group" data-str-attr="aria-label:2681"></div>
           <p id="demon-realm-preview-empty" data-str="2684" hidden></p>
           <output id="demon-realm-portal-error" role="status"></output>
@@ -1344,7 +1346,7 @@
   <script src="js/relic.js?v=20261213-demon-realm-v1"></script>
   <script src="js/chest_data.js?v=20261210-config-balance-v1"></script>
   <script src="js/chest.js?v=20261212-forge-quality-history-v1"></script>
-  <script src="js/formula.js?v=20261213-demon-realm-v1"></script>
+  <script src="js/formula.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/battle-terrain.js?v=1.0.6"></script>
   <script src="js/battlefield.js?v=20261213-demon-realm-v1"></script>
   <script src="js/game-clock.js?v=1.0.1"></script>
@@ -1378,7 +1380,7 @@
   <script src="js/boss-oni-fx.js?v=20261210-merge-demo-boss11-v1"></script>
   <script src="js/boss-lich-fx.js?v=20261213-boss13-lich-v3"></script>
   <script src="js/auto-perf.js?v=20261212-auto-perf-v1"></script>
-  <script src="js/battle-renderer.js?v=20261213-invasion-hud-v1"></script>
+  <script src="js/battle-renderer.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/sfx-synth.js?v=20261116-vacuum-twin"></script>
   <script src="js/sfx.js?v=20261129-audio-channels-v1"></script>
   <script src="js/stats.js?v=20261205-soul-origin-icon-v1"></script>
@@ -1393,8 +1395,8 @@
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
   <script src="js/save-schema.js?v=20261213-quest-notes-v1"></script>
   <script src="js/player.js?v=20261213-demon-realm-v1"></script>
-  <script src="js/system-unlocks.js?v=20261213-invasion-current-world-v1"></script>
-  <script src="js/combat.js?v=20261213-demon-realm-v1"></script>
+  <script src="js/system-unlocks.js?v=20261214-invasion-transition-v1"></script>
+  <script src="js/combat.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/tower.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 桌面版存檔資料夾的把手（只有 Electron 的 ApexHost 存在時才生效，網頁版為 null）；save.js 的 idbGetDir 會用到 -->
   <script src="js/desktop-save-dir.js?v=1.0.1"></script>
@@ -1405,9 +1407,9 @@
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
   <script src="js/ui.js?v=20261213-sync-demon-bosses-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
-  <script src="js/demon-realm-data.js?v=d60c49c8"></script>
-  <script src="js/demon-realm-ui.js?v=9"></script>
-  <script src="js/ui-world-map.js?v=20261213-invasion-current-world-v1"></script>
+  <script src="js/demon-realm-data.js?v=1125ef74"></script>
+  <script src="js/demon-realm-ui.js?v=20261214-invasion-transition-v1"></script>
+  <script src="js/ui-world-map.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/quest-guide.js?v=20261213-quest-notes-v1"></script>
   <script src="js/ui-runeword.js?v=20261212-rune-compose-tip-v1"></script>
   <script src="js/ui-relic.js?v=20261213-demon-realm-v1"></script>
@@ -1433,7 +1435,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261213-demon-realm-v1"></script>
-  <script src="js/bridge.js?v=20261213-invasion-current-world-v1"></script>
+  <script src="js/bridge.js?v=20261214-invasion-transition-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->

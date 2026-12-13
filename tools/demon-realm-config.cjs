@@ -65,9 +65,15 @@ function compile(csv) {
     'accelerateBelowEnemyCount', 'stageIncrementPerWave']) {
     if (!Number.isInteger(data.rules[key])) throw new Error(`demon_realm_effect: ${key} must be an integer`);
   }
-  const { unlock, portalCooldownSecRange } = data.rules;
-  if (!unlock || typeof unlock.zone !== 'string' || !unlock.zone || !Number.isInteger(unlock.clearedStage) || unlock.clearedStage < 1) {
-    throw new Error('demon_realm_effect: invalid unlock milestone');
+  const { colorUnlocks, portalCooldownSecRange, minimumWaveIntervalSec, waveIntervalSec, spawnRadiusM } = data.rules;
+  if (!colorUnlocks || !colors.every(color => {
+    const unlock = colorUnlocks[color];
+    return unlock && typeof unlock.zone === 'string' && unlock.zone && Number.isSafeInteger(unlock.clearedStage) && unlock.clearedStage > 0;
+  })) {
+    throw new Error('demon_realm_effect: invalid colorUnlocks milestones');
+  }
+  if (!(minimumWaveIntervalSec > 0 && minimumWaveIntervalSec <= waveIntervalSec) || spawnRadiusM < 50) {
+    throw new Error('demon_realm_effect: invalid minimumWaveIntervalSec or spawnRadiusM');
   }
   if (!Array.isArray(portalCooldownSecRange) || portalCooldownSecRange.length !== 2 ||
       !portalCooldownSecRange.every(value => Number.isInteger(value) && value >= 1) || portalCooldownSecRange[0] >= portalCooldownSecRange[1]) {
@@ -79,9 +85,17 @@ function compile(csv) {
         point.slice(1).some(value => !Number.isFinite(value) || value < 0 || value > 100))) {
     throw new Error('demon_realm_effect: invalid portal settings');
   }
-  if (!colors.every(color => data.difficulties[color]) || !colors.some(color => data.difficulties[color].weight > 0)) {
+  const { maxActivePortals, portalLocations } = data.rules;
+  if (new Set(portalLocations.map(point => point.join(','))).size !== portalLocations.length ||
+    !Number.isSafeInteger(maxActivePortals) || maxActivePortals < 1 || ['human', 'god'].some(realm =>
+      portalLocations.filter(point => point[0] === realm).length < maxActivePortals)) {
+    throw new Error('demon_realm_effect: maxActivePortals must fit the unique portal locations in each realm');
+  }
+  if (!colors.every(color => data.difficulties[color]) || !(data.difficulties.red.weight > 0)) {
     throw new Error('demon_realm_effect: missing selectable difficulties');
   }
+  const extraElites = data.effects['special-06'].params.extraElites;
+  if (!Number.isSafeInteger(extraElites) || extraElites < 0) throw new Error('demon_realm_effect: invalid special-06 extraElites');
   return data;
 }
 

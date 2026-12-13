@@ -37,17 +37,18 @@ function game(random = 0, unlocked = true) {
 
 function readyPortal(c) {
     c.demonRealmPortalTick();
-    if (!c.G.demonRealm.portal) {
+    if (!c.G.demonRealm.portals[0]) {
         c.G.demonRealm.nextPortalAt = c.Date.now();
         c.demonRealmPortalTick();
     }
-    return c.G.demonRealm.portal;
+    return c.G.demonRealm.portals[0];
 }
 
 function start(c) {
     const portal = readyPortal(c);
     assert.ok(portal);
     assert.equal(c.runCommand('invasion.start', { id: portal.id }, false).result, null);
+    c.fieldTick(c.TOWER_INTRO_SEC);
     return c.demonRealmRun();
 }
 
@@ -70,8 +71,10 @@ test('the native configuration has all 140 effects and weighted draws are unique
 
 test('the Worker locks portal effects when it spawns and keeps the same effects after loading and entering', () => {
     const { context: c } = game(0.999);
+    c.markZoneCleared('mist_forest', 200);
+    c.markZoneCleared('lava_mountain', 250);
     readyPortal(c);
-    const preview = c.buildPanel('battle', {}).demonRealm.portal;
+    const preview = c.buildPanel('battle', {}).demonRealm.portals[0];
     const effects = Array.from(preview.effects);
     assert.equal(preview.difficulty, 'blackPurple');
     assert.equal(effects.length, 18);
@@ -79,11 +82,11 @@ test('the Worker locks portal effects when it spawns and keeps the same effects 
     c.Math.random = () => 0;
     c.boot({ maxRunId: 1, save, safeMode: true });
     c.demonRealmPortalTick();
-    assert.deepEqual(Array.from(c.demonRealmView().portal.effects), effects);
+    assert.deepEqual(Array.from(c.demonRealmView().portals[0].effects), effects);
 
     c.demonRealmRollEffects = () => assert.fail('entering must use the advertised effects');
     const run = start(c);
-    assert.equal(c.demonRealmView().portal, null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     assert.deepEqual(Object.keys(run.effects), effects);
     assert.deepEqual(Array.from(c.buildPanel('battle', {}).demonRealm.active.effects), effects);
     for (const id of effects) assert.ok(c.demonRealmEffect(id));
@@ -95,28 +98,30 @@ test('loading a portal from an older save fills in its effects once and preserve
     const { context: c } = game();
     readyPortal(c);
     const save = JSON.parse(JSON.stringify(c.G));
-    const portal = save.demonRealm.portal;
+    const portal = save.demonRealm.portal = save.demonRealm.portals[0];
+    delete save.demonRealm.portals;
     delete portal.effects;
     c.boot({ maxRunId: 1, save, safeMode: true });
-    const preview = c.demonRealmView().portal;
+    const preview = c.demonRealmView().portals[0];
     assert.equal(preview.id, portal.id);
     assert.equal(preview.difficulty, 'red');
     assert.deepEqual(Array.from(preview.effects), []);
 
     c.Math.random = () => 0.999;
-    assert.deepEqual(Array.from(c.demonRealmView().portal.effects), []);
+    assert.deepEqual(Array.from(c.demonRealmView().portals[0].effects), []);
     assert.deepEqual(Object.keys(start(c).effects), []);
 });
 
 test('retired water and void portal positions move to a land slot without rerolling the portal', () => {
     for (const [realm, x, y] of [['human', 39, 73], ['god', 77, 73]]) {
         const { context: c } = game();
+        c.markZoneCleared('mist_forest', 200);
         if (realm === 'god') assert.equal(c.runCommand('gm.exec', { line: 'stage_jump god_battlefield 1' }, true).result.ok, true);
         const save = JSON.parse(JSON.stringify(c.G));
         const original = { id: '17', realm, x, y, difficulty: 'purple', effects: ['field-01'] };
         save.demonRealm = { serial: 17, nextPortalAt: 0, portal: original };
         c.boot({ maxRunId: 1, save, safeMode: true });
-        const portal = c.buildPanel('battle', {}).demonRealm.portal;
+        const portal = c.buildPanel('battle', {}).demonRealm.portals[0];
         assert.equal(portal.realm, realm);
         assert.equal(portal.id, '17');
         assert.equal(portal.difficulty, 'purple');
@@ -126,7 +131,7 @@ test('retired water and void portal positions move to a land slot without reroll
             point[0] === realm && point[1] === portal.x && point[2] === portal.y));
         const migrated = { ...portal };
         c.demonRealmPortalTick();
-        const current = c.demonRealmView().portal;
+        const current = c.demonRealmView().portals[0];
         assert.deepEqual({ ...current }, migrated);
     }
 });
@@ -134,17 +139,17 @@ test('retired water and void portal positions move to a land slot without reroll
 test('GM progress, crossing realms and old saves immediately reconcile the available land portal', () => {
     const { context: c } = game(0.999);
     const gm = line => c.runCommand('gm.exec', { line }, true).result;
-    const portal = () => c.buildPanel('battle', {}).demonRealm?.portal;
+    const portal = () => c.buildPanel('battle', {}).demonRealm?.portals.find(door => door.difficulty === 'purple');
     const land = (door, realm) => assert.ok(c.DEMON_REALM_CONFIG.rules.portalLocations.some(([key, x, y]) =>
         key === realm && door.realm === key && door.x === x && door.y === y));
     assert.equal(gm('stage_clear undead_mountains 400').ok, true);
     assert.equal(c.isZoneUnlocked('god_battlefield'), true);
     readyPortal(c);
-    land(portal(), 'human');
+    land(c.demonRealmView().portals[0], 'human');
     assert.equal(gm('invasion spawn red god none').ok, false);
     assert.equal(gm('invasion spawn purple human field-01').ok, true);
     const human = {...portal()};
-    assert.match(gm('invasion status red').message, /目前沒有地獄兵團入侵.*現有：人界 地獄魔將入侵/);
+    assert.match(gm('invasion status red').message, /目前沒有地獄兵團入侵.*現有：.*人界 地獄魔將入侵/);
     assert.equal(portal().id, human.id);
 
     assert.equal(gm('stage_jump god_battlefield 1').ok, true);
@@ -161,28 +166,28 @@ test('GM progress, crossing realms and old saves immediately reconcile the avail
     assert.equal(c.isZoneUnlocked('god_battlefield'), false);
     land(portal(), 'human');
     const saved = JSON.parse(JSON.stringify(c.G));
-    saved.demonRealm.portal = god;
+    saved.demonRealm.portals = [god];
     c.boot({maxRunId: 1, save: saved, safeMode: true});
-    assert.equal(portal(), null);
+    assert.equal(portal(), undefined);
     c.demonRealmPortalTick();
     land(portal(), 'human');
     assert.deepEqual(Array.from(portal().effects), ['field-01']);
 
     c.GAME_EDITION = 'demo';
     assert.equal(gm('stage_jump god_battlefield 1').ok, true);
-    assert.equal(c.G.demonRealm.portal, null);
-    assert.equal(portal(), null);
+    assert.equal(c.G.demonRealm.portals.length, 0);
+    assert.equal(portal(), undefined);
     assert.equal(gm('invasion spawn red').ok, false);
     assert.equal(gm('stage_jump desert 1').ok, true);
-    assert.equal(portal(), null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     assert.equal(gm('stage_clear Icefield 150').ok, true);
-    assert.equal(portal(), null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     land(readyPortal(c), 'human');
-    c.G.demonRealm.portal = null;
+    c.G.demonRealm.portals.length = 0;
     const cooldown = Date.now() + 60000;
     c.G.demonRealm.nextPortalAt = cooldown;
     assert.equal(gm('stage_clear Icefield 150').ok, true);
-    assert.equal(portal(), null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     assert.equal(c.G.demonRealm.nextPortalAt, cooldown);
 });
 
@@ -197,7 +202,7 @@ test('actual Icefield clear schedules a persistent random countdown and the firs
     assert.equal(gm('stage_clear Icefield 150').ok, true);
     const earliest = c.Date.now() + c.DEMON_REALM_CONFIG.rules.portalCooldownSecRange[0] * 1000;
     assert.equal(c.G.demonRealm.nextPortalAt, earliest);
-    assert.equal(c.demonRealmView().portal, null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     assert.ok(!c.systemUnlockSnapshot(c.G).available.includes(notice));
     const pending = JSON.parse(JSON.stringify(c.G));
     c.boot({maxRunId: 1, save: pending, safeMode: true});
@@ -205,10 +210,10 @@ test('actual Icefield clear schedules a persistent random countdown and the firs
     advance(earliest - c.Date.now() - 1);
     c.demonRealmPortalTick();
     assert.equal(c.G.demonRealm.nextPortalAt, earliest);
-    assert.equal(c.demonRealmView().portal, null);
+    assert.equal(c.demonRealmView().portals.length, 0);
     advance(1);
     c.demonRealmPortalTick();
-    assert.equal(c.demonRealmView().portal.realm, 'human');
+    assert.equal(c.demonRealmView().portals[0].realm, 'human');
     assert.ok(c.systemUnlockSnapshot(c.G).available.includes(notice));
     assert.ok(!c.systemUnlockSnapshot(c.G).seen.includes(notice));
     assert.equal(c.runCommand('ui.markUnlockSeen', {id: notice}, true).result, true);
@@ -220,10 +225,73 @@ test('actual Icefield clear schedules a persistent random countdown and the firs
     assert.equal(gm('invasion finish timeout').ok, true);
     assert.equal(gm('invasion confirm').ok, true);
     assert.equal(c.G.demonRealm.nextPortalAt, c.Date.now() + c.DEMON_REALM_CONFIG.rules.portalCooldownSecRange[1] * 1000);
-    assert.equal(c.demonRealmView().portal, null);
+    assert.equal(c.demonRealmView().portals.length, 0);
+    c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC);
     assert.equal(gm('stage_jump Icefield 149').ok, true);
     assert.equal(c.G.demonRealm.nextPortalAt, 0);
     assert.ok(c.systemUnlockSnapshot(c.G).seen.includes(notice));
+});
+
+test('portal countdown fills five distinct land slots, stops at capacity, and refills during combat pause', () => {
+    const { context: c, advance } = game(0, false);
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    const rules = c.DEMON_REALM_CONFIG.rules;
+    const portals = () => c.demonRealmView().portals;
+    assert.equal(gm('stage_clear Icefield 150').ok, true);
+    for (let next = 1; next <= 5; next++) {
+        const remaining = c.G.demonRealm.nextPortalAt - c.Date.now();
+        assert.ok(remaining >= 8000 && remaining <= 12000);
+        advance(remaining - 1);
+        c.demonRealmPortalTick();
+        assert.equal(portals().length, next - 1);
+        advance(1);
+        c.demonRealmPortalTick();
+        assert.equal(portals().length, next);
+    }
+    assert.equal(rules.maxActivePortals, 5);
+    const ids = Array.from(portals(), door => door.id);
+    assert.equal(new Set(Array.from(portals(), door => [door.x, door.y].join(','))).size, 5);
+    assert.equal(c.G.demonRealm.nextPortalAt, 0);
+    advance(120000);
+    c.demonRealmPortalTick();
+    assert.deepEqual(Array.from(portals(), door => door.id), ids);
+    assert.equal(gm('invasion spawn red human none').ok, false);
+    assert.equal(c.runCommand('invasion.start', { id: ids[1] }, false).result, null);
+    assert.deepEqual(Array.from(portals(), door => door.id), ids.filter(id => id !== ids[1]));
+    const refillAt = c.G.demonRealm.nextPortalAt;
+    assert.ok(refillAt > c.Date.now());
+    assert.equal(gm('invasion finish timeout').ok, true);
+    assert.equal(gm('invasion confirm').ok, true);
+    assert.equal(c.G.demonRealm.nextPortalAt, refillAt);
+    c.isCombatPaused = () => true;
+    advance(refillAt - c.Date.now());
+    c.runSimStep(0.05);
+    assert.equal(portals().length, 5);
+    assert.equal(c.G.demonRealm.nextPortalAt, 0);
+});
+
+test('portal color rolls and GM use require each zone clear and relock after jumping back', () => {
+    const { context: c } = game(0.999);
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    const ready = () => {
+        c.G.demonRealm.nextPortalAt = c.Date.now();
+        c.demonRealmPortalTick();
+        return c.demonRealmView().portals.at(-1).difficulty;
+    };
+    assert.equal(readyPortal(c).difficulty, 'red');
+    assert.match(gm('invasion spawn purple').message, /迷霧森林第 200 關/);
+    assert.equal(gm('stage_clear mist_forest 199').ok, true);
+    assert.equal(ready(), 'red');
+    assert.equal(gm('stage_clear mist_forest 200').ok, true);
+    assert.equal(ready(), 'purple');
+    assert.match(gm('invasion spawn blackpurple').message, /熔岩山第 250 關/);
+    assert.equal(gm('stage_clear lava_mountain 249').ok, true);
+    assert.equal(ready(), 'purple');
+    assert.equal(gm('stage_clear lava_mountain 250').ok, true);
+    assert.equal(ready(), 'blackPurple');
+    assert.equal(gm('stage_jump mist_forest 200').ok, true);
+    assert.deepEqual(Array.from(c.demonRealmView().portals, door => door.difficulty), ['red', 'red']);
+    assert.ok(c.G.demonRealm.nextPortalAt > c.Date.now());
 });
 
 test('the portal advertises the revival wait and only consumes the entry after the player stands up', () => {
@@ -237,7 +305,7 @@ test('the portal advertises the revival wait and only consumes the entry after t
     const wait = Math.ceil(c.FIELD.dieCd + c.FIELD.reviveCd + c.REVIVE_RISE_SEC);
     assert.equal(projected(), c.STR(447, wait));
     assert.equal(entry(), projected());
-    assert.equal(c.G.demonRealm.portal, portal);
+    assert.equal(c.G.demonRealm.portals[0], portal);
     assert.equal(c.demonRealmRun(), null);
     c.demonRealmPortalTick();
     c.UI.dirty.battle = false;
@@ -254,12 +322,12 @@ test('the portal advertises the revival wait and only consumes the entry after t
     c.FIELD.riseCd = 0.5;
     assert.equal(projected(), c.STR(447, 1));
     assert.equal(entry(), projected());
-    assert.equal(c.G.demonRealm.portal, portal);
+    assert.equal(c.G.demonRealm.portals[0], portal);
 
     c.FIELD.riseCd = 0;
     assert.equal(projected(), null);
     assert.equal(entry(), null);
-    assert.equal(c.G.demonRealm.portal, null);
+    assert.equal(c.G.demonRealm.portals.length, 0);
     const run = c.demonRealmRun();
     assert.equal(run.id, portal.id);
     assert.notEqual(entry(), null);
@@ -275,37 +343,41 @@ test('localhost GM can inspect, refresh, enter, clear a wave, finish, and confir
     assert.equal(gm('invasion spawn purple human field-99').ok, false);
     assert.equal(gm('invasion spawn purple human field-01,field-01').ok, false);
     assert.equal(c.G.demonRealm, undefined);
+    assert.equal(gm('stage_clear mist_forest 200').ok, true);
     assert.equal(gm('invasion spawn red human none').ok, true);
-    const first = c.demonRealmView().portal;
+    const first = c.demonRealmView().portals[0];
     assert.equal(first.difficulty, 'red');
     assert.equal(first.effects.length, 0);
 
     c.G.demonRealm.nextPortalAt = Date.now() + 600000;
     assert.equal(gm('invasion spawn purple human field-01,stats-01').ok, true);
-    const portal = c.demonRealmView().portal;
+    const portal = c.demonRealmView().portals[1];
     assert.notEqual(portal.id, first.id);
     assert.equal(portal.difficulty, 'purple');
     assert.deepEqual(Array.from(portal.effects), ['field-01', 'stats-01']);
     assert.ok(c.DEMON_REALM_CONFIG.rules.portalLocations.some(point =>
         point[0] === 'human' && point[1] === portal.x && point[2] === portal.y));
     has('invasion status', /人界.*地獄魔將入侵.*大地崩壞.*field-01/);
-    assert.equal(gm('invasion start red').ok, false);
+    assert.equal(gm('invasion start blackpurple').ok, false);
     c.FIELD.riseCd = 1;
     has('invasion start purple', /還有1秒復活/);
-    assert.equal(c.demonRealmView().portal.id, portal.id);
+    assert.equal(c.demonRealmView().portals[1].id, portal.id);
     c.FIELD.riseCd = 0;
     assert.equal(gm('invasion start purple').invasionStarted, true);
     const previousField = c.demonRealmRun().field;
-    assert.equal(c.runCommand('gm.exec', { line: 'gold 100' }, true).ok, false);
-    assert.equal(gm('invasion spawn red human none').ok, false);
+    assert.equal(gm('gold 100').ok, true);
+    assert.equal(gm('god 1').ok, true);
+    assert.equal(gm('skill_unlock on').skillUnlock, true);
+    assert.equal(gm('invasion spawn red human none').ok, true);
 
+    c.fieldTick(c.TOWER_INTRO_SEC);
     c.fieldTick(0.1);
     has('invasion status', /1\/30 波/);
     const count = c.liveFieldEnemies().length;
     assert.ok(count > 0);
     has('invasion clear_wave', new RegExp(String(count)));
     assert.equal(c.liveFieldEnemies().length, 0);
-    c.fieldTick(0.1);
+    c.fieldTick(c.DEMON_REALM_CONFIG.rules.minimumWaveIntervalSec);
     assert.equal(c.demonRealmView().active.wave, 2);
     assert.equal(gm('invasion finish win').ok, false);
     assert.equal(gm('invasion finish timeout').ok, true);
@@ -328,6 +400,8 @@ test('invasion GM remains localhost-only and can end a test as a failure', () =>
     assert.equal(gm('invasion spawn blackpurple human none').ok, false);
     assert.equal(c.G.demonRealm, undefined);
     c.location.hostname = 'localhost';
+    assert.equal(gm('god 1').ok, true);
+    assert.equal(gm('stage_clear lava_mountain 250').ok, true);
     assert.equal(gm('invasion spawn blackpurple human none').ok, true);
     assert.equal(gm('invasion start blackpurple').ok, true);
     assert.equal(gm('invasion finish death').ok, true);
@@ -336,6 +410,89 @@ test('invasion GM remains localhost-only and can end a test as a failure', () =>
     assert.ok(battle.demonRealm.active, 'the defeated run remains behind the result');
     assert.equal(battle.field.player.hp, 0);
     assert.equal(battle.field.reviveCd, 0, 'invasion defeat never starts the field revival sequence');
+});
+
+test('invasion shares tower timing before the first wave and before field combat resumes', () => {
+    const { context: c } = game();
+    const portal = readyPortal(c);
+    portal.effects = ['field-01', 'hazard-01'];
+    const field = c.FIELD;
+    field.spawnCd = 0;
+    c.bfPlayerPos().x = 22;
+    const cmd = (action, args) => c.runCommand('invasion.' + action, args || { id: portal.id }, false).result;
+    assert.equal(cmd('start'), null);
+    const run = c.demonRealmRun();
+    const active = () => c.buildPanel('battle', {}).demonRealm.active;
+    c.fieldTick(c.TOWER_INTRO_SEC - 0.25);
+    assert.equal(active().id, portal.id);
+    assert.equal(active().entering, true);
+    assert.equal(active().wave, 0);
+    assert.equal(active().timeLeft, run.deadline);
+    assert.equal(c.FIELD.monsters.length, 0);
+    assert.equal(run.zones.length, 0);
+    c.fieldTick(0.25);
+    assert.equal(active().entering, false);
+    assert.equal(active().wave, 0);
+    c.fieldTick(0.05);
+    assert.equal(active().wave, 1);
+    assert.equal(run.elapsed, 0.05);
+    c.demonRealmFinish(run, 'timeout');
+    assert.equal(active().id, portal.id, 'the result keeps the invasion scene until confirmed');
+    assert.equal(cmd('confirm'), null);
+    assert.equal(c.FIELD, field);
+    assert.equal(c.bfPlayerPos().x, 22);
+    assert.equal(active(), null);
+    c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC - 0.25);
+    assert.equal(c.demonRealmActive(), true);
+    assert.equal(c.FIELD.spawnCd, 0);
+    assert.equal(c.FIELD.monsters.length, 0);
+    c.fieldTick(0.25);
+    assert.equal(c.demonRealmActive(), false);
+    c.fieldTick(0.05);
+    assert.ok(c.FIELD.monsters.length > 0);
+});
+
+test('skill and resource GM commands work inside invasion and a GM scene change restores the field', () => {
+    const { context: c } = game();
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    const run = start(c);
+    assert.equal(gm('skill_unlock on').skillUnlock, true);
+    assert.equal(c.buildPanel('skills', {}).skills2.skillUnlock, true);
+    assert.equal(gm('skill_unlock off').skillUnlock, false);
+    assert.equal(gm('mp_lock').ok, true);
+    assert.equal(gm('stage_jump desert 99999').ok, false);
+    assert.equal(c.demonRealmRun(), run);
+    assert.equal(gm('stage_jump Icefield 150').ok, true);
+    assert.equal(c.demonRealmRun(), null);
+    assert.equal(c.FIELD, run.field);
+    assert.equal(c.G.stage.zone, 'Icefield');
+    assert.equal(c.demonRealmView().portals.length, 0);
+});
+
+test('GM life floor and full HP lock survive invasion entry and apply to periodic damage', () => {
+    const { context: c } = game();
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    const portal = readyPortal(c);
+    portal.effects = ['field-01'];
+    assert.equal(gm('god 1').ok, true);
+    assert.equal(gm('hp_lock').ok, true);
+    const run = start(c);
+    const player = c.FIELD.player;
+    player.hp = 2;
+    const hit = () => c.demonRealmFieldDamage(run, run.nextFieldDamage);
+    hit();
+    assert.equal(player.hp, 2, 'full HP lock prevents any HP loss');
+    assert.equal(gm('hp_lock').ok, true, 'can adjust the lock while inside');
+    hit();
+    assert.equal(player.hp, 1, 'god allows damage and leaves one HP');
+    run.nextFieldDamage = 0.1;
+    c.demonRealmUntilNextWave(run, 0.1);
+    assert.equal(player.hp, 1);
+    assert.equal(c.demonRealmView().result, null);
+    assert.equal(gm('lockhp 0').ok, true);
+    run.nextFieldDamage = 0.2;
+    c.demonRealmUntilNextWave(run, 0.1);
+    assert.equal(c.demonRealmView().result.reason, 'death');
 });
 
 test('invasion enemies can send equipment to the conveyor before settlement', () => {
@@ -413,7 +570,7 @@ test('the authoritative Worker spawns four directions, does not advance field pr
     run.effects['special-07'] = true;
     while (run.wave < 30) {
         c.FIELD.monsters.forEach(enemy => { enemy.hp = 0; });
-        c.demonRealmUntilNextWave(run, 0.1);
+        c.demonRealmUntilNextWave(run, c.DEMON_REALM_CONFIG.rules.minimumWaveIntervalSec + 0.01);
         if (run.wave % 10 === 0) {
             const bosses = c.FIELD.monsters.filter(enemy => enemy.hp > 0 && enemy.isBoss);
             assert.equal(bosses.length, run.wave === 30 ? 6 : 4);
@@ -455,7 +612,7 @@ test('elemental field damage ignores armor and shield and the same hazard geomet
     assert.ok(p.shield < shield);
 });
 
-test('the next wave waits at six enemies and advances immediately at five', () => {
+test('early waves wait for the configured minimum and stay on the normal schedule at six enemies', () => {
     const { context: c } = game();
     const run = start(c);
     c.demonRealmUntilNextWave(run, 0.1);
@@ -465,8 +622,38 @@ test('the next wave waits at six enemies and advances immediately at five', () =
     assert.equal(run.wave, 1);
     c.FIELD.monsters[0].hp = 0;
     c.demonRealmUntilNextWave(run, 0.1);
+    assert.equal(run.wave, 1);
+    c.demonRealmUntilNextWave(run, 2);
     assert.equal(run.wave, 2);
     assert.equal(run.nextWaveAt - run.elapsed, 10);
+});
+
+test('Elite World adds two real elites per non-boss group at a safe spawning distance', () => {
+    const { context: c } = game();
+    const run = start(c);
+    c.rollEliteGroupSize = () => 3;
+    c.rollEliteGroupPure = () => false;
+    c.bfPlayerPos().x = 110;
+    const counts = enemies => {
+        const byGroup = new Map();
+        for (const enemy of enemies) {
+            const group = byGroup.get(enemy._gid) || { elites: 0, other: 0 };
+            group[enemy.elite ? 'elites' : 'other']++;
+            byGroup.set(enemy._gid, group);
+            assert.ok(Math.hypot(enemy.pos.x - c.bfPlayerPos().x, enemy.pos.y - c.bfPlayerPos().y) >= c.bfMeterPx(50));
+            assert.equal(c.fieldCombatReady(enemy), false);
+        }
+        return [...byGroup.values()];
+    };
+    const baseline = counts(c.demonRealmSpawn(run, 150, false, 4, 1));
+    run.effects['special-06'] = true;
+    const extra = counts(c.demonRealmSpawn(run, 150, false, 4, 2));
+    assert.deepEqual(extra, baseline.map(group => ({ ...group, elites: group.elites + 2 })));
+    assert.equal(c.demonRealmSpawn(run, 160, true, 4, 10).filter(enemy => enemy.isBoss).length, 4);
+    const before = c.bfEntityDistance(c.FIELD.monsters[0]);
+    c.tickFieldEnterDelays(c.FIELD_ENEMY_ENTER_DELAY);
+    c.bfTickApproach(c.FIELD.monsters, 0.1);
+    assert.ok(c.bfEntityDistance(c.FIELD.monsters[0]) < before);
 });
 
 test('equipment, protection and cooldown affixes apply only to the active run', () => {

@@ -11,12 +11,15 @@ function demonRealmRun() {
 function demonRealmState() {
     if (!G.demonRealm || typeof G.demonRealm !== 'object') G.demonRealm = { nextPortalAt: 0, serial: 0 };
     var state = G.demonRealm;
+    if (Array.isArray(state.portals)) return state;
     var portal = state.portal;
-    if (!portal) return state;
-    demonRealmKeepPortalOnLand(portal);
-    // 舊版存檔的傳送門尚無詞綴，第一次讀取時補抽並隨遊戲存檔保留。
-    if (!Array.isArray(portal.effects) && Object.hasOwn(DEMON_REALM_CONFIG.difficulties, portal.difficulty)) {
-        portal.effects = demonRealmRollEffects(portal.difficulty, Math.random);
+    state.portals = portal && Object.hasOwn(DEMON_REALM_CONFIG.difficulties, portal.difficulty) ? [portal] : [];
+    delete state.portal;
+    var maxCooldown = DEMON_REALM_CONFIG.rules.portalCooldownSecRange[1] * 1000;
+    if (state.nextPortalAt - Date.now() > maxCooldown) state.nextPortalAt = 0;
+    if (state.portals.length) {
+        demonRealmKeepPortalOnLand(portal);
+        if (!Array.isArray(portal.effects)) portal.effects = demonRealmRollEffects(portal.difficulty, Math.random);
     }
     return state;
 }
@@ -81,9 +84,13 @@ function demonRealmCurrentRealm() {
 }
 
 function demonRealmUnlocked() {
-    var rules = DEMON_REALM_CONFIG.rules;
-    var progress = G && G.zoneProgress && G.zoneProgress[rules.unlock.zone];
-    return !!(rules.enabled && progress && progress.cleared >= rules.unlock.clearedStage && isZoneUnlocked(rules.unlock.zone));
+    return DEMON_REALM_CONFIG.rules.enabled && demonRealmDifficultyUnlocked('red');
+}
+
+function demonRealmDifficultyUnlocked(color) {
+    var unlock = DEMON_REALM_CONFIG.rules.colorUnlocks[color];
+    var progress = unlock && G && G.zoneProgress && G.zoneProgress[unlock.zone];
+    return !!(progress && progress.cleared >= unlock.clearedStage && isZoneUnlocked(unlock.zone));
 }
 
 function demonRealmCooldownMs() {
@@ -91,25 +98,36 @@ function demonRealmCooldownMs() {
     return (range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1))) * 1000;
 }
 
-function demonRealmPortalPoints(realm) {
+function demonRealmPortalPoints(realm, portals) {
     return DEMON_REALM_CONFIG.rules.portalLocations.filter(function (point) {
-        return point[0] === realm;
+        return point[0] === realm && !portals.some(function (portal) {
+            return portal.realm === realm && portal.x === point[1] && portal.y === point[2];
+        });
     });
+}
+
+function demonRealmNextPortalAt(state) {
+    return state.portals.length < DEMON_REALM_CONFIG.rules.maxActivePortals ? Date.now() + demonRealmCooldownMs() : 0;
+}
+
+function demonRealmSavePortals() {
+    UI.dirty.header = UI.dirty.battle = true;
+    if (typeof saveGame === 'function') saveGame();
 }
 
 function demonRealmSpawnPortal(state, point, color, effects) {
     var difficulties = DEMON_REALM_CONFIG.difficulties;
     if (!color) {
-        var colors = Object.keys(difficulties);
+        var colors = Object.keys(difficulties).filter(demonRealmDifficultyUnlocked);
         color = demonRealmWeighted(colors, colors.map(function (key) { return difficulties[key].weight; }), Math.random);
     }
     state.serial = (Number(state.serial) || 0) + 1;
-    state.portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
+    var portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
         effects: effects || demonRealmRollEffects(color, Math.random) };
-    UI.dirty.header = true;
-    if (typeof saveGame === 'function') saveGame();
-    UI.dirty.battle = true;
-    return state.portal;
+    state.portals.push(portal);
+    state.nextPortalAt = demonRealmNextPortalAt(state);
+    demonRealmSavePortals();
+    return portal;
 }
 
 function demonRealmPortalTick() {
@@ -117,50 +135,55 @@ function demonRealmPortalTick() {
     if (DEMON_REALM_RUN && DEMON_REALM_RUN.owner !== G) DEMON_REALM_RUN = null;
     var state = demonRealmState();
     var realm = demonRealmCurrentRealm();
-    var portal = state.portal;
     if (!realm) {
         var resetCooldown = !demonRealmUnlocked() && !state.result && !demonRealmRun();
-        if (portal || (state.nextPortalAt && resetCooldown)) {
-            state.portal = null;
+        if (state.portals.length || (state.nextPortalAt && resetCooldown)) {
+            state.portals.length = 0;
             if (resetCooldown) state.nextPortalAt = 0;
             DEMON_REALM_ENTRY_BLOCK = null;
-            UI.dirty.header = UI.dirty.battle = true;
-            if (typeof saveGame === 'function') saveGame();
+            demonRealmSavePortals();
         }
         return;
     }
-    if (portal && portal.realm === realm) {
-        var entryBlock = demonRealmEntryBlock();
-        if (entryBlock !== DEMON_REALM_ENTRY_BLOCK) {
-            DEMON_REALM_ENTRY_BLOCK = entryBlock;
-            UI.dirty.battle = true;
-        }
+    var limit = DEMON_REALM_CONFIG.rules.maxActivePortals;
+    var available = Object.keys(DEMON_REALM_CONFIG.difficulties).filter(demonRealmDifficultyUnlocked);
+    var kept = state.portals.filter(function (portal) { return available.includes(portal.difficulty); });
+    if (kept.length > limit) kept.length = limit;
+    var changed = kept.length !== state.portals.length;
+    if (changed) state.portals = kept;
+    var points;
+    for (var i = 0; i < state.portals.length; i++) {
+        var portal = state.portals[i];
+        if (portal.realm === realm) continue;
+        if (!points) points = demonRealmPortalPoints(realm, state.portals);
+        var point = points.splice(Math.floor(Math.random() * points.length), 1)[0];
+        // 跨界時保留已抽到的門色和詞綴，回收舊門號，避免舊的預覽仍可進場。
+        portal.realm = realm;
+        portal.x = point[1];
+        portal.y = point[2];
+        portal.id = String(++state.serial);
+        changed = true;
+    }
+    var entryBlock = state.portals.length ? demonRealmEntryBlock() : null;
+    if (entryBlock !== DEMON_REALM_ENTRY_BLOCK) {
+        DEMON_REALM_ENTRY_BLOCK = entryBlock;
+        UI.dirty.battle = true;
+    }
+    if (state.portals.length < limit && state.nextPortalAt && Date.now() >= state.nextPortalAt) {
+        if (!points) points = demonRealmPortalPoints(realm, state.portals);
+        demonRealmSpawnPortal(state, points[Math.floor(Math.random() * points.length)]);
         return;
     }
-    DEMON_REALM_ENTRY_BLOCK = null;
-    if (!portal) {
-        if (state.result || demonRealmRun() || G.tower.active) return;
-        var now = Date.now();
-        if (!state.nextPortalAt) {
-            state.nextPortalAt = now + demonRealmCooldownMs();
-            if (typeof saveGame === 'function') saveGame();
-        }
-        if (now < state.nextPortalAt) return;
+    var nextPortalAt = state.portals.length >= limit ? 0 : state.nextPortalAt || demonRealmNextPortalAt(state);
+    if (nextPortalAt !== state.nextPortalAt) {
+        state.nextPortalAt = nextPortalAt;
+        changed = true;
     }
-    var candidates = demonRealmPortalPoints(realm);
-    if (candidates.length) {
-        var point = candidates[Math.floor(Math.random() * candidates.length)];
-        // 跨界時替換舊入口，保留門色和詞綴，舊門號即失效。
-        demonRealmSpawnPortal(state, point, portal && portal.difficulty, portal && portal.effects);
-    } else if (portal) {
-        state.portal = null;
-        if (typeof saveGame === 'function') saveGame();
-        UI.dirty.header = UI.dirty.battle = true;
-    }
+    if (changed) demonRealmSavePortals();
 }
 
 function demonRealmActive() {
-    return !!(demonRealmRun() || (G && G.demonRealm && G.demonRealm.result));
+    return !!(demonRealmRun() || FIELD._demonRealmExitCd > 0 || (G && G.demonRealm && G.demonRealm.result));
 }
 
 function demonRealmEffect(id) {
@@ -193,8 +216,9 @@ function demonRealmEntryBlock() {
 
 function demonRealmStart(id) {
     var state = demonRealmState();
-    var portal = state.portal;
-    if (!portal || portal.id !== id || portal.realm !== demonRealmCurrentRealm()) return STR(2680);
+    var index = state.portals.findIndex(function (portal) { return portal.id === id; });
+    var portal = state.portals[index];
+    if (!portal || portal.realm !== demonRealmCurrentRealm() || !demonRealmDifficultyUnlocked(portal.difficulty)) return STR(2680);
     var blocked = demonRealmEntryBlock();
     if (blocked) return blocked;
     var rules = DEMON_REALM_CONFIG.rules;
@@ -209,13 +233,13 @@ function demonRealmStart(id) {
     var limit = effects['special-14'] ? Math.min(rules.challengeLimitSec, DEMON_REALM_CONFIG.effects['special-14'].params.limitSec) : rules.challengeLimitSec;
     var run = {
         owner: G, id: portal.id, difficulty: portal.difficulty, effects: effects, baseStage: stage,
-        field: FIELD, x: originalPos.x, y: originalPos.y, elapsed: 0, deadline: limit,
+        field: FIELD, x: originalPos.x, y: originalPos.y, introCd: TOWER_INTRO_SEC, elapsed: 0, deadline: limit,
         wave: 0, nextWaveAt: 0, waveRewards: [], cleared: 0, gold: 0, xp: 0, clocks: {}, zones: [],
         nextFieldDamage: rules.fieldDamageIntervalSec, counters: {}, stopped: false
     };
     DEMON_REALM_RUN = run;
-    state.portal = null;
-    state.nextPortalAt = Date.now() + limit * 1000 + demonRealmCooldownMs();
+    state.portals.splice(index, 1);
+    if (!state.nextPortalAt) state.nextPortalAt = demonRealmNextPortalAt(state);
     bfResetPlayer();
     FIELD = { player: null, monster: null, monsters: [], reviveCd: 0, dieCd: 0, riseCd: 0,
         dpsWindow: [], playerPos: bfPlayerPos(), _demonRealm: true };
@@ -250,7 +274,7 @@ function demonRealmNewEnemy(stage, zone, rank, group, count) {
     var minion = rank === 'minion';
     var stats = monsterStatsFor(stage, elite, boss);
     var entity = makeFieldEnemy(monster, stats, zn, stage, {
-        elite: elite, boss: boss, tier: minion ? 'normal' : rank, enterCd: 0,
+        elite: elite, boss: boss, tier: minion ? 'normal' : rank,
         hpMult: adv ? adv.hp : (minion ? ELITE_GROUP.minionHp : 1),
         atkMult: adv ? adv.atk : (minion ? ELITE_GROUP.minionAtk : 1),
         rewardMult: minion || elite ? eliteGroupMemberRewardMult(rank) : 1
@@ -271,14 +295,15 @@ function demonRealmSpawn(run, stage, boss, groups, wave) {
     var angle = Math.random() * Math.PI * 2;
     var added = [];
     var eliteStage = isEliteStage(stage);
+    var eliteWorld = !boss && demonRealmEffect('special-06');
     for (var i = 0; i < groups; i++) {
         var direction = angle + i * Math.PI * 2 / groups;
-        var size = boss ? 1 : rollEliteGroupSize(stage, zone);
-        var leaders = boss ? 1 : eliteGroupLeaderCount({ size: size, pure: rollEliteGroupPure(stage, zone) });
+        var baseSize = boss ? 1 : rollEliteGroupSize(stage, zone);
+        var leaders = boss ? 1 : eliteGroupLeaderCount({ size: baseSize, pure: rollEliteGroupPure(stage, zone) });
+        var size = baseSize + (eliteWorld ? eliteWorld.extraElites : 0);
         var group = ++FIELD_ELITE_GROUP_SEQ;
         for (var j = 0; j < size; j++) {
-            var rank = boss ? 'boss' : rollEliteGroupMember(j, leaders, eliteStage);
-            if (rank === 'minion' && run.effects['special-06']) rank = 'elite';
+            var rank = boss ? 'boss' : rollEliteGroupMember(j >= baseSize ? 0 : j, leaders, eliteStage);
             var entity = demonRealmNewEnemy(stage, zone, rank, group, size);
             var offset = (j - (size - 1) / 2) * groupSpread;
             entity.pos = {
@@ -334,6 +359,11 @@ function demonRealmAccountCleared(run, living) {
 function demonRealmUntilNextWave(run, dt) {
     var config = DEMON_REALM_CONFIG.rules;
     if (!run || run.stopped) return false;
+    // 封魔塔與入侵共用黑圈演出。登場期間不召怪、不計挑戰時間，也不結算詞綴。
+    if (run.introCd > 0) {
+        run.introCd = Math.max(0, run.introCd - dt);
+        return false;
+    }
     run.elapsed += dt;
     var living = liveFieldEnemies();
     demonRealmAccountCleared(run, living);
@@ -349,7 +379,9 @@ function demonRealmUntilNextWave(run, dt) {
         demonRealmFinish(run, 'timeout');
         return false;
     }
-    if (run.wave < config.waveCount && (run.elapsed >= run.nextWaveAt || living.length < config.accelerateBelowEnemyCount)) {
+    var earliestNextWaveAt = run.nextWaveAt - config.waveIntervalSec + config.minimumWaveIntervalSec;
+    var accelerated = living.length < config.accelerateBelowEnemyCount && run.elapsed >= earliestNextWaveAt;
+    if (run.wave < config.waveCount && (run.elapsed >= run.nextWaveAt || accelerated)) {
         var wave = ++run.wave;
         var bossWave = wave % config.bossWaveInterval === 0;
         var extra = wave === config.waveCount && demonRealmEffect('special-07');
@@ -388,11 +420,7 @@ function demonRealmFinish(run, reason) {
     UI.dirty.battle = true;
 }
 
-function demonRealmConfirm(id) {
-    var state = demonRealmState();
-    var result = state.result;
-    if (!result || id !== result.id) return STR(2680);
-    var run = demonRealmRun();
+function demonRealmRestoreField(run) {
     if (run) {
         FIELD = run.field;
         bfResetPlayer();
@@ -404,8 +432,24 @@ function demonRealmConfirm(id) {
     DEMON_REALM_RUN = null;
     if (typeof markStatsDirty === 'function') markStatsDirty();
     if (typeof clearSkills2LevelsCache === 'function') clearSkills2LevelsCache();
+}
+
+function demonRealmLeaveForGM() {
+    var run = demonRealmRun();
+    if (run) demonRealmRestoreField(run);
+    FIELD._demonRealmExitCd = 0;
+    UI.dirty.battle = true;
+    UI.dirty.header = true;
+}
+
+function demonRealmConfirm(id) {
+    var state = demonRealmState();
+    var result = state.result;
+    if (!result || id !== result.id) return STR(2680);
+    var run = demonRealmRun();
+    demonRealmRestoreField(run);
+    if (run) FIELD._demonRealmExitCd = TOWER_EXIT_SPAWN_HOLD_SEC;
     state.result = null;
-    state.nextPortalAt = Date.now() + demonRealmCooldownMs();
     if (result.gold > 0) {
         G.player.gold += result.gold;
         if (typeof achAddGold === 'function') achAddGold(result.gold);
@@ -421,10 +465,11 @@ function demonRealmView() {
     if (!G.demonRealm) return null;
     var state = demonRealmState();
     var run = demonRealmRun();
-    var portal = state.portal && state.portal.realm === demonRealmCurrentRealm() ? state.portal : null;
+    var realm = demonRealmCurrentRealm();
+    var portals = state.portals.filter(function (portal) { return portal.realm === realm && demonRealmDifficultyUnlocked(portal.difficulty); });
     return {
-        portal: portal, entryBlock: portal ? demonRealmEntryBlock() : null, result: state.result || null,
-        active: run ? { difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,
+        portals: portals, entryBlock: portals.length ? demonRealmEntryBlock() : null, result: state.result || null,
+        active: run ? { id: run.id, entering: run.introCd > 0, difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,
             waveCount: DEMON_REALM_CONFIG.rules.waveCount, timeLeft: Math.max(0, run.deadline - run.elapsed),
             elapsed: run.elapsed, hazards: run.zones } : null
     };
