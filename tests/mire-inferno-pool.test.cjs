@@ -67,14 +67,16 @@ test('深淵火池：落地才出生，空場及原目標死亡仍在固定落�
   });
 });
 
-test('深淵火池：各等級均固定200%魔攻，每半秒共八拍，圓形邊界與進出即時重查', () => {
+test('深淵火池：各等級均固定表定魔攻倍率，每半秒共八拍，圓形邊界與進出即時重查', () => {
   for (const lv of [1, 10]) {
     const s = setup(lv), pools = land(s), f = pools[0];
     s.c.SKILL2_RT.grounds = [f]; s.hits.length = 0;
     const e = s.c.FIELD.monsters[0];
     e.pos = { x: f.pos.x + 60, y: f.pos.y };
     const base = s.c.sgGroupBaseStat(s.c.SKILLS2.mire, f.st);
-    assert.equal(f.dmgVal, base * 2);
+    // 火池倍率讀表（使用者調整 200% → 100%），不隨等級成長
+    const POOL = s.c.SKILLS2.mire.ult.find(u => u.id === 'abyssInferno').fx.poolPct / 100;
+    assert.equal(f.dmgVal, base * POOL);
     s.c.GT = f.bornAt + .499; s.c.sgTickGrounds(.499, s.ctx);
     assert.equal(s.hits.length, 0);
     s.c.FIELD.monsters.splice(1);
@@ -86,7 +88,7 @@ test('深淵火池：各等級均固定200%魔攻，每半秒共八拍，圓形�
     }
     assert.equal(s.hits.length, 7);
     assert.deepEqual(s.hits.map(h => +(h.at - f.bornAt).toFixed(2)), [.5, 1, 2, 2.5, 3, 3.5, 4]);
-    s.hits.forEach(h => { assert.equal(h.dmg, base * 2); assert.equal(h.elem, 'fire'); });
+    s.hits.forEach(h => { assert.equal(h.dmg, base * POOL); assert.equal(h.elem, 'fire'); });
     assert.equal(s.c.SKILL2_RT.grounds.length, 0);
     s.c.GT += .5; s.c.sgTickGrounds(.5, s.ctx); assert.equal(s.hits.length, 7);
   }
@@ -147,7 +149,9 @@ test('深淵火池：說明讀取配置，無熔岩沼不生成火球／火池',
   const s = setup();
   for (const lv of [1, 10]) {
     const desc = s.c.describeSkill2Ult('mire', s.c.sgUltIndexOfId('mire', 'abyssInferno'), lv);
-    assert.match(desc, /半徑 6 米的火池，每 0.5 秒造成 200% 火焰傷害，持續 4 秒/);
+    // 說明由使用者改寫（不再寫半徑），數值仍須讀配置
+    const fx = s.c.SKILLS2.mire.ult.find(u => u.id === 'abyssInferno').fx;
+    assert.ok(desc.includes('火池，每 ' + fx.poolGap + ' 秒造成 ' + fx.poolPct + '% 火焰傷害，持續 ' + fx.poolSec + ' 秒'), desc);
     assert.doesNotMatch(desc, /\{\w+\}/);
   }
   assert.equal(s.c.sgMireInfernoSpec([10, 10, 10, 10, 10, 10, 0], 100), null);
