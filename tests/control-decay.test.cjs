@@ -11,13 +11,16 @@ const root = path.resolve(__dirname, '..');
    遞減只作用在獨立記錄的控場效果（ent.ccLock／ent.ccDr），狀態本身（effects／buffs）
    的數值與持續時間不受影響。玩家實體不遞減；BOSS 對攻擊頻率類控場另有完全免疫。 */
 
-function loadCtx() {
+/* 機制測試一律把三類比率固定為 5% 驗算法（2 秒→1.9 秒、20 次歸零）；
+   實際比率由使用者在參數表調整（37586af8 起為 10%），由最後兩項測試核對參數表與程式常數一致。 */
+function loadCtx(pin = true) {
   const context = { console, UI: { dirty: {} }, GT: 0, RUN_STATS: { skills: {} }, blog() {}, floatText() {} };
   context.window = context;
   vm.createContext(context);
   ['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js', 'js/battlefield.js', 'js/combat.js'].forEach((file) => {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
   });
+  if (pin) context.CONTROL_DECAY_PER_HIT_ACT = context.CONTROL_DECAY_PER_HIT_ASPD = context.CONTROL_DECAY_PER_HIT_MOVE = 5;
   return context;
 }
 
@@ -198,6 +201,7 @@ test('無敵狀態仍免疫暈眩／減速（先於遞減）', () => {
 
 test('冰元素減速 proc：攻速控場遞減歸零時不誤報（狀態照樣掛上）', () => {
   const c = loadCtx();
+  c.ELEM_PROC_ENABLED = true;   /* 元素特效 2026-10-22 起總開關關閉；保留的程式路徑仍需正確 */
   c.chance = (p) => p >= 15; // 命中(100)與冰特效(15)成立、暴擊(0)與控制抵抗(0)不成立
   c.rnd = () => 1;
   const aCfg = { atk: 0, dmgType: 'magic', level: 1, hit: 100, critRate: 0, elemAtk: { ice: 100 } };
@@ -246,7 +250,11 @@ test('控場遞減參數已入參數表（game_parameters「3-戰鬥核心／控
   const csv = fs.readFileSync(path.join(root, 'config', 'CSV', 'game_parameters.csv'), 'utf8');
   const line = csv.split(/\r?\n/).find((l) => l.indexOf(',3-戰鬥核心,控場遞減,') >= 0);
   assert.ok(line, '參數表缺「控場遞減」列');
-  assert.match(line, /,5,5,5,0\.5,0,0,0,0,0,0,0,0$/);
+  const real = loadCtx(false);
+  const vals = line.split(',').slice(-12).map(Number);
+  assert.deepEqual(vals.slice(0, 4), [real.CONTROL_DECAY_PER_HIT_ACT, real.CONTROL_DECAY_PER_HIT_ASPD, real.CONTROL_DECAY_PER_HIT_MOVE, real.CONTROL_DECAY_MERGE_SEC], '參數表與 formula.js 常數一致');
+  assert.ok(vals.slice(0, 3).every(v => v > 0 && v <= 100));
+  assert.deepEqual(vals.slice(4), [0, 0, 0, 0, 0, 0, 0, 0]);
   const ap = fs.readFileSync(path.join(root, 'tools', 'apply_params.cjs'), 'utf8');
   ['ACT', 'ASPD', 'MOVE'].forEach((k, i) => {
     assert.match(ap, new RegExp("'CONTROL_DECAY_PER_HIT_" + k + "', '3-戰鬥核心', '控場遞減', " + i + '\\)'));
