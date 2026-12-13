@@ -266,7 +266,8 @@ function loadScene() {
     reconcileBattle: (panel, field) => calls.push(['reconcile', field.towerView ? 'tower' : 'field'])
   };
   vm.createContext(c);
-  vm.runInContext(consts + ['towerFieldView', 'sceneKeyOf', 'irisSet', 'beginSceneTransition', 'tickScene', 'applySceneSwitch', 'syncBattle']
+  vm.runInContext(consts + ['towerFieldView', 'sceneKeyOf', 'irisSet', 'beginSceneTransition', 'tickScene', 'applySceneSwitch',
+    'sampleDemonRealm', 'syncBattle']
     .map((n) => extractFunction(renderer, n)).join('\n'), c);
   return { c, calls, style };
 }

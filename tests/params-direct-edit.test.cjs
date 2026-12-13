@@ -29,9 +29,16 @@ for(const failure of [false,true])test('real BAT '+(failure?'stops on table expo
     fs.copyFileSync(path.join(project,'套用參數.bat'),path.join(root,'套用參數.bat'));
     fs.copyFileSync(path.join(project,'tools/xlsx_to_csv.cjs'),path.join(root,'tools/xlsx_to_csv.cjs'));
     fs.copyFileSync(path.join(project,'config/Excel/game_parameters.xlsx'),path.join(root,'config/Excel/game_parameters.xlsx'));
+    fs.copyFileSync(path.join(project,'config/Excel/demon_realm_effect.xlsx'),path.join(root,'config/Excel/demon_realm_effect.xlsx'));
     const pending=path.join(root,'config/param-patches/old.json');fs.writeFileSync(pending,'old retired request: do not replay');
     fs.writeFileSync(path.join(root,'tools/param-patches.cjs'),"require('node:fs').writeFileSync('legacy-called','unexpected');process.exit(99);\n");
     fs.writeFileSync(path.join(root,'tools/config_tables.cjs'),"const fs=require('node:fs');fs.appendFileSync('flow.log',process.argv[2]+'\\n');if(process.argv[2]==='--sync'&&process.env.DIRECT_TEST_FAIL==='1')process.exit(7);\n");
+    fs.writeFileSync(path.join(root,'tools/demon-realm-config.cjs'),[
+      "const fs = require('node:fs');",
+      "const csv = fs.readFileSync('config/CSV/demon_realm_effect.csv', 'utf8');",
+      "require('node:assert/strict').match(csv, /^field-01,field,/m);",
+      "fs.appendFileSync('flow.log', 'demon-realm\\n');",
+    ].join('\n'));
     fs.writeFileSync(path.join(root,'tools/string-table/apply_strings.cjs'),"require('node:fs').appendFileSync('flow.log','strings\\n');\n");
     fs.writeFileSync(path.join(root,'tools/apply_params.cjs'),"const fs=require('node:fs');if(!fs.readFileSync('config/CSV/game_parameters.csv','utf8').includes('施放硬直'))process.exit(9);fs.appendFileSync('flow.log','params\\n');\n");
     const r=spawnSync('cmd.exe',['/d','/c','call','套用參數.bat'],{cwd:root,input:'\r\n',encoding:'utf8',timeout:20000,windowsHide:true,env:{...process.env,DIRECT_TEST_FAIL:failure?'1':'0'}});
@@ -40,8 +47,8 @@ for(const failure of [false,true])test('real BAT '+(failure?'stops on table expo
     assert.equal(fs.readFileSync(pending,'utf8'),'old retired request: do not replay');
     assert.equal(fs.existsSync(path.join(root,'config/param-patches/archive')),false);
     const steps=fs.readFileSync(path.join(root,'flow.log'),'utf8');
-    if(failure){assert.equal(steps,'--sync\n');assert.equal(fs.existsSync(path.join(root,'config/CSV/game_parameters.csv')),false);}
-    else{assert.equal(r.status,0,r.stdout+r.stderr);assert.equal(steps,'--sync\n--apply\nstrings\nparams\n');assert.doesNotMatch(r.stdout,/\[0\/3\]/);}
+    if(failure){assert.equal(steps,'--sync\n');assert.equal(fs.existsSync(path.join(root,'config/CSV/game_parameters.csv')),false);assert.equal(fs.existsSync(path.join(root,'config/CSV/demon_realm_effect.csv')),false);}
+    else{assert.equal(r.status,0,r.stdout+r.stderr);assert.equal(steps,'--sync\n--apply\ndemon-realm\nstrings\nparams\n');assert.doesNotMatch(r.stdout,/\[0\/3\]/);}
   }finally{clean(root);}
 });
 

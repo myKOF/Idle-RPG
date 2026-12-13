@@ -53,7 +53,20 @@ test('戰鬥端與技能端的吸血／汲取／過關回復皆以 noShield 呼�
      onFieldKill 移到 completeFieldWave，回復性質不變——仍是非技能來源、溢出不轉護盾。 */
   assert.match(combat, /healPlayer\(FIELD\.player, st\.hp \* WAVE_CLEAR_HEAL_PCT \/ 100, st, \{ noShield: true \}\)/);
   assert.match(combat, /st\.passives\.soulEater \/ 100, st, \{ noShield: true \}\)/);   // 吸魂
-  assert.match(combat, /healPlayer\(player, lifestealHealAmount\(hpVal\) \* count, st, \{ noShield: true \}\)/);
+  const context = loadContext();
+  context.window = context;
+  vm.runInContext(combat, context, { filename: 'js/combat.js' });
+  const stats = { hp: 100, mp: 80, lifesteal: 20, manaSteal: 8, shieldEff: 0 };
+  const player = { hp: 90, mp: 60, shield: 0 };
+  const healing = [];
+  context.getStats = () => stats;
+  context.demonRealmHealing = (_player, amount, _stats, options) => {
+    healing.push({ amount, ...options });
+    return amount;
+  };
+  context.playerDrainOnDamage({ hp: 100 }, 50, player, 2);
+  assert.deepEqual(player, { hp: 100, mp: 76, shield: 0 });
+  assert.deepEqual(healing, [{ amount: 40, noShield: true, drain: true }]);
   assert.doesNotMatch(skills, /healPlayer\([^;]*lifestealHealAmount\(/);
   assert.doesNotMatch(skills2, /healPlayer\([^;]*lifestealHealAmount\(/);
   /* 技能自身的治療不得帶 noShield（溢出仍轉護盾）。2026-09-29 舊技能（healPctMax／healPctOfDmg）移除後，
