@@ -2155,8 +2155,10 @@ var BattleRenderer = (function () {
     var tierSize = Number(data._size) > 0 ? Number(data._size) : 0;
     var tierName = data._tier || '';
     var npcCfg = (typeof NPC_CONFIG_TABLE !== 'undefined' && data.npcId) ? NPC_CONFIG_TABLE[data.npcId] : null;
-    if (!npcCfg && data.towerBoss && typeof BOSS_LIST !== 'undefined') {
-      npcCfg = BOSS_LIST.find(function (boss) { return boss.id === data.npcId; });
+    /* 封魔塔 BOSS 的配置倍率在 BOSS_LIST：用 npcId 找，不看 towerBoss——GM 測試地圖擺的塔王是一般野外敵人
+       （不能掛 towerBoss，否則會吃塔戰規則），也要跟塔戰同尺寸。 */
+    if (!npcCfg && data.npcId && typeof BOSS_LIST !== 'undefined') {
+      npcCfg = BOSS_LIST.find(function (boss) { return boss.id === data.npcId; }) || null;
     }
     var visScale = (tierSize || (isBoss ? 1 : (isElite ? 1.28 : 1))) * (npcCfg && npcCfg.scale > 0 ? npcCfg.scale : 1);
     var sz = cellSize();

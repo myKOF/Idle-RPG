@@ -38,14 +38,16 @@ function loadContext() {
   return context;
 }
 const run = (c, code) => vm.runInContext(code, c);
+/* 封魔塔 BOSS 依外觀去重（同名稱＋圖像＋模型只取第一隻）。數量隨塔層擴充而變（曾是 10、後來 44），由 BOSS_LIST 推導。 */
+const uniqueTowerIds = (c) => Array.from(run(c, "(function(){var s={};return BOSS_LIST.filter(function(b){var k=b.name+'|'+(b.img||'')+'|'+((b.model3d&&b.model3d.file)||'');if(s[k])return false;s[k]=1;return true;}).map(function(b){return b.id;});})()"));
 
 test('test_map：NPC 表全部＋封魔塔 BOSS，依場景向右分列、逐列向上每 20 米一隻，off 清場', () => {
   const c = loadContext();
   const res = c.executeGMCommand('test_map');
   assert.equal(res.ok, true, res.message);
-  /* 封魔塔 BOSS 每關一列（50 列），場景只放外觀不同的：同名稱＋圖像＋模型只取第一隻 */
-  const towerIds = Array.from(run(c, "(function(){var s={};return BOSS_LIST.filter(function(b){var k=b.name+'|'+(b.img||'')+'|'+((b.model3d&&b.model3d.file)||'');if(s[k])return false;s[k]=1;return true;}).map(function(b){return b.id;});})()"));
-  assert.equal(towerIds.length, 10);
+  /* 封魔塔 BOSS 場景只放外觀不同的：同名稱＋圖像＋模型只取第一隻 */
+  const towerIds = uniqueTowerIds(c);
+  assert.ok(towerIds.length > 0);
   const expected = run(c, 'Object.keys(NPC_CONFIG_TABLE).length') + towerIds.length;
   const list = run(c, 'fieldEnemyList()');
   assert.equal(list.length, expected, '每個 NPC 識別碼一隻（塔 BOSS 每種外觀一隻）');
@@ -110,8 +112,10 @@ test('test_map：空場景不留空列、重複NPC只放首次場景，未歸圖
   const where = Array.from(entries, e => [e.row, e.col]);
   assert.deepEqual(where.slice(0, 5), [[0, 0], [0, 1], [1, 0], [2, 0], [2, 1]]);
   const tower = entries.filter(e => e.tower >= 0);
-  assert.equal(tower.length, 10);
-  assert.ok(tower.every((e, i) => e.row === 3 && e.col === i && e.tower === i));
+  assert.equal(tower.length, uniqueTowerIds(c).length);
+  /* tower 是 BOSS_LIST 的索引（外觀重複的關會被跳過，所以不等於欄位序），只要求同一列、欄位連續、索引遞增且指向本體 */
+  const bossList = run(c, 'BOSS_LIST');
+  assert.ok(tower.every((e, i) => e.row === 3 && e.col === i && bossList[e.tower] === e.mt && (i === 0 || e.tower > tower[i - 1].tower)));
   assert.equal(new Set(entries.map(e => e.mt.id)).size, entries.length);
 });
 
@@ -125,7 +129,8 @@ test('test_map：正式makeEnemy尺寸與原地圖普通NPC及塔戰BOSS一致�
     densityScale: () => 0.75, cellSize: () => ({ w: 60, h: 50 }),
     makeMobBody: (data, scale) => { const body = new fakePixi.Sprite({}); body.scale.set(scale); return body; },
     enemyNameText: data => data.name, nowMs: () => 0, posTrack() {}, groundToScreenY: y => y,
-    syncNpcRankGlow() {}, applyEntityBillboard() {}, drawHpBar() {}, requestNpcSheet() {}, requestMobImage() {} });
+    syncNpcRankGlow() {}, applyEntityBillboard() {}, drawHpBar() {}, requestNpcSheet() {}, requestMobImage() {},
+    captureEntityBodyBox() {}, requestNpc3d() {} });   // makeEnemy 後來會記下生成時的受擊框，與尺寸無關
   run(c, extractFunction(source, 'enemyLayout') + '\n' + extractFunction(source, 'makeEnemy'));
   const entries = run(c, 'testMapNpcList()');
   entries.forEach((entry, i) => {
