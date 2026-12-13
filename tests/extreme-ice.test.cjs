@@ -2,6 +2,10 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { createRequire } = require('node:module');
+/* 極致之冰數值讀正式定義（使用者平衡：曾為 200%＋20%/級）；測試玩家 ATK 500。 */
+const ULT = (() => { const { createEngine } = require('../scripts/sim/engine'); const c = createEngine({ seed: 1 }).boot(null).ctx;
+  return { ...c.SKILLS2.frostnova.ult.find(u => u.id === 'crystalResonance').fx }; })();
+const ATK = lv => 500 * (ULT.pct + ULT.pctPer * lv) / 100;
 function setup(lv = 1) {
   const file = path.join(__dirname, 'skill2-waterball-frostnova-legendary.test.cjs');
   const src = fs.readFileSync(file, 'utf8');
@@ -29,7 +33,7 @@ test('極致之冰：各來源凍結延長；控場遞減只縮短「無法行�
       assert.ok(Math.abs(again-sec)<1e-9);                    // 標記仍是完整秒數
       assert.ok(Math.abs(e.buffs.sgFrozen.until-(100+sec))<1e-9);
       assert.equal(e.buffs.sgFrozen.until,e.effects.stun);    // 暈眩狀態同樣完整
-      assert.ok(Math.abs(e.ccLock.act-(100+sec*0.95))<1e-9);  // 第 2 次被控：無法行動只剩 95%
+      assert.ok(Math.abs(e.ccLock.act-(100+sec*(1-c.CONTROL_DECAY_PER_HIT_ACT/100)))<1e-9);  // 第 2 次被控：無法行動依遞減比率縮短
     }
   }
 });
@@ -41,7 +45,7 @@ test('極致之冰：單一凍結源每半秒炸所有範圍內敵人，事件�
   c.GT=.499;c.sgTickCrystalResonance(h.tickCtx(c,p,es),.499);assert.equal(hits.length,0);
   c.GT=.5;c.sgTickCrystalResonance(h.tickCtx(c,p,es),.001);
   assert.deepEqual(Array.from(hits,x=>x.ent.name),['source','near']);
-  hits.forEach(x=>{assert.equal(x.atk,1100);assert.equal(x.elem,'ice');});
+  hits.forEach(x=>{assert.equal(x.atk,ATK(1));assert.equal(x.elem,'ice');});
   assert.equal(specs.length,1);assert.equal(specs[0].variant,'frozen-ice-blast');
   assert.equal(specs[0].fxKind,'burst');assert.equal(specs[0].area.r,80);
   assert.equal(specs[0].area.x,100);assert.equal(specs[0].area.y,0);
@@ -49,7 +53,7 @@ test('極致之冰：單一凍結源每半秒炸所有範圍內敵人，事件�
   c.G.player.loadout=[];c.GT=1.5;c.sgTickCrystalResonance(h.tickCtx(c,p,es),.5);assert.equal(hits.length,4);
 });
 test('極致之冰：每級傷害、到期及倒地不爆、不追補', () => {
-  for(const [lv,atk] of [[1,1100],[5,1500],[10,2000]]) {
+  for(const [lv,atk] of [1,5,10].map(lv=>[lv,ATK(lv)])) {
     const {h,c,p,hits}=setup(lv),es=[h.enemy(1e9,0,0,'source')];
     c.applyStatus(es[0],'sgFrozen',{val:0,dur:5});
     c.sgTickCrystalResonance(h.tickCtx(c,p,es),0);
@@ -95,7 +99,7 @@ test('極致之冰：真實傷害結算與死亡回報一次，已死凍結源�
   es.forEach(e=>c.applyStatus(e,'sgFrozen',{val:0,dur:5}));
   let damage=0,deaths=0;const ctx={...h.tickCtx(c,p,es),onDamage:d=>damage+=d,onDeaths:()=>deaths++};
   c.sgTickCrystalResonance(ctx,0);c.GT=.5;c.sgTickCrystalResonance(ctx,.5);
-  assert.equal(es[0].hp,3900);assert.equal(es[1].hp,0);assert.equal(damage,2200);assert.equal(deaths,1);
+  assert.equal(es[0].hp,5000-ATK(1));assert.equal(es[1].hp,0);assert.equal(damage,2*ATK(1));assert.equal(deaths,1);
   assert.equal(specs.length,1,'第一個冰爆殺死第二來源，第二來源不得死後冰爆');
 });
 test('極致之冰：高塔無座標退化與BOSS免控維持原規則',()=>{
@@ -117,10 +121,11 @@ test('極致之冰：Excel／CSV／JS同步，半徑由傷害欄而非搜敵欄�
   const root=path.join(__dirname,'..'),rows=tables.readXlsxRows(path.join(root,'config/Excel/Skills2.xlsx'));
   const csv=tables.csvParse(fs.readFileSync(path.join(root,'config/CSV/Skills2.csv'),'utf8'));
   assert.deepEqual(csv,rows);
-  const row=rows.find(r=>r[8]==='crystalResonance'),header=rows[0];
+  const header=rows[0],row=rows.find(r=>r[header.indexOf('超神ID')]==='crystalResonance');
   assert.equal(row[header.indexOf(geo.labels.damage)],'8');assert.equal(row[header.indexOf(geo.labels.search)],'');
   assert.equal(row[header.indexOf(geo.labels.gap)],'0.5');
-  const {c}=setup();assert.deepEqual({...c.SKILLS2.frostnova.ult[1].fx},{pct:200,pctPer:20,durPct:50,durPctPer:5,gap:.5,m:8});
+  const {c}=setup();assert.deepEqual({...c.SKILLS2.frostnova.ult.find(u=>u.id==='crystalResonance').fx},ULT);
+  assert.equal(ULT.gap,.5);assert.equal(ULT.m,8);
   assert.deepEqual(geo.apply('frostnova','crystalResonance',{},col=>col===geo.labels.damage?'8':'').fx,{m:8});
   assert.throws(()=>geo.apply('frostnova','crystalResonance',{},col=>col===geo.labels.search?'8':''));
   const data=tables.evalLiteral(tables.extractLiteral(fs.readFileSync(path.join(root,'js/skills2.js'),'utf8'),'SKILLS2').literal);
