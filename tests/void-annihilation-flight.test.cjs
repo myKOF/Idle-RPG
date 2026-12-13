@@ -80,7 +80,7 @@ test('虛空滅界：半秒首拍與每批數量成長，空場仍持續發射�
     h.auto(1); assert.equal(h.c.SKILL2_RT.projectiles.length, count * 2);
     assert.equal(h.c.SKILL2_RT.orbits.length, 0);
     assert.equal(h.p.mp, 1e9 - h.c.skills2ManaCost('vacuumslash') * 2, '兩批各扣一次施法法力（2026-10-25 起）'); assert.equal(h.p.skillCds['sg:vacuumslash'], 9);
-    assert.match(h.c.describeSkill2Ult('vacuumslash', 1, lv), /每 0.5 秒.*12 米.*60 米/);
+    assert.match(h.c.describeSkill2Ult('vacuumslash', 1, lv), /每 0.5 秒/);   // 說明文字精簡為間隔與數量（String 表）
   }
 });
 
@@ -114,7 +114,8 @@ test('虛空滅界：依移動掃掠接觸才命中，可貫穿但同一敵人�
   h.tick((reach + .01) / 120); assert.deepEqual(h.hits.map(x => x.target.name), ['a']);
   h.tick(4.9); assert.deepEqual(h.hits.map(x => x.target.name), ['a', 'b'], '大步長也掃到中間敵人');
   h.tick(5); assert.equal(h.hits.length, 2);
-  assert.ok(h.hits.every(x => x.cfg.atk === 4000), '沿第7階表定傷害，移除舊超神額外增傷');
+  const t7 = h.c.sgGroupBaseStat(h.g, h.st) * h.c.sgVal(h.c.SKILLS2.vacuumslash.tiers[6].fx, 'pct', 10) / 100;   // 第 7 階傷害讀表（使用者調整過）
+  assert.ok(h.hits.every(x => x.cfg.atk === t7), '沿第7階表定傷害，移除舊超神額外增傷');
   assert.equal(h.events.filter(x => x.spec.variant === 'void-disc-flight-hit').length, 2);
   const moved = load(); const e = enemy('moved', 300); moved.setPool([e]); const s = moved.spawnOne();
   e.pos.y = 1000; moved.tick(5); assert.equal(moved.hits.length, 0); near(s.angle, 0);
@@ -138,7 +139,8 @@ test('虛空滅界：普通第7階仍環繞四道，其他技能借用形態與�
   const h = load(); h.c.sgSpawnVoidDiscs(h.p, h.st, h.g, h.c.skills2Levels('vacuumslash'), 'mv-float', .3);
   assert.equal(h.c.SKILL2_RT.orbits.length, 4); assert.equal(h.c.SKILL2_RT.projectiles.length, 0);
   const snapshot = h.c.SKILL2_RT.orbits.map(f => ({ dmg: f.dmgVal, grow: f.growPxPerSec, rings: f.rings }));
-  assert.ok(snapshot.every(f => f.dmg === 4000 && f.grow === 40));
+  const t7 = h.c.sgGroupBaseStat(h.g, h.st) * h.c.sgVal(h.c.SKILLS2.vacuumslash.tiers[6].fx, 'pct', 10) / 100;
+  assert.ok(snapshot.every(f => f.dmg === t7 && f.grow === 40), JSON.stringify(snapshot[0]));
   h.c.resetSkill2RT();
   h.c.sgSpawnVoidDiscs(h.p, h.st, h.g, [1, 1, 1, 1, 1, 1, 1], 'mv-float', .3,
     { plain: true, gid: 'stormbarrier', dmgVal: 123, keyPrefix: 'borrowed-', vfxUlt: 'myriadPhenomena' });
