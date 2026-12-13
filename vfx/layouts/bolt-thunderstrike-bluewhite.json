@@ -12,13 +12,7 @@
         "white-core",
         "branch",
         "branch-copy",
-        "side-fork"
-      ]
-    },
-    {
-      "id": "group",
-      "name": "新群組",
-      "layerIds": [
+        "side-fork",
         "blue-droplets",
         "white-droplets",
         "electric-fork-0",
@@ -31,7 +25,6 @@
     }
   ],
   "order": [
-    "group:bolt-thunderstrike-bluewhite",
-    "group:group"
+    "group:bolt-thunderstrike-bluewhite"
   ]
 }

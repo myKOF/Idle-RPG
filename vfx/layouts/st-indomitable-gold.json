@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "presetId": "st-indomitable-gold",
+  "groups": [
+    {
+      "id": "st-indomitable-gold",
+      "name": "st-indomitable-gold",
+      "layerIds": [
+        "halo",
+        "membrane",
+        "gold-rim",
+        "inner-rim",
+        "surface-light"
+      ]
+    }
+  ],
+  "order": [
+    "group:st-indomitable-gold"
+  ]
+}

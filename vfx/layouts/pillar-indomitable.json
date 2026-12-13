@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "presetId": "pillar-indomitable",
+  "groups": [
+    {
+      "id": "pillar-indomitable",
+      "name": "pillar-indomitable",
+      "layerIds": [
+        "glow",
+        "body",
+        "core",
+        "land",
+        "ring",
+        "motes"
+      ]
+    }
+  ],
+  "order": [
+    "group:pillar-indomitable"
+  ]
+}

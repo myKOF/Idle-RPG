@@ -14,13 +14,7 @@
         "seg-c",
         "branch",
         "flash",
-        "flash-copy"
-      ]
-    },
-    {
-      "id": "group",
-      "name": "新群組",
-      "layerIds": [
+        "flash-copy",
         "blue-droplets",
         "white-droplets",
         "electric-fork-0",
@@ -33,7 +27,6 @@
     }
   ],
   "order": [
-    "group:bolt-sky-purple",
-    "group:group"
+    "group:bolt-sky-purple"
   ]
 }

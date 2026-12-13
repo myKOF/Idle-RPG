@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "pillar-indomitable-white",
+  "groups": [
+    {
+      "id": "pillar-indomitable-white",
+      "name": "pillar-indomitable-white",
+      "layerIds": [
+        "sky-glow",
+        "white-beam",
+        "white-core",
+        "foot-light"
+      ]
+    }
+  ],
+  "order": [
+    "group:pillar-indomitable-white"
+  ]
+}
