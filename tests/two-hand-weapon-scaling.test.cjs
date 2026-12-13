@@ -89,28 +89,19 @@ test('computeStats keeps legendary effects fixed and ignores retired godforged e
 /* ---- 雙手武器數量加成（2026-08-05 調整）----
    詞條數 +1、附魔欄 +1、鑲孔數 ×1.75 捨去；單手不變。 */
 
-// 各稀有度的雙手規格：[詞條, 附魔欄, 鑲孔]（基準表見 tests/equipment-quality-counts.test.cjs）
-const TWO_HAND_EXPECTED = [
-  [2, 1, 1],
-  [3, 2, 1],
-  [3, 2, 1],
-  [4, 2, 3],
-  [5, 3, 5],
-  [6, 3, 7],
-  [7, 3, 8],
-  [8, 4, 10],
-  [9, 4, 10],
-  [10, 4, 10],
-  [11, 4, 12]
-];
+/* 各稀有度的雙手規格 [詞條, 附魔欄, 鑲孔]：由品質表推導（單手基準由使用者平衡，2026-12 鑲孔數下修）。
+   規則不變：詞條 +1、附魔欄 +1、鑲孔 ×1.75 捨去。 */
+const twoHandExpected = (c, r) => [r.affix[0] + c.TWO_HAND_BONUS_AFFIXES, r.enchants + c.TWO_HAND_BONUS_ENCHANTS, Math.floor(r.sockets * c.TWO_HAND_SOCKET_MULT)];
 
 test('two-handed weapons gain +1 affix, +1 enchant slot, and floor(1.75x) sockets at creation', () => {
   const c = loadContext(['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js', 'js/battlefield.js', 'js/item.js']);
+  assert.deepEqual([c.TWO_HAND_BONUS_AFFIXES, c.TWO_HAND_BONUS_ENCHANTS, c.TWO_HAND_SOCKET_MULT], [1, 1, 1.75]);
   c.RARITIES.forEach((r, i) => {
+    const TWO_HAND = twoHandExpected(c, r);
     const twoHand = c.makeEquipment(100, { rarity: i, level: 100, slot: 'weapon', weaponType: 'greatsword2h' });
-    assert.equal(twoHand.affixes.length, TWO_HAND_EXPECTED[i][0], r.name + ' 詞條數');
-    assert.equal(c.enchantCapFor(twoHand), TWO_HAND_EXPECTED[i][1], r.name + ' 附魔欄');
-    assert.equal(twoHand.sockets.length, TWO_HAND_EXPECTED[i][2], r.name + ' 鑲孔數');
+    assert.equal(twoHand.affixes.length, TWO_HAND[0], r.name + ' 詞條數');
+    assert.equal(c.enchantCapFor(twoHand), TWO_HAND[1], r.name + ' 附魔欄');
+    assert.equal(twoHand.sockets.length, TWO_HAND[2], r.name + ' 鑲孔數');
 
     const oneHand = c.makeEquipment(100, { rarity: i, level: 100, slot: 'weapon', weaponType: 'sword1h' });
     assert.equal(oneHand.affixes.length, r.affix[0], r.name + ' 單手詞條數不變');
@@ -148,7 +139,12 @@ test('normalizeTwoHandItemCounts tops up existing two-hand weapons idempotently'
   });
   c.normalizeTwoHandItemCounts(twoHand);
   assert.equal(twoHand.affixes.length, 7, '神話 6 詞條 → 補至 7');
-  assert.equal(twoHand.sockets.length, 8, '神話鑲孔 5 → 補至 ⌊5×1.75⌋=8');
+  /* 鑲孔只加不減：補到 max(現有, ⌊神話鑲孔×1.75⌋) */
+  const mythicHoles = Math.floor(c.RARITIES[6].sockets * c.TWO_HAND_SOCKET_MULT);
+  assert.equal(twoHand.sockets.length, Math.max(5, mythicHoles), '神話鑲孔補至 ⌊表值×1.75⌋，不減少既有');
+  const thin = item({ weaponType: 'greatsword2h', rarity: 6, affixes: [], sockets: [] });
+  c.normalizeTwoHandItemCounts(thin);
+  assert.equal(thin.sockets.length, mythicHoles, '從 0 孔補至 ⌊表值×1.75⌋');
   const keys = twoHand.affixes.map((a) => a.key);
   assert.equal(new Set(keys).size, keys.length, '補的詞條不得與現有詞條重複');
   const added = twoHand.affixes[6];
@@ -194,6 +190,6 @@ test('migrateSave tops up two-hand weapons in equipment, inventory, and conveyor
   });
   [data.equipment.weapon, data.inventory[0], data.factory.conveyor[0]].forEach((it) => {
     assert.equal(it.affixes.length, 6, it.id + '：傳說 5 詞條 → 補至 6');
-    assert.equal(it.sockets.length, 7, it.id + '：傳說鑲孔 4 → 補至 ⌊4×1.75⌋=7');
+    assert.equal(it.sockets.length, Math.max(4, Math.floor(c.RARITIES[5].sockets * c.TWO_HAND_SOCKET_MULT)), it.id + '：傳說鑲孔補至 ⌊表值×1.75⌋，不減少既有');
   });
 });
