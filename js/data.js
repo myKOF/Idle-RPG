@@ -2755,7 +2755,7 @@ function pctStrFloor4GlobalDmgRed(n) {
 }
 
 function defenseReductionDesc(st, keyBase) {
-  var reduction = sameLevelDefenseReduction(st[keyBase] || 0, st.level || 1) * 100;
+  var reduction = defReduction(st[keyBase] || 0) * 100;
   return STR(226, pctStrFloor4GlobalDmgRed(reduction));
 }
 

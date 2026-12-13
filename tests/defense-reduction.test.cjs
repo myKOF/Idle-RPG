@@ -61,9 +61,10 @@ test('DEFENSE-3 物魔各扣同類防禦；both的零攻擊段不憑空增加傷
 
 test('DEFENSE-4 比例段僅依防禦與a，忽略雙方等級；來源a固定為使用者Excel現值', () => {
   const c = loadContext();
-  assert.equal(c.DEF_REDUCTION_CONST, 100000000);
-  assert.equal(c.defReduction(100000000, 1, 1000), 0.5);
-  assert.equal(c.defReduction(100000000, 1000, 1), 0.5);
+  assert.equal(c.DEF_REDUCTION_CONST, 5000000);
+  assert.equal(c.defReduction(5000000, 1, 1000), 0.5);
+  assert.equal(c.defReduction(5000000, 1000, 1), 0.5);
+  near(c.defReduction(4550000), 4550000 / (4550000 + 5000000));
   assert.equal(c.defReduction(0), 0);
   assert.equal(c.defReduction(-100), 0);
   c.DEF_REDUCTION_CONST = 1000000;
@@ -105,15 +106,12 @@ test('DEFENSE-7 正式Worker載入新公式，混合傷害與面板tips一致；
   const e = createEngine({ seed: 100 }).boot(null), c = e.ctx;
   c.rnd = () => 1;
   c.chance = (p) => p >= 100;
-  c.DEF_REDUCTION_CONST = 1000000;
+  c.DEF_REDUCTION_CONST = 5000000;
   assert.equal(resolve(c, { atk: 300, matk: 300 }, { def: 100, mdef: 200, isPlayer: true }), 300);
-  c.monsterStatsFor = (level, elite, boss, bonus) => {
-    assert.equal(bonus, 0);
-    return { atk: 300 };
-  };
-  const st = c.playerPanelStats({ def: 100, mdef: 200, level: 100 });
-  near(c.sameLevelDefenseReduction(st.def, st.level), 0.333399993334);
-  assert.match(c.defenseReductionDesc(st, 'def'), /33\.3399%/);
+  c.monsterStatsFor = () => { throw Error('面板防禦減傷率不得依賴同級怪物攻擊力'); };
+  const st = c.playerPanelStats({ def: 4550000, mdef: 3330000, level: 100 });
+  near(c.sameLevelDefenseReduction(st.def, st.level), 4550000 / (4550000 + 5000000));
+  assert.match(c.defenseReductionDesc(st, 'def'), /47\.6439%/);
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const worker = fs.readFileSync(path.join(root, 'js/worker/sim.worker.js'), 'utf8');
   for (const file of ['data', 'formula']) {

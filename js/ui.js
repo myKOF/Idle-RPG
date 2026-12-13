@@ -3420,9 +3420,9 @@ function calculateCombatRatingSummary(st, headerSnapshot, battleSnapshot) {
   var mdef = (rating ? rating.mdef : st.mdef * legacyDefMul) || 0;
 
   // 各類減傷率
-  // 與防禦屬性tips同樣以同級普通敵人估算，包含先扣防禦與後續比例減傷。
-  var rPhysDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(def, attackerLevel) : 0;
-  var rMagicDef = typeof sameLevelDefenseReduction === 'function' ? sameLevelDefenseReduction(mdef, attackerLevel) : 0;
+  // 與防禦屬性tips同樣使用固定常數 a 的比例減傷 def / (def + a)，不再依敵人等級估算。
+  var rPhysDef = typeof defReduction === 'function' ? defReduction(def) : 0;
+  var rMagicDef = typeof defReduction === 'function' ? defReduction(mdef) : 0;
   var rPhysRes = typeof physicalResistanceReduction === 'function' ? physicalResistanceReduction(st.pRes || 0, attackerLevel) : 0;
   var rMagicRes = typeof magicResistanceReduction === 'function' ? magicResistanceReduction(st.mRes || 0, attackerLevel) : 0;
   var dmgRedRaw = st.passives && st.passives.sanctuary ? st.passives.sanctuary : 0;
