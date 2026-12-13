@@ -18,7 +18,12 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
   for (let i = 0; i < result.length; i++) {
     /* 18 隻 BOSS × 3 套材質：第 s 套的第 k+1 隻在第 (s−1)×18＋k+1 列；第 3 套只排到第 14 隻（共 50 列） */
     const k = i % 18, skin = Math.floor(i / 18) + 1, skinSuffix = skin === 1 ? '' : '_lv' + skin;
-    if (k === 1) {
+    if (i === 13) {
+      assert.equal(result[i].name, '深淵領主');
+      assert.equal(result[i].img, 'sprites/boss/boss14_abyss_lord.png');
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss14.glb');
+      assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
+    } else if (k === 1) {
       const suffix = skinSuffix;
       assert.equal(result[i].name, current[i].name, 'round-trip preserves the current authoritative NPC name');
       assert.equal(result[i].img, 'sprites/boss/boss_treant' + suffix + '.png');

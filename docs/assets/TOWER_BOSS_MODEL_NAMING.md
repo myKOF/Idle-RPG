@@ -46,3 +46,5 @@
 - 素材庫裡的 Blender 可編輯來源（.blend）與各資產包的說明文件保持原樣，裡面仍用舊檔名與舊動作名；`docs/assets/TOWER_*_SOURCE.md` 是當時的紀錄，以本文件的對照表為準。
 - 立繪／頭像（`images/sprites/boss/boss_treant*.png`、`boss3_character*.png` 等）沒有改名（使用者只要求模型與動作）。
 - 舊的製作腳本（`prepare_tower_*`、`package_tower_*`）仍輸出舊名稱；重新製作後要再跑上面的正規化工具。
+
+第 14 隻深淵領主的首套材質接入第 14／64／114 層，模型為 `boss14.glb`，原跑步在遊戲版命名為 `Walk`。
