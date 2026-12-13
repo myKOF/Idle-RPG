@@ -170,7 +170,7 @@ test('雷殞觸發角色與普通／環繞雷球分離，所有超神及永久�
     for (const e of impacts) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {hit:trigger.hit});
     const craters = events.filter(e => e.variant === 'meteor-crater');
     assert.ok(craters.length >= 2);
-    for (const e of craters) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {ground:trigger.ground});
+    for (const e of craters) assert.deepEqual(JSON.parse(JSON.stringify(e.vfx)), {ground:trigger.ground}, String(ult));
     const ordinary = events.filter(e => ['thunder-orb', 'thunder-orbit'].includes(e.variant));
     assert.ok(ordinary.length); assert.ok(ordinary.some(e => e.vfx.projectile === 'orb-thunder'));
     for (const e of ordinary) for (const id of Object.values(e.vfx)) assert.ok(!Object.values(trigger).includes(id), e.variant + ' 不繼承天落外觀');
