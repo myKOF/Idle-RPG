@@ -15,7 +15,7 @@ function fixture(ult, legendary, noPositions) {
   for (const file of ['util', 'strings_data', 'strings', 'data', 'status', 'formula', 'battlefield', 'combat', 'skills', 'skills2']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), c);
   }
-  c.G = { player: { level: 800, gold: 1e15, skills2: { levels: { thrust: Array(7).fill(10) }, ult: {} }, loadout: ['sg:thrust'] }, stage: { current: 1 } };
+  c.G = { player: { level: 800, gold: 1e15, skills2: { levels: { thrust: Array(7).fill(10) }, ult: {} }, loadout: ['sg:thrust'] }, stage: { current: 1 }, tower: { highest: 999 } };   /* 超神解鎖含高塔層數門檻 */
   c.GT = 0;
   c.getStats = () => ({ atk: 1000, matk: 0, hp: 1000, mp: 10000, level: 800, aspd: 2, cdr: 0,
     critRate: 0, critDmg: 150, hit: 100, tenacity: 0, passives: {}, legendaryEffects: {}, legendaryEffectMults: {},
@@ -108,7 +108,7 @@ for (const ult of [null, 'oneStrikeKill', 'phantomOcta', 'shadowExecutioner']) {
   test('突刺方向改寫相容：' + (ult || '無超神'), () => {
     const f = fixture(ult, false);
     const single = ult === 'oneStrikeKill';
-    assert.ok(f.waves.every(w => w.directionCount === (single ? 1 : 4)));
+    assert.ok(f.waves.every(w => w.directionCount === (single ? 1 : ult === 'phantomOcta' ? 8 : 4)));
     assert.ok(f.waves.every(w => Math.abs(w.angle - (single ? Math.PI / 4 : 0)) < 1e-9));
   });
 }
