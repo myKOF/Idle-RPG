@@ -10,7 +10,7 @@ const config = require('../tools/config_tables.cjs');
 const root = path.resolve(__dirname, '..');
 const read = (file, encoding) => fs.readFileSync(path.join(root, file), encoding);
 
-for (const [slot, suffix] of [[14, ''], [32, '_lv2']]) {
+for (const [slot, suffix] of [[14, ''], [32, '_lv2'], [50, '_lv3']]) {
   test('BOSS14 slot ' + slot + ' resolves from Excel into all three tower tiers', () => {
     const id = 'tower_boss_' + slot;
     const portrait = 'sprites/boss/boss14_abyss_lord' + suffix + '.png';
@@ -45,7 +45,6 @@ for (const [slot, suffix] of [[14, ''], [32, '_lv2']]) {
         ['深淵領主', 'dark', 'dark', 3, 32, 21]);
       assert.deepEqual(Array.from(boss.skills.ex), ['e_darkzone', 'e_darkorbs']);
     }
-    assert.equal(context.towerBossDefFor(50).model3d, undefined);
   });
 }
 
@@ -66,35 +65,37 @@ function loadGlb(name) {
   return { doc, view, accessor };
 }
 
-test('BOSS14 second material shares the rigid mesh, skeleton and five authored clips', () => {
-  const first = loadGlb('boss14');
-  const second = loadGlb('boss14_lv2');
-  assert.deepEqual(second.doc.nodes, first.doc.nodes);
-  const skin = model => model.doc.skins[0];
-  assert.deepEqual(skin(second).joints, skin(first).joints);
-  assert.deepEqual(second.accessor(skin(second).inverseBindMatrices),
-    first.accessor(skin(first).inverseBindMatrices));
-  const mesh = model => model.doc.meshes[0].primitives[0];
-  for (const name of Object.keys(mesh(first).attributes)) {
-    assert.deepEqual(second.accessor(mesh(second).attributes[name]),
-      first.accessor(mesh(first).attributes[name]), name);
-  }
-  assert.deepEqual(second.accessor(mesh(second).indices), first.accessor(mesh(first).indices));
+for (const suffix of ['_lv2', '_lv3']) {
+  test('BOSS14 ' + suffix + ' shares the rigid mesh, skeleton and five authored clips', () => {
+    const first = loadGlb('boss14');
+    const variant = loadGlb('boss14' + suffix);
+    assert.deepEqual(variant.doc.nodes, first.doc.nodes);
+    const skin = model => model.doc.skins[0];
+    assert.deepEqual(skin(variant).joints, skin(first).joints);
+    assert.deepEqual(variant.accessor(skin(variant).inverseBindMatrices),
+      first.accessor(skin(first).inverseBindMatrices));
+    const mesh = model => model.doc.meshes[0].primitives[0];
+    for (const name of Object.keys(mesh(first).attributes)) {
+      assert.deepEqual(variant.accessor(mesh(variant).attributes[name]),
+        first.accessor(mesh(first).attributes[name]), name);
+    }
+    assert.deepEqual(variant.accessor(mesh(variant).indices), first.accessor(mesh(first).indices));
 
-  const tracks = model => model.doc.animations.map(clip => ({
-    name: clip.name,
-    channels: clip.channels.map(({ target, sampler }) => {
-      const { input, output, interpolation } = clip.samplers[sampler];
-      return { target, interpolation, time: model.accessor(input), keys: model.accessor(output) };
-    })
-  }));
-  assert.deepEqual(tracks(second), tracks(first));
+    const tracks = model => model.doc.animations.map(clip => ({
+      name: clip.name,
+      channels: clip.channels.map(({ target, sampler }) => {
+        const { input, output, interpolation } = clip.samplers[sampler];
+        return { target, interpolation, time: model.accessor(input), keys: model.accessor(output) };
+      })
+    }));
+    assert.deepEqual(tracks(variant), tracks(first));
 
-  const maps = model => {
-    const { normalTexture, pbrMetallicRoughness } = model.doc.materials[0];
-    return [normalTexture, pbrMetallicRoughness.baseColorTexture, pbrMetallicRoughness.metallicRoughnessTexture]
-      .map(({ index }) => model.view(model.doc.images[model.doc.textures[index].source].bufferView));
-  };
-  const firstMaps = maps(first);
-  maps(second).forEach((texture, i) => assert.ok(!texture.equals(firstMaps[i])));
-});
+    const maps = model => {
+      const { normalTexture, pbrMetallicRoughness } = model.doc.materials[0];
+      return [normalTexture, pbrMetallicRoughness.baseColorTexture, pbrMetallicRoughness.metallicRoughnessTexture]
+        .map(({ index }) => model.view(model.doc.images[model.doc.textures[index].source].bufferView));
+    };
+    const firstMaps = maps(first);
+    maps(variant).forEach((texture, i) => assert.ok(!texture.equals(firstMaps[i])));
+  });
+}
