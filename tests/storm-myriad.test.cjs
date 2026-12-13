@@ -3,6 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { createEngine } = require('../scripts/sim/engine');
+const table = require('./helpers/skill-table.cjs');
 const Core = require('../js/vfx-core.js'), Runtime = require('../js/vfx-runtime.js');
 const preset = require('../vfx/presets/ground-homing-wind-crescent.json');
 const helperFile = path.join(__dirname, 'skill2-windblade-vacuum-legendary.test.cjs');
@@ -11,7 +12,7 @@ vm.createContext(h);
 vm.runInContext(fs.readFileSync(helperFile, 'utf8').split("test('")[0], h);
 function setup(lv, legendary = [], ult = 'stormMyriad', worker = false) {
   const c = worker ? createEngine({ seed: 9 }).boot(null).ctx : h.loadContext();
-  if (worker) { c.G.player.level = 1000; c.G.player.skills2 = { levels: {}, ult: {} }; c._statsCache = null; }
+  if (worker) { c.G.player.level = 1000; c.G.tower.highest = 999; /* 超神有塔層解鎖門檻 */ c.G.player.skills2 = { levels: {}, ult: {} }; c._statsCache = null; }
   h.maxLevels(c, 'windblade'); h.equip(c, 'windblade');
   if (lv > 0) h.setUlt(c, 'windblade', ult, lv);
   if (!worker) h.setLegendary(c, legendary);
@@ -23,17 +24,20 @@ function setup(lv, legendary = [], ult = 'stormMyriad', worker = false) {
 }
 function launch(s) { assert.ok(s.c.castSkill2(s.p, [s.m], 'windblade', 'mv-float')); }
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} ≠ ${b}`);
+/* 風系本體池讀表（sgWindbladeDmgPct；使用者會調整，曾為 1170%）。 */
+const POOL = c => c.sgWindbladeDmgPct(c.SKILLS2.windblade, c.skills2Levels('windblade'), {}) / 100;
 
-for (const lv of [1, 10]) test(`暴風萬刃 Lv.${lv}：大小風刃各增一道、七秒追擊，傷害獨立乘算`, () => {
+for (const lv of [1, 10]) test(`暴風萬刃 Lv.${lv}：大小風刃各增一道、表定秒數追擊，傷害獨立乘算`, () => {
   const s = setup(lv); launch(s);
   const fields = s.c.SKILL2_RT.grounds;
   const large = fields.filter(f => f.vfxUlt === 'stormMyriad'), small = fields.filter(f => !f.vfxUlt);
   assert.equal(large.length, 12); assert.equal(small.length, 12);
   assert.equal(s.c.SKILL2_RT.projectiles.length, 0);
-  // 固定魔攻500；原風系池為1170%，再乘超神(50+5×等級)%獨立加成。
-  const bodyDamage = 500 * 11.7 * (1 + (50 + 5 * lv) / 100);
+  // 固定魔攻500；風系池讀表，再乘超神(pct+pctPer×等級)%獨立加成。
+  const bodyDamage = 500 * POOL(s.c) * (1 + table.fx('windblade', 'stormMyriad', 'pct', lv) / 100);
   for (const f of fields) near(f.hits * f.gap, 7);
-  for (const f of large) { near(f.dmgVal, bodyDamage); near(f.pulseDmg, bodyDamage * .5); assert.equal(f.chaseM, 60); }
+  /* 第六階狂風碎裂已不產生沿途脈衝（8f76bb42），大型風刃不帶脈衝傷害。 */
+  for (const f of large) { near(f.dmgVal, bodyDamage); assert.equal(f.pulseDmg, 0); assert.equal(f.chaseM, 60); }
   for (const f of small) { near(f.dmgVal, bodyDamage * .6); assert.equal(f.pulseGap, 0); assert.equal(f.chaseM, 30); }
   for (const delay of [0, .2, .4]) assert.equal(fields.filter(f => f.startAt === delay).length, 8);
 });
@@ -56,7 +60,7 @@ test('暴風萬刃：斷空刃連射與風之痕鏡射相容，仍為獨立傷�
   assert.equal(fields.filter(f => !f.vfxUlt).length, 32);
   for (const f of fields) {
     near(f.hits * f.gap, 7);
-    near(f.dmgVal, 500 * (11.7 + .3) * 2 * (f.vfxUlt ? 1 : .6 * 1.3));
+    near(f.dmgVal, 500 * (POOL(s.c) + .3) * (1 + table.fx('windblade', 'stormMyriad', 'pct', 10) / 100) * (f.vfxUlt ? 1 : .6 * 1.3));
   }
 });
 
