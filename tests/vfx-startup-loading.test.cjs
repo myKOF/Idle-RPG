@@ -56,7 +56,9 @@ function harness({ legacy = false, absent = false } = {}) {
     killFx() {}, sweepOrphanFxNodes() {}, _followAuras: {}, _fireHuntRings: {},
     projectAirTransform() {}, projectBillboardTransform() {}, projectSceneTransform() {},
     screenPosOf: () => ({ x: 0, y: 0 }), chainTargetAlive: () => true,
-    screenFootOf() {}, screenMuzzle: () => ({ x: 0, y: 0 }) };
+    screenFootOf() {}, screenMuzzle: () => ({ x: 0, y: 0 }),
+    skyEntryPoint: () => null, bodyScaleOfEntity: () => 1, entityBodyBox: () => null, wallNow: () => now, scheduleVfxBootRetry() {} };
+    /* 以上五個是 onVfx／bootVfxRuntime 後來新增的呼叫：落雷起點、體型縮放、受擊框、現實時間（等待期間扣壽命用）、載入失敗重試。 */
   if (!absent) c.VFXRuntime = { boot: () => boot };
   vm.createContext(c);
   vm.runInContext(['deferVfxUntilReady', 'flushPendingVfx', 'bootVfxRuntime', 'onVfx',

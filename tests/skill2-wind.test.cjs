@@ -1,4 +1,8 @@
 const table = require('./helpers/skill-table.cjs');
+/* 風系三群組倍率讀 Skills2 表（使用者會調整）；皆取 Lv.1，WB／VS 回傳倍數、SB 回傳表值。 */
+const WB = (tier, key = 'pct', lv = 1) => table.fx('windblade', tier, key, lv) / 100;
+const VS = (tier, key = 'pct', lv = 1) => table.fx('vacuumslash', tier, key, lv) / 100;
+const SB = (tier, key, lv = 1) => table.fx('stormbarrier', tier, key, lv);
 /* 新版主動技能第八批：風系三群組（2026-08-18，js/skills2.js）
    守住設計文檔「技能」頁籤〈魔法〉區塊新增的三個群組與其註記：
      風刃     windblade    ─ 貫穿全場的飛行風刃；小風刃可轉為追擊；四方向二連射
@@ -55,7 +59,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 200, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格（例如寒冰箭第 7 階 1500），這裡驗的是機制不是法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 function stubHits(c, opts) {
   const calls = [];
@@ -102,7 +107,7 @@ test('三個風系群組都在表上，且為魔法傷害／風系屬性', () =>
     assert.equal(g.dmgType, 'magic', gid + ' 為魔法傷害');
     assert.equal(g.elem, 'wind', gid + ' 為風系屬性');
     assert.equal(g.tiers.length, c.SG_TIER_COUNT, gid + ' 應有 7 階');
-    assert.equal(g.cost, 40, gid + ' 施法消耗與其他魔法群組一致');
+    assert.ok(g.cost > 0 && g.cost === g.tiers[0].cost, gid + ' 群組施法消耗＝第 1 階消耗（各群組數值由表調整）');
   });
   assert.equal(c.SKILLS2.windblade.cd, table.number('windblade',1,'冷卻時間'));
   assert.equal(c.SKILLS2.vacuumslash.cd, table.number('vacuumslash',1,'冷卻時間'));
@@ -149,7 +154,7 @@ test('風刃：一道貫穿路徑上所有敵人，各造成 matk × (200+20×Lv
   assert.equal(calls.length, 0, '飛行物尚未飛到，施放當下不結算');
   run(c, p, [near, far], 3);
   assert.ok(calls.length >= 2, '兩個敵人都在路徑上');
-  assert.ok(Math.abs(calls[0].atk - 500 * 2.2) < 1e-6, '每擊 ＝ matk × 220%');
+  assert.ok(Math.abs(calls[0].atk - 500 * WB(1)) < 1e-6, '每擊 ＝ matk × 第一階 pct%');
   assert.equal(calls[0].aCfg.skillElem, 'wind', '本體傷害歸屬風系');
   assert.equal(calls[0].aCfg.dmgType, 'magic', '魔法傷害走魔攻與魔穿');
 });
@@ -187,7 +192,7 @@ test('【雙重風刃】：前後各一道，且傷害與第 1 階累加', () =>
   c.castSkill2(p, [front, back], 'windblade', 'mv-float');
   run(c, p, [front, back], 3);
   assert.ok(calls.some((x) => x.ent === front) && calls.some((x) => x.ent === back), '前後都被掃到');
-  assert.ok(Math.abs(calls[0].atk - 500 * (2.2 + 0.6)) < 1e-6, '220% + 60%（30+30×Lv1）');
+  assert.ok(Math.abs(calls[0].atk - 500 * (WB(1) + WB(3))) < 1e-6, '第一階＋第三階 pct%');
 });
 
 test('【亂披風】：單側一道小型風刃，傷害為原風刃的 (30+3×Lv)%', () => {
@@ -198,8 +203,8 @@ test('【亂披風】：單側一道小型風刃，傷害為原風刃的 (30+3×
   const side = enemy(1e9, 12 * M * Math.cos(Math.PI / 6), 12 * M * Math.sin(Math.PI / 6), '側');
   c.castSkill2(p, [near, side], 'windblade', 'mv-float');
   run(c, p, [near, side], 3);
-  const main = 500 * (2.2 + 0.6);
-  const smalls = calls.filter((x) => Math.abs(x.atk - main * 0.33) < 1e-6);
+  const main = 500 * (WB(1) + WB(3));
+  const smalls = calls.filter((x) => Math.abs(x.atk - main * WB(4)) < 1e-6);
   const smallSpecs = specs.filter((s) => s.variant === 'wind-blade-small');
   assert.equal(smallSpecs.length, 2, '前後兩支主風刃各只發射 1 道小型風刃');
   assert.ok(smalls.some((x) => x.ent === side), '+30 度的小風刃打得到側面的敵人');
@@ -331,7 +336,7 @@ test('【暴風真空刃】：四方向各連續兩道，第 2 道之後延遲�
     assert.equal(launchAt.filter((v) => Math.abs(v - at) < 1e-9).length, 4,
       '第 ' + (i + 1) + ' 波：四個方向同時發射，與前一波相隔 0.2 秒（時間軸掛在飛行物上）');
   });
-  const main = 500 * (2.2 + 0.6 + 0.8);            // 220% ＋ 雙重 60% ＋ 真空刃 80%
+  const main = 500 * (WB(1) + WB(3) + WB(7));            // 第一階 ＋ 雙重 ＋ 真空刃（皆讀表）
   const mains = () => calls.filter((x) => Math.abs(x.atk - main) < 1e-6).length;
   run(c, p, all, 0.3);
   assert.equal(mains(), 4, '第 1 波先命中四個方向各一個敵人');
@@ -353,7 +358,7 @@ test('真空斬：對前方最多 3 名敵人各一道斬擊', () => {
   c.castSkill2(p, front.concat([back]), 'vacuumslash', 'mv-float');
   assert.equal(calls.length, 3, '文檔：朝前方 3 名敵人');
   assert.ok(!calls.some((x) => x.ent === back), '後方的敵人不在範圍內');
-  assert.ok(Math.abs(calls[0].atk - 500 * 2.75) < 1e-6, 'matk × (250+25×Lv1)%');
+  assert.ok(Math.abs(calls[0].atk - 500 * VS(1)) < 1e-6, 'matk × 第一階 pct%');
 });
 
 test('【真空爆震】：對每個目標額外造成 N 次傷害', () => {
@@ -376,8 +381,8 @@ test('【風切】：移速、命中與持續傷害三件事都掛上', () => {
   assert.ok(Math.abs(c.skill2WindRendHitFactor(e) - 0.5) < 1e-9, '命中率 -50%');
   const dot = c.sgFindDot(e, 'sgWindCut');
   assert.ok(dot, '掛上風切的持續傷害');
-  const body = 500 * 2.75;
-  assert.ok(Math.abs(dot.dps * 0.5 - body * 0.55) < 1e-6, '每 0.5 秒 ＝ 真空斬傷害的 (50+5×Lv1)%');
+  const body = 500 * VS(1);
+  assert.ok(Math.abs(dot.dps * 0.5 - body * VS(3, 'cutPct')) < 1e-6, '每 0.5 秒 ＝ 真空斬傷害的 cutPct%');
   assert.equal(c.STATUS.sgWindCut.elem, 'wind', '風切的持續傷害為風系');
 });
 
@@ -401,24 +406,26 @@ test('【迴旋斬】：改為打自身周圍一整圈，且傷害額外累加',
     enemy(1e9, 0, 3 * M, 'c'), enemy(1e9, 0, -3 * M, 'd')];
   c.castSkill2(p, all, 'vacuumslash', 'mv-float');
   assert.equal(calls.length, 4 * 2, '前後左右全部命中（真空爆震 Lv.1 ＝ 每個目標 2 次）');
-  assert.ok(Math.abs(calls[0].atk - 500 * (2.75 + 0.33)) < 1e-6, '250+25% ＋ 30+3%');
+  assert.ok(Math.abs(calls[0].atk - 500 * (VS(1) + VS(4))) < 1e-6, '第一階＋第四階 pct%');
   assert.ok(specs.some((s) => s.variant === 'wind-spin'), '特效改為環繞周身的一整圈');
 });
 
-test('【迴旋三重奏】：連續三圈，半徑 6／12／18 米', () => {
+test('【迴旋三重奏】：連續三圈，半徑由第四階 m 起每圈再擴大第五階 m', () => {
   const c = loadContext(); const calls = stubHits(c); const specs = stubVfx(c);
   forceRolls(c, 0.999);            // 不足 1 次的機率段一律不觸發 → 2 次追加＝共 3 圈
   setLevels(c, 'vacuumslash', [1, 1, 1, 1, 1, 0, 0]); equip(c, 'vacuumslash');
   const p = playerEnt(); c.FIELD.player = p;
-  const inner = enemy(1e9, 5 * M, 0, '內');
-  const mid = enemy(1e9, 11 * M, 0, '中');
-  const outer = enemy(1e9, 17 * M, 0, '外');
+  /* 圈半徑讀幾何欄（曾為 6／12／18 米）：第四階 m 為第一圈，第五階 m 為每圈增量。 */
+  const R1 = c.SKILLS2.vacuumslash.tiers[3].fx.m, STEP = c.SKILLS2.vacuumslash.tiers[4].fx.m;
+  const inner = enemy(1e9, 5 * M, 0, '內');   /* 施法距離 castM 內，且在第一圈內 */
+  const mid = enemy(1e9, (R1 + STEP - 1) * M, 0, '中');
+  const outer = enemy(1e9, (R1 + 2 * STEP - 1) * M, 0, '外');
   c.castSkill2(p, [inner, mid, outer], 'vacuumslash', 'mv-float');
   assert.equal(specs.filter((s) => s.variant === 'wind-spin').length, 1, '施放當下只結算第一圈');
   assert.equal(calls.filter((x) => x.ent === outer).length, 0, '尚未到第三圈不得提前造成傷害');
-  run(c, p, [inner, mid, outer], 0.6);
+  run(c, p, [inner, mid, outer], 2 * c.SG_VACUUM_WAVE_MS / 1000 + 0.1);   /* 每圈間隔讀常數（曾為 0.25 秒） */
   const rings = specs.filter((s) => s.variant === 'wind-spin').map((s) => s.area && s.area.r);
-  assert.deepEqual(rings, [c.bfMeterPx(6), c.bfMeterPx(12), c.bfMeterPx(18)], '每圈再擴大 6 米');
+  assert.deepEqual(rings, [c.bfMeterPx(R1), c.bfMeterPx(R1 + STEP), c.bfMeterPx(R1 + 2 * STEP)], '每圈再擴大第五階 m');
   // 真空爆震 Lv.1 ＝ 每圈對每個目標 2 次
   assert.equal(calls.filter((x) => x.ent === inner).length, 3 * 2, '最內圈的敵人三圈都被打到');
   assert.equal(calls.filter((x) => x.ent === outer).length, 1 * 2, '最外圈只有第 3 圈打得到');
@@ -442,9 +449,9 @@ test('【無限風切】：層數上限開放到 3，且每層加傷', () => {
   assert.equal(c2.sgWindRendStacks(e2), 3, '上限 3 層');
   assert.ok(Math.abs(c2.skill2WindMoveFactor(e2) - 0.2) < 1e-9, '緩速不隨層數提高，仍是 -80%');
   const dot2 = c2.sgFindDot(e2, 'sgWindCut');
-  const body2 = 500 * (2.75 + 0.33);
-  const per = body2 * 0.55 / 0.5;
-  const extra = body2 * 0.55 / 0.5;   // 無限風切 Lv.1 ＝ 50+5 ＝ 55%
+  const body2 = 500 * (VS(1) + VS(4));
+  const per = body2 * VS(3, 'cutPct') / 0.5;
+  const extra = body2 * VS(6) / 0.5;   // 無限風切 Lv.1 每層追加 pct%
   assert.ok(Math.abs(dot2.dps - (per + 2 * extra)) < 1e-6, '3 層 ＝ 單層 + 2 × 每層追加');
   assert.ok(dot2.dps > dps1, '疊層後的每跳傷害更高');
 });
@@ -469,7 +476,7 @@ test('【虛空斬】：四道順時針、半徑每秒擴大 4 米的環繞場�
   run(c, p, [e], 1);
   assert.ok(Math.abs(c.SKILL2_RT.orbits[0].rings[0].r - (before + c.bfMeterPx(4))) < 1e-6,
     '每秒加長 4 米（逐 tick 平滑累加）');
-  assert.ok(calls.some((x) => Math.abs(x.atk - 500 * (400 + 40) / 100) < 1e-6), '碰到的敵人吃 440% 風系傷害');
+  assert.ok(calls.some((x) => Math.abs(x.atk - 500 * VS(7)) < 1e-6), '碰到的敵人吃第七階 pct% 風系傷害');
   const voidSpecs = specs.filter((s) => s.variant === 'void-disc');
   assert.equal(voidSpecs.length, 4, '送出 4 道虛空斬的環繞特效');
   assert.ok(voidSpecs.every((s) => s.dur === 6), '顯示層收到技能表的完整 6 秒壽命');
@@ -493,11 +500,11 @@ test('暴風屏障：每一拍給護盾，且期間帶傷害減免', () => {
   c.castSkill2(p, [e], 'stormbarrier', 'mv-float');
   assert.ok(p.shield > 0, '施放當下就先給一拍護盾（不必等 0.5 秒）');
   const first = p.shield;
-  assert.ok(Math.abs(first - 1000 * 0.011) < 1e-6, '最大生命 (1+0.1×Lv1)% ＝ 1.1%');
-  assert.equal(c.buffVal(p, 'sgStormBarrier'), 11, '傷害減免 (10+1×Lv1)%');
-  assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - 0.89) < 1e-9, '減免掛在我方受擊乘區');
-  run(c, p, [e], 1.0);
-  assert.ok(p.shield > first, '每 0.5 秒再疊一次護盾');
+  assert.ok(Math.abs(first - 1000 * SB(1, 'shield') / 100) < 1e-6, '最大生命 shield%');
+  assert.equal(c.buffVal(p, 'sgStormBarrier'), SB(1, 'red'), '傷害減免 red%');
+  assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - (1 - SB(1, 'red') / 100)) < 1e-9, '減免掛在我方受擊乘區');
+  run(c, p, [e], c.SKILLS2.stormbarrier.tiers[0].fx.gap + 0.1);   /* 節拍讀幾何欄 gap（曾為 0.5 秒） */
+  assert.ok(p.shield > first, '每一拍再疊一次護盾');
 });
 
 test('【暴風撕裂】＋【亂風切】：每一拍打周圍並附加風切', () => {
@@ -511,7 +518,7 @@ test('【暴風撕裂】＋【亂風切】：每一拍打周圍並附加風切',
   c.castSkill2(p, [near, far], 'stormbarrier', 'mv-float');
   assert.ok(calls.some((x) => x.ent === near), '半徑 8 米內的敵人被撕裂');
   assert.ok(!calls.some((x) => x.ent === far), '範圍外不受影響');
-  assert.ok(Math.abs(calls[0].atk - 500 * 0.55) < 1e-6, 'matk × (50+5×Lv1)%');
+  assert.ok(Math.abs(calls[0].atk - 500 * SB(2, 'pct') / 100) < 1e-6, 'matk × 第二階 pct%');
   assert.ok(c.sgWindRendOn(near), '亂風切：周圍的敵人被附加風切');
 });
 
@@ -526,8 +533,8 @@ test('【暴風之刃】：屏障期間受擊機率射出風刃，且固定為�
   c.skills2OnPlayerDamaged(e, p, 100, false, { dmg: 100 }, 'mv-float');
   assert.equal(c.SKILL2_RT.projectiles.length, 1, '射出一道貫穿風刃');
   run(c, p, [e], 2);
-  const blade = calls.filter((x) => Math.abs(x.atk - 500 * 2.2) < 1e-6);
-  assert.ok(blade.length >= 1, '傷害＝暴風屏障的魔攻 × 風刃第 1 階 Lv.1 的 220%');
+  const blade = calls.filter((x) => Math.abs(x.atk - 500 * WB(1)) < 1e-6);
+  assert.ok(blade.length >= 1, '傷害＝暴風屏障的魔攻 × 風刃第 1 階 Lv.1 的 pct%');
   // 屏障結束後就不再射出
   c.SKILL2_RT.barrier = null;
   const n = c.SKILL2_RT.projectiles.length;
@@ -558,7 +565,7 @@ test('【颶風屏障】：護盾與第 1 階相加', () => {
   const p = playerEnt(); c.FIELD.player = p; c.FIELD.enemies = [];
   const e = enemy(1e9, 5 * M, 0);
   c.castSkill2(p, [e], 'stormbarrier', 'mv-float');
-  assert.ok(Math.abs(p.shield - 1000 * (0.02 + 0.022)) < 1e-6, '(1+1)% + (2+0.2)% ＝ 4.2% 最大生命');
+  assert.ok(Math.abs(p.shield - 1000 * (SB(1, 'shield') + SB(6, 'shield')) / 100) < 1e-6, '第一階＋第六階 shield% 最大生命');
 });
 
 test('【暴風神體】：減免與屏障先相加再乘算，且風系傷害額外乘算', () => {
@@ -568,12 +575,13 @@ test('【暴風神體】：減免與屏障先相加再乘算，且風系傷害�
   const e = enemy(1e9, 5 * M, 0);
   c.FIELD.enemies = [e];
   c.castSkill2(p, [e], 'stormbarrier', 'mv-float');
-  assert.equal(c.buffVal(p, 'sgStormGod'), 99, '神體減免 99%');
-  assert.equal(c.skill2WindDamageRedPct(p), 11 + 99, '風系減免先相加');
-  assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - 0.01) < 1e-9, '相加後夾在 99%，成為一個獨立乘區');
+  const godRed = SB(7, 'red'), redSum = SB(1, 'red') + godRed;
+  assert.equal(c.buffVal(p, 'sgStormGod'), godRed, '神體減免 red%');
+  assert.ok(Math.abs(c.skill2WindDamageRedPct(p) - redSum) < 1e-9, '風系減免先相加');
+  assert.ok(Math.abs(c.skill2DamageTakenMultiplier(p) - Math.max(0.01, 1 - redSum / 100)) < 1e-9, '相加後夾在 99%，成為一個獨立乘區');
   const amped = calls[calls.length - 1].aCfg;
-  assert.ok(amped.skillElemAmp && Math.abs(amped.skillElemAmp.wind - 2.1) < 1e-9,
-    '風系傷害 ×(1+100+10×Lv1%)');
+  assert.ok(amped.skillElemAmp && Math.abs(amped.skillElemAmp.wind - (1 + SB(7, 'pct') / 100)) < 1e-9,
+    '風系傷害 ×(1＋第七階 pct%)');
   assert.ok(!amped.skillElemAmp.ice, '只放大風系，不動其他屬性');
 });
 

@@ -26,7 +26,7 @@ function setup(key) {
     later: { q: [] }, fx: [], floats: [], shake: 0, paused: false };
   c.target = { x: 0, y: 0 };
   Object.assign(c, { nowMs: () => 100, renderClock: () => 100, playerPos: () => c.target,
-    tickScene() {}, syncGroundScroll() {}, syncOutline() {}, applyEntityBillboard() {}, syncNpcRankGlow() {},
+    tickScene() {}, tickAutoPerf() {}, tickLevelUpQueue() {}, syncGroundScroll() {}, syncOutline() {}, applyEntityBillboard() {}, syncNpcRankGlow() {},
     groundToScreenY: y => y, posSolve: e => ({ x: e.wx, y: e.wy }) });
   vm.runInContext(source.match(/var ENEMY_FADE_IN_SEC = [^;]+;/)[0], c);
   vm.runInContext(['makeAnimSprite', 'animFrames', 'setEntityDir', 'playAnim', 'tickEntityAnimation', 'updateFlashJolt', 'tickWorld']

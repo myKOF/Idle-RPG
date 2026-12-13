@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-orb-big-blood",
+  "groups": [
+    {
+      "id": "boss-lich-orb-big-blood",
+      "name": "boss-lich-orb-big-blood",
+      "layerIds": [
+        "glow",
+        "shell",
+        "swirl",
+        "core",
+        "orbit",
+        "trail",
+        "haze",
+        "ghostfire"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-orb-big-blood"
+  ]
+}

@@ -17,8 +17,10 @@ const root = path.resolve(__dirname, '..');
 const ui = fs.readFileSync(path.join(root, 'js', 'ui.js'), 'utf8');
 const rendererSrc = fs.readFileSync(path.join(root, 'js', 'battle-renderer.js'), 'utf8');
 
+const utilSrc = fs.readFileSync(path.join(root, 'js', 'util.js'), 'utf8');
 const SOURCE = [
   floatMergeSource(),
+  functionSource(utilSrc, 'isTowerBossFloatId'),   // 塔 BOSS 飄字 id 判斷（後來改由 util.js 共用）
   ...['uiNoteVisualDrop', 'uiIsSustainVisualEvent', 'uiVisualRank', 'uiSameSustainField',
     'queueWorkerVisualEvent', 'uiNoteVisualEventError', 'flushWorkerVisualEvents', 'uiVisualDiagText']
     .map((name) => functionSource(ui, name))

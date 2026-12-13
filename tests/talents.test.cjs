@@ -5,6 +5,20 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
+/* 期望值一律讀威能表（config/CSV/Talents.csv「每級增加值」）：威能數值由使用者在 Excel 調整，
+   寫死在測試裡只會隨每次調平衡而失效（2026-11-04 起 t1_str 0.5→2 等就讓整份測試紅了一個多月）。 */
+const { csvParse } = require('../tools/config_tables.cjs');
+const TALENT_PER = (() => {
+  const [head, ...rows] = csvParse(fs.readFileSync(path.join(root, 'config/CSV/Talents.csv'), 'utf8'));
+  const id = head.indexOf('id'), per = head.indexOf('每級增加值');
+  return Object.fromEntries(rows.filter(r => r[id]).map(r => [r[id], Number(r[per])]));
+})();
+function P(id) { assert.ok(Number.isFinite(TALENT_PER[id]), '威能表缺 ' + id); return TALENT_PER[id]; }
+/* 十級的百分比總和 → 乘算倍率 */
+function mul10(...ids) { return 1 + ids.reduce((s, id) => s + P(id) * 10, 0) / 100; }
+function near(actual, expected, msg) { assert.ok(Math.abs(actual - expected) < 1e-6, (msg || '') + ' ' + actual + ' != ' + expected); }
+const reEsc = (n) => String(Number(n.toFixed(6))).replace('.', '\\.');
+
 /* 天堂威能十級制：固定每級效果與逐級成本。 */
 
 test('四個舊潛力解鎖威能已刪除，不阻擋整轉全滿', () => {
@@ -75,11 +89,11 @@ test('天賦資料包含 1～10 轉節點（元素轉 10 個、其餘 8 個）�
 });
 
 test('威能十級使用表值，整轉啟用節點全滿額外提升25%', () => {
-  const c=loadContext(),def=c.talentDef('t1_str'); assert.equal(def.per,0.5);
-  assert.equal(c.talentLevelValue(def,0),0); assert.equal(c.talentLevelValue(def,1),0.5);
-  assert.equal(c.talentLevelValue(def,10),5); assert.equal(c.talentLevelValue(def,100),5);
+  const c=loadContext(),def=c.talentDef('t1_str'),per=P('t1_str'); assert.equal(def.per,per);
+  assert.equal(c.talentLevelValue(def,0),0); assert.equal(c.talentLevelValue(def,1),per);
+  assert.equal(c.talentLevelValue(def,10),per*10); assert.equal(c.talentLevelValue(def,100),per*10,'超過 10 級以 10 級計');
   for(const node of c.TALENT_TREES[1]) c.G.player.talents.levels[node.id]=10;
-  assert.equal(c.talentStatBonuses().strPct,6.25);
+  near(c.talentStatBonuses().strPct,per*10*1.25,'整轉全滿 ×1.25');
 });
 
 test('威能升級消耗金幣＝基數×倍率^(目標級-1)，降級與清除不退金幣', () => {
@@ -154,14 +168,14 @@ test('敵種傷害天賦為「額外」乘算：傷害加成總合 ×(1+天賦%)
   c.G.player.talents.levels.t3_boss = 1;
 
   const st = c.computeStats();
-  assert.equal(st.normalDmg, 10 * 1.005); // V3：清場/破菁每級 0.5%
-  assert.equal(st.eliteDmg, 10 * 1.005);
-  assert.equal(st.bossDmg, 10 * 1.01);
+  near(st.normalDmg, 10 * (1 + P('t3_normal') / 100));
+  near(st.eliteDmg, 10 * (1 + P('t3_elite') / 100));
+  near(st.bossDmg, 10 * (1 + P('t3_boss') / 100));
 
   // 6/8 轉「弒王進階/極意」與 3 轉弒王法則百分比相加後一次乘算
-  c.G.player.talents.levels.t6_boss = 1;  // +1%
-  c.G.player.talents.levels.t8_boss = 1;  // +4%（V3 由 5 下修）
-  assert.equal(c.computeStats().bossDmg, 10 * 1.06);
+  c.G.player.talents.levels.t6_boss = 1;
+  c.G.player.talents.levels.t8_boss = 1;
+  near(c.computeStats().bossDmg, 10 * (1 + (P('t3_boss') + P('t6_boss') + P('t8_boss')) / 100));
 
   // 沒有任何敵種傷害來源時，天賦不再憑空提供
   c.G.equipment.helmet = null;
@@ -183,9 +197,9 @@ test('敵種抗性天賦為「額外」乘算：抗性總合 ×(1+天賦%)；對
   c.G.player.talents.levels.t10_bossred = 10;   // +100%
 
   const st = c.computeStats();
-  assert.equal(st.normalDmgRed, 100 * 1.3);
-  assert.equal(st.eliteDmgRed, 100 * 1.1);
-  assert.equal(st.bossDmgRed, 100 * 2.6);
+  near(st.normalDmgRed, 100 * mul10('t2_normalred', 't4_normalred'));
+  near(st.eliteDmgRed, 100 * mul10('t2_elitered'));
+  near(st.bossDmgRed, 100 * mul10('t6_bossred', 't8_bossred', 't10_bossred'));
 
   // 沒有其他抗性來源時，乘算天賦不憑空提供定值
   c.G.equipment.helmet = null;
@@ -198,9 +212,9 @@ test('生命/護盾天賦為「額外」乘算：總值 ×(1+天賦%)', () => {
   c.G.player.talents.levels.t2_hp = 10;     // 生命 +10%
   c.G.player.talents.levels.t2_shield = 10; // 護盾 +10%
   const st = c.computeStats();
-  assert.equal(st.hp, Math.round(base.hp * 1.1));
-  // 護盾效率折算：(1+0%)×(1+10%)−1 = 10%
-  assert.ok(Math.abs(st.shieldEff - 10) < 1e-9);
+  assert.equal(st.hp, Math.round(base.hp * mul10('t2_hp')));
+  // 護盾效率折算：(1+0%)×(1+天賦%)−1 ＝ 天賦%
+  near(st.shieldEff, P('t2_shield') * 10);
 });
 
 test('物抗/魔抗天賦為「額外」乘算；全屬性抗性天賦對六大元素各自乘算', () => {
@@ -219,9 +233,9 @@ test('物抗/魔抗天賦為「額外」乘算；全屬性抗性天賦對六大�
   c.G.player.talents.levels.t7_allres = 10;   // +20%
 
   const st = c.computeStats();
-  assert.equal(st.pRes, 100 * 1.25);
-  assert.equal(st.mRes, 100 * 1.05);
-  assert.equal(st.resist.fire, 100 * 1.25);
+  near(st.pRes, 100 * mul10('t1_pres', 't9_pres'));
+  near(st.mRes, 100 * mul10('t1_mres'));
+  near(st.resist.fire, 100 * mul10('t3_allres', 't7_allres'));
   assert.equal(st.resist.ice, 0); // 無來源的元素不憑空提供
 });
 
@@ -233,9 +247,9 @@ test('物攻/魔攻天賦為「額外」獨立乘區；總傷害額外增幅寫�
   c.G.player.talents.levels.t7_totaldmg = 10;  // 總傷害 +2.5%（V3 每級 0.25%）
   c.G.player.talents.levels.t10_totaldmg = 10; // 總傷害 +10%（每級 1%）
   const st = c.computeStats();
-  assert.equal(st.atk, Math.round(base.atk * 1.05));
-  assert.equal(st.matk, Math.round(base.matk * 1.05));
-  assert.equal(st.totalDmgPct, 12.5);
+  assert.equal(st.atk, Math.round(base.atk * mul10('t7_patk')));
+  assert.equal(st.matk, Math.round(base.matk * mul10('t7_matk')));
+  near(st.totalDmgPct, (P('t7_totaldmg') + P('t10_totaldmg')) * 10);
 });
 
 test('對屬性敵人傷害天賦與詞條直接相加；對屬性敵人抗性寫入 resVsElem', () => {
@@ -244,8 +258,8 @@ test('對屬性敵人傷害天賦與詞條直接相加；對屬性敵人抗性�
   c.G.player.talents.levels.t6_vsfire = 10;   // +20%（V3 每級 2%）
   c.G.player.talents.levels.t8_rvsfire = 10;  // 對火屬性敵人抗性 30
   const st = c.computeStats();
-  assert.equal(st.dmgVsElem.fire, 30);
-  assert.equal(st.resVsElem.fire, 30);
+  near(st.dmgVsElem.fire, 10 + P('t6_vsfire') * 10);
+  near(st.resVsElem.fire, P('t8_rvsfire') * 10);
   assert.equal(st.resVsElem.ice, 0);
 });
 
@@ -253,13 +267,13 @@ test('寶石鑲嵌效率天賦與其他來源直接相加，放大鑲嵌寶石�
   const c = statsContext();
   c.G.player.talents.levels.t10_gemeff = 10; // +100%（每級 10%）
   const st = c.computeStats();
-  assert.equal(st.gemEff, 100);
+  near(st.gemEff, P('t10_gemeff') * 10);
 
   // 鑲一顆紅寶石（atkFlat）驗證 gemMult 放大
   const gemVal = c.gemStatValue('ruby', 1);
   c.G.equipment.helmet = { affixes: [], sockets: [{ type: 'ruby', level: 1 }] };
   const withGem = c.computeStats();
-  assert.equal(withGem.A.atkFlat, gemVal * 2);
+  near(withGem.A.atkFlat, gemVal * (1 + P('t10_gemeff') * 10 / 100));
 });
 
 test('GM 變更轉生次數會清空天賦，不再重建點數池', () => {
@@ -287,14 +301,14 @@ test('5/9 轉元素天賦使用攻擊附加元素傷害的完整說明', () => {
   for (const [id, element] of Object.entries(expected5)) {
     const def = c.talentDef(id);
     assert.equal(def.desc, '攻擊時額外附加');
-    assert.equal(def.per, 0.5);
-    assert.equal(c.talentLevelValue(def, 5), 2.5);
-    assert.equal(c.talentLevelValue(def, 10), 5);
+    assert.equal(def.per, P(id));
+    assert.equal(c.talentLevelValue(def, 5), P(id) * 5);
+    assert.equal(c.talentLevelValue(def, 10), P(id) * 10);
     assert.equal(c.talentEffectDescription(def, 0.5), '攻擊時額外附加0.5%' + element + '傷害');
   }
   for (const id of ['t9_fire', 't9_ice', 't9_lightning', 't9_poison', 't9_light', 't9_dark']) {
     const def = c.talentDef(id);
-    assert.equal(def.per, 2);
+    assert.equal(def.per, P(id));
   }
 });
 
@@ -373,19 +387,19 @@ test('傷害偏折/絕對偏折為乘算：全局減傷 = 裝備總值 × (1 + �
   c.G.equipment.helmet = { affixes: [{ key: 'globalDmgRed', val: 1000 }], sockets: [] };
 
   // 固定每級增加值，不再分高低階。
-  assert.equal(c.talentDef('t5_global').per, 1);
-  assert.equal(c.talentDef('t7_global').per, 2);
+  assert.equal(c.talentDef('t5_global').per, P('t5_global'));
+  assert.equal(c.talentDef('t7_global').per, P('t7_global'));
 
   // 無天賦：純裝備定值
   assert.equal(c.computeStats().globalDmgRed, 1000);
 
   // 傷害偏折十級＝ +10%。
   c.G.player.talents.levels.t5_global = 10;
-  assert.equal(c.computeStats().globalDmgRed, 1100);
+  near(c.computeStats().globalDmgRed, 1000 * mul10('t5_global'));
 
   // 疊加絕對偏折十級的 +20%，百分比相加。
   c.G.player.talents.levels.t7_global = 10;
-  assert.equal(c.computeStats().globalDmgRed, 1300);
+  near(c.computeStats().globalDmgRed, 1000 * mul10('t5_global', 't7_global'));
 
   // 沒有任何全局減傷來源時，天賦不再憑空提供定值
   c.G.equipment.helmet = null;
@@ -406,20 +420,20 @@ test('物防/魔防鍛體為獨立乘區：與裝備物防%連乘、物魔分開
   // 物防鍛體 Lv.10（+5%，V3 每級 0.5%）：與裝備連乘 ×2×1.05，且不影響魔防
   c.G.player.talents.levels.t1_def = 10;
   const withDef = c.computeStats();
-  assert.equal(withDef.def, Math.round(withDef.base.def * 2 * 1.05));
+  assert.equal(withDef.def, Math.round(withDef.base.def * 2 * mul10('t1_def')));
   assert.equal(withDef.mdef, Math.round(withDef.base.mdef));
 
   // 魔防鍛體 Lv.10（+5%）：乘算到魔防
   c.G.player.talents.levels.t1_mdef = 10;
   const withMdef = c.computeStats();
-  assert.equal(withMdef.mdef, Math.round(withMdef.base.mdef * 1.05));
-  assert.equal(withMdef.def, Math.round(withMdef.base.def * 2 * 1.05));
+  assert.equal(withMdef.mdef, Math.round(withMdef.base.mdef * mul10('t1_mdef')));
+  assert.equal(withMdef.def, Math.round(withMdef.base.def * 2 * mul10('t1_def')));
 
   // 1 轉與 3 轉同屬性百分比相加後才乘算：t1_def 5% + t3_def 5% → ×1.1
   c.G.player.reincarnations = 3;
   c.G.player.talents.levels.t3_def = 10;
   const stacked = c.computeStats();
-  assert.equal(stacked.def, Math.round(stacked.base.def * 2 * 1.1));
+  assert.equal(stacked.def, Math.round(stacked.base.def * 2 * mul10('t1_def', 't3_def')));
 });
 
 test('爆擊/閃避/命中威能與屬性加成直接相加；爆傷每級75', () => {
@@ -429,7 +443,7 @@ test('爆擊/閃避/命中威能與屬性加成直接相加；爆傷每級75', (
   c.G.player.reincarnations = 10;
   c.G.equipment = c.SLOT_LIST.reduce((eq, slot) => { eq[slot] = null; return eq; }, {});
 
-  assert.equal(c.talentDef('t2_critdmg').per, 75);
+  assert.equal(c.talentDef('t2_critdmg').per, P('t2_critdmg'));
 
   const base = c.computeStats();
   c.G.player.talents.levels.t2_crit = 10;     // +50%
@@ -439,10 +453,10 @@ test('爆擊/閃避/命中威能與屬性加成直接相加；爆傷每級75', (
   c.G.player.talents.levels.t7_hit = 10;      // +100%
   c.G.player.talents.levels.t7_evasion = 10;  // +100%
   const st = c.computeStats();
-  assert.equal(st.critRate, base.critRate + 50);
-  assert.equal(st.critDmg, base.critDmg + 750);
-  assert.equal(st.hit, base.hit + 150);
-  assert.equal(st.evasion, base.evasion + 150);
+  near(st.critRate, base.critRate + P('t2_crit') * 10);
+  near(st.critDmg, base.critDmg + P('t2_critdmg') * 10);
+  near(st.hit, base.hit + (P('t2_hit') + P('t7_hit')) * 10);
+  near(st.evasion, base.evasion + (P('t2_evasion') + P('t7_evasion')) * 10);
 });
 
 test('直接升降級依成本、鎖定、滿級與pending停用，不顯示舊彈窗', () => {
@@ -508,10 +522,11 @@ test('全滿Tooltip依快照另列綠字加成，中央精簡且下一級可預�
   c.uiTalentPanelSnapshot=()=>snapshot;
   c.G=null;
   c.showTalentTooltip('t1_str',tipAnchor);
-  assert.match(tip.innerHTML, /力量總值額外提高5%/);
-  assert.match(tip.innerHTML, /class="skt-desc tlx-tip-bonus">力量總值額外提高1\.25%/);
+  const s1 = P('t1_str') * 10;
+  assert.match(tip.innerHTML, new RegExp('力量總值額外提高' + reEsc(s1) + '%'));
+  assert.match(tip.innerHTML, new RegExp('class="skt-desc tlx-tip-bonus">力量總值額外提高' + reEsc(s1 * 0.25) + '%'));
   assert.doesNotMatch(tip.innerHTML,/選取圖示|使用下方|調整等級/);
-  assert.equal(c.talentDescriptionValue(c.talentDef('t1_str'),10,1,snapshot),6.25);
+  near(c.talentDescriptionValue(c.talentDef('t1_str'),10,1,snapshot),s1*1.25);
   const board=c.talentBoardHTML(1,snapshot);
   assert.match(board,/data-tt-desc="所有威能升至滿級時效果提升25%"/);
   assert.match(board,/<span>80\/80<\/span>/);
@@ -519,14 +534,14 @@ test('全滿Tooltip依快照另列綠字加成，中央精簡且下一級可預�
   snapshot.talents.levels.t1_str=9;
   c.showTalentTooltip('t1_str',tipAnchor);
   assert.doesNotMatch(tip.innerHTML,/tlx-tip-bonus/);
-  assert.match(tip.innerHTML,/下一級：力量總值額外提高6\.25%/);
+  assert.match(tip.innerHTML,new RegExp('下一級：力量總值額外提高'+reEsc(s1*1.25)+'%'));
   assert.equal(snapshot.talents.levels.t1_str,9,'預覽不能修改快照');
   snapshot.talents.levels.t1_agi=9;
   c.showTalentTooltip('t1_str',tipAnchor);
-  assert.match(tip.innerHTML,/下一級：力量總值額外提高5%/);
+  assert.match(tip.innerHTML,new RegExp('下一級：力量總值額外提高'+reEsc(s1)+'%'));
   for(const def of c.TALENT_TREES[10])snapshot.talents.levels[def.id]=10;
   c.showTalentTooltip('t10_str',tipAnchor);
-  assert.match(tip.innerHTML,/力量總值額外提高1\.875%/);
+  assert.match(tip.innerHTML,new RegExp('力量總值額外提高'+reEsc(P('t10_str')*10*0.25)+'%'));
 });
 
 test('全滿倍率按轉獨立，空轉與全停用不啟用、停用節點不阻擋', () => {
@@ -536,7 +551,7 @@ test('全滿倍率按轉獨立，空轉與全停用不啟用、停用節點不�
   c.G.player.talents.levels.t3_def=10;
   assert.equal(c.talentCompleteMultiplier(1),1.25);
   assert.equal(c.talentCompleteMultiplier(3),1);
-  assert.equal(c.talentStatBonuses().defPct,11.25,'同屬性跨轉各自乘倍率後相加');
+  near(c.talentStatBonuses().defPct,P('t1_def')*10*1.25+P('t3_def')*10,'同屬性跨轉各自乘倍率後相加');
   const skipped=c.TALENT_TREES[1][0];skipped.disabled=true;
   c.G.player.talents.levels[skipped.id]=0;
   assert.equal(c.talentCompleteMultiplier(1),1.25);

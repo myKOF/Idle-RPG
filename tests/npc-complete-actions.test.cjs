@@ -36,7 +36,7 @@ function attackDispatch(presetHandled=true){
   normalizeTowerVfxIds(){},documentHidden:()=>false,fxGate:()=>false,
   deferVfxUntilReady:spec=>{c.deferred.push(spec);return true;},laterFrame:fn=>c.callbacks.push(fn),
   spawnProjectile(){calls.projectile++;},spawnSlash(){calls.slash++;},spawnImpact(){calls.impact++;},hitReact(){calls.reaction++;},
-  tickScene(){},syncGroundScroll(){},syncOutline(){},applyEntityBillboard(){},syncNpcRankGlow(){},
+  tickScene(){},tickAutoPerf(){},tickLevelUpQueue(){},syncGroundScroll(){},syncOutline(){},applyEntityBillboard(){},syncNpcRankGlow(){},
   groundToScreenY:y=>y,posSolve:e=>({x:e.wx+c.moveStep,y:e.wy})});
  vm.runInContext(renderer.match(/var ENEMY_FADE_IN_SEC = [^;]+;/)[0],c);
  vm.runInContext(['ENEMY_CONTACT_GAP','ENEMY_MAX_CHARGE'].map(n=>renderer.match(new RegExp('var '+n+' = [^;]+;'))[0]).join('\n'),c);

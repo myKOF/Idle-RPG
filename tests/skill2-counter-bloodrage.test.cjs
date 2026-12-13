@@ -14,6 +14,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 數值期望讀 Skills2.csv（tests/helpers/skill-table.cjs）：倍率與耗魔由使用者在 Excel 調整，寫死只會隨平衡失效。 */
+const table = require('./helpers/skill-table.cjs');
+const pctOf = (gid, tier, lv) => table.fx(gid, tier, 'pct', lv);
 
 function loadContext() {
   const logs = [];
@@ -178,14 +181,14 @@ test('反擊 T1：受傷且機率命中時對攻擊者反擊一次，傷害＝�
   c.skills2OnPlayerDamaged(m, p, 50, false, hitRes(), 'pv-float');
   assert.equal(calls.length, 1, '應反擊 1 次');
   assert.equal(calls[0].defender, m, '反擊目標是攻擊者');
-  // Lv.1：50 + 每級 5 ＝ 55% 普攻傷害 → aCfg.atk = 1000 × 55%
-  assert.equal(calls[0].aCfg.atk, 550);
+  // Lv.1 的 T1 pct → aCfg.atk = 普攻 1000 × pct%
+  assert.equal(calls[0].aCfg.atk, 1000 * pctOf('counter', 1, 1) / 100);
 
   c.G.player.skills2.levels.counter = [10, 1, 10, 0, 0, 0, 0];
   c.G.player.loadout = ['sg:counter']; // 主動型被動：裝配技能列才生效
   c.skills2OnPlayerDamaged(m, p, 50, false, hitRes(), 'pv-float');
-  // T1 Lv.10＝50+5×10＝100，＋T3 Lv.10＝30+5×10＝80 → 180%
-  assert.equal(calls[1].aCfg.atk, 1800);
+  // T1 Lv.10＋T3 Lv.10 的 pct 相加
+  assert.equal(calls[1].aCfg.atk, 1000 * (pctOf('counter', 1, 10) + pctOf('counter', 3, 10)) / 100);
 });
 
 test('反擊 T1：機率未命中或未受傷（閃避/無敵）不反擊', () => {
@@ -242,8 +245,8 @@ test('反擊盾 T4：觸發反擊時回復最大生命比例的護盾（每次�
   const p = playerEnt(AMPLE_MP);
   const m = enemy(1e9, 40, 0);
   c.skills2OnPlayerDamaged(m, p, 50, false, hitRes(), 'pv-float');
-  // Lv.1＝最大生命 1.1%（1 + 每級 0.1）→ 11（護盾效率未給＝0）
-  assert.equal(p.shield, 11);
+  // Lv.1＝最大生命 × T4 pct%（護盾效率未給＝0）
+  assert.equal(p.shield, 1000 * pctOf('counter', 4, 1) / 100);
 });
 
 test('破甲擊 T5：格擋機率上破甲，疊層×單層值、上限 4 層、疊層重置時間', () => {
@@ -303,8 +306,8 @@ test('狂化反殺 T7：每次反擊額外反擊範圍內隨機 2 個其他敵�
   assert.equal(calls.length, 3, '本體 1 次＋反殺 2 個目標');
   const sprayed = calls.slice(1).map((x) => x.defender);
   assert.ok(sprayed.indexOf(m2) >= 0 && sprayed.indexOf(m3) >= 0, '反殺打向攻擊者以外的敵人');
-  // 反殺傷害＝55%＋強化反擊（T3 Lv.1＝35）→ 90%
-  assert.equal(calls[1].aCfg.atk, 900);
+  // 反殺傷害＝T1＋強化反擊 T3（皆 Lv.1）
+  assert.equal(calls[1].aCfg.atk, 1000 * (pctOf('counter', 1, 1) + pctOf('counter', 3, 1)) / 100);
 });
 
 /* ---- 3.5) 最高階基本費＋T6／T7 追加費 ---- */
@@ -322,7 +325,7 @@ test('反擊法力：七階都取最高已學習階，包含強化反擊，不�
     assert.equal(c.skills2TierTriggerMp('counter',tier),cost);
     c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
     assert.equal(calls.length,1,'每階都能用恰好基本費反擊'); assert.equal(p.mp,0);
-    if(tier>=3)assert.equal(p.shield,11,'護盾包含於基本費');
+    if(tier>=3)assert.equal(p.shield,1000*pctOf('counter',4,1)/100,'護盾包含於基本費');
     c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float'); assert.equal(calls.length,1);
   }
   const c=loadContext();c.SKILLS2.counter.tiers[6].cost=0;
@@ -335,47 +338,51 @@ test('反擊法力：三個超神各取本列消耗，未觸發超神效果也�
     c.G.player.skills2.ult={counter:{pick,lv:1}};
     const cost=c.SKILLS2.counter.ult[pick].cost;
     assert.equal(c.skills2PassiveMinMp('counter'),cost);
-    assert.equal(c.skills2PassiveMinMp('counter',Array(7).fill(10),{}),100,'UI 空超神快照不能偷讀 G');
+    const t7=c.skills2TierManaCost('counter',6);   // 沒有超神時取最高已學習階（第 7 階）
+    assert.equal(c.skills2PassiveMinMp('counter',Array(7).fill(10),{}),t7,'UI 空超神快照不能偷讀 G');
     assert.equal(c.skills2PassiveMinMp('counter',Array(7).fill(10),{counter:{pick,lv:1}}),cost);
     c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
     assert.equal(calls.length,1); assert.equal(p.mp,1000-cost);
     p.mp=cost-1;c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
     assert.equal(calls.length,1);assert.equal(p.mp,cost-1);
-    c.G.player.skills2.levels.counter[0]=9;assert.equal(c.skills2PassiveMinMp('counter'),100);
+    // 超神失效（塔層未達選項門檻；七階的等級門檻仍滿足）→ 退回最高已學階（T7）
+    c.G.player.level=600;c.G.tower={highest:0};assert.equal(c.skills2PassiveMinMp('counter'),t7);
   }
 });
 test('反擊法力：受擊與招架各付基本費，破甲及反擊盾不額外扣；不足不可退回低階',()=>{
-  const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,[1,1,1,1,1,0,0],120);
+  const c=loadContext(),B=c.skills2TierManaCost('counter',4),calls=stubHits(c),{p,m}=setupCounter(c,[1,1,1,1,1,0,0],2*B);   // B＝最高已學階（T5）基本費
   c.chance=()=>true;
   c.skills2OnPlayerDamaged(m,p,30,true,hitRes(),'pv-float');
-  assert.equal(calls.length,2);assert.equal(p.mp,0);assert.equal(p.shield,11);assert.equal(c.buffVal(m,'sgDefBrk'),15);
-  const low=playerEnt(59),other=enemy(1e9,40,0);
+  assert.equal(calls.length,2);assert.equal(p.mp,0);assert.equal(p.shield,1000*pctOf('counter',4,1)/100);assert.equal(c.buffVal(m,'sgDefBrk'),table.fx('counter',5,'def'));
+  const low=playerEnt(B-1),other=enemy(1e9,40,0);
   c.skills2OnPlayerDamaged(other,low,30,true,hitRes(),'pv-float');
-  assert.equal(calls.length,2);assert.equal(low.mp,59);assert.equal(low.shield,0);assert.equal(c.buffVal(other,'sgDefBrk'),0);
-  const exact=playerEnt(60);c.skills2OnPlayerDamaged(other,exact,30,true,hitRes(),'pv-float');
+  assert.equal(calls.length,2);assert.equal(low.mp,B-1);assert.equal(low.shield,0);assert.equal(c.buffVal(other,'sgDefBrk'),0);
+  const exact=playerEnt(B);c.skills2OnPlayerDamaged(other,exact,30,true,hitRes(),'pv-float');
   assert.equal(calls.length,3,'只夠付一次時，另一來源不能免費反擊');assert.equal(exact.mp,0);
 });
-test('反擊法力：基本 300 加二次反擊 80 加狂化反殺 100，追加斬擊不重收基本費',()=>{
-  const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,Array(7).fill(10),480);
+test('反擊法力：超神基本費加二次反擊與狂化反殺追加費，追加斬擊不重收基本費',()=>{
+  const c0=loadContext(),U=c0.skills2TierManaCost('counter',0,'warGodBody'),E6=c0.skills2TierTriggerMp('counter',5),E7=c0.skills2TierTriggerMp('counter',6);
+  const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,Array(7).fill(10),U+E6+E7);
   c.G.player.skills2.ult={counter:{pick:2,lv:1}}; c.chance=()=>true;
   c.SKILLS2.counter.tiers[5].fx.count=2;c.SKILLS2.counter.tiers[6].fx.count=2;
   const others=[enemy(1e9,50,0),enemy(1e9,60,0)]; c.combatFieldEnemies=()=>[m,...others];
   c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
   assert.equal(calls.length,5,'本體＋二次反擊兩刀＋一次反殺兩個目標');assert.equal(p.mp,0);
-  assert.equal(calls.filter(x=>x.defender===m).length,3);assert.equal(p.shield,20);
+  assert.equal(calls.filter(x=>x.defender===m).length,3);assert.equal(p.shield,1000*pctOf('counter',4,10)/100);
 });
 test('反擊法力：T6／T7 只在成功追加時額外付費，不足保留本體；反殺每次觸發各扣一次',()=>{
-  for(const mp of [179,180,280,380]){
+  const c0=loadContext(),B=c0.skills2TierManaCost('counter',6),E6=c0.skills2TierTriggerMp('counter',5),E7=c0.skills2TierTriggerMp('counter',6);
+  for(const mp of [B+E6-1,B+E6,B+E6+E7,B+E6+2*E7]){
     const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,Array(7).fill(1),mp);
     c.chance=()=>true;c.SKILLS2.counter.tiers[5].fx.count=1;
     const other=enemy(1e9,50,0);c.combatFieldEnemies=()=>[m,other];
     c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
-    const extra=mp>=180?1:0, splash=mp>=380?2:mp>=280?1:0;
-    assert.equal(calls.length,1+extra+splash);assert.equal(p.mp,mp-100-extra*80-splash*100);
+    const extra=mp>=B+E6?1:0, splash=mp>=B+E6+2*E7?2:mp>=B+E6+E7?1:0;
+    assert.equal(calls.length,1+extra+splash);assert.equal(p.mp,mp-B-extra*E6-splash*E7);
   }
-  const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,Array(7).fill(1),500);
+  const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,Array(7).fill(1),5*B);
   c.skills2OnPlayerDamaged(m,p,50,false,hitRes(),'pv-float');
-  assert.equal(calls.length,1);assert.equal(p.mp,400,'T6 未擲中且 T7 無其他目標，僅扣基本 100');
+  assert.equal(calls.length,1);assert.equal(p.mp,4*B,'T6 未擲中且 T7 無其他目標，僅扣基本費');
 });
 test('反擊法力：未觸發、死亡目標、卸下不扣費；GM 鎖魔仍可反擊',()=>{
   const c=loadContext(),calls=stubHits(c),{p,m}=setupCounter(c,[1,1,1,0,0,0,0],20);
@@ -422,18 +429,18 @@ test('嗜血狂怒：施放進入狂怒（RT＋增益＋冷卻＋扣魔），各
   assert.equal(p.mp, AMPLE_MP - c.SKILLS2.bloodrage.tiers[6].cost, '扣掉第七階的施法消耗');
   assert.ok(p.skillCds['sg:bloodrage'] > 0, '寫入冷卻');
   assert.ok(c.skill2RageActive(), '進入狂怒');
-  // Lv.10 攻速 20+2×10＝40% → 乘算因子 1.40
-  assert.ok(Math.abs(c.skill2AspdFactor(p) - 1.4) < 1e-9, '攻速乘算（sgBloodrage 增益）');
-  // 爆傷（T2）與反震（T5）：各 1.40 倍
-  assert.ok(Math.abs(c.skill2RageCritDmgFactor() - 1.4) < 1e-9);
-  assert.ok(Math.abs(c.skill2RageThornsFactor() - 1.4) < 1e-9);
-  // 總傷（T3 40%）×血飲（T6 30+3×10＝60%）；滿血無盛宴加成
-  assert.ok(Math.abs(c.skill2RageDamageMultiplier(p) - 1.4 * 1.6) < 1e-9);
-  // 狂血盛宴（T7）：失血 50% → 每 1% 加 1+0.1×10＝2% → ×(1+100%)
+  const f = (tier) => 1 + pctOf('bloodrage', tier, 10) / 100;   // Lv.10 各階乘算因子
+  assert.ok(Math.abs(c.skill2AspdFactor(p) - f(1)) < 1e-9, '攻速乘算（sgBloodrage 增益）');
+  // 爆傷（T2）與反震（T5）
+  assert.ok(Math.abs(c.skill2RageCritDmgFactor() - f(2)) < 1e-9);
+  assert.ok(Math.abs(c.skill2RageThornsFactor() - f(5)) < 1e-9);
+  // 總傷（T3）×血飲（T6）；滿血無盛宴加成
+  assert.ok(Math.abs(c.skill2RageDamageMultiplier(p) - f(3) * f(6)) < 1e-9);
+  // 狂血盛宴（T7）：失血 50% → 每 1% 加 T7 pct%
   p.hp = 500;
-  assert.ok(Math.abs(c.skill2RageDamageMultiplier(p) - 1.4 * 1.6 * 2) < 1e-9);
-  // 連擊（T4）：0.5+0.1×10＝1.5
-  assert.ok(Math.abs(c.skill2ComboBonus() - 1.5) < 1e-9);
+  assert.ok(Math.abs(c.skill2RageDamageMultiplier(p) - f(3) * f(6) * (1 + 50 * pctOf('bloodrage', 7, 10) / 100)) < 1e-9);
+  // 連擊（T4）：add＋addPer×10
+  assert.ok(Math.abs(c.skill2ComboBonus() - table.fx('bloodrage', 4, 'add', 10)) < 1e-9);
   // 到期：全部歸位
   c.GT = 100;
   c.tickSkill2(0.1, { pEnt: p, getEnemies: () => [m], floatSel: 'mv-float', onDeaths() {} });
@@ -507,16 +514,17 @@ test('血飲術：狂怒期間敵人受傷→自身扣血（穿護盾）；GM �
   c.castSkill2(p, [m], 'bloodrage', 'mv-float');
   p.shield = 500;
   c.skills2OnEnemyDamaged(m, 12345);
-  // 自身損失最大生命 1% → 10；護盾不動（直接扣血）
-  assert.equal(p.hp, 990);
+  // 自身損失最大生命 × T6 self%；護盾不動（直接扣血）
+  const drained = 1000 - 1000 * table.fx('bloodrage', 6, 'self') / 100;
+  assert.equal(p.hp, drained);
   assert.equal(p.shield, 500, '不可被護盾吸收');
   // 超出 80 米（80×10px=800）不觸發
   const far = enemy(1e9, 5000, 0);
   c.skills2OnEnemyDamaged(far, 100);
-  assert.equal(p.hp, 990, '超遠敵人受傷不反噬');
+  assert.equal(p.hp, drained, '超遠敵人受傷不反噬');
   // GM 鎖血：最低鎖 1
   c.GM_TEST = { god: true };
-  p.hp = 5;
+  p.hp = (1000 - drained) / 2;   // 剩餘生命低於一次反噬量 → 不鎖血會歸零
   c.skills2OnEnemyDamaged(m, 100);
   assert.equal(p.hp, 1);
   // 狂怒未啟用（T6 未投資）時不反噬

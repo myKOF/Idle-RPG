@@ -16,6 +16,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+const table = require('./helpers/skill-table.cjs');   // 超神倍率讀 Skills2.csv（使用者會在 Excel 調整）
 const M = 10; // 1 米 ＝ 10 個戰場單位（bfMeterPx）
 
 function loadContext() {
@@ -56,7 +57,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 function stubHits(c) {
   const calls = [];
@@ -158,13 +160,12 @@ test('第十二批的三個超神進化都在群組表上，且說明模板的�
   });
 });
 
-test('兩個群組各有一個【天穹崩裂】：只有風刃那一個會把技能改為被動', () => {
+test('風刃【skyCollapse】與暴風屏障【天穹崩裂】：只有風刃那一個會把技能改為被動', () => {
+  /* 風刃那一個已由使用者改名（現為【風之痕】），兩者以 id 區分，不依名稱查表。 */
   const c = loadContext();
-  const windId = c.sgUltDefs('windblade').filter((u) => u.name === '天穹崩裂')[0].id;
-  const stormId = c.sgUltDefs('stormbarrier').filter((u) => u.name === '天穹崩裂')[0].id;
-  assert.equal(windId, 'skyCollapse');
-  assert.equal(stormId, 'skyfallStars');
-  assert.notEqual(windId, stormId, '同名的兩個選項必須是不同的 id');
+  const windId = 'skyCollapse', stormId = 'skyfallStars';
+  assert.ok(c.sgUltDefs('windblade').some((u) => u.id === windId));
+  assert.ok(c.sgUltDefs('stormbarrier').some((u) => u.id === stormId));
   maxLevels(c, 'windblade'); maxLevels(c, 'stormbarrier');
   equip(c, 'windblade');
   setUlt(c, 'windblade', 'skyCollapse', 1);
@@ -232,17 +233,18 @@ test('【風之壁】：屏障作用中防禦 ×1.2，且乘在 defUp 之外（�
   assert.equal(wall.c.skill2DefFactor(wall.p), 1, '屏障結束後回到 1');
   // 掛點：combat.js 的我方防禦唯一出口，且與 defUp 相乘而不是覆寫
   const combat = fs.readFileSync(path.join(root, 'js/combat.js'), 'utf8');
-  assert.match(combat, /var defMul = \(1 \+ buffVal\(pEnt, 'defUp'\) \/ 100\) \*/);
+  assert.match(combat, /var defMul = Math\.max\(0\.1, 1 \+ \(buffVal\(pEnt, 'defUp'\) - buffVal\(pEnt, 'defDown'\)\) \/ 100\) \*/);
   assert.match(combat, /skill2DefFactor\(pEnt\)/);
 });
 
-test('【風暴核心】：【暴風神體】的持續時間 ×1.5', () => {
+const CORE = () => 1 + loadContext().PASSIVE_POOL.stormbarrierCore.fx.stormGodSecPct / 100;   // 風暴核心倍率讀傳奇表（曾為 ×1.5）
+test('【風暴核心】：【暴風神體】的持續時間依傳奇表延長', () => {
   const base = castBarrier({});
   const core = castBarrier({ legendary: ['stormbarrierCore'] });
   const baseDur = base.p.buffs.sgStormGod.until - base.c.GT;
   const coreDur = core.p.buffs.sgStormGod.until - core.c.GT;
   assert.ok(baseDur > 0);
-  assert.ok(Math.abs(coreDur - baseDur * 1.5) < 1e-9);
+  assert.ok(Math.abs(coreDur - baseDur * CORE()) < 1e-9);
 });
 
 /* ===========================================================================
@@ -254,20 +256,21 @@ test('【瓦爾格之力】：神體的持續時間、傷害減免與風系乘�
   const ult = castBarrier({ ult: 'valgrForce', ultLv: 1 });
   const baseDur = base.p.buffs.sgStormGod.until - base.c.GT;
   const ultDur = ult.p.buffs.sgStormGod.until - ult.c.GT;
-  assert.ok(Math.abs(ultDur - baseDur * 1.55) < 1e-9, '持續時間 +55%（Lv.1 ＝ 50＋5×1）');
-  assert.ok(Math.abs(ult.p.buffs.sgStormGod.val - base.p.buffs.sgStormGod.val - 0.2) < 1e-9,
-    '傷害減免再 +0.2%（Lv.1 ＝ 0.1＋0.1×1）');
+  const V = k => table.fx('stormbarrier', 'valgrForce', k, 1);   // Lv.1 表定值
+  assert.ok(Math.abs(ultDur - baseDur * (1 + V('sec') / 100)) < 1e-9, '持續時間 +sec%');
+  assert.ok(Math.abs(ult.p.buffs.sgStormGod.val - base.p.buffs.sgStormGod.val - V('red')) < 1e-9,
+    '傷害減免再 +red%');
   const baseAmp = base.c.skill2WindAmpACfg({}, base.p).skillElemAmp.wind;
   const ultAmp = ult.c.skill2WindAmpACfg({}, ult.p).skillElemAmp.wind;
-  assert.ok(Math.abs(ultAmp - baseAmp * 1.55) < 1e-9, '風系傷害是獨立乘區（×1.55），不與第 7 階的百分點相加');
+  assert.ok(Math.abs(ultAmp - baseAmp * (1 + V('pct') / 100)) < 1e-9, '風系傷害是獨立乘區，不與第 7 階的百分點相加');
 });
 
-test('【風暴核心】與【瓦爾格之力】的兩個 +50% 相乘，不相加', () => {
+test('【風暴核心】與【瓦爾格之力】的持續時間加成相乘，不相加', () => {
   const base = castBarrier({});
   const both = castBarrier({ legendary: ['stormbarrierCore'], ult: 'valgrForce', ultLv: 1 });
   const baseDur = base.p.buffs.sgStormGod.until - base.c.GT;
   const bothDur = both.p.buffs.sgStormGod.until - both.c.GT;
-  assert.ok(Math.abs(bothDur - baseDur * 1.5 * 1.55) < 1e-9);
+  assert.ok(Math.abs(bothDur - baseDur * CORE() * (1 + table.fx('stormbarrier', 'valgrForce', 'sec', 1) / 100)) < 1e-9);
 });
 
 test('【天穹崩裂】：每 2 秒落下召喚星體，三種形態都出得來', () => {

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-orb-glow-frost",
+  "groups": [
+    {
+      "id": "boss-lich-orb-glow-frost",
+      "name": "boss-lich-orb-glow-frost",
+      "layerIds": [
+        "halo",
+        "core",
+        "motes",
+        "wisp"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-orb-glow-frost"
+  ]
+}

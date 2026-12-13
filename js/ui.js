@@ -2085,14 +2085,20 @@ function isPerfModeEnabled() {
   return UI_PERF_MODE;
 }
 
+/* 自動降載（js/auto-perf.js）：玩家沒開效能模式、畫面持續吃緊時，渲染器暫時套用效能模式。
+   按鈕用 .is-auto 標示，提示文字說明是暫時的、點下去會改成固定開啟。 */
+function perfAutoActive() {
+  return !UI_PERF_MODE && typeof BattleRenderer !== 'undefined' && !!BattleRenderer.autoPerfActive && BattleRenderer.autoPerfActive();
+}
+
 function updatePerfToggleButton() {
   var btn = $id('btn-toggle-perf');
   if (!btn) return;
+  var auto = perfAutoActive();
   btn.classList.toggle('is-on', UI_PERF_MODE);
-  btn.setAttribute('data-tt-title', UI_PERF_MODE ? '效能模式：開' : '效能模式：關');
-  btn.setAttribute('data-tt-desc', UI_PERF_MODE
-    ? '已降低同屏特效數量與密度，適合電腦較吃力時使用（點擊恢復一般畫質）'
-    : '一般畫質（點擊切換為效能模式：減少同屏特效，畫面較簡潔但更流暢）');
+  btn.classList.toggle('is-auto', auto);
+  btn.setAttribute('data-tt-title', UI_PERF_MODE ? STR(2662) : auto ? STR(2666) : STR(2663));
+  btn.setAttribute('data-tt-desc', UI_PERF_MODE ? STR(2664) : auto ? STR(2667) : STR(2665));
   if (typeof refreshOpenStatTooltip === 'function') refreshOpenStatTooltip();
 }
 
@@ -2147,8 +2153,12 @@ function perfHintTick() {
       perfHintLast = now;
       var btn = $id('btn-toggle-perf');
       if (btn) {
+        /* 自動降載的開／關由渲染器決定，這裡每秒對一次按鈕外觀。
+           降載中不閃爍提示：畫面已經在降載了，再閃會讓玩家以為還沒處理。 */
+        var auto = perfAutoActive();
+        if (btn.classList.contains('is-auto') !== auto) updatePerfToggleButton();
         var low = false;
-        if (!UI_PERF_MODE && perfHintSamples.length >= PERF_HINT_WINDOW) {
+        if (!UI_PERF_MODE && !auto && perfHintSamples.length >= PERF_HINT_WINDOW) {
           var sum = 0;
           for (var i = 0; i < perfHintSamples.length; i++) sum += perfHintSamples[i];
           low = sum / perfHintSamples.length < PERF_HINT_FPS;
@@ -2168,7 +2178,7 @@ function setPerfModeEnabled(enabled, quiet) {
   try { localStorage.setItem('setting_perf_mode', UI_PERF_MODE ? '1' : '0'); } catch (e) {}
   applyPerfMode();
   if (!quiet && typeof blog === 'function') {
-    blog(UI_PERF_MODE ? '⚡ 已開啟效能模式（減少同屏特效）' : '⚡ 已關閉效能模式', 'info');
+    blog(UI_PERF_MODE ? STR(2668) : STR(2669), 'info');
   }
 }
 

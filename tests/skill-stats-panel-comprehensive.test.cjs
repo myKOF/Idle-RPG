@@ -50,7 +50,9 @@ function setupTestEnv() {
     bfPos: function(e) { return { x: e.x || 0, y: e.y || 0 }; },
     bfMeterPx: function(m) { return m * 20; },
     bfDistancePx: function() { return 10; },
-    bfLiveList: function(list) { return (list || []).filter(function(e) { return e && e.hp > 0; }); }
+    bfLiveList: function(list) { return (list || []).filter(function(e) { return e && e.hp > 0; }); },
+    /* DoT 每跳後來改經 formula.js 的減傷（tickStatuses）；這支測試驗的是來源歸屬，木樁不帶防禦，減傷視為原值。 */
+    dotDamageAfterMitigation: function(amount) { return Number(amount) || 0; }
   };
   ctx.self = ctx;
   ctx.window = ctx;

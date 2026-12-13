@@ -151,7 +151,9 @@ test('PROJ-9 VFX Runtime 拿到的是畫面座標：ctx 用 screen* 版本、gro
     screenPosOf: (id) => ({ x: 1, y: 2, id }), screenFootOf: (id) => ({ x: 3, y: 4, id }),
     screenMuzzle: () => ({ x: 5, y: 6 }), posOf() { throw new Error('Preset 不可拿地面平面座標'); },
     footOf() { throw new Error('Preset 不可拿地面平面座標'); }, playerMuzzle() { throw new Error('Preset 不可拿地面平面座標'); },
-    projectileTargetPoint: () => ({ x: 10, y: 100 })
+    projectileTargetPoint: () => ({ x: 10, y: 100 }),
+    /* boot 後來一併交給 Runtime 的掛勾：落雷起點、受擊框、體型縮放；不在本條驗證範圍 */
+    skyEntryPoint: () => null, entityBodyBox: () => null, bodyScaleOfEntity: () => null
   };
   vm.createContext(c);
   vm.runInContext('var GROUND_Y_SCALE = ' + K0 + ';' + extractFunction(renderer, 'groundToScreenY') + ';' +

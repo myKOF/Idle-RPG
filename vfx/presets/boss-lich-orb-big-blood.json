@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "id": "boss-lich-orb-big-blood",
+  "duration": 0.7,
+  "loop": true,
+  "layers": [
+    {
+      "id": "glow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "zIndex": 0,
+      "scale": {
+        "x": 0.2734,
+        "y": 0.2734
+      },
+      "alpha": 0.7,
+      "tint": "#e0244f",
+      "blendMode": "add",
+      "duration": 0.7,
+      "alphaOverLife": [
+        [
+          0,
+          0.8
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.8
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.95
+        ],
+        [
+          0.5,
+          1.08
+        ],
+        [
+          1,
+          0.95
+        ]
+      ]
+    },
+    {
+      "id": "shell",
+      "type": "sprite",
+      "assetId": "light-masks-1.0/default/circle_a_noise.png",
+      "zIndex": 1,
+      "scale": {
+        "x": 0.1367,
+        "y": 0.1367
+      },
+      "alpha": 0.75,
+      "tint": "#6e0a24",
+      "blendMode": "add",
+      "duration": 0.7,
+      "rotationOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          3.1416
+        ]
+      ]
+    },
+    {
+      "id": "swirl",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/twirl_01.png",
+      "zIndex": 2,
+      "scale": {
+        "x": 0.1563,
+        "y": 0.1563
+      },
+      "alpha": 0.85,
+      "tint": "#ff6f9a",
+      "blendMode": "add",
+      "duration": 0.7,
+      "rotationOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          -6.2832
+        ]
+      ]
+    },
+    {
+      "id": "core",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 4,
+      "scale": {
+        "x": 0.0781,
+        "y": 0.0781
+      },
+      "alpha": 1,
+      "tint": "#fff0f4",
+      "blendMode": "add",
+      "duration": 0.7,
+      "scaleOverLife": [
+        [
+          0,
+          0.95
+        ],
+        [
+          0.5,
+          1.1
+        ],
+        [
+          1,
+          0.95
+        ]
+      ]
+    },
+    {
+      "id": "orbit",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 3,
+      "alpha": 1,
+      "tint": "#ffc2d2",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 24
+      },
+      "lifetime": [
+        0.4,
+        0.6
+      ],
+      "spawn": {
+        "radius": 34,
+        "shape": "circle"
+      },
+      "speed": [
+        0,
+        0
+      ],
+      "radialSpeed": -10,
+      "orbitalSpeed": 7.5398,
+      "startScale": [
+        0.0098,
+        0.0176
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.3,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "trail",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "zIndex": 1,
+      "alpha": 0.6,
+      "tint": "#e0244f",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 70
+      },
+      "lifetime": [
+        0.3,
+        0.5
+      ],
+      "spawn": {
+        "radius": 12,
+        "shape": "circle"
+      },
+      "speed": [
+        0,
+        16
+      ],
+      "direction": 180,
+      "spread": 80,
+      "startScale": [
+        0.0664,
+        0.1016
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0.9
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0.25
+        ]
+      ]
+    },
+    {
+      "id": "haze",
+      "type": "particle",
+      "assetId": "new_materials/smoke/smoke3_11.png",
+      "zIndex": 0,
+      "alpha": 0.45,
+      "tint": "#33040f",
+      "blendMode": "normal",
+      "emission": {
+        "mode": "rate",
+        "rate": 30
+      },
+      "lifetime": [
+        0.5,
+        0.9
+      ],
+      "spawn": {
+        "radius": 14,
+        "shape": "circle"
+      },
+      "speed": [
+        0,
+        12
+      ],
+      "direction": 180,
+      "spread": 120,
+      "startScale": [
+        0.0781,
+        0.1172
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0.8
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.7
+        ],
+        [
+          1,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "ghostfire",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/star_08.png",
+      "zIndex": 3,
+      "alpha": 0.9,
+      "tint": "#d7a0ff",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 14
+      },
+      "lifetime": [
+        0.35,
+        0.6
+      ],
+      "spawn": {
+        "radius": 18,
+        "shape": "circle"
+      },
+      "speed": [
+        20,
+        60
+      ],
+      "direction": 180,
+      "spread": 140,
+      "startScale": [
+        0.0117,
+        0.0195
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 40
+    },
+    "shape": "circle"
+  }
+}

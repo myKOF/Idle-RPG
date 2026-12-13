@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-orb-big-frost",
+  "groups": [
+    {
+      "id": "boss-lich-orb-big-frost",
+      "name": "boss-lich-orb-big-frost",
+      "layerIds": [
+        "glow",
+        "shell",
+        "swirl",
+        "core",
+        "orbit",
+        "trail",
+        "haze",
+        "ghostfire"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-orb-big-frost"
+  ]
+}

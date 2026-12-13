@@ -24,7 +24,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} ≠ ${b}`);
 
 function visualSetup(roles) {
   const c=createEngine({seed:9}).boot(null).ctx;
-  c.G.player.level=1000;c.G.player.skills2={levels:{windblade:Array(7).fill(10)},ult:{windblade:{pick:1,lv:1}}};
+  c.G.player.level=1000;c.G.tower.highest=999;/* 超神有塔層解鎖門檻 */c.G.player.skills2={levels:{windblade:Array(7).fill(10)},ult:{windblade:{pick:1,lv:1}}};
   const stats=h.loadContext().BASE_STATS;
   c.G.player.loadout=['sg:windblade'];c.getStats=()=>stats;
   const p=h.playerEnt(),m=h.enemy(1e15,0,200,'target');p.mp=10000;p.pos={x:0,y:0};p._lockTarget=m;
@@ -34,15 +34,15 @@ function visualSetup(roles) {
   return {c,p,m,initial:c.shimDrainUrgentVisualEvents()};
 }
 
-test('嵐之山觸發欄：直射小刃讀子彈與命中、沿途風爆讀超神觸發、本體保持原欄',()=>{
+test('嵐之山觸發欄：直射小刃讀子彈與命中、本體保持原欄；第六階不再產生沿途風爆',()=>{
   const s=visualSetup();
   assert.equal(s.initial.filter(e=>e.variant==='wind-blade'&&e.fxKind==='projectile').length,8);
   for(const e of s.initial.filter(e=>e.variant==='wind-blade'&&e.fxKind==='projectile'))
     assert.equal(e.vfx.projectile,s.c.sgVfxRoles('windblade').projectile);
   h.advance(s.c,s.p,[s.m],.6);
+  /* 2026-10-20 使用者改版（8f76bb42）：第六階【狂風碎裂】只在命中時施加減速，不再產生沿途脈衝。 */
   const pulses=s.c.shimDrainUrgentVisualEvents().filter(e=>e.variant==='wind-burst');
-  assert.ok(pulses.length>0,'沿途雙圓環仍由第六階脈衝機制產生');
-  for(const e of pulses)assert.equal(e.vfx.attack,'burst-wind-09','嵐之山觸發特效覆寫風爆外觀');
+  assert.equal(pulses.length,0,'第六階不再產生沿途風爆');
   // 直接驗證直射小刃的共用發射入口，隔離其他刃與沿途脈衝。
   s.c.SKILL2_RT.projectiles=[];s.c.SKILL2_RT.grounds=[];
   const geom=s.c.sgWindbladeGeom(s.c.SKILLS2.windblade,s.c.skills2Levels('windblade'),{});
@@ -101,10 +101,10 @@ test('嵐之山正式Worker→Runtime：兩組件共用位置／航向／尺寸�
   rt.destroy();assert.ok(bodyNodes().every(n=>!n.alive));
 });
 
-test('嵐之山風爆：觸發留白只停外觀、不停傷害；未選嵐之山與跨技能借用保持第六階',()=>{
+test('嵐之山觸發留白只停外觀、不停傷害；風爆外觀的跨技能借用保持第六階',()=>{
   const s=visualSetup({});h.advance(s.c,s.p,[s.m],1);
   const events=s.c.shimDrainUrgentVisualEvents(),pulses=events.filter(e=>e.variant==='wind-burst');
-  assert.ok(pulses.length>0);for(const e of pulses)assert.equal(e.vfx.attack,undefined);
+  assert.equal(pulses.length,0,'第六階不再產生沿途風爆（10-20 改版）');
   assert.ok(s.m.hp<1e15);assert.equal(s.c.sgWindbladePulseAttack('vacuumslash'),'burst-wind');
   s.c.G.player.skills2.ult.windblade=null;
   assert.equal(s.c.sgWindbladePulseAttack('windblade'),'burst-wind');
@@ -206,9 +206,9 @@ test('嵐之山：回復比例由配置驅動，滿血溢出交給既有獨立�
   assert.match(u.desc,/回復最大生命 \{healPct\}% 的生命值/);
 });
 
-test('正式Worker：大小刃／沿途脈衝皆使用加權雙屬性；事件尺寸數量正常且實際擊殺回血',()=>{
+test('正式Worker：大小刃皆使用加權雙屬性；事件尺寸數量正常且實際擊殺回血',()=>{
   const c=createEngine({seed:9}).boot(null).ctx;
-  c.G.player.level=1000;c.G.player.skills2={levels:{windblade:Array(7).fill(10)},ult:{windblade:{pick:1,lv:1}}};c.G.player.loadout=['sg:windblade'];
+  c.G.player.level=1000;c.G.tower.highest=999;/* 超神有塔層解鎖門檻 */c.G.player.skills2={levels:{windblade:Array(7).fill(10)},ult:{windblade:{pick:1,lv:1}}};c.G.player.loadout=['sg:windblade'];
   const stats={...h.loadContext().BASE_STATS,elemDmgUp:{wind:800,earth:500}};
   c.getStats=()=>stats;
   const p=h.playerEnt();p.hp=1000;p.mp=10000;p.pos={x:0,y:0};
@@ -220,7 +220,11 @@ test('正式Worker：大小刃／沿途脈衝皆使用加權雙屬性；事件�
   const calls=[],resolve=c.resolveHit;
   c.resolveHit=(a,b,cfg,def)=>{calls.push(cfg);return resolve(a,b,cfg,def);};
   h.advance(c,p,[m],1.5);
-  for(const damage of [5850,3510,2925])assert.ok(calls.some(a=>Math.abs(a.atk-damage)<1e-8),`本體／小刃／脈衝${damage}須實際命中`);
+  // 第六階 10-20 起不再有沿途脈衝：只剩本體與小刃
+  // 本體走 sgWindbladeBodyDamage（倍率讀表，曾為 5850），小刃＝本體 × 第四階比例
+  const body=c.sgWindbladeBodyDamage(c.SKILLS2.windblade,stats,c.skills2Levels('windblade'),{});
+  const small=body*c.sgVal(c.SKILLS2.windblade.tiers[3].fx,'pct',10)/100;
+  for(const damage of [body,small])assert.ok(calls.some(a=>Math.abs(a.atk-damage)<1e-8),`本體／小刃${damage}須實際命中`);
   for(const cfg of calls){near(cfg.skillElemDmgUpPct,935);near(c.skillElemMixOf(cfg).earth,.4);}
   m.hp=1;p.hp=500;const before=p.hp;
   h.advance(c,p,[m],2);

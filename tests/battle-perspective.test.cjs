@@ -119,7 +119,8 @@ function loadSync(topScaleSrc) {
   const c = {
     Math, Number, isFinite, PIXI: fakePixi,
     S: { app: { stage, renderer: { resolution: 2 } }, sceneRoot, W: 670, H: 731, persp: null, vignette: null },
-    vignetteTexture: () => ({ id: 'flat-vignette' })
+    vignetteTexture: () => ({ id: 'flat-vignette' }),
+    perfMode: false   // 效能模式（含自動降載）會關掉貼圖 MSAA；這裡驗一般模式
   };
   vm.createContext(c);
   let src = renderer;

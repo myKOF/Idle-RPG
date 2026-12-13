@@ -17,7 +17,11 @@ test('火殞石速度降三成後顯示與落地結算共用時間',()=>{
 test('火球本體與分裂共用加速計畫，飛行時間同步縮短',()=>{
  const c=loadSkills2();c.bfPos=()=>({x:300,y:0});c.bfPlayerPos=()=>({x:0,y:0});
  c.bfTravelDistance=()=>300;c.bfTravelSeconds=()=>1.3;c.bfAngleTo=()=>0;
- const p=c.sgFireballProjectilePlan({});assert.equal(p.travelMs,1000);assert.equal(p.speed,300);
+ /* 正式環境 data.js 定義的標準投射物速度；表定「飛行子彈速度」非空時以它取代 ×1.3 的預設加速。 */
+ c.VFX_PROJECTILE_SPEED_CELLS=8.4;
+ const nominal=8.4*c.bfUnit(),configured=c.sgConfiguredFlightSpeed('fireball',1,nominal*c.SG_FIREBALL_SPEED_MULT);
+ const travelMs=Math.round(1300*nominal/configured);
+ const p=c.sgFireballProjectilePlan({});assert.equal(p.travelMs,travelMs);assert.ok(Math.abs(p.speed-300/(travelMs/1000))<1e-9);
  assert.equal(c.SG_FIREBALL_SPEED_MULT,1.3);
 });
 
@@ -27,8 +31,9 @@ test('火球抵達時才產生一次範圍爆破，配置使用核准特效',()=
  c.sgQueueFireballSplitProjectiles=()=>{};
  c.sgFireballProjectileHit({out:{dmg:0},victims:[{hp:0}],blastRadius:60}, {hp:1}, {});
  assert.equal(events.length,1);assert.equal(events[0].area.r,60);assert.equal(events[0].variant,'fire-explosion');
- assert.equal(c.SKILLS2.fireball.tiers[0].vfx.projectile,'proj-fireball-ember');
- assert.equal(c.SKILLS2.fireball.tiers[0].vfx.attack,'hit-fireball-rupture');
+ /* 飛行子彈／攻擊特效由 Skills2 表填（使用者調整）。 */
+ assert.equal(c.SKILLS2.fireball.tiers[0].vfx.projectile,table.row('fireball',1)['飛行子彈']);
+ assert.equal(c.SKILLS2.fireball.tiers[0].vfx.attack,table.row('fireball',1)['攻擊特效']);
  assert.equal(c.SKILLS2.fireball.tiers[6].vfx.projectile,'proj-meteor-inferno');
 });
 
@@ -148,7 +153,11 @@ test('普攻觸發角色動作；飛刀彈射與連鎖不觸發，目標離場�
      延後播放，會在面板把敵人標成垂死之後才到期＝擊殺的那一刀永遠丟掉自己的動作。
      行為層的回歸測試在 tests/ui-worker-events.test.cjs。 */
   assert.match(renderer, /if \(ent\.state === 'gone' && !allowDeadOrigin\) return false;/);
-  assert.doesNotMatch(renderer, /ent\.state === 'dying' \|\| ent\.state === 'gone'/);
+  /* 只看特效目標存活判斷這一段；外框隱藏、延後死亡動畫等其他功能可以照常判斷 dying。 */
+  const liveStart = renderer.indexOf('function vfxTargetLiveForSpec(');
+  const liveCode = renderer.slice(liveStart, renderer.indexOf('\n  function ', renderer.indexOf('function vfxTargetsLive(') + 10));
+  assert.ok(liveStart > 0 && liveCode.includes('allowDeadOrigin'));
+  assert.doesNotMatch(liveCode, /ent\.state === 'dying'/);
 });
 
 test('新版技能的 7 米距離換算為 70 個系統距離單位', () => {
@@ -171,7 +180,9 @@ test('施法距離判定收斂在 skills2CanReach，武技仍是近戰、魔法�
   const skills2 = read('js/skills2.js');
 
   assert.match(skills, /skills2CanReach\(sgId, ent\)/);
-  assert.match(skills2, /var reachable = rawPool\.filter\(function \(e\) \{ return skills2CanReach\(gid, e, lvs\); \}\);/);
+  /* 起手篩選改用 skills2ReachTester（射程只算一次），判定式與 skills2CanReach 同源。 */
+  assert.match(skills2, /var reachTest = defensive \? null : skills2ReachTester\(gid, lvs\);/);
+  assert.match(skills2, /rawPool\.filter\(function \(e\) \{ return reachTest\(e\); \}\)/);
   const knifeStart = skills2.indexOf('function sgCastKnife');
   const galeStart = skills2.indexOf('function sgCastGale');
   assert.ok(knifeStart >= 0 && galeStart > knifeStart);
@@ -556,7 +567,8 @@ test('玩家錨定的領域一律交給狀態：技能不再送 follow-aura，�
   const skills2 = read('js/skills2.js');
   const runtime = read('js/vfx-runtime.js');
   assert.doesNotMatch(skills2, /variant: 'follow-aura'/, '技能不再送 follow-aura 地板事件');
-  assert.match(runtime, /position: footOf\(a\.key\), scaleX: a\.sx, scaleY: a\.sy/, '狀態光環逐幀跟著實體並帶補間後的尺寸');
+  /* auraTransform 先取 footOf，再套補間尺寸（另可加 fitOffset 置中）。 */
+  assert.match(runtime, /var foot = footOf\(a\.key\)[\s\S]{0,80}position: foot, scaleX: a\.sx, scaleY: a\.sy/, '狀態光環逐幀跟著實體並帶補間後的尺寸');
   for (const role of ['slayerDomain', 'venomDomain', 'fireGodBody', 'petrifyDomain', 'gravityDomain', 'waterPrisonDomain', 'abyssDomain']) {
     assert.match(skills2, new RegExp("sgSyncDomainStatus\\([^)]*'" + role + "'"), role + ' 由技能同步成狀態');
   }
@@ -574,7 +586,7 @@ test('雷系三技能的顯示層接線：鏈、天雷、球體場域在 Canvas 
   assert.match(renderer, /spawnBolt\(playerPos\(\), targets\[0\], spec, baseDelay \/ 1000, false, false\);/);
 
   // 落雷術／雷殞天落：天降路徑
-  assert.match(renderer, /if \(spec\.variant === 'thunder-strike'\)/);
+  assert.match(renderer, /if \(spec\.variant === 'thunder-strike'(?: \|\| spec\.variant === 'heaven-tribulation-strike')?\)/);   /* 雷霆天劫共用落雷分支（005746ee） */
   assert.match(renderer, /if \(spec\.variant === 'thunder-fall'\)/);
   assert.match(renderer, /function spawnThunderFall\(spec, targetId, delaySec\)/);
   assert.match(vfx, /s\.variant === 'thunder-strike' \|\| s\.variant === 'thunder-fall'/);
@@ -582,7 +594,7 @@ test('雷系三技能的顯示層接線：鏈、天雷、球體場域在 Canvas 
     'Canvas 落雷應使用紫色雷電主題');
   assert.match(vfx, /spec\.variant === 'thunder-strike'[\s\S]*?c1: '#c084fc'/,
     'DOM 落雷應使用紫色雷電主題');
-  assert.match(renderer, /spawnBolt\(null, id, spec, \(baseDelay \+ ti \* stagger\) \/ 1000, false, true\)/,
+  assert.match(renderer, /spawnBolt\(null, (?:id|boltTarget), spec, \(baseDelay \+ ti \* stagger\) \/ 1000, false, true\)/,
     'Canvas 落雷要走紫色雷電分支');
   assert.match(vfx, /var isPurple = spec\.variant === 'thunder-strike';/,
     'DOM 落雷要將地面衝擊標為紫色');
@@ -721,7 +733,7 @@ test('冰系特效：水流彈的拋物線弧高由模擬層的飛行距離決�
   c.sgConfiguredFlightSpeed=()=>100;c.sgEmitVfx=(g,t,s,e)=>events.push(e);
   for(const distance of [50,200,270]){
    c.sgLaunchWaterball({pEnt:{pos:{x:0,y:0}},target:{pos:{x:distance,y:0}},cfg:{arcM:999,burstR:0}});
-   assert.equal(events.at(-1).arcM,distance/20,'飛行距離一半，忽略舊固定弧高');
+   assert.equal(events.at(-1).arcM,distance/c.bfMeterPx(1)/4,'飛行距離四分之一（f1a433f1 再降一半），忽略舊固定弧高');
   }
 
   // Canvas：弧高換算成世界單位後餵進拋物線
@@ -911,9 +923,10 @@ test('全技能移動與傷害範圍使用連續座標，不以棋盤格逐步�
   const projectileTick = loadSkills2().sgTickFlyingProjectiles.toString();
   const c=loadSkills2();
   const groundMove=[c.sgGroundMove,c.sgGroundChaseStep,c.sgGroundFlyStep,c.sgGroundWanderStep].map(f=>f.toString()).join('\n');
+  /* 切到下一個頂層函式：函式本體內已有 filter(function (enemy) …) 的內嵌函式。 */
   const groundVictims = skills2.slice(
     skills2.indexOf('function sgGroundVictims'),
-    skills2.indexOf('function ', skills2.indexOf('function sgGroundVictims') + 1)
+    skills2.indexOf('\nfunction ', skills2.indexOf('function sgGroundVictims') + 1)
   );
   const orbitStep = skills2.slice(
     skills2.indexOf('function sgOrbitStep'),
@@ -1038,7 +1051,7 @@ test('追蹤風刃不建立綠色方框，且舊事件不會以座標重建跳�
   table.versioned(index,'js/vfx-runtime.js');
   table.versioned(index,'js/skills2.js');
   assert.match(bridge, /WORKER_ASSET_VERSION\s*=\s*'[^']+'/);
-  assert.match(bridge, /workerQuery\s*=\s*\['v=' \+ WORKER_ASSET_VERSION\]/);
+  assert.match(bridge, /(?:workerQuery|query)\s*=\s*\['v=' \+ WORKER_ASSET_VERSION[,\]]/);   /* workerScriptUrl 的查詢陣列第一項 */
   table.versioned(worker,'../skills.js');
   table.versioned(worker,'../skills2.js');
   table.versioned(worker,'../legendary.js');

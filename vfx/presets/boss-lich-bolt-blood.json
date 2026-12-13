@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "id": "boss-lich-bolt-blood",
+  "duration": 0.5,
+  "loop": true,
+  "layers": [
+    {
+      "id": "glow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "zIndex": 0,
+      "scale": {
+        "x": 0.1367,
+        "y": 0.1367
+      },
+      "alpha": 0.7,
+      "tint": "#e0244f",
+      "blendMode": "add",
+      "duration": 0.5,
+      "alphaOverLife": [
+        [
+          0,
+          0.8
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.8
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.95
+        ],
+        [
+          0.5,
+          1.1
+        ],
+        [
+          1,
+          0.95
+        ]
+      ]
+    },
+    {
+      "id": "swirl",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/twirl_01.png",
+      "zIndex": 1,
+      "scale": {
+        "x": 0.0781,
+        "y": 0.0781
+      },
+      "alpha": 0.8,
+      "tint": "#ff6f9a",
+      "blendMode": "add",
+      "duration": 0.5,
+      "rotationOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          6.2832
+        ]
+      ]
+    },
+    {
+      "id": "core",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 3,
+      "scale": {
+        "x": 0.043,
+        "y": 0.043
+      },
+      "alpha": 1,
+      "tint": "#fff0f4",
+      "blendMode": "add",
+      "duration": 0.5
+    },
+    {
+      "id": "trail",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "zIndex": 1,
+      "alpha": 0.6,
+      "tint": "#e0244f",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 60
+      },
+      "lifetime": [
+        0.25,
+        0.4
+      ],
+      "spawn": {
+        "radius": 5,
+        "shape": "circle"
+      },
+      "speed": [
+        0,
+        12
+      ],
+      "direction": 180,
+      "spread": 90,
+      "startScale": [
+        0.0352,
+        0.0547
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0.9
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0.25
+        ]
+      ]
+    },
+    {
+      "id": "haze",
+      "type": "particle",
+      "assetId": "new_materials/smoke/smoke3_11.png",
+      "zIndex": 0,
+      "alpha": 0.4,
+      "tint": "#33040f",
+      "blendMode": "normal",
+      "emission": {
+        "mode": "rate",
+        "rate": 24
+      },
+      "lifetime": [
+        0.4,
+        0.7
+      ],
+      "spawn": {
+        "radius": 7,
+        "shape": "circle"
+      },
+      "speed": [
+        0,
+        10
+      ],
+      "direction": 180,
+      "spread": 120,
+      "startScale": [
+        0.043,
+        0.0664
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0.8
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.7
+        ],
+        [
+          1,
+          1.5
+        ]
+      ]
+    },
+    {
+      "id": "motes",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 2,
+      "alpha": 0.85,
+      "tint": "#d7a0ff",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 18
+      },
+      "lifetime": [
+        0.3,
+        0.5
+      ],
+      "spawn": {
+        "radius": 10,
+        "shape": "circle"
+      },
+      "speed": [
+        10,
+        40
+      ],
+      "direction": 180,
+      "spread": 160,
+      "startScale": [
+        0.0059,
+        0.0117
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 20
+    },
+    "shape": "circle"
+  }
+}

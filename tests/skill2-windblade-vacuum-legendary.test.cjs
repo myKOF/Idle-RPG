@@ -20,6 +20,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+const table = require('./helpers/skill-table.cjs');   // 超神倍率讀 Skills2.csv（使用者會在 Excel 調整）
 const M = 10; // 1 米 ＝ 10 個戰場單位（bfMeterPx）
 
 function loadContext() {
@@ -60,7 +61,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 /* 命中紀錄：resolveHit 是所有「一次攻擊」的唯一出口，因此數這裡就等於數命中。 */
 function stubHits(c) {
@@ -385,13 +387,13 @@ test('【風之痕】：風刃退出主動輪替，受擊時機率產生一道�
   assert.equal(r.blades, 0, '不發射大型風刃');
   assert.equal(r.chasers, 1, '僅一道小型追蹤風刃');
   assert.equal(r.c.SKILL2_RT.projectiles.length, 0);
-  // 傷害＝風刃本體 ×（1＋55%）（Lv.1 ＝ 50＋5×1），乘區收斂在 sgWindbladeBodyDamage
+  // 傷害＝風刃本體 ×（1＋Lv.1 表定 pct%），乘區收斂在 sgWindbladeBodyDamage
   const plain = shot({ noUlt: true });
   const withUlt = r.c.sgWindbladeBodyDamage(r.c.SKILLS2.windblade, r.c.getStats(),
     r.c.skills2Levels('windblade'), {});
   const without = plain.c.sgWindbladeBodyDamage(plain.c.SKILLS2.windblade, plain.c.getStats(),
     plain.c.skills2Levels('windblade'), {});
-  assert.ok(Math.abs(withUlt - without * 1.55) < 1e-6, '這一道的傷害額外 +50%');
+  assert.ok(Math.abs(withUlt - without * (1 + table.fx('windblade', 'skyCollapse', 'pct', 1) / 100)) < 1e-6, '這一道的傷害額外增加表定比例');
   const smallRatio = r.c.sgVal(r.c.SKILLS2.windblade.tiers[3].fx, 'pct', 10) / 100;
   assert.ok(Math.abs(r.c.SKILL2_RT.grounds[0].dmgVal - withUlt * smallRatio) < 1e-6);
   // 風刃自己的傳奇特效也一起吃到
@@ -542,7 +544,7 @@ test('【虛空滅界】舊配置過渡：每2秒自動環繞單道並保留舊�
   assert.equal(off.SKILL2_RT.orbits.length, 0);
 });
 
-test('【時空崩解】：虛空斬不再外擴，改為固定在周圍 12 米，且持續時間 +50%', () => {
+test('【時空崩解】：虛空斬不再外擴，改為固定在周圍 12 米，且持續時間依表延長', () => {
   const base = castVacuum([]);
   const ult = castVacuum([], { ult: 'spacetimeCollapse' });
   const b = base.c.SKILL2_RT.orbits[0];
@@ -550,7 +552,7 @@ test('【時空崩解】：虛空斬不再外擴，改為固定在周圍 12 米�
   assert.ok(b.growPxPerSec > 0, '表定：每秒往外擴大');
   assert.equal(u.growPxPerSec, 0, '改為不擴展');
   assert.equal(u.rings[0].r, 12 * M, '固定在 12 米');
-  assert.equal(u.until - ult.c.GT, 6 * 1.55, '持續時間 +50%（Lv.1 ＝ 50＋5×1）');
+  assert.ok(Math.abs(u.until - ult.c.GT - 6 * (1 + table.fx('vacuumslash', 'spacetimeCollapse', 'pct', 1) / 100)) < 1e-9, '持續時間延長 Lv.1 表定 pct%');
   assert.equal(ult.c.SKILL2_RT.orbits.length, 4, '道數仍由第 7 階決定');
 });
 

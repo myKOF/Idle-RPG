@@ -101,6 +101,24 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss11' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
+    } else if (k === 11) {
+      /* 鐮刀死神：三套材質（第 12、30、48 列） */
+      assert.equal(result[i].name, ['冥府死神', '腐朽死神', '血袍死神'][skin - 1]);
+      assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', null, 5, 1]);
+      assert.deepEqual(result[i].skills.ex, ['e_darkzone', 'e_vampiric']);
+      assert.equal(result[i].img, 'sprites/boss/boss12_reaper' + skinSuffix + '.png');
+      assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss12' + skinSuffix + '.glb');
+      assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
+    } else if (k === 12) {
+      /* 骸骨巫妖（法師）：三套材質（第 13、31、49 列）；遠程魔法，攻擊距離 30 米 */
+      assert.equal(result[i].name, ['骸骨巫妖', '霜骨巫妖', '血咒巫妖'][skin - 1]);
+      assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', 'dark', 30, 1]);
+      assert.deepEqual(result[i].skills.ex, ['e_darkorbs', 'e_curse']);
+      assert.equal(result[i].img, 'sprites/boss/boss13_lich' + skinSuffix + '.png');
+      assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss13' + skinSuffix + '.glb');
+      assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));
     assert.deepEqual(result[i], current[i]);

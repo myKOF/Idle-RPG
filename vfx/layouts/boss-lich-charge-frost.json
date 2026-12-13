@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-charge-frost",
+  "groups": [
+    {
+      "id": "boss-lich-charge-frost",
+      "name": "boss-lich-charge-frost",
+      "layerIds": [
+        "glow",
+        "swirl",
+        "core",
+        "gather",
+        "ghostfire"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-charge-frost"
+  ]
+}

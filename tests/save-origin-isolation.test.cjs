@@ -229,7 +229,8 @@ function loadOriginGate() {
   const context = {
     console, Date, Number, String,
     AUTO_FOLDER_FILE_V2: 'IC_autosave_http-localhost-8341.json',
-    document: { createElement: el, body }
+    // 遮罩優先掛在 #ui-shell（介面縮放容器）；測試沒有這層就退回 body
+    document: { createElement: el, body, getElementById: () => null }
   };
   vm.createContext(context);
   vm.runInContext(originSrc, context, { filename: 'js/save_origin.js' });

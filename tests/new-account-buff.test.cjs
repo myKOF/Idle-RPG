@@ -8,6 +8,8 @@ const { createEngine, EPOCH_MS } = require('../scripts/sim/engine.js');
 const { SCHEMAS, csvParse, readXlsxRows, evalLiteral, extractLiteral } = require('../tools/config_tables.cjs');
 const root = path.resolve(__dirname, '..');
 const plain = x => JSON.parse(JSON.stringify(x));
+/* 天使餘輝持續秒數讀 Status 表（12-04 平衡調整由 7200 改為 14400）。 */
+const DUR = evalLiteral(extractLiteral(fs.readFileSync(path.join(root, 'js/status.js'), 'utf8'), 'STATUS').literal).angelAfterglow.dur;
 function boot(edition = 'full') { return createEngine({ seed: 120301, edition }).boot(null); }
 function kill(c) {
   const m = { id: 501, name: 'fixture', hp: 0, maxHp: 100, gold: 100, xp: 200, level: 1, _stage: 1 };
@@ -42,7 +44,7 @@ test('天使餘輝配置：Excel、CSV、JS往返與來源數值一致，其他�
   assert.equal(def.angelAfterglow.name, '天使餘輝');
   assert.equal(def.angelAfterglow.val, 50);
   assert.equal(def.angelAfterglow.goldBonus, 100);
-  assert.equal(def.angelAfterglow.dur, 7200);
+  assert.ok(def.angelAfterglow.dur > 0 && def.angelAfterglow.dur % 60 === 0, '持續秒數為整分鐘');
   assert.match(def.angelAfterglow.desc, /技能熟練經驗\+50%/);
   assert.equal(def.angelAfterglow.vfx, undefined);
   for (const [sid, d] of Object.entries(def)) if (sid !== 'angelAfterglow') assert.equal(d.goldBonus, undefined);
@@ -51,14 +53,14 @@ test('天使餘輝配置：Excel、CSV、JS往返與來源數值一致，其他�
 test('新帳號正式與Demo都自動獲得一次獎勵，Worker面板及狀態列同源', () => {
   for (const edition of ['full', 'demo']) {
     const e = boot(edition), c = e.ctx;
-    assert.equal(c.G.player.angelAfterglowUntil, EPOCH_MS + 7200000);
+    assert.equal(c.G.player.angelAfterglowUntil, EPOCH_MS + DUR * 1000);
     const h = e.panel('header');
     assert.equal(h.stats.xpBonus, 50);
     assert.equal(h.stats.goldBonus, 100);
     const ent = plain(e.panel('battle').field.player);
     const entry = c.statusEntries(ent).find(x => x.sid === 'angelAfterglow');
-    assert.equal(entry.remain, 7200);
-    assert.equal(entry.dur, 7200);
+    assert.equal(entry.remain, DUR);
+    assert.equal(entry.dur, DUR);
     assert.equal(entry.name, '天使餘輝');
     assert.equal(entry.val, 0, '複合效果不顯示成單一百分比');
     assert.equal(c.activePlayerBuffs(ent).find(x => x.key === 'angelAfterglow').noVal, true);
@@ -80,9 +82,9 @@ test('新帳號真擊殺：經驗與熟練各加一次，金幣翻倍，Demo倍�
   }
 });
 
-test('兩小時到期邊界：快取即時失效，GT加速／暫停不改實際倒數', () => {
+test('到期邊界：快取即時失效，GT加速／暫停不改實際倒數', () => {
   const e = boot(), c = e.ctx;
-  let now = EPOCH_MS + 7199999;
+  let now = EPOCH_MS + DUR * 1000 - 1;
   c.Date.now = () => now;
   assert.equal(c.getStats().xpBonus, 50);
   c.GT = 100000;
@@ -121,9 +123,9 @@ test('死亡重建、清除戰鬥狀態、切塔與轉生不重置帳號到期�
   c.Date.now = () => EPOCH_MS + 120000;
   c.initFieldPlayer();
   c.cleanse(c.FIELD.player);
-  assert.equal(c.angelAfterglowEntry(c.FIELD.player).remain, 7080);
+  assert.equal(c.angelAfterglowEntry(c.FIELD.player).remain, DUR - 120);
   const tower = c.newPlayerEntity(c.getStats());
-  assert.equal(c.angelAfterglowEntry(tower).remain, 7080);
+  assert.equal(c.angelAfterglowEntry(tower).remain, DUR - 120);
   c.G.player.level = c.REINCARNATION_LEVEL;
   assert.equal(c.reincarnate(), null);
   assert.equal(c.G.player.reincarnations, 1);
@@ -180,8 +182,7 @@ test('主端與Worker載入同版狀態／屬性／玩家／戰鬥／存檔及Wo
   for (const name of ['status', 'formula', 'player', 'combat', 'save']) {
     const main = html.match(new RegExp('js/' + name + '\\.js\\?v=([^"\\s]+)'));
     const sim = worker.match(new RegExp("\\.\\./" + name + "\\.js\\?v=([^'\\s]+)"));
-    assert.equal(main[1], sim[1], name);
-    assert.match(main[1], /angel-afterglow/);
+    assert.equal(main[1], sim[1], name);   /* 版本字串會隨後續修改更新，只要求主端與 Worker 同版 */
   }
   const bridge = fs.readFileSync(path.join(root, 'js/bridge.js'), 'utf8');
   assert.equal(html.match(/js\/bridge\.js\?v=([^"\s]+)/)[1], bridge.match(/WORKER_ASSET_VERSION = '([^']+)'/)[1]);

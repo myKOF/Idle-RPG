@@ -208,7 +208,8 @@ function runRealUiTick(over) {
     uiRenderingSuspended: () => false,
     shouldRenderBattle: () => true,
     uiNowMs: () => 5000,
-    console: { error: () => {} }
+    console: { error: () => {} },
+    uiPanelRefreshScheduled: false   // uiTick 後來改讀的旗標：面板刷新已排程時不重複刷新
   }, over || {});
   const names = new Set([...src.matchAll(/([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g)].map((m) => m[1]));
   names.forEach((n) => { if (!(n in context)) context[n] = function () { calls.push(n); }; });

@@ -68,7 +68,9 @@ test('天霸風神斬等級間隔與真實施放一致，主動CD仍維持原結
 test('天地共生觸發才冷卻，總長度不吃全域CDR；未觸發的逆轉乾坤不充能', () => {
   for (const ult of [null, 'fateReversal']) {
     const { c, p, timer } = setup('earthguard', ult);
-    c.getStats = () => ({ hp: 1000, mp: 1000, cdr: 90 });
+    // 只覆寫要驗的欄位：面板後來會算戰力投影（playerAtkCfg 讀 passives 等），其餘沿用正式屬性
+    const baseStats = c.getStats();
+    c.getStats = () => ({ ...baseStats, hp: 1000, mp: 1000, cdr: 90 });
     assert.equal(timer().mode, 'passive');
     assert.equal(timer().total, 30); assert.equal(timer().remaining, 0);
     assert.equal(timer().cost, 0);
@@ -109,7 +111,8 @@ test('天穹崩裂受擊被動無冷卻無耗魔，降級使進化失效後恢�
 
 test('23群組所有進化清查：附加節拍保留本體冷卻，主動總長度含縮地及全域倍率', () => {
   const { c, p } = setup('gale');
-  c.getStats = () => ({ cdr: 50 });
+  const baseStats = c.getStats();
+  c.getStats = () => ({ ...baseStats, cdr: 50 });
   c.rwCooldownFactor = () => .5;
   assert.equal(c.skills2BattleTimers(p)['sg:gale'].total, .5);
   for (const gid of Object.keys(c.SKILLS2)) {

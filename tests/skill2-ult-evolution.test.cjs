@@ -18,6 +18,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 數值期望讀 Skills2.csv：倍率由使用者在 Excel 調整，寫死只會隨平衡失效。 */
+const table = require('./helpers/skill-table.cjs');
 const M = 10; // 1 米 ＝ 10 個戰場單位（bfMeterPx）
 
 function loadContext(extraFiles) {
@@ -62,7 +64,8 @@ function enemy(hp, x, y, name, kind) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 200, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格（例如寒冰箭第 7 階 1500），這裡驗的是機制不是法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 function stubHits(c, opts) {
   const calls = [];
@@ -197,7 +200,7 @@ test('超神進化：二十三個群組（全部）各三個選項，欄位齊�
   assert.equal(c.SG_ULT_SLOT, c.SG_TIER_COUNT, '第 8 格的索引＝各階數（0-based 接在最後一階之後）');
 });
 
-test('傳奇進化五十特效：各自只出現在指定武器類型，且關聯到新版技能群組', () => {
+test('傳奇進化五十特效：關聯到新版技能群組，且自 2026-10-27 起不限武器部位', () => {
   const c = loadContext();
   const NEW_ONES = {
     piercingFocus: ['凝鋒穿刺', 'dagger1h', 'thrust'],
@@ -264,7 +267,7 @@ test('傳奇進化五十特效：各自只出現在指定武器類型，且關�
     // 使用者規格：名稱介於 2~4 個中文字
     assert.ok(name.length >= 2 && name.length <= 4, name + ' 名稱長度必須是 2~4 字');
     assert.equal(def.legendary, true);
-    assert.deepEqual(Array.from(def.weaponTypes), [weapon]);
+    // weapon 欄保留原設計的歸屬武器，僅供閱讀：使用者 2026-10-27 決定所有傳奇不限部位（b9480abf）
     assert.equal(def.relatedSkill, gid, key + ' 應關聯到新版技能群組 ' + gid);
     assert.ok(c.SKILLS2[def.relatedSkill], key + ' 的關聯群組不存在');
     assert.ok(def.fx && Object.keys(def.fx).length > 0, key + ' 缺 fx 規格');
@@ -275,33 +278,10 @@ test('傳奇進化五十特效：各自只出現在指定武器類型，且關�
      兩個效果同名等於裝備詞條無法分辨（設計上的【神速】改名為【神速斬】即為此）。 */
   const allNames = Object.keys(c.PASSIVE_POOL).map((k) => c.PASSIVE_POOL[k].name);
   assert.equal(new Set(allNames).size, allNames.length, '傳奇特效池出現同名詞條');
-  // 只在指定部位出現：抽詞條時不得漏到其他武器
-  const dagger = { weaponType: 'dagger1h' };
-  const sword = { weaponType: 'sword1h' };
-  const magic = { weaponType: 'magicSword1h' };
-  const staff = { weaponType: 'staff2h' };
-  assert.ok(c.passiveAllowedForItem('piercingFocus', dagger));
-  assert.ok(!c.passiveAllowedForItem('piercingFocus', staff));
-  assert.ok(!c.passiveAllowedForItem('chainSpin', dagger));
-  assert.ok(c.passiveAllowedForItem('knifeChain', dagger));
-  assert.ok(!c.passiveAllowedForItem('knifeChain', sword));
-  assert.ok(!c.passiveAllowedForItem('knifeChain', magic));
-  assert.ok(c.passiveAllowedForItem('galeWindwalker', magic));
-  assert.ok(!c.passiveAllowedForItem('galeWindwalker', dagger));
-  const great = { weaponType: 'greatsword2h' };
-  const magic2h = { weaponType: 'magicSword2h' };
-  assert.ok(c.passiveAllowedForItem('bloodCleaver', magic2h));
-  assert.ok(!c.passiveAllowedForItem('bloodCleaver', magic), '雙手魔劍的效果不得漏到單手魔劍');
-  assert.ok(c.passiveAllowedForItem('danceTwinBlades', great));
-  assert.ok(!c.passiveAllowedForItem('danceTwinBlades', magic2h));
-  assert.ok(!c.passiveAllowedForItem('galeWindwalker', magic2h));
-  // 魔法系兩群組：魔杖（單手）與雙手杖不得互串
-  const wand = { weaponType: 'wand1h' };
-  const staff2h = { weaponType: 'staff2h' };
-  assert.ok(c.passiveAllowedForItem('fireballPool', wand));
-  assert.ok(!c.passiveAllowedForItem('fireballPool', staff2h));
-  assert.ok(c.passiveAllowedForItem('firepillarResonance', staff2h));
-  assert.ok(!c.passiveAllowedForItem('firepillarResonance', wand));
+  // 不限部位：任何武器都抽得到（僅排除舊版停用與符文真言專屬）
+  for (const weaponType of ['dagger1h', 'sword1h', 'magicSword1h', 'staff2h', 'greatsword2h', 'magicSword2h', 'wand1h', 'shield']) {
+    for (const key of Object.keys(NEW_ONES)) assert.ok(c.passiveAllowedForItem(key, { weaponType }), key + ' 應可出現在 ' + weaponType);
+  }
 });
 
 /* ---- 2) 解鎖與指令 ---- */
@@ -410,9 +390,10 @@ test('【一擊必殺】：八方連刺改為前方 1 道、傷害 N 倍，且�
   assert.ok(calls.length > 0, '應有命中');
   assert.equal(front.hp, 0, '普通敵人被立即殺死');
   assert.ok(elite.hp > 0, '精英不吃立即殺死');
-  // 傷害倍率：Lv.10 ＝ 4 + 0.4×10 ＝ 8 倍（第 1／3／7 階的傷害%先相加，再乘倍率）
-  const base = 1000 * (1.5 + 0.15 * 10 + 0.2 + 0.03 * 10 + 0.2 + 0.02 * 10);
-  assert.ok(Math.abs(calls[0].atk - base * 8) < 1e-6, '整段傷害改為 8 倍');
+  // 傷害倍率：Lv.10 的 mult（第 1／3／7 階的傷害%先相加，再乘倍率）
+  const base = 1000 * [1, 3, 7].reduce((s, t) => s + table.fx('thrust', t, 'pct', 10), 0) / 100;
+  const mult = table.fx('thrust', 'oneStrikeKill', 'mult', 10);
+  assert.ok(Math.abs(calls[0].atk - base * mult) < 1e-6, '整段傷害改為表定倍率');
 });
 
 test('【幻影八方陣】：命中擴散到周圍範圍內的敵人，並給予絕對閃避增益', () => {
@@ -496,8 +477,10 @@ test('【虛空碎裂斬】：迴身四方斬的次數與傷害都再提高（�
   c2.SKILL2_RT.projectiles.length = 0;
   c2.castSkill2(p2, [e2], 'cleave', 'mv-float');
   run(c2, p2, [e2], 3);
-  // Lv.10 的虛空碎裂斬先使原有百分比 +100%，再套用迴身四方斬的 2 倍乘區。
-  assert.ok(Math.abs(calls2[0].atk - ((before / 2 + 1000) * 2)) < 1e-6,
+  // Lv.10 的虛空碎裂斬先把表定 pct 併入原有百分比，再套用迴身四方斬（第 7 階 pct）的乘區。
+  const quad = 1 + table.fx('cleave', 7, 'pct', 10) / 100;
+  const voidAdd = 1000 * table.fx('cleave', 'voidShatter', 'pct', 10) / 100;
+  assert.ok(Math.abs(calls2[0].atk - ((before / quad + voidAdd) * quad)) < 1e-6,
     '虛空碎裂斬的加成應先併入原有傷害，再乘迴身四方斬倍率');
   assert.ok(calls2.length > beforeHits, '攻擊次數也要變多');
 });
@@ -516,8 +499,9 @@ test('【逐風者】：命中機率追加一道真空斬，且不建立龍捲�
   run(c, p, [e], 4);
   const windHits = calls.filter((x) => x.elem === 'wind');
   assert.ok(windHits.length > 0, '成功判定機率後追加風系傷害');
-  assert.ok(windHits.every((x) => x.atk === 4000), 'Lv.10 每道真空斬為400%物攻');
-  assert.ok(specs.some((s) => s.variant === 'wind-chaser-slash'), '追加一道真空斬特效');
+  const windAtk = 1000 * table.fx('cleave', 'windChaser', 'pct', 10) / 100;
+  assert.ok(windHits.every((x) => Math.abs(x.atk - windAtk) < 1e-6), 'Lv.10 每道真空斬為表定 pct 物攻');
+  assert.ok(specs.some((s) => s.variant === 'wind-chaser-spin'), '追加真空迴旋特效（改制為鎖定敵人的多段迴旋）');
   assert.ok(!specs.some((s) => s.variant === 'wind-tornado'), '不播放龍捲風');
   // 沒選逐風者時不得出現任何風系段（迴旋斬本體是無屬性物理）
   const c2 = loadContext();
@@ -532,7 +516,8 @@ test('【逐風者】：命中機率追加一道真空斬，且不建立龍捲�
   assert.ok(!calls2.some((x) => x.elem === 'wind'), '沒選逐風者就不該有風系段');
 });
 
-test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施放間隔 -0.5 秒', () => {
+test('【天霸風神斬】：範圍加成、變成被動，且依等級縮短自動施放間隔（數值讀表）', () => {
+  const interval = table.fx('cleave', 'stormGodSlash', 'sec', 10);
   const c = loadContext();
   stubHits(c); stubVfx(c);
   forceRolls(c, 0.999);
@@ -540,9 +525,7 @@ test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施
   setUlt(c, 'cleave', 'stormGodSlash', 10);
   const ult = c.skills2Ult('cleave');
   assert.equal(ult.def.fx.range, 30, '天霸風神斬範圍倍率應為 30%');
-  assert.equal(ult.def.fx.sec, 8, '天霸風神斬基礎間隔應為 8 秒');
-  assert.equal(ult.def.fx.secPer, -0.5, '天霸風神斬每級間隔應減少 0.5 秒');
-  assert.equal(c.sgUltVal(ult, 'sec'), 3, 'Lv.10 應為 8 − 0.5×10 ＝ 3 秒');
+  assert.ok(Math.abs(c.sgUltVal(ult, 'sec') - interval) < 1e-9, 'Lv.10 間隔＝表定 sec＋secPer×10');
   assert.equal(c.skills2CastRangePx('cleave', c.skills2Levels('cleave')), c.bfMeterPx(27.2),
     '满級震碎斬 17 米乘範圍加成 1.6，施放距離為 27.2 米');
   assert.equal(c.skills2ActsPassive('cleave'), true, '選了天霸風神斬就視為被動群組');
@@ -550,10 +533,9 @@ test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施
 
   const p = playerEnt(); c.FIELD = { player: p };
   const e = enemy(1e12, 2 * M, 0);
-  // Lv.10 ＝ 8 − 0.5×10 ＝ 每 3 秒一次
-  run(c, p, [e], 2.5);
+  run(c, p, [e], interval * 0.8);
   assert.equal(e.hp, 1e12, '間隔還沒到就不該出手');
-  run(c, p, [e], 1.0);
+  run(c, p, [e], interval * 0.5);
   assert.ok(e.hp < 1e12, '間隔到了自動施放一次');
 
   // 沒裝配在技能列就不生效（與其他主動型被動同一條代價）
@@ -618,7 +600,7 @@ test('突刺的五個傳奇特效：長寬與傷害改寫、命中疊突刺易�
   const e2 = enemy(1e12, 3 * M, 0);
   c.castSkill2(p, [e2], 'thrust', 'mv-float');
   assert.ok(e2.buffs.sgThrustVuln, '命中應疊上千瘡百孔');
-  assert.ok(Math.abs(e2.buffs.sgThrustVuln.unit - 2) < 1e-9, '單層 +2%');
+  assert.ok(Math.abs(e2.buffs.sgThrustVuln.unit - c.PASSIVE_POOL.thousandWounds.fx.thrustVuln.pct) < 1e-9, '單層＝表定 pct');
   assert.ok(e2.buffs.sgThrustVuln.stacks >= 2, '一次施放多段命中要能疊多層');
   const aCfg = c.skill2VulnACfg({ totalDmgPct: 0 }, e2, 'thrust');
   assert.ok(aCfg.totalDmgPct > 0, '易傷要進 totalDmgPct');
@@ -797,9 +779,9 @@ test('飛刀的五個傳奇特效：彈射數、擊殺分裂、優先高血量�
   }
   const knifeSpec = (list) => list.find((s) => s.fxKind === 'projectile' && s.variant === 'knife');
 
-  // 基準：3 把飛刀（第 1 階 count），每把彈射 1 次
+  // 基準：第 1 階 count 把飛刀，每把彈射 1 次
   const base = cast([enemy(1e12, 3 * M, 0), enemy(1e12, 3 * M, 1 * M)]);
-  assert.equal(base.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, 3, '第 1 階 count＝3 把飛刀，每把一個特效目標');
+  assert.equal(base.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, table.fx('knife', 1, 'count'), '第 1 階 count 把飛刀，每把一個特效目標');
   const baseHits = base.calls.length;
 
   // 影刃：射出的飛刀數量 +2 把 → 命中次數必定增加
@@ -807,10 +789,12 @@ test('飛刀的五個傳奇特效：彈射數、擊殺分裂、優先高血量�
   const shadow = cast([enemy(1e12, 3 * M, 0), enemy(1e12, 3 * M, 1 * M)]);
   assert.ok(shadow.calls.length > baseHits, '飛刀數 +2 應打出更多段');
 
-  // 連鎖：彈射數 +2 → 同樣的飛刀數但總段數更多
+  // 連鎖：機率成立時再彈射 count 次 → 同樣的飛刀數但總段數更多（改為機率觸發，這裡讓機率必中）
   setLegendary(c, ['knifeChain']);
+  forceRolls(c, 0);
   const chain = cast([enemy(1e12, 3 * M, 0), enemy(1e12, 3 * M, 1 * M)]);
-  assert.ok(chain.calls.length > baseHits, '彈射數 +2 應打出更多段');
+  forceRolls(c, 0.999);
+  assert.ok(chain.calls.length > baseHits, '再彈射應打出更多段');
 
   // 處刑者：彈射優先跳向生命值最高的目標，且對其增傷 30%
   setLegendary(c, ['knifeExecutioner']);
@@ -837,7 +821,7 @@ test('飛刀的五個傳奇特效：彈射數、擊殺分裂、優先高血量�
   assert.equal(c.SKILL2_RT.orbits.length, 1, '應生成一組刀環');
   assert.equal(c.SKILL2_RT.orbits[0].rings[0].r, 10 * M, '刀環半徑 10 米');
   assert.ok(c.SKILL2_RT.orbits[0].until > c.GT, '刀環要有存續時間');
-  assert.equal(waltz.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, 2, '第 1 把改成刀環，其餘 2 把照常射出');
+  assert.equal(waltz.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, table.fx('knife', 1, 'count') - 1, '第 1 把改成刀環，其餘照常射出');
 });
 
 /* ---- 7) 疾風斬的五個傳奇特效 ---- */
@@ -921,7 +905,7 @@ test('【暴雨梨花】：飛行路徑上的敵人各吃一段（占本體技�
 
   castKnifeAndFinish(c,p,mk());
   const body = Math.max.apply(null, calls.map((k) => k.atk));
-  const pathPct = c.sgVal(c.SKILLS2.knife.ult[0].fx, 'pct', c.SG_TIER_MAX_LV);
+  const pathPct = c.sgVal(c.SKILLS2.knife.ult.find((u) => u.id === 'petalStorm').fx, 'pct', c.SG_TIER_MAX_LV);
   assert.ok(!calls.some((k) => Math.abs(k.atk - body * pathPct / 100) < 1e-6),
     '沒選超神進化時不得有路徑傷害');
 
@@ -949,7 +933,7 @@ test('【死亡收割者】：擊殺疊層，且層數直接進入「造成的�
   const buff = p.buffs.sgDeathReaper;
   assert.ok(buff, '擊殺應疊上死亡收割');
   assert.ok(buff.stacks >= 1);
-  const perStack = c.sgVal(c.SKILLS2.knife.ult[1].fx, 'pct', c.SG_TIER_MAX_LV);
+  const perStack = c.sgVal(c.SKILLS2.knife.ult.find((u) => u.id === 'deathReaper').fx, 'pct', c.SG_TIER_MAX_LV);
   assert.ok(Math.abs(buff.unit - perStack) < 1e-9, '單層值＝技能參數');
   // 乘區：新版技能傷害（sgAtkCfg）與普攻（combat.js playerAtkCfg）讀的是同一個鍵
   const aCfg = c.sgAtkCfg(p, c.getStats(), 100, alive, 0, 'knife');
@@ -1008,9 +992,10 @@ test('Soulhunter returns to the only in-range target through straight segments i
   calls.length = 0;
   specs.length = 0;
   castKnifeAndFinish(c,p,[only]);
-  const boostPct = c.sgVal(c.SKILLS2.knife.ult[2].fx, 'pct', c.SG_TIER_MAX_LV);
+  const boostPct = c.sgVal(c.SKILLS2.knife.ult.find((u) => u.id === 'soulhunterBlade').fx, 'pct', c.SG_TIER_MAX_LV);
   const soulHits = calls.filter((k) => Math.abs(k.atk - body * (1 + boostPct / 100)) < 1e-6);
-  assert.equal(soulHits.length, 1, 'first bounce applies one increment');
+  // 獵魂刃一次放出 ult count 把，每把的第一次回彈各加一層
+  assert.equal(soulHits.length, table.fx('knife', 'soulhunterBlade', 'count'), 'first bounce applies one increment per soulhunter blade');
   assert.ok(calls.some(k=>Math.abs(k.atk-body*(1+2*boostPct/100))<1e-6), 'next return adds a second increment');
   const loop = specs.find((s) => s.variant === 'knife-soulhunter' && s.fxKind === 'chain');
   assert.ok(loop, 'Soulhunter should emit a return chain event');
@@ -1056,7 +1041,7 @@ test('Soulhunter continues from a killed target while in-range enemies remain', 
   c.sgKnifeSoulhunter({pEnt:p,st:c.getStats(),pool,floatSel:'mv-float',out:{dmg:0},dmgVal:body,onCrit(){},pathPct:0,execPct:0},c.sgUlt('knife','soulhunterBlade'));
   finishKnifeFlights(c,pool);
 
-  const boostPct = c.sgVal(c.SKILLS2.knife.ult[2].fx, 'pct', c.SG_TIER_MAX_LV);
+  const boostPct = c.sgVal(c.SKILLS2.knife.ult.find((u) => u.id === 'soulhunterBlade').fx, 'pct', c.SG_TIER_MAX_LV);
   const soulHits = calls.filter((k) => k.atk >= body);
   assert.ok(soulHits.some((k) => k.ent === dead), 'Soulhunter must hit the first target');
   assert.ok(soulHits.some((k) => k.ent === alive1), 'Soulhunter must continue to another live target');
@@ -1102,8 +1087,9 @@ test('Soulhunter knife remains auto-castable after its CDR reaches zero', () => 
     if (!(cast && cast.casting)) c.pickAndCastSkill(p, enemies, 'mv-float');
   }
 
-  assert.equal(c.skills2Cooldown('knife', c.skills2Levels('knife'), p), 6,
-    '60% CDR should reduce the 15-second knife cooldown to 6 seconds');
+  const knifeCd = c.SKILLS2.knife.cd;   // 飛刀基礎冷卻（表定，曾為 15 秒）
+  assert.ok(Math.abs(c.skills2Cooldown('knife', c.skills2Levels('knife'), p) - knifeCd * 0.4) < 1e-9,
+    '60% CDR should reduce the knife cooldown to 40%');
   assert.ok(castCount >= 3, 'Soulhunter knife should be cast again after cooldown reaches zero');
   assert.ok(calls.length > castCount, 'Soulhunter should keep producing its additional hits');
 });
@@ -1221,7 +1207,7 @@ test('【切割】：只放大斬擊本體，流血／中毒的每跳量不變',
   setLegendary(c, ['bloodCleaver']);
   calls.length = 0;
   const cut = enemy(1e12, 3 * M, 0);
-  p.mp = 200;
+  p.mp = 1e9;
   c.castSkill2(p, [cut], 'bloodblade', 'mv-float');
   const add = c.PASSIVE_POOL.bloodCleaver.fx.bloodSlashPct;
   assert.ok(Math.abs(calls[0].total - (plainTotal + add)) < 1e-9, '斬擊本體要吃到 +' + add + '%');
@@ -1241,7 +1227,7 @@ test('【血影】：機率揮出第 2 斬，兩斬都是完整規格', () => {
 
   forceRolls(c, 0);                                  // 機率必觸發
   calls.length = 0;
-  p.mp = 200;
+  p.mp = 1e9;
   c.castSkill2(p, [enemy(1e12, 3 * M, 0)], 'bloodblade', 'mv-float');
   assert.equal(calls.length, 2, '觸發時第 2 斬也要走完整命中');
 });
@@ -1260,7 +1246,7 @@ test('【毒血祭】：中毒與流血傷害提高，但每感染 1 個敵人�
 
   setLegendary(c, ['bloodVenomRite']);
   const rite = c.PASSIVE_POOL.bloodVenomRite.fx.bloodVenomRite;
-  const before = p.hp; p.mp = 200;
+  const before = p.hp; p.mp = 1e9;
   const target = enemy(1e12, 3 * M, 0);
   c.castSkill2(p, [target], 'bloodblade', 'mv-float');
   const k = 1 + rite.pct / 100;
@@ -1269,7 +1255,7 @@ test('【毒血祭】：中毒與流血傷害提高，但每感染 1 個敵人�
   assert.ok(p.hp < before, '感染要付出自身生命');
 
   p.hp = 1;                                    // 生命見底時不得再扣（保底 1 點）
-  p.mp = 200;
+  p.mp = 1e9;
   c.castSkill2(p, [enemy(1e12, 3 * M, 0)], 'bloodblade', 'mv-float');
   assert.equal(p.hp, 1, '不得把自己扣死');
 });
@@ -1442,32 +1428,33 @@ test('【崩解】：中毒成長、傳染不重複加速，到期致死仍只�
   assert.equal(events.filter(e=>e.variant==='blood-explosion').length,0);
   main.hp=1;dot.acc=.1;c.GT=dot.until;
   assert.equal(c.tickStatuses(main,.1,{enemies:[main,near,far]}),true);
- assert.equal(hits.filter(h=>h.ent===near)[0].amount,Math.round(dot.dps*dot.dur*.55));
+ const boomPct=c.sgUltVal(c.sgUlt('bloodblade','disintegrate'),'pct');   // 爆炸比例讀表（曾為 55%）
+ assert.equal(hits.filter(h=>h.ent===near)[0].amount,Math.round(dot.dps*dot.dur*boomPct/100));
  assert.equal(hits.filter(h=>h.ent===far).length,0);
  const boom=events.find(e=>e.variant==='blood-explosion');assert.ok(boom);
- assert.equal(boom.area.r,60);assert.equal(boom.preserveDeadTargets,true);
+ assert.equal(boom.area.r,c.bfMeterPx(c.sgUltVal(c.sgUlt('bloodblade','disintegrate'),'m')));assert.equal(boom.preserveDeadTargets,true);   // 爆炸半徑讀表
  assert.equal(events.filter(e=>e.variant==='blood-explosion').length,1);
  assert.equal(events.filter(e=>e.variant==='blood-flight').length,0);
 });
 
-test('【崩解】：流血與中毒延長3秒及每級0.3秒，傳染不重複延長',()=>{
+test('【崩解】：流血與中毒延長表定 sec＋每級 secPer，傳染不重複延長',()=>{
  const c=loadContext(),events=stubVfx(c);stubDerived(c);
  maxLevels(c,'bloodblade');equip(c,'bloodblade');c.FIELD={player:playerEnt()};
  const tiers=c.SKILLS2.bloodblade.tiers,lvs=[10,10,10,10,10,10,10],st=c.getStats();
  const base={};for(const role of ['bleed','poison'])base[role]=c.sgBloodbladeDotSpec(st,lvs,tiers,role);
- const fx=c.SKILLS2.bloodblade.ult[2].fx;assert.equal(fx.sec,3);assert.equal(fx.secPer,.3);
+ const fx=c.SKILLS2.bloodblade.ult[2].fx;const ext=lv=>fx.sec+fx.secPer*lv;   // 延長秒數讀表（曾為 3＋0.3×等級）
  for(const lv of [1,10]){
   setUlt(c,'bloodblade','disintegrate',lv);
   for(const role of ['bleed','poison']){
    const spec=c.sgBloodbladeDotSpec(st,lvs,tiers,role);
-   assert.equal(spec.dur,base[role].dur+3+.3*lv);
+   assert.ok(Math.abs(spec.dur-(base[role].dur+ext(lv)))<1e-9);
    assert.ok(Math.abs(spec.dps*spec.interval-base[role].dps*base[role].interval)<1e-6);
    const source=enemy(1e12,0,0),recipient=enemy(1e12,20,0);
    c.sgApplyBloodbladeDot(source,role,spec);
    c.sgApplyBloodbladeDot(recipient,role,source.dots[0],source.dots[0].dur);
    assert.equal(recipient.dots[0].dur,spec.dur);
    assert.equal(source.dots[0].until,c.GT+spec.dur);
-   c.GT=source.dots[0].until-(3+.3*lv);
+   c.GT=source.dots[0].until-ext(lv);
    c.tickStatuses(source,.1,{enemies:[source,recipient]});
    assert.equal(source.dots.length,1,'原本持續時間到達時仍持續');
    assert.equal(events.filter(e=>e.variant==='blood-explosion').length,0);
@@ -1569,7 +1556,8 @@ test('【崩解】：零日感染提前結清時只爆炸一次，不等飛彈�
  c.GT=.5;c.sgTickBloodDots(.5,{pEnt:c.FIELD.player,getEnemies:()=>[main,near],floatSel:'mv-float'});
  assert.equal(main.dots.length,0,'剩餘持續傷害結清後移除原狀態');
  assert.equal(events.filter(e=>e.variant==='blood-explosion').length,1);
- assert.equal(hits.filter(h=>h.ent===near)[0].amount,110,'以完整期間總傷乘表定爆炸比例');
+ const boomPct=c.sgUltVal(c.sgUlt('bloodblade','disintegrate'),'pct');
+ assert.equal(hits.filter(h=>h.ent===near)[0].amount,Math.round(100*2*boomPct/100),'以完整期間總傷乘表定爆炸比例');
  assert.equal(c.SKILL2_RT.projectiles.length,0);
  c.GT=3;c.tickStatuses(main,.1,{enemies:[main,near]});
  assert.equal(events.filter(e=>e.variant==='blood-explosion').length,1);
@@ -1972,7 +1960,7 @@ test('【神聖之體】：每 N 次反擊射出一顆光彈，對目標周圍�
   assert.deepEqual(Object.keys(impact[0].vfx), ['attack']);
   assert.equal(impact[0].vfx.attack, 'burst-holy');
   assert.equal(impact[0].targets.length, 0, '範圍事件只畫一次，不逐目標爆光');
-  assert.equal(impact[0].area.r, 80 + c.bfEntityRadius(m));
+  assert.equal(impact[0].area.r, c.bfMeterPx(c.sgUltVal(ult, 'm')) + c.bfEntityRadius(m));   // 範圍讀表（曾為 8 米）
   assert.equal(c.SKILL2_RT.counter.holy, counterBeforeImpact, '神聖範圍傷害不得計成新的反擊');
 });
 
@@ -2022,11 +2010,12 @@ test('神聖光彈：高塔單體、擊殺通知、空觸發欄與戰鬥重置',
 test('神聖光彈：保持原本邊緣距離的命中範圍，不變更數值平衡', () => {
   const c = loadContext(), hits = stubHits(c); stubVfx(c);
   const p = counterMaxSingleStrike(c); setUlt(c, 'counter', 'holyBody');
+  const R = c.bfMeterPx(c.sgUltVal(c.sgUlt('counter', 'holyBody'), 'm'));   // 光彈範圍讀表（曾為 8 米＝80）
   const target = enemy(1e12, 100, 0), edge = enemy(1e12, 0, 0), outside = enemy(1e12, 0, 0);
-  edge.pos.x = target.pos.x + 80 + c.bfEntityRadius(target) + c.bfEntityRadius(edge);
+  edge.pos.x = target.pos.x + R + c.bfEntityRadius(target) + c.bfEntityRadius(edge);
   outside.pos.x = edge.pos.x + .01;
   const pool = [target, edge, outside];
-  const before = c.bfNearestOthers(target, pool, pool.length, 80);
+  const before = c.bfNearestOthers(target, pool, pool.length, R);
   c.sgCounterHolyOrb(p, c.getStats(), target, c.sgCounterLegendCfg(pool), 'mv-float', {}, 0);
   c.GT = c.SKILL2_RT.projectiles[0].endAt;
   c.sgTickFlyingProjectiles(.1, tickCtx(c, p, pool));
@@ -2096,12 +2085,12 @@ test('戰神體：一般受擊只記一次、破盾計入各自上限百分比�
   assert.deepEqual(JSON.parse(row[at('效果參數(JSON)')]),{sec:3,hpPct:1,pct:100,pctPer:10});
   const def=c.SKILLS2.counter.ult.find(u=>u.id==='warGodBody');
   assert.equal(def.fx.gap,.5); assert.equal(def.fx.sec,3); assert.equal(def.fx.secPer,undefined);
-  assert.match(def.desc,/每 \{gap\} 秒流失最大生命/);
+  assert.match(def.desc,/每 \{gap\} 秒流失/);   // 說明文字由使用者調整（10-19），只驗節拍參數有進說明
   const low=c.describeSkill2Ult('counter',2,1), high=c.describeSkill2Ult('counter',2,10);
   assert.notEqual(low,high,'附加比例隨等級成長，固定節拍不變');
-  assert.match(high,/每 0.5 秒流失最大生命的 1%/);
+  // 使用者 10-19 改寫說明（910ba5e8）：只驗參數替換結果，不驗措辭
+  assert.match(high,/每 0.5 秒流失 1%/);
   assert.match(low,/110%/); assert.match(high,/200%/);
-  assert.match(high,/無敵期間不觸發反擊/);
   assert.doesNotMatch(high,/\{\w+\}/,'玩家說明沒有未替換參數');
 });
 
@@ -2290,6 +2279,10 @@ test('傳奇自動觸發（光之碰撞）與火靈盾自損，倒地期間一�
   const p = playerEnt(); p.mp = 1e9;
   c.FIELD = { player: p };
   const m = enemy(1e12, 3 * M, 0);
+  /* 這兩個舊版傳奇 2026-11-01 起暫時停用（LEGACY_LEGENDARY_DISABLED，5a6b52c4），資料保留待重新設計；
+     這裡只在本測試的 context 解除停用，驗機制本身仍正確，重新開放時才不會帶著壞掉的節拍上線。 */
+  delete c.LEGACY_LEGENDARY_DISABLED.lightCollision;
+  delete c.LEGACY_LEGENDARY_DISABLED.fireSpiritShield;
   setLegendary(c, ['lightCollision', 'fireSpiritShield']);
   const ctx = { pEnt: p, getEnemies: () => [m], floatSel: 'mv-float', onDeaths() {}, onDamage() {} };
 

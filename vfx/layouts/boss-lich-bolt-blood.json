@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-bolt-blood",
+  "groups": [
+    {
+      "id": "boss-lich-bolt-blood",
+      "name": "boss-lich-bolt-blood",
+      "layerIds": [
+        "glow",
+        "swirl",
+        "core",
+        "trail",
+        "haze",
+        "motes"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-bolt-blood"
+  ]
+}

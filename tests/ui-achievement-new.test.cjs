@@ -83,6 +83,7 @@ test('真正enterGame接線在成功啟動本局時重置；啟動失敗不誤�
   const s=mount(),a=s.c.AchievementUI;
   let startOk=false;
   s.c.WorkerBridge={start:()=>startOk};s.c.QuestGuide={start(){}};s.c.waitForStartupUi=()=>{};s.c.uiTickGuarded=()=>{};
+  s.c.initBattleCanvasMode=()=>{};   // enterGame 後來在啟動成功後切換戰鬥畫布模式
   s.c.document.body={classList:{remove(){}}};
   const main=fs.readFileSync(path.join(root,'js/main.js'),'utf8');
   vm.runInContext(main.match(/function enterGame\(save, maxRunId\) \{[\s\S]*?\n\}/)[0],s.c);

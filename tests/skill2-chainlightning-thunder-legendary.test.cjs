@@ -17,6 +17,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+const table = require('./helpers/skill-table.cjs');   // 段數／倍率讀 Skills2.csv（使用者會在 Excel 調整）
 
 // 數值／次數測試等待既有抵達佇列；精確時序與取消另有逐 Tick 測試。
 function settleChain(c) {
@@ -70,7 +71,8 @@ function enemy(hp, x, y, name, kind) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 /* 命中紀錄：resolveHit 是所有「一次攻擊」的唯一出口，因此數這裡就等於數命中。 */
 function stubHits(c) {
@@ -197,7 +199,9 @@ test('【雷散落】：電殛擴散多打 1 個敵人，且擴散傷害 +50%', 
   /* 主鏈的次數兩邊相同；差額全部來自擴散——擴散只在「彈射時」發生（起手那一擊不算），
      每次機會多打 1 個敵人。 */
   assert.ok(base.length > 0 && wide.length > base.length, '雷散落會多打幾下');
-  assert.equal(wide.length - base.length, 4, '5 段鏈＝ 4 次彈射，每次各多打 1 個');
+  // 鏈段數＝第一階 count＋鎖定（第四階 Lv.1 add 取整）；彈射次數＝段數－1
+  const segs = table.fx('chainlightning', 1, 'count') + Math.floor(table.fx('chainlightning', 4, 'add', 1));
+  assert.equal(wide.length - base.length, segs - 1, '每次彈射各多打 1 個（起手那一擊不算）');
   const baseSplashAtk = Math.min.apply(null, base.map((h) => h.atk));
   const wideSplashAtk = Math.min.apply(null, wide.map((h) => h.atk));
   assert.equal(Math.round(wideSplashAtk / baseSplashAtk * 100), 150, '擴散傷害 +50%');
@@ -214,9 +218,10 @@ test('【超導】：同一道鏈每彈射 1 次，之後每一擊的傷害再�
   c.castSkill2(playerEnt(), es, 'chainlightning', 'mv-float');
 
   settleChain(c);
-  assert.equal(calls.length, 4);
+  const segs = table.fx('chainlightning', 1, 'count');   // 只學第一階：段數＝表定 count
+  assert.equal(calls.length, segs);
   const first = calls[0].atk;
-  [0, 1, 2, 3].forEach((i) => {
+  Array.from({ length: segs }, (_, i) => i).forEach((i) => {
     assert.equal(Math.round(calls[i].atk / first * 100), 100 + 10 * i, '第 ' + (i + 1) + ' 擊 ＝ 1 + 10% × 彈射次數');
   });
 });
@@ -300,13 +305,14 @@ test('【永恒超導體】：獨立金鏈追蹤往返，抵達才傷害／疊�
   assert.equal(c.buffVal(p,'sgSuperconduct'),0,'命中敵人時還沒回到玩家');
   assert.equal(specs.at(-1).targets[0],'pv-float');
   c.BF_PLAYER.x=-100;c.GT=3;c.sgTickSuperconduct(ctx);assert.equal(c.buffVal(p,'sgSuperconduct'),0);
-  c.GT=5;c.sgTickSuperconduct(ctx);assert.equal(c.buffVal(p,'sgSuperconduct'),2.2);
+  const per=table.fx('chainlightning','eternalSuperconductor','pct',1);   // 每層雷傷 % 讀表
+  c.GT=5;c.sgTickSuperconduct(ctx);assert.ok(Math.abs(c.buffVal(p,'sgSuperconduct')-per)<1e-9);
   c.sgChainSuperconductor(p,cfg.st,cfg,[e],'mv-float',out);assert.equal(c.SKILL2_RT.superconductFlight,f,'重複施放不堆永久鏈');
   c.GT=8;c.sgTickSuperconduct(ctx);assert.equal(calls.length,2,'同一敵人可以再被命中');
-  c.GT=11;c.sgTickSuperconduct(ctx);assert.equal(c.buffVal(p,'sgSuperconduct'),4.4);
+  c.GT=11;c.sgTickSuperconduct(ctx);assert.ok(Math.abs(c.buffVal(p,'sgSuperconduct')-2*per)<1e-9);
   e.hp=0;c.GT=11.1;c.sgTickSuperconduct(ctx);
   assert.equal(c.SKILL2_RT.superconductFlight,null);assert.equal(specs.at(-1).variant,'lightning-chain-end');
-  assert.equal(c.skill2LightningDamageUpPct(p),4.4);
+  assert.ok(Math.abs(c.skill2LightningDamageUpPct(p)-2*per)<1e-9);
   c.resetSkill2RT();assert.equal(p.buffs.sgSuperconduct,undefined);
 });
 
@@ -319,8 +325,9 @@ function flyingSetup(random=0) {
   const tick=t=>{const dt=t-c.GT;c.GT=t;c.sgTickFlyingThunder(ctx,dt);};
   tick(0);return {c,specs,calls,p,es,ctx,tick};
 }
-test('【飛雷神】：每三秒一波，三至六道逐道間隔0.25秒，重新選敵且不覆寫普通雷鏈',()=>{
-  for(const [random,count] of [[0,3],[.999,6]]) {
+test('【飛雷神】：每三秒一波，表定 count～countMax 道逐道間隔0.25秒，重新選敵且不覆寫普通雷鏈',()=>{
+  const fly=JSON.parse(table.row('chainlightning','flyingThunderGod')['效果參數(JSON)']);
+  for(const [random,count] of [[0,fly.count],[.999,fly.countMax]]) {
     const {c,specs,es,tick}=flyingSetup(random);
     tick(2.99);assert.equal(specs.length,0);
     tick(3);assert.equal(specs.length,1);

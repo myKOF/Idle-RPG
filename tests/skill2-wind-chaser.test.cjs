@@ -5,6 +5,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const plain = value => JSON.parse(JSON.stringify(value));
+/* 逐風者數值讀 Skills2.csv（使用者會在 Excel 調整；曾為 20%／四段／150%+15）。 */
+const table = require('./helpers/skill-table.cjs');
+const WC = {
+  hits: table.fx('cleave', 'windChaser', 'hits'), chance: table.fx('cleave', 'windChaser', 'chance'),
+  atk: lv => 1000 * table.fx('cleave', 'windChaser', 'pct', lv) / 100,          // 物攻 1000 × 真空迴旋 pct
+  boost: lv => 1 + table.fx('cleave', 'windChaser', 'cleavePct', lv) / 100      // 迴旋斬本體乘法增傷
+};
 
 function fixture(level = 1, selected = true) {
   const c = { console, Math: Object.create(Math), setTimeout() {}, clearTimeout() {},
@@ -16,7 +23,7 @@ function fixture(level = 1, selected = true) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8'), c);
   }
   c.G = { player: { level: 800, gold: 1e15, skills2: { levels: { cleave: Array(7).fill(10) }, ult: {} },
-    loadout: ['sg:cleave'] }, stage: { current: 1 } };
+    loadout: ['sg:cleave'] }, stage: { current: 1 }, tower: { highest: 999 } };   // 超神有塔層解鎖門檻（配置表）
   if (selected) c.G.player.skills2.ult.cleave = { pick: c.sgUltIndexOfId('cleave', 'windChaser'), lv: level };
   c.GT = 0;
   const st = { atk: 1000, matk: 500, hp: 1000, mp: 10000, level: 800, aspd: 2, cdr: 0,
@@ -56,15 +63,16 @@ test('逐風者四段依模擬時間結算，只判定一次，完整結算才�
   f.c.Math.random = () => { rolls++; return .05; };
   f.c.sgCleaveOnHit(f.hook, f.enemy, {miss:false}, f.ctx);
   assert.equal(f.hits.length,1); assert.equal(f.out._pendingProjectiles,1);
-  f.c.GT=.199; f.c.sgTickWindChaserSpins(f.ctx); assert.equal(f.hits.length,1);
-  for (const [at,count] of [[.2,2],[.4,3],[.6,4]]) {
-    f.c.GT=at; f.c.sgTickWindChaserSpins(f.ctx); assert.equal(f.hits.length,count);
+  const gap = f.hook.vacuum.gap;
+  f.c.GT=gap-.001; f.c.sgTickWindChaserSpins(f.ctx); assert.equal(f.hits.length,1);
+  for (let k = 1; k < WC.hits; k++) {
+    f.c.GT=gap*k; f.c.sgTickWindChaserSpins(f.ctx); assert.equal(f.hits.length,k+1);
   }
   assert.equal(rolls,1); assert.equal(f.out._pendingProjectiles,0);
   assert.equal(f.events.filter(e=>e.vfx.attack).length,1);
-  assert.equal(f.events.filter(e=>e.vfx.hit).length,4);
-  assert.equal(f.events[0].dur,.8);
-  assert.equal(f.out.dmg,8000);
+  assert.equal(f.events.filter(e=>e.vfx.hit).length,WC.hits);
+  assert.ok(Math.abs(f.events[0].dur-gap*WC.hits)<1e-9);
+  assert.equal(f.out.dmg,WC.atk(10)*WC.hits);
 });
 
 test('逐風者後段MISS獨立判定、致死只通知一次且停止剩餘段', () => {
@@ -91,19 +99,22 @@ test('逐風者目標離場、我方死亡、換角色與reset取消後段，不
   }
 });
 
-test('逐風者配置保留表定20%機率，風系與本體傷害各自每級成長', () => {
+test('逐風者配置與表一致：機率固定，風系與本體傷害各自每級成長', () => {
   const f = fixture();
   const fx = f.c.SKILLS2.cleave.ult.find(u => u.id === 'windChaser').fx;
-  assert.deepEqual(plain(fx), { chance: 20, pct: 100, pctPer: 10, cleavePct: 150, cleavePctPer: 15, hits: 4, gap: 0.2 });
-  assert.equal(f.c.sgVal(fx, 'pct', 1), 110);
-  assert.equal(f.c.sgVal(fx, 'pct', 10), 200);
-  assert.equal(f.c.sgVal(fx, 'cleavePct', 1), 165);
-  assert.equal(f.c.sgVal(fx, 'cleavePct', 10), 300);
-  assert.equal(f.c.sgVal(fx, 'chance', 10), 20);
+  const row = JSON.parse(table.row('cleave', 'windChaser')['效果參數(JSON)']);
+  for (const [k, v] of Object.entries(row)) assert.equal(fx[k], v, k);
+  assert.ok(fx.gap > 0, '段間隔來自表上的每段間隔欄');
+  assert.equal(f.c.sgVal(fx, 'pct', 1), row.pct + row.pctPer);
+  assert.equal(f.c.sgVal(fx, 'pct', 10), row.pct + row.pctPer * 10);
+  assert.equal(f.c.sgVal(fx, 'cleavePct', 1), row.cleavePct + row.cleavePctPer);
+  assert.equal(f.c.sgVal(fx, 'cleavePct', 10), row.cleavePct + row.cleavePctPer * 10);
+  assert.equal(f.c.sgVal(fx, 'chance', 10), row.chance, '機率不隨等級成長');
 });
 
 test('逐風者命中機率邊界、MISS及未選技能都不多觸發', () => {
-  for (const [roll, miss, selected, expected] of [[0.199999, false, true, 1], [0.2, false, true, 0],
+  const edge = WC.chance / 100;
+  for (const [roll, miss, selected, expected] of [[edge - 1e-6, false, true, 1], [edge, false, true, 0],
     [0.5, false, true, 0], [0, true, true, 0], [0, false, false, 0]]) {
     const f = fixture(10, selected);
     f.c.Math.random = () => roll;
@@ -114,15 +125,15 @@ test('逐風者命中機率邊界、MISS及未選技能都不多觸發', () => {
   }
 });
 
-test('逐風者成功造成四段風系傷害，沿用物攻並計入來源及非同步傷害統計', () => {
+test('逐風者成功造成表定段數風系傷害，沿用物攻並計入來源及非同步傷害統計', () => {
   const f = fixture(10);
   f.c.sgCleaveOnHit(f.hook, f.enemy, { miss: false }, f.ctx);
-  advance(f, 1);
-  assert.equal(f.hits.length, 4);
-  assert.equal(f.hits[0].cfg.atk, 2000);
+  advance(f, 2);
+  assert.equal(f.hits.length, WC.hits);
+  assert.equal(f.hits[0].cfg.atk, WC.atk(10));
   assert.equal(f.hits[0].cfg.skillElem, 'wind');
-  assert.equal(f.out.dmg, 8000);
-  assert.deepEqual(f.reported, [2000, 2000, 2000, 2000]);
+  assert.equal(f.out.dmg, WC.atk(10) * WC.hits);
+  assert.deepEqual(f.reported, Array(WC.hits).fill(WC.atk(10)));
   assert.equal(f.records[0][2], 'skill2:cleave');
   assert.equal(f.records[0][4], '逐風者真空迴旋');
   assert.deepEqual(f.events[0].vfx, { attack: 'slash-wind-spin', hit: 'hit-wind' });
@@ -143,8 +154,8 @@ test('逐風者觸發特效可配置、留白不繼承本體或龍捲風欄', ()
     if (custom.attack) expected.attack = custom.attack;
     if (custom.hit) expected.hit = custom.hit;
     assert.deepEqual(f.events[0].vfx, expected);
-    advance(f, 1);
-    assert.equal(f.hits.length, 4, '配置外觀不影響傷害');
+    advance(f, 2);
+    assert.equal(f.hits.length, WC.hits, '配置外觀不影響傷害');
   }
 });
 
@@ -173,9 +184,9 @@ for (const level of [1, 10]) {
     const physical = f.hits.filter(h => !h.cfg.skillElem), wind = f.hits.filter(h => h.cfg.skillElem === 'wind');
     assert.equal(physical.length, base.hits.length, '增傷不額外增加本體刀波');
     assert.ok(physical.length > 0);
-    assert.ok(Math.abs(physical[0].cfg.atk / base.hits[0].cfg.atk - (level === 1 ? 2.65 : 4)) < 1e-12);
-    assert.equal(wind.length, physical.length * 4, '每次成功本體命中固定四段，不遞迴');
-    assert.ok(wind.every(h => h.cfg.atk === (level === 1 ? 1100 : 2000)));
+    assert.ok(Math.abs(physical[0].cfg.atk / base.hits[0].cfg.atk - WC.boost(level)) < 1e-12);
+    assert.equal(wind.length, physical.length * WC.hits, '每次成功本體命中固定表定段數，不遞迴');
+    assert.ok(wind.every(h => Math.abs(h.cfg.atk - WC.atk(level)) < 1e-9));
     assert.equal(f.c.SKILL2_RT.grounds.length, 0);
     assert.equal(f.out.dmg, f.hits.reduce((n, h) => n + h.cfg.atk, 0));
     assert.equal(f.reported.reduce((a, b) => a + b, 0), f.out.dmg);
@@ -195,7 +206,7 @@ test('逐風者正式施放、無座標高塔與非飛行刀波都接命中掛�
   f.c.sgCastCleave(f.p, f.st, f.c.SKILLS2.cleave, [1, 0, 0, 0, 0, 0, 0],
     [f.enemy], f.enemy, 'mv-float', f.out);
   advance(f);
-  assert.equal(f.hits.length, 5);
+  assert.equal(f.hits.length, 1 + WC.hits);   // 本體一刀＋真空迴旋各段
   assert.equal(f.events.filter(e => e.variant === 'wind-chaser-spin' && e.vfx.attack).length, 1);
 });
 
@@ -212,7 +223,7 @@ test('逐風者直接與飛行刀波對多個敵人各派送追加斬擊，不�
     advance(f);
     const windHits = f.hits.filter(h => h.cfg.skillElem === 'wind');
     const slashes = f.events.filter(e => e.variant === 'wind-chaser-spin' && e.vfx.attack);
-    assert.equal(windHits.length, 12, `飛行=${flying}：每個敵人四段傷害`);
+    assert.equal(windHits.length, 3 * WC.hits, `飛行=${flying}：每個敵人各吃表定段數`);
     assert.deepEqual(slashes.map(e => e.targets[0]).sort(), [...new Set(windHits.map(h => h.target.name))].sort());
     for (const enemy of enemies) {
       const event = slashes.find(e => e.targets[0] === enemy.name);

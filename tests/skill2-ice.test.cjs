@@ -57,7 +57,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 200, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格（例如寒冰箭第 7 階 1500），這裡驗的是機制不是法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 function stubHits(c, opts) {
   const calls = [];
@@ -104,7 +105,7 @@ test('三個冰系群組都在表上，且為魔法傷害／寒冰屬性', () =>
     assert.equal(g.dmgType, 'magic', gid + ' 為魔法傷害');
     assert.equal(g.elem, 'ice', gid + ' 為寒冰屬性');
     assert.equal(g.tiers.length, c.SG_TIER_COUNT, gid + ' 應有 7 階');
-    assert.equal(g.cost, 40, gid + ' 施法消耗與其他魔法群組一致');
+    assert.equal(g.cost, table.number(gid, 1, '施法消耗'), gid + ' 施法消耗依表格');
   });
   for(const gid of ['icearrow','waterball','frostnova']) assert.equal(c.SKILLS2[gid].cd,table.number(gid,1,'冷卻時間'));
 });
@@ -130,8 +131,8 @@ test('寒冰箭速度與箭道依表格，爆裂箭連射三波且間隔 0.3 秒
   assert.equal(base.speed, table.number('icearrow',1,'飛行子彈速度（米／秒）'));
   assert.equal(burst.waves, 3);
   assert.equal(burst.waveGap, 0.3);
-  assert.equal(burst.sec, 6);
-  assert.equal(burst.pct, 400);
+  assert.equal(burst.sec, table.fx('icearrow', 7, 'sec'));
+  assert.equal(burst.pct, table.fx('icearrow', 7, 'pct'));
   assert.equal(c.SG_ICEARROW_SPEED, c.bfMeterPx(30));
 });
 
@@ -185,8 +186,8 @@ test('寒霜每跳占施放群組的本體技能傷害', () => {
   const p = playerEnt(); c.FIELD.player = p;
   const e = enemy(1e9, 3 * M, 0);
   c.castSkill2(p, [e], 'frostnova', 'mv-float');
-  const novaBody = 500 * (150 + 5) / 100;          // matk × (pct + pctPer×Lv1)
-  const perTick = novaBody * (50 * 2) / 100;      // 初次附加 2 層，總層數倍率為 100%
+  const novaBody = 500 * table.fx('frostnova', 1, 'pct', 1) / 100;   // matk × (pct + pctPer×Lv1)，依表格
+  const perTick = novaBody * (table.fx('frostnova', 1, 'frostPct') * table.fx('frostnova', 1, 'stacks')) / 100;   // 每層 frostPct%，初次附加 stacks 層
   const dot = c.sgFindDot(e, 'sgFrostBite');
   assert.ok(Math.abs(dot.dps * 0.5 - perTick) < 1e-6, '每跳量＝本體傷害 ×（50×目前層數）%');
 });
@@ -259,9 +260,10 @@ test('【極致寒霜】跨群組放大所有來源的寒霜（傷害與持續�
   const b = enemy(1e9, 3 * M, 0, 'B');
   c.castSkill2(p, [b], 'frostnova', 'mv-float');
   const amp = c.sgFindDot(b, 'sgFrostBite');
-  assert.ok(Math.abs(c.skill2FrostDmgFactor() - 1.44) < 1e-9, 'Lv.1 ＝ +44%');
-  assert.ok(Math.abs(amp.dps / baseDps - 1.44) < 1e-6, '寒霜傷害 ×1.44');
-  assert.ok(Math.abs((amp.until - c.GT) / baseDur - 1.44) < 1e-6, '寒霜持續時間 ×1.44');
+  const dmgF = 1 + table.fx('frostnova', 4, 'dmgPct', 1) / 100, durF = 1 + table.fx('frostnova', 4, 'durPct', 1) / 100;
+  assert.ok(Math.abs(c.skill2FrostDmgFactor() - dmgF) < 1e-9, 'Lv.1 傷害倍率依表格 dmgPct');
+  assert.ok(Math.abs(amp.dps / baseDps - dmgF) < 1e-6, '寒霜傷害依 dmgPct 放大');
+  assert.ok(Math.abs((amp.until - c.GT) / baseDur - durF) < 1e-6, '寒霜持續時間依 durPct 放大');
 });
 
 /* ---- 寒冰箭 ---- */
@@ -276,7 +278,7 @@ test('寒冰箭第 1 階：前方扇形內的單體攻擊，一支箭一個敵�
   run(c, p, es, .2);
   assert.equal(calls.length, 2, '文檔：丟出 2 支寒冰箭，各造成一次傷害');
   assert.ok(calls.every((x) => x.ent.name !== '後方'), '扇形 45 度外的敵人不會被選中');
-  assert.ok(Math.abs(calls[0].atk - 500 * (250 + 25) / 100) < 1e-6, '每支＝魔攻 ×(250+25×Lv)%');
+  assert.ok(Math.abs(calls[0].atk - 500 * table.fx('icearrow', 1, 'pct', 1) / 100) < 1e-6, '每支＝魔攻 ×(pct+pctPer×Lv)%');
   assert.equal(calls[0].aCfg.dmgType, 'magic');
   assert.equal(calls[0].aCfg.skillElem, 'ice');
   const shots = specs.filter((s) => s.variant === 'ice-arrow');
@@ -297,8 +299,8 @@ test('【冰系強化】與第 1 階累加（文檔明寫累加效果）', () =>
   const es = [enemy(1e9, 5 * M, 0)];
   c.castSkill2(p, es, 'icearrow', 'mv-float');
   run(c, p, es, .2);
-  const expected = 500 * ((250 + 25) + (100 + 10)) / 100;
-  assert.ok(Math.abs(calls[0].atk - expected) < 1e-6, '250+25 與 100+10 相加後再乘魔攻');
+  const expected = 500 * (table.fx('icearrow', 1, 'pct', 1) + table.fx('icearrow', 3, 'pct', 1)) / 100;
+  assert.ok(Math.abs(calls[0].atk - expected) < 1e-6, '第 1 階與【冰系強化】的 pct 相加後再乘魔攻');
 });
 
 test('【冰箭散射】增加箭數（不足 1 支以機率觸發）', () => {
@@ -440,8 +442,8 @@ test('【寒冰爆裂箭】凍結結束時產生冰爆', () => {
   assert.equal(bursts[0].area.x, target.pos.x, '以凍結結束的敵人為中心');
   assert.ok(calls.length > before, '冰爆造成傷害');
   const blast = calls.slice(before);
-  const expected = 500 * (400 + 40) / 100;
-  assert.ok(blast.some((x) => Math.abs(x.atk - expected) < 1e-6), '冰爆傷害＝魔攻 ×(400+40×Lv)%');
+  const expected = 500 * table.fx('icearrow', 7, 'pct', 1) / 100;
+  assert.ok(blast.some((x) => Math.abs(x.atk - expected) < 1e-6), '冰爆傷害＝魔攻 ×(pct+pctPer×Lv)%');
 });
 
 /* ---- 水流彈 ---- */
@@ -456,10 +458,10 @@ test('水流彈第 1 階：抵達落點才結算六米範圍，且拋物線弧�
   assert.equal(calls.length, 0, '水彈起飛不能提前命中');
   run(c, p, es, .2);
   assert.equal(calls.length, 2, '依Excel第1階：落點六米內兩個敵人，半徑加體型外不命中');
-  assert.ok(Math.abs(calls[0].atk - 500 * (200 + 20) / 100) < 1e-6, '傷害＝魔攻 ×(200+20×Lv)%');
+  assert.ok(Math.abs(calls[0].atk - 500 * table.fx('waterball', 1, 'pct', 1) / 100) < 1e-6, '傷害＝魔攻 ×(pct+pctPer×Lv)%');
   const proj = specs.find((s) => s.variant === 'waterball');
   assert.ok(proj, '送出水彈投射物特效');
-  assert.equal(proj.arcM, 2.5, '飛行 5 米的弧高為 2.5 米，事件傳给顯示層');
+  assert.equal(proj.arcM, 1.25, '弧高＝飛行距離的 1/4（2026-10-01 再降一半）：飛行 5 米弧高 1.25 米，事件傳給顯示層');
 });
 
 test('【寒冰逆轉】強制改寫敵人屬性標籤，並只放大寒冰段', () => {
@@ -586,7 +588,7 @@ test('【冰霜衝擊】擴大範圍與傷害，且射程隨等級跟著長大',
     '第 2 階 Lv.1 ＝ 13 + 0.6 米');
   const es = [enemy(1e9, 13 * M, 0)];
   c.castSkill2(p, es, 'frostnova', 'mv-float');
-  const expected = 500 * ((150 + 5) + (50 + 5)) / 100;
+  const expected = 500 * (table.fx('frostnova', 1, 'pct', 1) + table.fx('frostnova', 2, 'pct', 1)) / 100;
   assert.ok(Math.abs(calls[0].atk - expected) < 1e-6, '傷害為第 1 階與第 2 階累加');
 });
 

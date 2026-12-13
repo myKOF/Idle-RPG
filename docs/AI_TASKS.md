@@ -1,3 +1,15 @@
+## SYNC-ALL-AI-20261213 — 魔軍入侵、三組首領與測試整合
+
+- Owner：Codex；整合驗收完成。使用者簡寫1授權；起點develop539b0c5a，來源Codex fead9d02與Claude262cd16f，Antigravity539b0c5a。範圍為合併衝突、配置及衍生、必要快取、來源／相關回歸／Build與同步。禁止發布main、刪除現有成果或覆寫進行中修改。
+- NPC兩側分別改36與105格，無相異雙改；String依ID比對，Codex已包含Claude新增8條，另一舊1211在Claude未改，保留Codex新版。以原生Excel API只合入NPC的105個Claude修改，其餘來源完整保持；不以CSV或JS取代Excel。程式保留魔軍入侵、BOSS12／13／14三套、巫妖彈體／自動效能、隕石坑地板事件及所有原測試更新；共用快取統一。
+- 所有固定工作區均乾淨。Claude暫存detached worktree wt-bis的86fe5256已在Claude歷史內，只作唯讀核對，不移動或刪除。驗收包括配置逐格／樣式／正常重開、來源匯出與快取、首領／魔軍／效能及相關回歸、Build、自我檢查，完成後正常推送develop與三AI回同步。
+- 合併處理：普通git merge-file三方合併任務檔退出0，保留兩側全部內容與歷史重複標題；NPC外觀表同時登記boss12／13／14。其餘程式非重疊區段由Git合併；主頁增加boss-lich-fx與auto-perf載入，data／skills2／battle-renderer／ui／Bridge與Worker必要匯入統一20261213-sync-demon-bosses-v1，保留魔軍四模組及所有獨立腳本版號。沒有以單側整檔覆蓋共用程式。
+- 配置驗收：NPC以原Codex來源為底，Excel16.0原生逐格合入105格Claude修改；共28,365格值與合併計畫一致，字型／填色／邊框／對齊／數字格式／保護／註解、列高／欄寬／合併／凍結／篩選／驗證均無差異，原七個繪圖物件保持。編修副本正常重開兩輪、實際來源再正常重開，RepairMode皆為False；前後預覽目視確認BOSS12／13加入且BOSS14保持。Artifact僅匯入與預覽，沒有匯出覆蓋來源或手改XML。String按ID逐格核對Codex包含Claude2652條資料，僅1211在Claude維持共同基底舊值而Codex已更新，沿Codex新版；最終來源與fead9d02逐位元相同，2668條／53b7adbb同步，實際來源正常重開。
+- 匯出與接線：NPC改用既有config_tables匯出保持Excel數字序列化，修正新首領測試的1.11／1.1100000000000001字串差異；--sync NPC實際觸及其他表，其非本案匯出差異已依原合併index逐檔保護／還原，沒有把其他配置變更納入。NPC重建11個字面值，最後語意差異0；String CSV／JS與主頁／編輯器版號一致。只在legendary-enchant-menu的Excel／CSV完整逐格比較正規化LF／CRLF，不轉數值、不忽略欄位或降低其他斷言；以只讀preload模擬Git LF輸入，7/7通過，原CRLF輸入亦通過。初輪三個匯出／快取一致性問題與換行假失敗均已修正。
+- 回歸：94份本輪變更及共用測試，`node --test --test-concurrency=4 --test-reporter=tap`最終1503項，1479過、24敗，無略過；檔名完整名單見logs/sync-20261213/test-files.json，結果logs/sync-20261213-final.tap。失敗檔分別在原Codex／Claude工作區重跑，16份155項111過44敗／17份152項126過26敗；24個失敗名稱與error／code／expected／actual／operator診斷均在至少一側原始來源逐項完全重現，未新增失敗。沒有更動權威數值或放寬玩法斷言；既有任務、技能與舊首領斷言另案保留。首領12／13／14、魔軍、自動效能與快取核心29/29通過；素材匯出核對44／61／17份來源及成品均通過。
+- 建置與限制：Build849檔通過；685參數與現有程式一致，待變更及錨點問題0，String寫死顯示文字0條，魔軍表140詞綴檢查通過。NPC、String原生Excel及本輪所有測試程序已正常結束；未啟動瀏覽器或螢幕擷取。沒有重跑全庫、真人存檔長玩或安裝包驗收；魔軍逐詞綴長時平衡仍依來源任務交使用者驗收，不宣稱全庫通過。
+- 交接：本段所在整合提交保留兩側全部原提交，完成後正常推送develop與三個固定AI分支；素材庫原三筆BOSS14提交03232563／a3985b27／b2bc9535已完整保留，工作區乾淨、比遠端8a0fbc08領先3筆，本輪一起正常推送，沒有新素材需另建提交。暫存detached副本原位保留，main維持e23b6747。最終來源包含／乾淨狀態與SHA見同步報告；原驗證／復原資料保留，不重試歷史被拒的清理。
+
 ## DEMON-REALM-20261213 — 魔軍入侵
 
 - Owner：Codex，Review。依 Google Sheets「魔軍入侵系統」接入世界地圖三種傳送門、30 波挑戰、六類 140 項詞綴與獎勵結算。保留 Claude 分支新增的八筆 String，主頁與 Worker 使用統一的入侵快取版本。
@@ -19860,3 +19872,55 @@ Worker 存活且頁面正常完成載入。
 - 畫面與建置：內建瀏覽器未連線，改用既有launchHeadless入口的隔離靜音Edge，正式裝備HTML／CSS實測7項通過，含太古／自身／刻印RGB(251,146,60)、傳奇無特效及停用／重覆灰字，頁面例外0。未讀玩家存檔。npm.cmd run build通過827檔，最後兩份測試前置另跑node --check；String顯示文字寫死0，Worker語法與Git差異檢查通過，測試瀏覽器及伺服器已關閉。
 - 唯讀檢查：AI_RULES／AGENTS／Workflow／Codex規範、stats／ui裝備搜尋、Worker協議與載入鏈、合成與真言工具、配置表讀寫／參數套用、相關測試、Build／String／無畫面瀏覽器工具。修改檔案為本段所列範圍及23檔提交清單；完整驗證保存在logs/legendary-mythic-20261211。本段所在Commit為[Codex] fix: 傳奇特效改為神話品質起並統一深橘字色，SHA見交付。可由使用者審閱合併；未合併或推送develop／main，沒有本項未完成的程式修改，完整遊戲真人存檔及安裝包未驗收。
 - 清理限制：自動核准審查以「blocked by policy」拒絕刪除本次tmp/legendary-mythic-20261211資料夾，整段清理未執行；暫存腳本、來源備份及預覽原位保留，不提交，不換工具或重試刪除。無畫面瀏覽器及原生Excel測試執行個體已退出，使用者原有Excel維持。
+
+## BOSS12-SCYTHE-REAPER-20261212 — 鐮刀死神接入封魔塔第 12 隻（第 1、2 套材質）
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS12.glb（無骨架），要求綁骨並依 keyframe-coach 規範做移動、攻擊×3、死亡；看過 GIF 後修正三點（右手握柄中點、左手握柄尾起 1/4；攻擊2 轉完上下半身同時回正；攻擊3 直劈刀刃全程朝向敵人），再要求「接進遊戲」，並追加第 2 套貼圖 BOSS12_2.glb「套用相同動作後接入遊戲」。
+- 位置：沿用 18 隻 × 3 套排法，第 12 隻取代暫用的鋼鐵魔像；第 1 套 tower_boss_12（12／62／112 層）「冥府死神」、第 2 套 tower_boss_30（30／80／130 層）「腐朽死神」；第 48 列（第 3 套）仍暫用鋼鐵魔像。名稱、屬性與技能使用者未指定，比照炎斧魔王同一套近戰設定由 Claude 暫定：dark、近戰射程 5、非魔法型、攻速 1、移速 21，專屬褻瀆領域＋嗜血，隨機 4~6；兩套共用屬性與技能。各列五項樓層倍率不動。
+- 模型：素材庫 claude-authored/boss12-scythe-reaper-20261212/ 的 build.py 一支腳本完成鐮刀分割、骨架（21 骨，懸浮長袍以 Robe1～4 代替腿）、蒙皮、五段動作與匯出；第 2 套網格與首套逐頂點相同，以同一支腳本從原檔重建，兩個 GLB 除貼圖外 252 個資料區塊逐位元相同。頭像 portrait.py 算繪（1080 透明半身 3/4）。遊戲檔 images/models/npc3d/boss12(_lv2).glb、images/sprites/boss/boss12_reaper(_lv2).png，由 tools/boss12/export.cjs --apply／--check 匯出驗證。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 493、511 列共 34 格（數字寫數字），存檔後兩次正常重開逐格比對、圖形數 7 不變、來源 hash 期間未變才覆蓋；--sync 後只保留 NPC.csv（其他表既有 xlsx／CSV 落差未動），--apply NPC --write 只改 BOSS_LIST 兩列。NPC_MODEL_LOOK 加 boss12「鐮刀死神」。
+- 測試：新增 tests/boss12-materials.test.cjs（兩套六個樓層對應、倍率、Excel＝CSV、兩 GLB 除貼圖外逐位元相同）；npc3d-config、tower-boss3d、boss4-character-asset 補第 12 隻；tower-boss3d 原本拿第 12、30 層當「無模型列」的斷言改用第 31、48 層。npc3d-config 與 tower-boss3d 在新增斷言之前就卡在既有的過期斷言（角獸騎士攻速 0.4、多個舊名稱、骷髏王頭像），以暫時略過這些舊斷言的副本確認新斷言全過。
+- 快取版本：data.js?v=、bridge.js?v=、WORKER_ASSET_VERSION 這幾行 ai/codex 有未合併 commit 在改（同一行，必定衝突），本次不動；Codex 那幾筆合併後版本號即換新，瀏覽器快取同樣失效。模型與頭像是新檔名，無快取問題。
+- 驗證：npm.cmd run build 833 檔通過；String 檢查寫死 0 條。全庫 node --test：HEAD 基準 6939 項 818 敗、修改後 6941 項 818 敗，逐名比對唯一新增的 RENAME-17（VFX 編輯器改名）單獨重跑 3 次皆過，屬平行負載下的不穩定，與本案無關。實機（tools/boss12/verify-runtime.cjs，一次性無畫面瀏覽器、靜音、不讀玩家存檔）：第 12、30 層 Npc3D 各 180 個姿勢無空白／裁切；無腳所以步幅 0，移動以原速播放；塔戰 Walk／Attack1／2／3 皆播出，死亡停在最後一格後淡出，頭像載入 1080，Console 錯誤／警告 0；結果存於素材庫 qa/runtime(_lv2)。
+- 素材庫 Commit：2ef100dd（攻擊3 直劈）、15f7f2a4（第 2 套、頭像、實機驗證）。
+- 已知：攻擊動作 1.8～2.13 秒，在攻速 1 下與炎斧魔王一樣約以 2.1～2.5 倍速播放（既有 BOSS 同一套規則）；攻擊1 第 30 格柄貼身 −0.7 公分、攻擊3 第 56 格 0.1 公分，未見明顯穿模；第 3 套材質尚待製作。
+
+## BOSS12-SCYTHE-REAPER-LV3-20261212 — 鐮刀死神第 3 套材質接入封魔塔第 48 列
+
+- Owner：Claude；Done，單人處理。使用者同意上一段暫定的名稱、屬性與技能「照暫定的用」，並交付第 3 套貼圖 BOSS12_3.glb「一樣套上動作後接入遊戲」。
+- BOSS12_3.glb 網格與首套逐頂點相同（紅袍、紫刃）；素材庫同一支 build.py 產生 boss12_lv3.glb，除貼圖外 252 個資料區塊與首套逐位元相同；portrait.py 產生 boss12_reaper_lv3.png。tools/boss12/export.cjs 加 _lv3 後 --apply／--check。
+- tower_boss_48（48／98／148 層）由暫用的鋼鐵魔像改為「血袍死神」，Claude 依外觀暫定名稱，其餘設定與第 1、2 套相同，樓層倍率不動。NPC.xlsx 第 529 列 17 格以原生 Excel COM 修改、兩次重開驗證；--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。
+- 測試：boss12-materials 擴為三套九個樓層與兩個貼圖版逐位元比對；npc3d-config 第 12 隻三套都檢查；tower-boss3d 加第 48 層，「無模型列」斷言改用第 49 層（以略過既有過期斷言的副本確認新斷言全過）。BOSS12_SOURCE.md、TOWER_BOSS_MODEL_NAMING.md、verify-runtime（加第 48 層）同步。
+- 驗證：npm.cmd run build 833 檔通過；String 檢查寫死 0 條；全庫 node --test 6941 項 817 敗，與 HEAD 基準逐名比對無新增失敗。實機第 48 層 180 個姿勢無空白／裁切，塔戰 Walk／Attack1／2／3 播出，死亡定格後淡出，頭像 1080，Console 錯誤／警告 0（素材庫 qa/runtime_lv3）。素材庫 Commit：bbb12171。
+
+## BOSS13-ANTLER-LICH-20261212 — 骸骨巫妖（法師）接入封魔塔第 13 隻（第 1 套材質）＋專屬法術子彈
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS13.glb（無骨架），要求做移動、攻擊×3、死亡；「這隻是個法師職業，要做成遠程攻擊丟法術的動作，不是用手杖近戰打人，魔法攻擊需要專門的特效子彈」，並追加「把這隻BOSS的攻擊距離設為30米」。
+- 模型：素材庫 claude-authored/boss13-antler-lich-20261212/ 的 build.py（→ build_rig.py → build_anim.py）完成法杖／法球分割、23 骨骨架（Robe1～4 代替腿；Staff 剛性；Fx_Staff 杖頭、Fx_Orb 法球兩個發射掛點）、蒙皮與五段動作。Attack1 法球推掌、Attack2 舉杖砸地從杖頭發射、Attack3 浮空大法球、Die 鬆手後沉入長袍。keyframe-coach audit 五段無問題；攻擊頭尾與站立姿勢逐骨一致；下擺最低 −1 公分（Walk）。頭像 portrait.py 1080 透明半身。tools/boss13/export.cjs --apply／--check 匯出驗證。
+- 特效：新增 7 個 Preset boss-lich-*（tools/vfx/authoring/author/boss-lich.cjs，id 在 VFX_COMBAT_DEFAULTS.bossLich，已登記 VFX_PRESET_USAGE_OUTSIDE_TABLES.md）。js/boss-lich-fx.js 攔下 tower_boss_13 的敵方投射物事件，於實際播放的施法動作出手格（24／30／38 格，依動作壓縮倍率換算）從 Fx_Orb／Fx_Staff 發射追蹤子彈；蓄力光、出手閃光、常駐法球光，死亡收掉。普攻三招隨機不連續重複，技能施放用 Attack3。battle-renderer 把鬼面與巫妖收成同一組 S.bossFx 掛勾（bossFxEach／bossFxClaims），鬼面行為不變。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 494 列 18 格，圖形數 7 不變；--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。名稱「骸骨巫妖」、dark、魔法型、攻擊距離 30（使用者指定）、攻速 3→1、移速 21、專屬暗影彈幕＋衰弱詛咒、隨機 4~6 由 Claude 暫定；樓層倍率不動。第 31、49 列仍暫用劇毒之母。NPC_MODEL_LOOK 加 boss13「骸骨巫妖」。
+- 測試：新增 tests/boss-lich-fx.test.cjs（8 項：Preset 存在與登記、法球光、三招時序與掛點、備援發射、隨機輪替、清除、出手格與載入順序）；boss-oni-fx 掛勾斷言改為共用掛勾；npc3d-config、tower-boss3d、boss4-character-asset 補第 13 隻，tower-boss3d「劇毒無模型列」改用第 31 層。以略過既有過期斷言的副本確認新斷言全過。
+- 快取版本：index.html 只加 boss-lich-fx.js 與換 battle-renderer.js 的 ?v=；data.js?v=、bridge.js?v= 那幾行 ai/codex 有未合併的改動（同一行），本次不動，合併時兩邊都保留、版本號以 Codex 為準即可。
+- 驗證：npm.cmd run build 835 檔通過；String 檢查寫死 0 條。實機 tools/boss13/verify-runtime.cjs（一次性無畫面瀏覽器、靜音、不讀玩家存檔）：180 個姿勢無空白／裁切；塔戰 Walk／Attack1／2／3 播出、法球光常駐、法術子彈實際飛行並命中、Fx_Orb／Fx_Staff 掛點位置正確；死亡播完後淡出，頭像 1080，Console 錯誤／警告 0（素材庫 qa/runtime）。子彈畫面比例依實戰截圖由每米 58 調為 80 像素。
+- 修正（同日）：使用者看過後回報「手臂下面的布料與腰部合在一起了，應該是向下自然飄動」。原因有兩個：熱擴散把寬袖垂片下緣分給臀部／長袍，以及手臂 IK 的極向量與扭轉沒照原模型，站立時袖子被扭向外側並拉到腰部。新增左右 Sleeve1／Sleeve2（共 27 骨），垂片依「伸出長袍那圈之外」分割並沿網格平滑後改綁袖子骨，腋下接縫權重漸層；IK 改以原模型手肘方向為極向量並保留扭轉。袖子隨重力下垂、依加速度兩節阻尼擺盪、不穿地。站立嚴重拉伸頂點 155→4，攻擊關鍵格也都減少；audit 無問題、攻擊頭尾與站立逐骨一致、地面檢查不變。頭像、GIF、實機驗證重做。
+- 修正二（同日）：使用者回報「攻擊3在手部收回時，手上的布料仍有不正常的移動」「死亡動作，雙手舉高後放下的瞬間的手部動作不正常，像是瞬移般的忽然變形」。逐格量骨頭世界旋轉找到三個原因：（1）手掌扭轉分一半給前臂時，角度在 ±180° 附近會正負翻面，攻擊3 收手時前臂單格轉 180°，袖子跟著前臂被甩；（2）手肘平面法線取自「上臂×前臂」，手臂接近伸直時不穩，極向量在手舉過肩前後切換也會讓手肘跳位（攻擊2 砸杖時右肘單格 70°）；（3）死亡鬆手那一格從握杖 IK 直接換成另一套「垂手」解法（極向量與扭轉都不同），雙手單格轉 60～100°。改為：扭轉沿用上一格的分支並限制在 ±149°；法線改由極向量求、極向量逐格平滑跟隨；死亡鬆手沿用同一套 IK，從鬆手那格的極向量、前臂扭轉與手掌方向在 12 格內漸變到垂手。另外袖子擺盪增益 1.4→0.9、阻尼 0.30→0.42、最大擺角收小，收手時不再被甩到水平；袖尖貼地夾制改沿用上一格的水平方向（死亡第 65 格單格 83° 的翻面）。結果：四段動作手臂、前臂、手掌、袖子每格最大旋轉都在 50° 以內（原本 180°～300°），死亡鬆手最大 34°；audit 無問題、頭尾與站立逐骨一致、地面檢查不變。頭像、GIF、關鍵格表與實機驗證重做。
+## BOSS13-LICH-LV2-20261212 — 骸骨巫妖第 2 套材質接入封魔塔第 31 列＋冰青色法術子彈
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS13_2.glb：「這是BOSS13的第二個貼圖，接上五個動作並接入遊戲」。
+- 模型：BOSS13_2 與首套三角面、頂點位置與 UV 相同（差異 1e-6 內，只是匯出時頂點切分不同 9,281／15,690），不重新綁定；素材庫新增 tools/skin_swap.cjs，依材質用途把三張貼圖（底色為 JPEG）套回首套成品 → boss13_lv2.glb，除貼圖外網格、權重、骨架、掛點、五段動畫逐位元相同（比照第 7 隻岩石怪「貼圖套回核准骨架」）。從素材庫重跑可逐位元重現。頭像 boss13_lich_lv2.png 以 portrait.py 算繪。
+- 特效：貼圖是白袍青綠，紫色子彈不搭，比照鬼面藍／紫版，boss-lich.cjs 改成兩組調色盤產生，新增 7 個 boss-lich-*-frost 冰青色 Preset（原 7 個逐位元不變），登記於 VFX_PRESET_USAGE_OUTSIDE_TABLES.md。data.js VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_31；boss-lich-fx.js NPC_IDS 加 tower_boss_31、依 npcId 取整組 Preset（idsOf，同鬼面）。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 512 列 18 格（圖形數 7 不變），--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。名稱「霜骨巫妖」由 Claude 暫定；屬性、技能、攻速、攻擊距離 30 等與第 1 套相同（其他 BOSS 三套同屬性的做法），樓層倍率不動。第 49 列仍暫用劇毒之母。
+- 測試：新增 tests/boss13-materials.test.cjs（兩套六個樓層設定、Excel／CSV 同源、lv2 除貼圖外逐位元相同）；boss-lich-fx 加第 2 套全部角色用冰青 Preset 的測試；npc3d-config、tower-boss3d 擴為兩套（無模型列斷言改用第 32、49 層）。這三個舊測試檔原本就因其他 BOSS 的過期斷言失敗，以略過那些斷言的暫存副本確認新斷言全過。
+- 快取版本：index.html 只換 boss-lich-fx.js 的 ?v=；data.js?v= 那行 ai/codex 仍有未合併的同一行改動，本次不動。
+- 驗證：tools/boss13/verify-runtime.cjs 31（無畫面瀏覽器、靜音）：180 姿勢無空白／裁切；第 31 層實戰 Walk／Attack1／2／3 播出、冰青法球光與子彈發射命中、掛點正確、死亡淡出、Console 錯誤 0（素材庫 qa/runtime_lv2）。
+- 備註：本工作區另有其他工作階段的未提交修改（tests/multi-enemy.test.cjs），不屬本任務、未提交。
+
+## BOSS13-LICH-LV3-20261213 — 骸骨巫妖第 3 套材質接入封魔塔第 49 列＋血紅色法術子彈
+
+- Owner：Claude；Done，單人處理。使用者提供 BOSS13_3.glb：「第三個材質，比照處理」，並交代「做好就commit」。
+- 模型：BOSS13_3 頂點位置與首套相同（1e-6 內），但 UV 排法不同（9,818／10,000 面不同），不能只換貼圖。素材庫 skin_swap.cjs 加 --uv：依成品每面的首套 UV 找到首套原檔同一面 → 同位置的第 3 套那一面 → 換上它的 UV；新接縫兩側頂點複製（15,750→15,954，16 位元索引仍夠），位置／法線／權重照抄。骨架、掛點、五段動畫與蒙皮矩陣逐位元相同；第 2 套重跑結果不變；從素材庫重跑兩套都逐位元重現。正背面算繪確認貼圖無錯位。頭像 boss13_lich_lv3.png。
+- 特效：boss-lich.cjs 加第三組調色盤（血紅，配合血紅長袍與粉紫法球），新增 7 個 boss-lich-*-blood Preset（其餘 14 個不變），已登記；bossLich.variants.tower_boss_49；boss-lich-fx.js NPC_IDS 加 tower_boss_49。
+- Excel：原生 Excel COM 改 NPC.xlsx 第 530 列 18 格（圖形數 7 不變），--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。名稱「血咒巫妖」由 Claude 暫定；其餘設定同第 1 套，樓層倍率不動。三列劇毒之母暫用位置全部換掉。
+- 測試：boss13-materials 擴為三套九層，並新增第 3 套「骨架／動畫逐位元相同、每個三角面角的位置法線權重相同、UV 換成自己的」檢查；boss-lich-fx 第 2、3 套各自全部角色用自己的 Preset；npc3d-config、tower-boss3d 擴為三套（無模型列斷言改用第 14、50 層）。三個舊測試檔原本就因其他 BOSS 的過期斷言失敗，以略過那些斷言的暫存副本確認新斷言全過。
+- 快取版本：index.html 只換 boss-lich-fx.js 的 ?v=；data.js?v= 那行 ai/codex 仍有同一行改動，本次不動。
+- 驗證：verify-runtime.cjs 49：180 姿勢無空白／裁切；第 49 層實戰四個動作播出、血紅法球光與子彈發射命中、掛點正確、死亡淡出、Console 錯誤 0（素材庫 qa/runtime_lv3）。

@@ -11548,6 +11548,15 @@ body.battle-canvas-mode #combat-area .battle-scene-wrapper > #btn-toggle-damage 
   color: #1f1300 !important;
 }
 
+/* 自動降載中（js/auto-perf.js：玩家沒開、畫面吃緊而暫時套用）：琥珀色框與圖示、不填底，
+   與玩家自己開的實心琥珀區分；不呼吸，免得像在催玩家點。 */
+#btn-toggle-perf.is-auto:not(.is-on) {
+  border-color: #f59e0b !important;
+  color: #fbbf24 !important;
+  opacity: 1;
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.55);
+}
+
 @keyframes perf-btn-glow {
   0%, 100% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.6); }
   50% { box-shadow: 0 0 11px rgba(251, 191, 36, 0.95); }

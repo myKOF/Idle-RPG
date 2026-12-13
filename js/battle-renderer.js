@@ -1292,7 +1292,26 @@ var BattleRenderer = (function () {
      都照畫，因為那是玩家真正在讀的資訊。 */
   var perfMode = false;   // 效能模式（ui.js 的畫面右上角按鈕）：特效上限降低、Preset 命中密度固定在下限
   function fxCap() { return perfMode ? MAX_FX_PERF : MAX_FX; }
+  /* perfMode 是「實際生效」的狀態＝玩家開了效能模式，或自動降載（js/auto-perf.js）判定畫面吃緊。
+     玩家的設定另存在 userPerfMode：自動降載只在玩家沒開時介入，玩家一按按鈕就以玩家為準並重新觀察。
+     網址加 ?autoperf=0 關掉自動降載（效能量測做開／關對照時用）。 */
+  var userPerfMode = false;
+  var autoPerf = (typeof AutoPerf !== 'undefined' &&
+    !(typeof location !== 'undefined' && /[?&]autoperf=0(&|$)/.test(location.search || ''))) ? AutoPerf.create() : null;
   function setPerfMode(on) {
+    userPerfMode = !!on;
+    if (autoPerf) autoPerf.reset();
+    applyPerfMode(userPerfMode);
+  }
+  /* 每幀一次（tickWorld）：玩家沒開效能模式時，讓自動降載依 FPS 決定要不要暫時套用。
+     背景分頁不算（rAF 被壓住的 FPS 不代表負載）；暫停中 tickWorld 不會跑到這裡，
+     恢復後第一幀的間隔超過 maxGapMs，那一格自動作廢。 */
+  function tickAutoPerf() {
+    if (!autoPerf || userPerfMode || documentHidden()) return;
+    var want = autoPerf.frame(typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+    if (want !== perfMode) applyPerfMode(want);
+  }
+  function applyPerfMode(on) {
     perfMode = !!on;
     if (S.vfxrt && S.vfxrt.setPerfMode) S.vfxrt.setPerfMode(perfMode);
     applyDecorMotion();
@@ -1729,7 +1748,8 @@ var BattleRenderer = (function () {
   }
   function syncNpcRankGlow(ent) {
     var style = npcRankStyle(ent.data), body = ent.body, glow = ent.rankGlow;
-    if (ent.state === 'dying' || ent.state === 'gone') {
+    /* 零血量就隱藏（同血條與腳下光圈）：擊殺後死亡動畫會延後 DEATH_ANIM_DELAY_MS，這段期間外框不能還亮著。 */
+    if (ent.state === 'dying' || ent.state === 'gone' || (ent.data && ent.data.hp <= 0)) {
       if (glow) { glow.outer.visible = false; glow.inner.visible = false; }
       return;
     }
@@ -2135,8 +2155,10 @@ var BattleRenderer = (function () {
     var tierSize = Number(data._size) > 0 ? Number(data._size) : 0;
     var tierName = data._tier || '';
     var npcCfg = (typeof NPC_CONFIG_TABLE !== 'undefined' && data.npcId) ? NPC_CONFIG_TABLE[data.npcId] : null;
-    if (!npcCfg && data.towerBoss && typeof BOSS_LIST !== 'undefined') {
-      npcCfg = BOSS_LIST.find(function (boss) { return boss.id === data.npcId; });
+    /* 封魔塔 BOSS 的配置倍率在 BOSS_LIST：用 npcId 找，不看 towerBoss——GM 測試地圖擺的塔王是一般野外敵人
+       （不能掛 towerBoss，否則會吃塔戰規則），也要跟塔戰同尺寸。 */
+    if (!npcCfg && data.npcId && typeof BOSS_LIST !== 'undefined') {
+      npcCfg = BOSS_LIST.find(function (boss) { return boss.id === data.npcId; }) || null;
     }
     var visScale = (tierSize || (isBoss ? 1 : (isElite ? 1.28 : 1))) * (npcCfg && npcCfg.scale > 0 ? npcCfg.scale : 1);
     var sz = cellSize();
@@ -2920,10 +2942,11 @@ var BattleRenderer = (function () {
       var ent = S.entities[d.floatSel];
       /* 身分指紋：mv-float-N 在 Worker 重啟後會從 0 重新發號（workerRestarting 已整批清，
          這裡是最後一道保險）。同 id 但名字/等級/階級對不上＝其實是另一隻怪；
-         垂死中的實體被活體資料頂替也一樣——砍掉重建，不要讓舊外觀頂著新數值演下去。 */
+         垂死中的實體被活體資料頂替也一樣——砍掉重建，不要讓舊外觀頂著新數值演下去。
+         延後死亡中（deathPending）也算垂死：否則延後到期會把頂替上來的活體當成死者播死亡。 */
       if (ent && (ent.data.name !== d.name || ent.data.level !== d.level ||
                   ent.isBoss !== !!d.isBoss || ent.isElite !== (!d.isBoss && !!d.elite) ||
-                  (alive && ent.state === 'dying'))) {
+                  (alive && (ent.state === 'dying' || ent.deathPending)))) {
         destroyEntity(d.floatSel);
         ent = null;
       }
@@ -3165,7 +3188,7 @@ var BattleRenderer = (function () {
     syncNpcRankGlow(ent);
     ent.dieAt = nowMs();
     ent.realDeath = !!realDeath;
-    if (S.oni) S.oni.onDeath(ent);
+    if (S.bossFx) bossFxEach('onDeath', ent);
     S.lastPos[ent.id] = { x: ent.root.x, y: ent.root.y - entityCenterHeight(ent), footY: ent.root.y, at: nowMs() };
     if (ent.isBoss) removeBossBar(ent.id);
     var dieSheet = ent.npcSprite ? S.sheets[ent.sheetName] : null;
@@ -3311,7 +3334,7 @@ var BattleRenderer = (function () {
     S.fx.length = 0;
     sweepOrphanFxNodes();
     /* Preset 端是另一套生命週期（Core 自己管節點），要分別清。 */
-    if (S.oni) S.oni.clear();
+    if (S.bossFx) bossFxEach('clear');
     if (S.vfxrt) S.vfxrt.clear();
   }
 
@@ -6754,8 +6777,8 @@ var BattleRenderer = (function () {
        回 false＝沒有對應的 preset，照舊走下面的程式畫法。 */
     // 角色出手與特效後端分開；Preset接手或載入中都要播，重試同一事件不能重播動作。
     if (isEnemyAttack) animateEnemyAttack(spec);
-    /* 鬼面BOSS：特效依實際播放的攻擊動作接到關鍵格，不再播一般的敵方出手特效（命中與傷害仍由模擬層決定） */
-    if (isEnemyAttack && S.oni && S.oni.attack(spec)) return;
+    /* 有專屬戰鬥特效的BOSS（鬼面、巫妖）：特效依實際播放的攻擊動作接到關鍵格，不再播一般的敵方出手特效（命中與傷害仍由模擬層決定） */
+    if (isEnemyAttack && S.bossFx && bossFxClaims(spec)) return;
     if (S.vfxLoading && deferVfxUntilReady(spec)) return;
     // 普攻先播角色起手；受擊的兩種後端共用同一段等待，不延後整個出手事件。
     var isBasicMelee = spec.cat === 'basic' && (spec.variant === 'melee' || spec.variant === 'melee-extra');
@@ -7453,6 +7476,7 @@ var BattleRenderer = (function () {
   /* ============ 每幀更新 ============ */
   function tickWorld(ticker) {
     if (typeof GameClock !== 'undefined' && GameClock.isPaused()) return;
+    tickAutoPerf();
     var dt = Math.min(0.05, (ticker.deltaMS || 16.7) / 1000);
     /* 轉場用真實時間走：暫停中也要把黑圈收完／張開，不能卡在全黑；
        掉幀時（一幀上百毫秒）也照實際經過的時間推進，否則黑幕會拖得比模擬層的登場還久、
@@ -7678,9 +7702,9 @@ var BattleRenderer = (function () {
           if (movedLen > .01 * dt) e.pendingTowerAction.seconds -= dt;
           else if (e.pendingTowerAction.seconds > 0) {
             e.towerActionSeconds = e.pendingTowerAction.seconds;
-            if (S.oni && e.npc3d) S.oni.beforeAct(e);
+            if (S.bossFx && e.npc3d) bossFxEach('beforeAct', e);
             playAnim(e, e.npc3d ? e.pendingTowerAction.anim : 'attack', 'idle');
-            if (S.oni && e.npc3d) S.oni.onActPlayed(e, e.towerActionSeconds);
+            if (S.bossFx && e.npc3d) bossFxEach('onActPlayed', e, e.towerActionSeconds);
             e.towerActionSeconds = 0; e.pendingTowerAction = null;
           }
           if (e.pendingTowerAction && e.pendingTowerAction.seconds <= 0) e.pendingTowerAction = null;
@@ -7839,8 +7863,21 @@ var BattleRenderer = (function () {
 
     /* Preset 化 VFX：飛行物前進、場域到期、光環跟隨都在這裡推進。
        暫停時 dt 已經是 0，因此不必另外判斷 S.paused。 */
-    if (S.oni) S.oni.update(dt);
+    if (S.bossFx) bossFxEach('update', dt);
     if (S.vfxrt) S.vfxrt.update(dt);
+  }
+
+  /* 專屬戰鬥特效的BOSS（S.bossFx：鬼面、巫妖…）共用同一組掛勾：attack／beforeAct／onActPlayed／onDeath／update／clear。 */
+  function bossFxEach(method, a, b) {
+    var list = S.bossFx;
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) list[i][method](a, b);
+  }
+  function bossFxClaims(spec) {
+    var list = S.bossFx;
+    if (!list) return false;
+    for (var i = 0; i < list.length; i++) if (list[i].attack(spec)) return true;
+    return false;
   }
 
   function updateFlashJolt(ent, dt) {
@@ -8815,10 +8852,15 @@ var BattleRenderer = (function () {
     }).then(function (rt) {
       S.vfxrt = rt || null;
       S.vfxLoading = false;
-      /* 第5隻封魔塔BOSS 的戰鬥特效（js/boss-oni-fx.js）：Preset 載入後才接上 */
-      S.oni = rt && typeof BossOniFx !== 'undefined' && typeof VFX_COMBAT_DEFAULTS !== 'undefined' && rt.playFree
-        ? BossOniFx.create({ vfx: rt, presets: VFX_COMBAT_DEFAULTS.bossOni, entities: function () { return S.entities; }, screenPosOf: screenPosOf, footOf: screenFootOf,
-            hitReact: function (id) { hitReact(id, null, false); } }) : null;
+      /* 封魔塔BOSS 的專屬戰鬥特效：第5隻鬼面（js/boss-oni-fx.js）、第13隻巫妖（js/boss-lich-fx.js）；Preset 載入後才接上 */
+      var bossFxOpts = function (presets) {
+        return { vfx: rt, presets: presets, entities: function () { return S.entities; }, screenPosOf: screenPosOf, footOf: screenFootOf,
+          hitReact: function (id) { hitReact(id, null, false); } };
+      };
+      var bossFxReady = rt && typeof VFX_COMBAT_DEFAULTS !== 'undefined' && rt.playFree;
+      S.oni = bossFxReady && typeof BossOniFx !== 'undefined' ? BossOniFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossOni)) : null;
+      S.lich = bossFxReady && typeof BossLichFx !== 'undefined' ? BossLichFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossLich)) : null;
+      S.bossFx = [S.oni, S.lich].filter(Boolean);
       flushPendingVfx();
       if (!rt) { scheduleVfxBootRetry(STR(450)); return; }   // VFXRuntime.boot 把所有失敗都吞成 null
       S.vfxBootTry = 0;
@@ -9093,6 +9135,8 @@ var BattleRenderer = (function () {
       preset: S.vfxrt ? S.vfxrt.stats() : null,
       oni: S.oni ? S.oni._state() : null,
       oniAnchors: S.oni ? S.oni.anchors() : null,
+      lich: S.lich ? S.lich._state() : null,
+      lichAnchors: S.lich ? S.lich.anchors() : null,
       paused: S.paused, zone: S.zoneKey,
       persp: S.persp ? S.persp.layout.topScale : 1,     // 輕微透視的上緣縮放（1 ＝ 沒開）
       /* 地形裝飾：區塊數、地面裝飾／擺件／粒子數（擺件掛在 entity 層，nodes.entity 會含這些） */
@@ -9158,11 +9202,15 @@ var BattleRenderer = (function () {
     clearDamageFloats: clearDamageFloats,
     clearAllFloats: clearAllFloats,
     setPerfMode: setPerfMode,
+    /* 自動降載是否正在生效（玩家沒開效能模式、畫面吃緊而暫時套用）。ui.js 每秒讀一次來改按鈕外觀。 */
+    autoPerfActive: function () { return !userPerfMode && perfMode; },
+    _autoPerf: function () { return autoPerf; },
     setCameraLocked: setCameraLocked,
     /* 測試／除錯用：取 Pixi Application（headless 驗證時手動推 ticker、抽畫面）
        與內部狀態快照。正式流程不得依賴。 */
     _app: function () { return S.app; },
     _oni: function () { return S.oni; },
+    _lich: function () { return S.lich; },
     _vfxrt: function () { return S.vfxrt; },
     /* 地形裝飾（量測／除錯用）：setVisible(false) 可在同一場戰鬥裡做開關對照 */
     _decor: function () { return S.decor; },

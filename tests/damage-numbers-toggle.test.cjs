@@ -50,7 +50,9 @@ test('UI 與戰鬥渲染器包含傷害數字開關邏輯與清除函式', funct
     document: { addEventListener: () => {} },
     WorkerBridge: { on: () => {} },
     MSG_OUT: { PANEL: 'panel' },
-    isDamageNumbersEnabled: () => true
+    isDamageNumbersEnabled: () => true,
+    // 渲染器載入時就綁定計時器（沒有 GameClock 時取 globalThis 的）
+    setTimeout, clearTimeout, setInterval, clearInterval
   };
   vm.createContext(sandbox);
   vm.runInContext(renderer, sandbox);

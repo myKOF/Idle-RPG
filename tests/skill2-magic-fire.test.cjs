@@ -12,6 +12,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 傷害期望讀 Skills2.csv（tests/helpers/skill-table.cjs）：數值由使用者在 Excel 調整，寫死只會隨平衡失效。
+   魔攻固定 500；body(gid, 階)＝魔攻 × 該階 Lv.1 的 pct。 */
+const table = require('./helpers/skill-table.cjs');
+const body = (gid, tier) => 500 * table.fx(gid, tier, 'pct', 1) / 100;
 
 function loadContext() {
   const logs = [];
@@ -30,7 +34,7 @@ function loadContext() {
   ['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js', 'js/battlefield.js', 'js/combat.js',
     'js/skills.js', 'js/skills2.js']
     .forEach((file) => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file }));
-  context.G = { player: { gold: 0, skills2: { levels: {} }, loadout: [] }, stage: { current: 1 } };
+  context.G = { player: { gold: 0, skills2: { levels: require('./helpers/learned-levels.cjs')(context.SKILLS2, context.SG_TIER_COUNT) }, loadout: [] }, stage: { current: 1 } };
   // 魔法技能要看得到魔攻：物攻與魔攻刻意給不同值，才能驗出「吃的是哪一個」
   context.getStats = () => ({
     atk: 1000, matk: 500, hp: 1000, mp: 100, level: 10, aspd: 2, cdr: 0,
@@ -51,7 +55,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 
 /* 傷害管線替身：記下每一次命中的目標與攻擊組態，測「機制與範圍」不測「公式」。 */
@@ -94,8 +99,8 @@ test('魔法群組：傷害基準吃魔攻、穿透吃魔穿、本體傷害整�
   const aCfg = calls[0].aCfg;
   assert.equal(aCfg.dmgType, 'magic');
   assert.equal(aCfg.skillElem, 'fire');
-  // 火球術 Lv.1＝165%（150 + 每級 15）→ 魔攻 500 × 165% ＝ 825（若誤吃物攻 1000 會是 1650）
-  assert.equal(Math.round(aCfg.atk), 825);
+  // 火球術 Lv.1＝pct＋pctPer → 吃魔攻 500（若誤吃物攻 1000 會是兩倍）
+  assert.equal(Math.round(aCfg.atk), Math.round(body('fireball', 1)));
 });
 
 test('武技群組不受影響：仍是物理傷害、無屬性、吃物攻', () => {
@@ -182,8 +187,8 @@ test('火球術·燃燒：塗上烈焰燃燒，每跳量＝技能傷害 22%、�
   assert.ok(dot, '應塗上 sgBurn');
   assert.equal(dot.interval, 0.5);
   assert.equal(Math.round((dot.until - c.GT) * 100) / 100, 5);
-  // 每跳量＝825（魔攻 500×165%）× 22% ＝ 181.5；dps＝每跳量 ÷ 間隔
-  assert.equal(Math.round(dot.dps * dot.interval * 100) / 100, 181.5);
+  // 每跳量＝本體傷害 × 燃燒 dotPct（Lv.1）；dps＝每跳量 ÷ 間隔
+  assert.equal(Math.round(dot.dps * dot.interval * 100) / 100, Math.round(body('fireball', 1) * table.fx('fireball', 2, 'dotPct', 1)) / 100);
 });
 
 test('火球術·強化燃燒：作用間隔＝0.4 秒每級再 -0.015 秒（Lv.1 已扣 1 級）', () => {
@@ -198,7 +203,7 @@ test('火球術·強化燃燒：作用間隔＝0.4 秒每級再 -0.015 秒（Lv.
   finishFireball(c, p, [m]);
 
   const dot = c.sgFindDot(m, 'sgBurn');
-  assert.equal(Math.round(dot.interval * 1000) / 1000, 0.355); // 0.4 - 0.015×3
+  assert.equal(Math.round(dot.interval * 1000) / 1000, Math.round((table.fx('fireball', 2, 'dotGap') - 0.015 * 3) * 1000) / 1000); // 燃燒間隔 - 0.015×3
 });
 
 test('火球術·火球爆裂：分裂 3 個小火球打 20 米內的其他敵人，各造成 33% 傷害', () => {
@@ -217,7 +222,8 @@ test('火球術·火球爆裂：分裂 3 個小火球打 20 米內的其他敵�
   finishFireball(c, p, [main, a, b, d, e]);
   finishFireball(c, p, [main, a, b, d, e], 2);
 
-  const splitCalls = calls.filter((x) => Math.round(x.aCfg.atk) === 272); // 825 × 33% ＝ 272.25
+  const splitDmg = Math.round(body('fireball', 1) * table.fx('fireball', 3, 'pct', 1) / 100);   // 本體 × 火球爆裂 pct
+  const splitCalls = calls.filter((x) => Math.round(x.aCfg.atk) === splitDmg);
   assert.equal(splitCalls.length, 3, '應分裂出 3 個小火球');
   assert.equal(splitCalls.some((x) => x.ent === a), false, '20 米外不該被分裂火球選中');
 });
@@ -246,14 +252,19 @@ test('火球術·殞石術：三顆殞石、傷害與範圍改讀第 7 階、射
   assert.equal(out2._pendingProjectiles, 3);
   assert.equal(Math.round((c2.SKILL2_RT.meteors[1].at - c2.SKILL2_RT.meteors[0].at) * 1000), 350);
   assert.equal(Math.round((c2.SKILL2_RT.meteors[2].at - c2.SKILL2_RT.meteors[1].at) * 1000), 350);
-  // 三顆殞石各打一次主目標（本體），第 3 階分裂沒有其他敵人可選
+  // 三顆殞石各打一次主目標（本體）
   c2.GT = 10;
   c2.tickSkill2(0, tickCtx(c2, playerEnt(), [solo2]));
   assert.equal(calls2.filter((x) => x.ent === solo2 && Math.round(x.aCfg.atk) === 1375).length, 3);
   const meteorBurn = c2.sgFindDot(solo2, 'sgBurn');
   assert.ok(meteorBurn, '殞石命中後應保留燃燒');
   assert.equal(Math.round(meteorBurn.dps * meteorBurn.interval), 605, '殞石燃燒傷害應為 2 倍');
-  assert.equal(out2._pendingProjectiles, 0, '三顆落地後才完成技能命中');
+  /* 2026-10-08 起（FIREBALL-SPLIT-FLIGHT）每顆殞石落地都會從爆點拋出三顆小火球，
+     沒有其他敵人時落在 20 米內隨機座標——所以落地後還有 9 顆在飛，全部抵達才算完成。 */
+  assert.equal(out2._pendingProjectiles, 9, '殞石落地後，九顆小火球仍在飛行');
+  c2.GT = 20;
+  c2.tickSkill2(0, tickCtx(c2, playerEnt(), [solo2]));
+  assert.equal(out2._pendingProjectiles, 0, '小火球全部抵達後才完成技能命中');
   // 射程由第 7 階改寫為 20 米
   assert.equal(c2.skills2CastRangePx('fireball', c2.skills2Levels('fireball')), c2.bfMeterPx(20));
 });
@@ -303,8 +314,8 @@ test('殞石術·火球爆裂：每顆殞石落地後再向附近 3 個目標發
   c.tickSkill2(0, tickCtx(c, p, enemies));
   assert.equal(calls.filter((x) => Math.round(x.aCfg.atk) === splitDmg).length, 9,
     '三顆殞石的九顆小火球都應命中附近目標');
-  assert.equal(calls.filter((x) => x.ent === main && Math.round(x.aCfg.atk) === splitDmg).length, 0,
-    '小火球不得回頭命中殞石原目標');
+  /* 原「小火球不得回頭命中殞石原目標」已由 2026-10-08 需求取代：小火球從爆點彈向 20 米內「任意」目標，
+     每名敵人最多一顆（含原目標），見 tests/fireball-split-flight.test.cjs。 */
   assert.equal(out._pendingProjectiles, 0);
 });
 
@@ -365,7 +376,8 @@ test('火球術·爆燃：燃燒結束時對我方 12 米內 2 個敵人造成�
   assert.equal(burned._sgBurnWatch, null, '引爆後應清掉快照，不得重複引爆');
 });
 
-test('火球術·火焰增幅：燃燒每作用 1 次疊 0.275% 火傷，且掛進屬性傷害提升的唯一收斂點', () => {
+test('火球術·火焰增幅：燃燒每作用 1 次疊一層（Lv.1 的 pct）火傷，且掛進屬性傷害提升的唯一收斂點', () => {
+  const stack = table.fx('fireball', 6, 'pct', 1);
   const c = loadContext();
   stubHits(c);
   c.chance = () => false;
@@ -380,11 +392,11 @@ test('火球術·火焰增幅：燃燒每作用 1 次疊 0.275% 火傷，且掛�
 
   c.GT = 0.5;
   c.tickSkill2(0.5, tickCtx(c, p, [m]));
-  assert.equal(Math.round(c.skill2FireAmpPct(p) * 1000) / 1000, 0.275);
+  assert.equal(Math.round(c.skill2FireAmpPct(p) * 1000) / 1000, Math.round(stack * 1000) / 1000);
 
   c.GT = 1.0;
   c.tickSkill2(0.5, tickCtx(c, p, [m]));
-  assert.equal(Math.round(c.skill2FireAmpPct(p) * 1000) / 1000, 0.55, '未達上限：第二次作用再疊一層');
+  assert.equal(Math.round(c.skill2FireAmpPct(p) * 1000) / 1000, Math.round(stack * 2 * 1000) / 1000, '未達上限：第二次作用再疊一層');
 
   // 掛點：js/legendary.js 的 legendaryElementDamageUp 是全專案唯一的屬性傷害提升收斂點
   const legendary = fs.readFileSync(path.join(root, 'js/legendary.js'), 'utf8');
@@ -411,7 +423,7 @@ test('火柱：地板場域連續 6 段、每段 66% 魔攻，打完就消失', 
     c.tickSkill2(0.5, tickCtx(c, p, [m]));
   }
   assert.equal(calls.length, 6, '3 秒內共 6 段');
-  assert.equal(Math.round(calls[0].aCfg.atk), 330); // 魔攻 500 × 66%
+  assert.equal(Math.round(calls[0].aCfg.atk), Math.round(body('firepillar', 1))); // 魔攻 × 第 1 階 pct
   assert.equal(calls[0].aCfg.skillElem, 'fire');
   assert.equal(c.SKILL2_RT.grounds.length, 0, '打完 6 段後場域消失');
 });
@@ -453,7 +465,7 @@ test('火柱·雙重火柱：同時對 2 個目標施放，且火屬性傷害額
   }
   const hit = calls.map((x) => x.ent);
   assert.ok(hit.indexOf(a) >= 0 && hit.indexOf(b) >= 0);
-  assert.equal(Math.round(calls[0].aCfg.atk), 440); // 魔攻 500 ×（66%＋22%）
+  assert.equal(Math.round(calls[0].aCfg.atk), Math.round(body('firepillar', 1) + body('firepillar', 3))); // 魔攻 ×（第 1 階＋雙重龍捲 pct）
 });
 
 test('火柱·烈焰衝擊：場域不再追擊，消失時對周圍 6 米造成 110% 火焰傷害', () => {
@@ -489,12 +501,15 @@ test('火柱·烈焰衝擊：場域不再追擊，消失時對周圍 6 米造成
   c.tickSkill2(0.5, tickCtx(c, p, [m, near, out]));
   const impactHits = calls.filter((x) => x.ent === near);
   const newNearHits = impactHits.slice(nearHitsBeforeExpire);
-  assert.equal(newNearHits.filter((x) => Math.round(x.aCfg.atk) === 660).length, 1,
-    '場域消失時應只對 6 米內敵人新增一次烈焰衝擊');
-  assert.equal(Math.round(newNearHits.at(-1).aCfg.atk), 660, '第 5 階 Lv.1 110% 應加上第 3 階火焰傷害增幅 22%');
+  const impact = Math.round(body('firepillar', 5) + body('firepillar', 3));
+  /* 【雙重龍捲】有兩根柱子，兩根的中心都在 near 的衝擊範圍內（表定 12 米），所以各衝擊一次。 */
+  assert.equal(newNearHits.filter((x) => Math.round(x.aCfg.atk) === impact).length, 2,
+    '場域消失時，每根柱子對範圍內敵人各新增一次烈焰衝擊');
+  assert.equal(Math.round(newNearHits.at(-1).aCfg.atk), impact, '第 5 階 Lv.1 pct 應加上第 3 階火焰傷害增幅');
   const impactVfx = vfxEvents.filter((x) => x.variant === 'firepillar-impact');
   assert.ok(impactVfx.length > 0, '烈焰衝擊應發送獨立爆炸衝擊波 VFX');
-  assert.ok(impactVfx.every((x) => x.area && x.area.r === 60), '烈焰衝擊 VFX 應帶 6 米範圍');
+  const impactR = c.bfMeterPx(c.SKILLS2.firepillar.tiers[4].fx.m);
+  assert.ok(impactVfx.every((x) => x.area && x.area.r === impactR), '烈焰衝擊 VFX 應帶表定範圍');
   assert.equal(calls.filter((x) => x.ent === out).length, 0, '6 米外敵人不應受到烈焰衝擊');
 });
 
@@ -530,7 +545,8 @@ test('火柱·無限火龍：兩道圓形龍捲，各十二段，續召一次後
     assert.equal(f.kind,'pillar');assert.equal(f.hitsLeft,12);
     assert.equal(f.length,0);assert.equal(f.width,0);
     assert.equal(f.radius,c.bfMeterPx(3)*1.12);
-    assert.equal(f.speed,c.bfMeterPx(6));assert.equal(f.respawnLeft,1);
+    // 2026-09-30 起火龍捲只在【永劫火獄】時游走（speed 由游走距離推得），無限火龍本身不移動。
+    assert.equal(f.speed,0);assert.equal(f.respawnLeft,1);
   }
   const original=c.SKILL2_RT.grounds.slice();
   for(let i=1;i<=130;i++){c.GT=i*.1;c.tickSkill2(.1,tickCtx(c,p,[m]));}
@@ -569,6 +585,7 @@ test('高塔（無座標）：火球術與火柱都退化為單體語意，不�
 test('兩個新群組可裝載、可升級，且參數表往返一致', () => {
   const c = loadContext();
   c.G.player.gold = 1e12;
+  c.G.player.skillMastery = { level: 100, xp: 0 };   // 學技能要技能點（技能熟練等級）
   assert.equal(c.skills2Learn('fireball', 1), null);
   assert.equal(c.skills2Learn('firepillar', 1), null);
   assert.equal(c.equipSkillToLoadout('sg:fireball'), null);

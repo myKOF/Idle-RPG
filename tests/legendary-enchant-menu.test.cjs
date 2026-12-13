@@ -32,7 +32,11 @@ function setup() {
 
 test('最新Excel／CSV／執行分類一致，所有合法特效按關聯技能恰好出現一次', () => {
   const {c, it} = setup(), csv = tables.csvParse(fs.readFileSync(path.join(root,'config/CSV/Equipment_Affix.csv'),'utf8'));
-  assert.deepEqual(csv, tables.readXlsxRows(path.join(root,'config/Excel/Equipment_Affix.xlsx')));
+  // Git checkout 依 .gitattributes 使用 LF；Excel 儲存格內換行可能是 CRLF。
+  // 只統一換行表示，仍逐格核對所有文字、欄位及數值，不略過任何配置。
+  const canonicalRows = rows => rows.map(row => row.map(value =>
+    typeof value === 'string' ? value.replace(/\r\n/g, '\n') : value));
+  assert.deepEqual(canonicalRows(csv), canonicalRows(tables.readXlsxRows(path.join(root,'config/Excel/Equipment_Affix.xlsx'))));
   const related = csv[0].indexOf('關聯技能');
   csv.filter(r => r[0] === '傳奇特效').forEach(r => assert.equal(c.PASSIVE_POOL[r[1]].relatedSkill || '', r[related] || '', r[1]));
   const groups = Array.from(c.forgeEnchantGroups(it)), pool = Array.from(c.passiveKeysForItem(it));

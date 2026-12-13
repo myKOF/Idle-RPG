@@ -19,6 +19,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 數值期望讀 Skills2.csv：倍率由使用者在 Excel 調整，寫死只會隨平衡失效。 */
+const table = require('./helpers/skill-table.cjs');
 const M = 10; // 1 米 ＝ 10 個戰場單位（bfMeterPx）
 
 function loadContext() {
@@ -59,7 +61,8 @@ function enemy(hp, x, y, name) {
   };
 }
 function playerEnt() {
-  return { hp: 1000, mp: 500, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
+  /* 法力給足：高階施法消耗依表格已到 1500，這裡驗機制不驗法力。 */
+  return { hp: 1000, mp: 1e9, shield: 0, shieldMax: 0, skillCds: {}, buffs: {}, dots: [], effects: {}, _lockTarget: null };
 }
 /* 命中紀錄：resolveHit 是所有「一次攻擊」的唯一出口，因此數這裡就等於數命中。 */
 function stubHits(c) {
@@ -116,8 +119,10 @@ function frostStacks(ent) {
   const b = ent.buffs && ent.buffs.sgFrost;
   return b ? (b.stacks || 0) : 0;
 }
-function frostDot(c, ent) {
-  return (ent.dots || []).filter((d) => d.sid === 'sgFrostBite' && d.until > c.GT)[0] || null;
+/* 每個來源（技能）各掛一顆凍傷 dot、共用寒霜層數；gid 指定取哪個來源的。 */
+function frostDot(c, ent, gid) {
+  return (ent.dots || []).filter((d) => d.sid === 'sgFrostBite' && d.until > c.GT &&
+    (!gid || d.sourceKey === 'skill2:' + gid))[0] || null;
 }
 function grounds(c, gid, kind) {
   return c.SKILL2_RT.grounds.filter((f) => f.gid === gid && f.kind === kind);
@@ -195,19 +200,21 @@ test('【寒霜湧動】：額外上限層數也納入寒霜總層數增傷', ()
   assert.equal(Math.round(over.dps / base.dps * 100) / 100, 1.56, '額外層數依寒霜總層數納入公式');
 });
 
-test('【海淵葬界】：Lv.10 的 20 層額外上限會進入寒霜凍傷公式', () => {
+test('【海淵葬界】：表定額外層數上限會進入寒霜凍傷公式', () => {
   const c = loadContext();
   maxLevels(c, 'waterball');
   equip(c, 'waterball');
   setUlt(c, 'waterball', 'abyssBurial', 10);
   const e = enemy(1e9);
   const spec = c.sgFrostSpec(c.SKILLS2.waterball, c.G.player.skills2.levels.waterball, 2, 2000);
-  c.sgApplyFrost(e, spec, 25);
-  const dot = frostDot(c, e);
-  assert.equal(frostStacks(e), 25, '5 層基礎上限＋海淵 Lv.10 額外 20 層');
+  const cap = c.sgFrostMaxStacks(spec.slot) + Math.floor(c.sgUltVal(c.sgUlt('waterball', 'abyssBurial'), 'stacks'));
+  c.sgApplyFrost(e, spec, cap + 10);
+  const dot = frostDot(c, e, 'waterball');
+  assert.equal(frostStacks(e), cap, '基礎上限＋海淵額外層數');
   assert.ok(dot, '寒霜凍傷存在');
-  assert.ok(Math.abs(dot.dps * 0.5 - 2000 * 1450 / 100) < 1e-9,
-    '每跳＝B ×（50×25＋20×10）%');
+  const f = spec.frostFormula;   // 表定 frostPct／frostPctPer
+  assert.ok(Math.abs(dot.dps * dot.interval - 2000 * (f.basePct * cap + f.perLevelPct * 10) / 100) < 1e-9,
+    '每跳＝B ×（單層%×層數＋每級%×10）');
 });
 
 test('寒霜總層數跨技能來源共用', () => {
@@ -220,9 +227,10 @@ test('寒霜總層數跨技能來源共用', () => {
   const waterSpec = c.sgFrostSpec(c.SKILLS2.waterball, c.G.player.skills2.levels.waterball, 2, 2000);
   c.sgApplyFrost(e, novaSpec, 2);
   c.sgApplyFrost(e, waterSpec, 1);
-  const dot = frostDot(c, e);
+  const dot = frostDot(c, e, 'waterball');
   assert.equal(frostStacks(e), 3, '冰霜新星 2 層＋水流彈 1 層');
-  assert.ok(Math.abs(dot.dps * 0.5 - 2000 * 350 / 100) < 1e-9,
+  const f = waterSpec.frostFormula;
+  assert.ok(Math.abs(dot.dps * dot.interval - 2000 * (f.basePct * 3 + f.perLevelPct * 10) / 100) < 1e-9,
     '水流彈凍傷使用跨技能共用的 3 層');
 });
 
@@ -295,13 +303,15 @@ test('【水牢天瀑】：圈內攻擊下降與易傷，圈內外遠程皆減�
   assert.equal(c.SKILL2_RT.waterPrison.radius, 20 * M, '水牢半徑 20 米');
   advance(c, p, [inside, outside], 0.6);
   assert.equal(inside.buffs.atkDown.val, 30, '圈內攻擊力 -30%');
-  assert.equal(inside.buffs.sgWaterPrison.val, 55, 'Lv.1 ＝ 50 + 5');
+  const vuln = lv => table.fx('waterball', 'waterPrisonFall', 'vuln', lv);   // 易傷讀表
+  const red = lv => table.fx('waterball', 'waterPrisonFall', 'rangedRed', lv);
+  assert.equal(inside.buffs.sgWaterPrison.val, vuln(1), 'Lv.1 易傷＝表定 vuln＋vulnPer');
   assert.equal(outside.buffs.sgWaterPrison, undefined, '圈外不算被關進去');
   for (const e of [inside, outside]) {
     for (const magic of [false, true]) {
       e.magic = magic;
       e.atkRange = 400;
-      assert.ok(Math.abs(c.skill2WaterPrisonDamageMultiplier(p, e) - .67) < 1e-9, '物理／魔法遠程 Lv.1 減傷33%');
+      assert.ok(Math.abs(c.skill2WaterPrisonDamageMultiplier(p, e) - (1 - red(1) / 100)) < 1e-9, '物理／魔法遠程 Lv.1 減傷');
       e.atkRange = 20;
       assert.equal(c.skill2WaterPrisonDamageMultiplier(p, e), 1, '物理／魔法近戰傷害不降低');
     }
@@ -333,7 +343,7 @@ test('【水牢天瀑】Lv.1／5／10 實際傷害、高塔、卸下與圈內減
     c.FIELD.player = p; p.pos = { x: 0, y: 0 };
     c.sgCastWaterPrison(p); c.sgTickWaterPrison(tickCtx(c, p, [e]), .05);
     assert.equal(e.buffs.atkDown.val, 30);
-    assert.equal(e.buffs.sgWaterPrison.val, 50 + 5 * lv);
+    assert.equal(e.buffs.sgWaterPrison.val, table.fx('waterball', 'waterPrisonFall', 'vuln', lv));
     const aCfg = { atk: 1000, dmgType: 'phys', level: 1, hit: 100, critRate: 0 };
     const dCfg = { isPlayer: true, def: 0, mdef: 0, level: 1 };
     const defended = c.resolveHit(e, p, aCfg, dCfg).dmg;
@@ -341,7 +351,7 @@ test('【水牢天瀑】Lv.1／5／10 實際傷害、高塔、卸下與圈內減
     assert.equal(c.resolveHit(e, p, aCfg, dCfg).dmg, defended);
     c.G.player.loadout = [];
     const full = c.resolveHit(e, p, aCfg, dCfg).dmg;
-    assert.equal(defended, Math.round(full * (1 - (30 + 3 * lv) / 100)));
+    assert.equal(defended, Math.round(full * (1 - table.fx('waterball', 'waterPrisonFall', 'rangedRed', lv) / 100)));
     c.sgTickWaterPrison(tickCtx(c, p, [e]), .05);
     assert.equal(c.SKILL2_RT.waterPrison, null);
     assert.equal(p.buffs.sgWaterPrisonDomain, undefined);
@@ -355,14 +365,15 @@ test('【水牢天瀑】敵人離開後不保留整段水牢減益，易傷與�
   c.FIELD.player = p; p.pos = { x: 0, y: 0 };
   c.sgCastWaterPrison(p); c.sgTickWaterPrison(tickCtx(c, p, [e]), .05);
   const base = { totalDmgPct: 0 };
-  assert.equal(c.skill2VulnACfg(base, e).totalDmgPct, 55);
+  const vuln1 = table.fx('waterball', 'waterPrisonFall', 'vuln', 1);
+  assert.equal(c.skill2VulnACfg(base, e).totalDmgPct, vuln1);
   assert.equal(c.buffVal(e, 'atkDown'), 30);
   e.atk = 1000;
   assert.equal(c.monsterAtkCfg(e).atk, 700, '敵人實際攻擊力減少30%');
   const raw = { atk: 1000, dmgType: 'phys', level: 1, hit: 100, critRate: 0, isPlayer: true };
   const full = c.resolveHit(p, e, raw, { def: 0, level: 1 }).dmg;
   const amplified = c.resolveHit(p, e, c.skill2VulnACfg({ ...raw }, e), { def: 0, level: 1 }).dmg;
-  assert.equal(amplified, Math.round(full * 1.55), '受到的傷害提高55%進入真實結算');
+  assert.equal(amplified, Math.round(full * (1 + vuln1 / 100)), '受到的傷害提高（表定易傷）進入真實結算');
   e.pos.x = 400; c.GT = .56; c.sgTickWaterPrison(tickCtx(c, p, [e]), .56);
   assert.equal(c.buffVal(e, 'sgWaterPrison'), 0);
   assert.equal(c.buffVal(e, 'atkDown'), 0);
@@ -389,13 +400,14 @@ test('【怒海狂濤】：十二道水龍捲顯示後延遲合併，消耗全�
   const giant = grounds(c, 'waterball', 'tidetornado');
   assert.equal(giant.length, 1, '達門檻生成 1 道');
   assert.equal(giant[0].radius, 30 * M, '範圍 30 米');
-  assert.equal(giant[0].hits, 16, '4秒／每0.25秒＝16段');
+  const tide = c.sgUlt('waterball', 'ragingTide');
+  assert.equal(giant[0].hits, Math.round(c.sgUltVal(tide, 'sec') / tide.def.fx.gap), '持續秒數÷每段間隔（皆讀表）');
   assert.equal(grounds(c, 'waterball', 'tornado').length, 0, '全部普通龍捲已消耗');
   advance(c, p, es, 2);
   assert.equal(grounds(c, 'waterball', 'tidetornado').length, 1, '消耗後未再達門檻，不會重複生成');
 });
 
-test('【海淵葬界】：永久領域逐拍塗寒霜，且領域內可額外再疊 10 層', () => {
+test('【海淵葬界】：永久領域逐拍塗寒霜，且領域內可額外再疊表定層數', () => {
   function run(withUlt) {
     const c = loadContext();
     stubVfx(c); stubHits(c);
@@ -409,8 +421,9 @@ test('【海淵葬界】：永久領域逐拍塗寒霜，且領域內可額外�
     return frostStacks(e);
   }
   assert.equal(run(false), 0, '沒選超神就不會有領域');
-  // Lv.1 ＝ 10 + 1 ＝ 11 層額外上限 → 基礎 5 層 ＋ 11 ＝ 16
-  assert.equal(run(true), 16, '領域每一拍塗寒霜，且可疊過凍結門檻');
+  // 基礎 5 層＋Lv.1 額外上限 floor(stacks＋stacksPer)（讀表）
+  const extra = Math.floor(table.fx('waterball', 'abyssBurial', 'stacks', 1));
+  assert.equal(run(true), 5 + extra, '領域每一拍塗寒霜，且可疊過凍結門檻');
 });
 
 /* ===========================================================================
@@ -516,7 +529,7 @@ test('【凜冬寒霜】（2026-10-20 改版）：暴風雪對帶寒霜的敵人
    4) 冰霜新星的三個超神進化
    =========================================================================== */
 
-test('【無限新星】：每 1 秒自動施放 1 次，每次扣法力、不進冷卻，且新星傷害 +50%', () => {
+test('【無限新星】：每節拍自動施放 1 次，每次扣法力、不進冷卻，且新星傷害依表增加', () => {
   const c = loadContext();
   stubVfx(c);
   const calls = stubHits(c);
@@ -545,8 +558,9 @@ test('【無限新星】：每 1 秒自動施放 1 次，每次扣法力、不�
   equip(plain, 'frostnova');
   const plainPlayer = playerEnt(); plainPlayer.mp = 1e9;
   plain.castSkill2(plainPlayer, [enemy(1e9, 40, 0, 'a')], 'frostnova', 'mv-float');
-  // Lv.1 ＝ 50 + 5×1 ＝ 55%
-  assert.equal(Math.round(calls[0].atk / plainCalls[0].atk * 100), 155, '新星傷害 ×1.55');
+  // Lv.1 增傷＝表定 pct＋pctPer
+  const boost = table.fx('frostnova', 'infiniteNova', 'pct', 1);
+  assert.ok(Math.abs(calls[0].atk / plainCalls[0].atk - (1 + boost / 100)) < 1e-9, '新星傷害 ×(1＋增傷%)');
 });
 
 test('【無限新星】：法力不足就跳過該次，不補發、不欠帳', () => {
@@ -592,7 +606,7 @@ test('【極致之冰】：單一凍結敵人也會冰爆並傷害未凍結敵�
   assert.equal(run(2), 4, '兩個凍結來源各冰爆一次');
 });
 
-test('【冰皇領域】：暴風雪範圍 +50%，且每 1 秒在範圍內昇起 2～8 根冰錐', () => {
+test('【冰皇領域】：暴風雪範圍依表放大，且每拍在範圍內昇起表定根數的冰錐', () => {
   function side(withUlt) {
     const c = loadContext();
     stubVfx(c); stubHits(c);
@@ -610,8 +624,9 @@ test('【冰皇領域】：暴風雪範圍 +50%，且每 1 秒在範圍內昇起
   const base = side(false);
   const ult = side(true);
   assert.equal(base.spikes, 0, '沒選超神就不會昇起冰錐');
-  assert.equal(Math.round(ult.len), Math.round(base.len * 1.5), '暴風雪邊長 +50%');
-  assert.ok(ult.spikes >= 2 && ult.spikes <= 8, '每一拍昇起 2～8 根：' + ult.spikes);
+  const fx = JSON.parse(table.row('frostnova', 'iceKingDomain')['效果參數(JSON)']);   // scale／min／max 讀表
+  assert.equal(Math.round(ult.len), Math.round(base.len * (1 + fx.scale / 100)), '暴風雪邊長 +scale%');
+  assert.ok(ult.spikes >= fx.min && ult.spikes <= fx.max, `每一拍昇起 ${fx.min}～${fx.max} 根：` + ult.spikes);
 });
 
 /* ===========================================================================

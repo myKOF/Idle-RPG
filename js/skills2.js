@@ -4699,10 +4699,14 @@ function sgSpawnMeteorCrater(m, pos) {
     dmgVal: m.dmgVal * pct / 100, hitElem: crater.elem,
     subType: STR(crater.elem === 'lightning' ? 704 : 703), hits: Math.floor(sec / gap + 1e-9), gap: gap
   });
-  sgEmitVfx(m.gid, [], m.floatSel, Object.assign({
+  /* 坑痕事件只派送地板角色：觸發列的彈體與受擊由飛行／爆炸事件各自播放，
+     整組送進來會在坑上重播一次飛彈與爆炸（THUNDER-CRATER-ICE-SPIKE-CONFIG-20261210 的設計：觸發地板只播坑）。 */
+  var craterRoles = sgVfxRoles(m.gid, crater.visual) || {};
+  sgEmitVfx(m.gid, [], m.floatSel, Object.assign({}, crater.visual, {
     fxKind: 'aura', variant: 'meteor-crater', elem: crater.elem, hit: false, dur: sec,
-    area: { x: pos.x, y: pos.y, r: m.radius }
-  }, crater.visual));
+    area: { x: pos.x, y: pos.y, r: m.radius },
+    vfxRoles: craterRoles.ground ? { ground: craterRoles.ground } : {}
+  }));
 }
 
 /* 殞石落地時才結算命中，讓 Worker 的血量快照、血條與傷害飄字同時更新。

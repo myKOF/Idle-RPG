@@ -23,7 +23,8 @@ function game(gems) {
   const c = load(LOGIC);
   let dirty = 0;
   c.markStatsDirty = () => { dirty++; };
-  c.G = { player: { gold: 1e12, level: 1, reincarnations: 4, skills: {}, gems: gems || {}, resonance: { holes: {} } } };
+  /* 轉生門檻讀 system_unlock（GEM_RESONANCE_UNLOCK_*；曾為 4 轉），測試角色剛好達標。 */
+  c.G = { player: { gold: 1e12, level: c.GEM_RESONANCE_UNLOCK_LEVEL, reincarnations: c.GEM_RESONANCE_UNLOCK_REINCARNATION, skills: {}, gems: gems || {}, resonance: { holes: {} } } };
   c.dirtyCount = () => dirty;
   return c;
 }
@@ -256,7 +257,7 @@ test('接線：index.html 載入順序、共鳴分頁與存檔整理', () => {
 test('配置表：CSV 與 js/gem_resonance_data.js 語意一致、非法內容整次中止', () => {
   const src = read('tools/config_tables.cjs');
   assert.match(src, /gemRes: path\.join\(ROOT, 'js', 'gem_resonance_data\.js'\)/);
-  assert.match(src, /TABLE_ORDER = \[[^\]]*'Gem_resonance'\]/);
+  assert.match(src, /TABLE_ORDER = \[[^\]]*'Gem_resonance'[^\]]*\]/);   /* 之後陸續加了 Achievement／Relics／Chest，只要求列在表序中 */
   const out = require('node:child_process').execFileSync(process.execPath, ['tools/config_tables.cjs', '--apply', 'Gem_resonance'], { cwd: root, encoding: 'utf8' });
   assert.match(out, /語意變更 0/);
   assert.ok(fs.existsSync(path.join(root, 'config/Excel/Gem_resonance.xlsx')));
@@ -344,7 +345,7 @@ test('中央多寶石逐顆比對類型：同種不同階無共鳴，混合異�
 test('正式Worker指令即時刷新屬性快取與面板：同種無加成、換異種生效、取下失效',()=>{
  const {createEngine}=require('../scripts/sim/engine.js');
  const e=createEngine({seed:30});e.boot();
- const c=e.ctx,g=e.state();g.player.reincarnations=4;g.player.gold=1e12;
+ const c=e.ctx,g=e.state();g.player.reincarnations=c.GEM_RESONANCE_UNLOCK_REINCARNATION;g.player.gold=1e12;
  g.player.gems.catseye={4:1,6:1};g.player.gems.ruby={4:1};
  g.player.resonance={holes:{'5:6':{lv:10,gems:[]}}};c.markStatsDirty();
  const base=c.getStats().hit,value=lv=>c.gemStatValue('catseye',lv);
@@ -385,12 +386,13 @@ test('暴擊傷害石榴石只歸物理區與不限種類中央區；舊魔法�
 
 test('寶石共鳴依 system_unlock 解鎖：未達轉生數時三個指令都拒絕且不動資源', () => {
   const c = game({ sapphire: { 6: 1 } });
-  assert.equal(c.GEM_RESONANCE_UNLOCK_REINCARNATION, 4);
-  assert.equal(c.gemResonanceUnlockedAt(c.GEM_RESONANCE_UNLOCK_LEVEL, 3), false);
-  assert.equal(c.gemResonanceUnlockedAt(c.GEM_RESONANCE_UNLOCK_LEVEL, 4), true);
-  c.G.player.reincarnations = 3;
+  const R = c.GEM_RESONANCE_UNLOCK_REINCARNATION;
+  assert.ok(R > 0, '寶石共鳴需要轉生才開放');
+  assert.equal(c.gemResonanceUnlockedAt(c.GEM_RESONANCE_UNLOCK_LEVEL, R - 1), false);
+  assert.equal(c.gemResonanceUnlockedAt(c.GEM_RESONANCE_UNLOCK_LEVEL, R), true);
+  c.G.player.reincarnations = R - 1;
   const msg = c.gemResonanceLockedMessage();
-  assert.match(msg, /4 轉/);
+  assert.match(msg, new RegExp(R + ' 轉'));
   assert.equal(c.socketResonanceGem(0, 0, 'sapphire', 6), msg);
   assert.equal(c.unsocketResonanceGem(0, 0, 0), msg);
   assert.equal(c.upgradeResonanceHole(0, 0), msg);

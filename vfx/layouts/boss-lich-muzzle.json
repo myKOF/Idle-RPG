@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss-lich-muzzle",
+  "groups": [
+    {
+      "id": "boss-lich-muzzle",
+      "name": "boss-lich-muzzle",
+      "layerIds": [
+        "flash",
+        "ring",
+        "cone",
+        "sparks"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss-lich-muzzle"
+  ]
+}
