@@ -199,12 +199,12 @@ test('技能法力：正式版不變，demo普通階／終極／反擊及快照�
   for (const edition of [undefined, 'full', 'demo']) {
     const c = env(edition), prog = { level: 999999, reinc: 2, towerHighest: 999999 };
     assert.equal(c.DEMO_SKILL_MANA_MULT, 0.1);
-    const mult = edition === 'demo' ? 0.1 : 1;
+    const mult = edition === 'demo' ? 0.1 : 1, reincMult = c.reincarnationMpMultiplier(2);   // 轉生法力倍率讀表（使用者調整過）
     delete c.G; // UI只有快照，不能依賴Worker中的G。
     for (const [gid, group] of Object.entries(c.SKILLS2)) {
       for (const [i, tier] of group.tiers.entries()) {
         const levels = group.tiers.map((_, j) => j <= i ? 1 : 0);
-        const cost = (tier.cost || 0) * 2.5 * mult;
+        const cost = (tier.cost || 0) * reincMult * mult;
         assert.equal(c.skills2TierManaCost(gid, i, null, prog), cost, gid + ':' + i);
         if (!c.skills2IsPassive(gid)) assert.equal(c.skills2ManaCost(gid, levels, {}, prog), cost);
         if (gid === 'counter') {
@@ -214,7 +214,7 @@ test('技能法力：正式版不變，demo普通階／終極／反擊及快照�
       }
       for (const [pick, ult] of (group.ult || []).entries()) {
         const levels = group.tiers.map(() => 10), raw = { [gid]: { pick, lv: 1 } };
-        const cost = (ult.cost || 0) * 2.5 * mult;
+        const cost = (ult.cost || 0) * reincMult * mult;
         assert.equal(c.skills2TierManaCost(gid, 0, ult.id, prog), cost);
         const active = gid === 'counter' ? c.skills2PassiveMinMp(gid, levels, raw, prog)
           : c.skills2ManaCost(gid, levels, raw, prog);
@@ -225,7 +225,9 @@ test('技能法力：正式版不變，demo普通階／終極／反擊及快照�
 });
 
 function prepareManaCast(c) {
-  c.G.player.reincarnations = 1;
+  /* 轉生法力倍率由使用者平衡（1 轉現為 1.2）；這組測試驗算法，固定 1 轉倍率 1.5 */
+  c.reincarnationMpMultiplier = () => 1.5;
+  if (c.G) c.G.player.reincarnations = 1;
   c.G.player.skills2.levels.thrust = [1, 0, 0, 0, 0, 0, 0];
   c.SKILLS2.thrust.tiers[0].cost = 20;
   c.skills2Castable = () => true;
