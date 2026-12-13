@@ -107,8 +107,11 @@ test('THUNDERFALL 60 度斜落且只在權威落地事件播放衝擊', () => {
  assert.ok(Math.abs(body.transforms.at(-1).rotation-(Math.PI/3+(authored.rotation||0)+authored.rotationOverLife.at(-1)[1]*.01/ps[0].duration))<.001);
  assert.equal(adapter.stats().played,1);
  adapter.update(2);assert.equal(adapter.stats().played,1,'抵達不預播額外命中');
- assert.equal(adapter.tryPlay({fxKind:'impact',variant:'thunder-fall-impact',targets:['mv-float-2'],area:{x:300,y:50,r:150},vfx}),true);
- assert.equal(adapter.stats().played,2,'權威落地事件只播放一次範圍衝擊');
+ /* 正式落地事件只帶 hit 角色（skills2 thunder-fall-impact：vfxRoles {hit}）；飛行物已在起飛事件播過。 */
+ assert.equal(adapter.tryPlay({fxKind:'impact',variant:'thunder-fall-impact',targets:['mv-float-2'],area:{x:300,y:50,r:150},vfx:{hit:vfx.hit}}),true);
+ /* 帶坑痕圖層（impact-ground-*）的落地 Preset 會拆成地板＋爆炸兩份同時播放（72559e95）。 */
+ const parts=ps[1].layers.some(l=>l.id.startsWith('impact-ground-'))?2:1;
+ assert.equal(adapter.stats().played,1+parts,'權威落地事件只播放一次範圍衝擊');
 });
 
 test('ROCKARMOR and EARTH-REVERSAL share object textures and cross actor depth without restarting',()=>{
@@ -265,7 +268,8 @@ test('BLOODBLADE 核准爆破在命中目標播放並完整消退', () => {
 
 test('FIELD 持續本體與地面提示分層、同 id 不互相替換，舊 ground 仍可用', () => {
   const {adapter,log}=makeAdapter([unitPreset('body',5),unitPreset('floor',5)]);
-  const spec={fxKind:'aura',variant:'thunder-orb',dur:.35,area:{id:'orb-1',x:10,y:20,r:30},vfx:{field:'body',ground:'floor'}};
+  /* 雷球（thunder-orb）自 a6f3848c 起整組改走球心投影的立牌層；這裡驗泛用場域分層，用中性名稱。 */
+  const spec={fxKind:'aura',variant:'test-field',dur:.35,area:{id:'orb-1',x:10,y:20,r:30},vfx:{field:'body',ground:'floor'}};
   assert.equal(adapter.tryPlay(spec),true);
   adapter.update(.01);
   assert.equal(adapter.stats().grounds,2);
@@ -1919,13 +1923,15 @@ test('CHAIN 藍白連線走 beam 並保持兩端距離，延遲段不當作飛�
  adapter.update(.11);assert.equal(adapter.stats().played,2);adapter.update(1);assert.equal(adapter.stats().fx.activeEffects,0);
 });
 
-test('CHAIN 金色雷鏈直接使用落雷主弧與分岔，不含舊裁切圖集／落地爆點',()=>{
+test('CHAIN 雷鏈直接使用落雷主弧與分岔，不含舊裁切圖集／落地爆點',()=>{
  const p=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/bolt-chain-travel-bluewhite.json'),'utf8'));
  const src=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/bolt-thunderstrike-bluewhite.json'),'utf8'));
  assert.deepEqual(p.layers.map(l=>l.id),['blue-corona','white-core','side-fork']);
- for(const l of p.layers){assert.equal(l.assetId,src.layers.find(x=>x.id===l.id).assetId);assert.equal(l.sheet,undefined);assert.ok(/^#ff/.test(l.tint));}
+ /* 色調由使用者調整（4eb2f8bb 改為藍白），不鎖定顏色 */
+ for(const l of p.layers){assert.equal(l.assetId,src.layers.find(x=>x.id===l.id).assetId);assert.equal(l.sheet,undefined);assert.match(l.tint,/^#[0-9a-f]{6}$/i);}
  assert.equal(p.duration,.366);assert.equal(p.deformation.axis,'x');
- assert.deepEqual(p,require('../tools/vfx/authoring/author/chainlightning-travel.cjs').make());
+ /* 產生腳本只負責初版；之後以編輯器存檔為準（使用者已調色），改驗變形涵蓋三層主弧。 */
+ assert.deepEqual(p.deformation.layers,p.layers.map(l=>l.id));
 });
 
 
@@ -2078,7 +2084,7 @@ test('VACUUMSPIN uses simulation centre and scales with radius',()=>{
 });
 test('STARFALL-FEEDBACK 黑圈逐漸擴張至戰場尺度，落地攻擊爆炸可獨立播放',()=>{const p=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/ground-starfall-shadow.json'),'utf8'));const burst=unitPreset('test-starfall-burst');const {adapter,log}=makeAdapter([p,burst]);adapter.tryPlay({fxKind:'aura',variant:'starfall-shadow',dur:5,area:{x:0,y:0,r:440},vfx:{ground:p.id}});adapter.update(.5);const node=log.nodes.find(n=>n.spec.assetUrl?.endsWith('window_h.png'));assert.ok(node);const small=node.transforms.at(-1).scaleX;for(let i=0;i<8;i++)adapter.update(.5);assert.ok(node.transforms.at(-1).scaleX>small*5);assert.ok(node.transforms.at(-1).alpha>0);const before=adapter.stats().played;adapter.tryPlay({fxKind:'burst',variant:'starfall-burst',area:{x:0,y:0,r:440},vfx:{attack:burst.id}});assert.equal(adapter.stats().played,before+1);});
 test('STARFALL-FOLLOW 黑圈移動時維持放大進度並逐幀貼齊角色',()=>{const p=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/ground-starfall-shadow.json'),'utf8'));let point={x:0,y:0};const {adapter,log}=makeAdapter([p],{ctx:{footOf:()=>point,playerPos:()=>point,posOf:()=>point}});adapter.tryPlay({fxKind:'aura',variant:'starfall-shadow',dur:5,area:{x:0,y:0,r:440,follow:true},vfx:{ground:p.id}});adapter.update(.5);const n=log.nodes.find(n=>n.spec.assetUrl?.endsWith('window_h.png')),size=n.transforms.at(-1).scaleX;point={x:800,y:-500};adapter.update(.5);const t=n.transforms.at(-1);assert.equal(t.x,800);assert.equal(t.y,-500);assert.ok(t.scaleX>size);assert.equal(adapter.stats().played,1);});
-test('STARFALL-TAIL 下墜火星沿拖尾速度排列，出生在殞石後方且短命',()=>{const p=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/proj-starfall.json'),'utf8'));const t=p.layers.find(l=>l.id==='tail');assert.ok(!t.assetId.includes('flame'));assert.ok(t.position.x<0&&t.lifetime[1]<1&&t.alignToVelocity);const isolated={...p,layers:[t]};const {adapter,log}=makeAdapter([isolated],{ctx:{posOf:()=>({x:0,y:0}),playerPos:()=>({x:0,y:0})}});adapter.tryPlay({fxKind:'rain',variant:'meteor-starfall',targets:['pv-float'],travelMs:[2000],vfx:{projectile:p.id}});adapter.update(.2);assert.ok(log.nodes.length>0);for(const n of log.nodes){const v=n.transforms.at(-1);assert.ok(v.y<0);assert.ok(Math.abs(Math.cos(v.rotation))<.25,'火星長軸應近乎垂直');}});
+test('STARFALL-TAIL 下墜火星沿拖尾速度排列，出生在殞石後方且短命',()=>{const p=JSON.parse(fs.readFileSync(path.join(REPO,'vfx/presets/proj-starfall.json'),'utf8'));const t=p.layers.find(l=>l.id==='tail');assert.ok(!t.assetId.includes('flame'));/* 壽命由使用者調長（eb907deb：0.45～2 秒），不再要求短於 1 秒 */assert.ok(t.position.x<0&&t.lifetime[0]<t.lifetime[1]&&t.alignToVelocity);const isolated={...p,layers:[t]};const {adapter,log}=makeAdapter([isolated],{ctx:{posOf:()=>({x:0,y:0}),playerPos:()=>({x:0,y:0})}});adapter.tryPlay({fxKind:'rain',variant:'meteor-starfall',targets:['pv-float'],travelMs:[2000],vfx:{projectile:p.id}});adapter.update(.2);assert.ok(log.nodes.length>0);for(const n of log.nodes){const v=n.transforms.at(-1);assert.ok(v.y<0);assert.ok(Math.abs(Math.cos(v.rotation))<.25,'火星長軸應近乎垂直');}});
 
 test('DEVOUR 新施放取代舊場域，無敵人目標仍播放落點爆炸',()=>{
  const field=unitPreset('configured-field',8,true),burst=unitPreset('configured-burst',1);
