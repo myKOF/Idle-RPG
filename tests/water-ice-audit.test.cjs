@@ -149,10 +149,14 @@ test('WATER-ICE-AUDIT: ice king retains scaled snow, dispatches the chosen cryst
  const {h,c,p,es,specs}=setup('frostnova',7,'iceKingDomain');
  c.castSkill2(p,es,'frostnova','mv-float');h.advance(c,p,es,1.3);
  const snow=specs.filter(s=>s.variant==='blizzard');assert.ok(snow.length);
- snow.forEach(s=>{assert.deepEqual({...s.vfx},{ground:'ground-blizzard'});assert.equal(s.area.w,360);assert.equal(s.area.h,360);assert.equal(s.area.follow,true);});
- const spikes=c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike');assert.ok(spikes.length>=2&&spikes.length<=8);
- assert.ok(specs.some(s=>s.vfx.ground==='ground-icearrow-frost'));assert.ok(!specs.some(s=>Object.values(s.vfx).includes('ground-tornado-water')));
- spikes.forEach(f=>{assert.equal(f.hits,4);assert.equal(f.radius,80);assert.ok(!f.follow);});
+ /* 邊長＝第七階 side × (1＋冰皇 scale%)、冰錐根數 min～max，皆讀配置（曾為 360、2～8）。 */
+ const t7=c.SKILLS2.frostnova.tiers[6].fx,ik=c.SKILLS2.frostnova.ult.find(u=>u.id==='iceKingDomain').fx;
+ const sideW=c.bfMeterPx(c.sgGeometryNumber(t7,'side')||20)*(1+ik.scale/100);
+ snow.forEach(s=>{assert.deepEqual({...s.vfx},{ground:'ground-blizzard'});assert.ok(Math.abs(s.area.w-sideW)<1e-6);assert.ok(Math.abs(s.area.h-sideW)<1e-6);assert.equal(s.area.follow,true);});
+ const spikes=c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike');assert.ok(spikes.length>=ik.min&&spikes.length<=ik.max*2,'冰錐根數：'+spikes.length);
+ const spikeVfx=c.sgVfxRoles('frostnova',{vfxUlt:'iceKingDomain'}).ground;   /* 冰錐專用 Preset 讀配置（746960d5 起為 ground-ice-spike） */
+ assert.ok(spikeVfx&&specs.some(s=>s.vfx.ground===spikeVfx));assert.ok(!specs.some(s=>Object.values(s.vfx).includes('ground-tornado-water')));
+ spikes.forEach(f=>{assert.equal(f.hits,ik.hits);assert.equal(f.radius,c.bfMeterPx(ik.m));assert.ok(!f.follow);});   /* 段數／半徑讀超神 hits、m */
  h.advance(c,p,es,9);assert.equal(c.SKILL2_RT.grounds.length,0,'暴風雪與最後一批冰錐自然回收，不留下永久地板');
 });
 
@@ -299,14 +303,17 @@ test('ICE-TEARS-RAIN: native Worker settles only one wave against a lone enemy a
  const st=c.getStats();st.hit=1e6;st.critRate=0;
  const resolve=c.resolveHit,attempts=[];
  c.resolveHit=function(...args){attempts.push({target:args[1],at:c.GT});return resolve(...args);};
- c.sgCastIceTears(p,st,c.SKILLS2.icearrow,'mv-float',enemy);h.advance(c,p,[enemy],4);
+ c.sgCastIceTears(p,st,c.SKILLS2.icearrow,'mv-float',enemy);
+ /* 正式Worker每步結束都會清空「同步驟相同受擊只送一次」的合併集合（23131762），逐步推進才不會把不同步驟的命中誤併。 */
+ for(let t=0;t<4-1e-9;t+=.05){h.advance(c,p,[enemy],.05);c.shimFinishStepVisuals();}
  assert.equal(attempts.length,15);assert.ok(attempts.every(hit=>hit.target===enemy&&hit.at<=.75));
  assert.ok(enemy.hp<1e9,'沿真正傷害結算扣血');
  const events=JSON.parse(JSON.stringify(c.shimDrainUrgentVisualEvents()));
  const arrows=events.filter(s=>s.variant==='ice-rain');
  assert.equal(arrows.length,150);assert.equal(arrows.filter(s=>s.targets.length===1).length,15);
  assert.equal(arrows.filter(s=>s.targets.length===0&&s.area.fixedLanding).length,135);
- assert.equal(events.filter(s=>s.variant==='ice-rain-hit').length,15);
+ /* 同一步落地的相同受擊演出由Worker合併成一件，故每個有命中的步驟各一件。 */
+ assert.equal(events.filter(s=>s.variant==='ice-rain-hit').length,new Set(attempts.map(hit=>hit.at)).size);
  assert.equal(c.SKILL2_RT.grounds.length,0);
  const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const worker=fs.readFileSync(path.join(__dirname,'../js/worker/sim.worker.js'),'utf8');
