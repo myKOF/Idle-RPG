@@ -10,7 +10,7 @@ vm.runInContext(fs.readFileSync(helperFile,'utf8').split("test('")[0],h);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 function setup(spawn=true){
  const c=createEngine({seed:23}).boot(null).ctx;
- c.G.player.level=1000;c.G.player.skills2={levels:{vacuumslash:Array(7).fill(10)},ult:{vacuumslash:{pick:0,lv:1}}};
+ c.G.player.level=1000;c.G.tower.highest=999;/* 進化有塔層解鎖門檻（配置表） */c.G.player.skills2={levels:{vacuumslash:Array(7).fill(10)},ult:{vacuumslash:{pick:0,lv:1}}};
  c.G.player.loadout=['sg:vacuumslash'];c.getStats=()=>h.loadContext().BASE_STATS;c.chance=()=>true;
  c.SKILLS2.vacuumslash.tiers[6].fx.bodyM=12;
  const p=h.playerEnt(),m=h.enemy(1e9,100,80,'victim');p.mp=10000;p.pos={x:20,y:10};
@@ -237,10 +237,12 @@ test('正式Worker與Runtime同時保留四道環繞斬及十五道靜止斬，�
  assert.equal(view.ground.nodes.filter(n=>n.t?.visible).length,15);assert.equal(view.air.nodes.filter(n=>n.t?.visible).length,4);view.rt.destroy();
 });
 
-test('正式技能說明包含同敵人結束後再觸發／十五個上限／不含原始環繞斬',()=>{
+test('正式技能說明含十五個上限；同敵人再觸發／不含原始環繞斬記在表上的唯讀說明',()=>{
+ /* 使用者 2026-10-05（af91c076）把玩家看到的說明縮短，系統限制移到「作用方式與距離用途（唯讀說明）」欄 */
  const {c}=setup(false),desc=c.describeSkill2Ult('vacuumslash',0,1);
- assert.match(desc,/同一個敵人.*結束後可再次觸發/);assert.match(desc,/最多同時存在 15 個靜止真空斬/);
- assert.match(desc,/不包含原本圍繞自身的虛空斬/);assert.doesNotMatch(desc,/存活期間最多成功觸發/);
+ assert.match(desc,/最多同時存在 15 個靜止真空斬/);assert.doesNotMatch(desc,/存活期間最多成功觸發/);
+ const note=require('./helpers/skill-table.cjs').row('vacuumslash','vacuumOmen')['作用方式與距離用途（唯讀說明）'];
+ assert.match(note,/同一個敵人.*結束後可再次觸發/);assert.match(note,/不包含原本圍繞自身的虛空斬/);
 });
 
 test('追蹤風刃沿用原尺寸與空中層，不受靜止斬影響',()=>{
