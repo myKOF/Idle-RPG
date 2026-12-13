@@ -16,30 +16,18 @@ function loadGameContext() {
   return context;
 }
 
-const EXPECTED_COUNTS = [
-  [1, 0, 1],
-  [2, 1, 1],
-  [2, 1, 1],
-  [3, 1, 2],
-  [4, 2, 3],
-  [5, 2, 4],
-  [6, 2, 5],
-  [7, 3, 6],
-  [8, 3, 6],
-  [9, 3, 6],
-  [10, 3, 7]
-];
-
-test('rarity table uses the specified fixed affix, enchant, and socket counts', () => {
+/* 詞條／附魔／鑲孔數由使用者在品質表調整（2026-12 起為 12 階，含三個神鑄品質），
+   測試不釘數值，只守「每階詞條數固定」與「生成的裝備照表」。 */
+test('rarity table uses fixed affix counts and non-negative enchant/socket counts', () => {
   const context = loadGameContext();
-
-  assert.equal(context.RARITIES.length, EXPECTED_COUNTS.length);
-  context.RARITIES.forEach((rarity, index) => {
-    assert.equal(rarity.affix[0], EXPECTED_COUNTS[index][0]);
-    assert.equal(rarity.affix[1], EXPECTED_COUNTS[index][0]);
-    assert.equal(rarity.enchants, EXPECTED_COUNTS[index][1]);
-    assert.equal(rarity.sockets, EXPECTED_COUNTS[index][2]);
+  assert.ok(context.RARITIES.length >= 11);
+  context.RARITIES.forEach((rarity) => {
+    assert.equal(rarity.affix[0], rarity.affix[1], rarity.name + ' 詞條數固定');
+    assert.ok(Number.isInteger(rarity.affix[0]) && rarity.affix[0] >= 1, rarity.name);
+    assert.ok(Number.isInteger(rarity.enchants) && rarity.enchants >= 0, rarity.name);
+    assert.ok(Number.isInteger(rarity.sockets) && rarity.sockets >= 0, rarity.name);
   });
+  assert.ok(context.RARITIES[context.RARITIES.length - 1].affix[0] > context.RARITIES[0].affix[0], '最高品質詞條多於普通');
 });
 
 test('generated equipment has a fixed number of affixes and the configured sockets', () => {
@@ -47,8 +35,8 @@ test('generated equipment has a fixed number of affixes and the configured socke
 
   context.RARITIES.forEach((rarity, index) => {
     const item = context.makeEquipment(100, { rarity: index, level: 100, slot: 'chest' });
-    assert.equal(item.affixes.length, EXPECTED_COUNTS[index][0], rarity.name);
-    assert.equal(item.sockets.length, EXPECTED_COUNTS[index][2], rarity.name);
-    assert.equal(context.enchantCapFor(item), EXPECTED_COUNTS[index][1], rarity.name);
+    assert.equal(item.affixes.length, rarity.affix[0], rarity.name);
+    assert.equal(item.sockets.length, rarity.sockets, rarity.name);
+    assert.equal(context.enchantCapFor(item), rarity.enchants, rarity.name);
   });
 });
