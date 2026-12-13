@@ -144,7 +144,17 @@ test('環體電球的剩餘時間有自己的狀態，不與火狩共用一格',
    1) 連鎖閃電
    =========================================================================== */
 
-test('連鎖閃電 T1：吃魔攻，在最多 4 個目標間彈射，每擊 165%（150 + 每級 15）', () => {
+/* 雷系三群組倍率／次數讀 Skills2 表（使用者會調整）；CL／TS 取 Lv.1 表值。 */
+const CL = (tier, key, lv = 1) => table.fx('chainlightning', tier, key, lv);
+const TS = (tier, key, lv = 1) => table.fx('thunderstrike', tier, key, lv);
+const CL_N = CL(1, 'count');                                   // 起手鏈的目標數
+const CL_EXTRA = Math.floor(CL(3, 'add'));                      // 雷鳴術追加次數（小數不補）
+const CL_N4 = CL_N + Math.floor(CL(4, 'add'));                  // 強化連鎖後的目標數
+const CL_DMG2 = 500 * (CL(1, 'pct') + CL(2, 'pct')) / 100;      // 第一＋二階
+/* 閃電鏈飛行速度讀「飛行子彈速度」欄（曾為每 244ms 18 米）；M 為每米像素。 */
+const CL_SPEED_M = table.number('chainlightning', 1, '飛行子彈速度（米／秒）');
+
+test('連鎖閃電 T1：吃魔攻，在表定數量的目標間彈射，每擊第一階 pct%', () => {
   const c = loadContext();
   const calls = stubHits(c);
   const p = playerEnt();
@@ -153,10 +163,10 @@ test('連鎖閃電 T1：吃魔攻，在最多 4 個目標間彈射，每擊 165%
   setLevels(c, 'chainlightning', [1, 0, 0, 0, 0, 0, 0]);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  assert.equal(calls.length, 4, '4 個目標＝4 擊');
-  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * 1.65) < 1e-9, '165% 魔攻（不是物攻）'));
+  assert.equal(calls.length, CL_N, 'count 個目標＝count 擊');
+  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * CL(1, 'pct') / 100) < 1e-9, '第一階 pct% 魔攻（不是物攻）'));
   const hitSet = new Set(calls.map((call) => call.ent));
-  assert.equal(hitSet.size, 4, '同一輪不重複跳同一個敵人');
+  assert.equal(hitSet.size, CL_N, '同一輪不重複跳同一個敵人');
 });
 
 test('連鎖閃電 T2：強化閃電與本體傷害累加', () => {
@@ -167,7 +177,7 @@ test('連鎖閃電 T2：強化閃電與本體傷害累加', () => {
   setLevels(c, 'chainlightning', [1, 1, 0, 0, 0, 0, 0]);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  assert.ok(Math.abs(calls[0].atk - 500 * 2.2) < 1e-9, '165% + 55% ＝ 220% 魔攻');
+  assert.ok(Math.abs(calls[0].atk - CL_DMG2) < 1e-9, '第一階＋第二階 pct% 魔攻');
 });
 
 /* 以下的等級陣列一律是累積的：前一階未達 Lv.1 時後續階視為 Lv.0（sgEffectiveLevels），
@@ -185,8 +195,8 @@ test('連鎖閃電 T3：雷鳴術讓每個被擊中的敵人多吃一次', () =>
   forceRolls(c, 0.999);       // 關掉 add 小數部分的擲骰，只留整數 1 次
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  assert.equal(calls.length, 8, '4 個目標 × (1 + 1 次額外)');
-  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * 2.2) < 1e-9, '含 T2 的 165%+55%'));
+  assert.equal(calls.length, CL_N * (1 + CL_EXTRA), 'count 個目標 × (1 + 雷鳴術追加)');
+  calls.forEach((call) => assert.ok(Math.abs(call.atk - CL_DMG2) < 1e-9, '含 T2 的傷害'));
 });
 
 test('連鎖閃電 T4：強化連鎖讓彈射數 +1（＝多一個目標）', () => {
@@ -199,8 +209,8 @@ test('連鎖閃電 T4：強化連鎖讓彈射數 +1（＝多一個目標）', ()
   forceRolls(c, 0.999);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  assert.equal(new Set(calls.map((call) => call.ent)).size, 5, '4 + 1 個目標');
-  assert.equal(calls.length, 10, '5 個目標 × (1 + T3 的 1 次額外)');
+  assert.equal(new Set(calls.map((call) => call.ent)).size, CL_N4, '目標數 + 強化連鎖');
+  assert.equal(calls.length, CL_N4 * (1 + CL_EXTRA), '目標數 × (1 + T3 追加)');
 });
 
 test('連鎖閃電 T5：電殛擴散只在「彈射」時追加，且起手那一擊不算', () => {
@@ -214,10 +224,11 @@ test('連鎖閃電 T5：電殛擴散只在「彈射」時追加，且起手那�
   forceRolls(c, 0.999);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  // 5 個目標 ×（本體 + 雷鳴術 1 次）＝ 10，再加 4 次彈射各 1 個擴散目標
-  assert.equal(calls.length, 14);
-  const splash = calls.filter((call) => Math.abs(call.atk - 500 * 2.2 * 0.275) < 1e-9);
-  assert.equal(splash.length, 4, '擴散傷害＝閃電鏈傷害的 27.5%，且起手不算彈射');
+  // 目標 ×（本體 + 雷鳴術）＋ 每次彈射各 count 個擴散目標（起手不算彈射）
+  const bounces = CL_N4 - 1, spread = bounces * CL(5, 'count');
+  assert.equal(calls.length, CL_N4 * (1 + CL_EXTRA) + spread);
+  const splash = calls.filter((call) => Math.abs(call.atk - CL_DMG2 * CL(5, 'pct') / 100) < 1e-9);
+  assert.equal(splash.length, spread, '擴散傷害＝閃電鏈傷害的第五階 pct%，且起手不算彈射');
 });
 
 test('連鎖閃電 T6：無下一個敵人即停止，雷幻身仍保留增傷', () => {
@@ -230,7 +241,7 @@ test('連鎖閃電 T6：無下一個敵人即停止，雷幻身仍保留增傷',
   c.castSkill2(p, [only], 'chainlightning', 'mv-float');
   settleChain(c);
   assert.equal(calls.length, 2, '依使用者新規則，只有起手與雷鳴術追加，不透過自身延續');
-  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * 2.75) < 1e-9, '165% + 55% + 55% ＝ 275% 魔攻'));
+  calls.forEach((call) => assert.ok(Math.abs(call.atk - (CL_DMG2 + 500 * CL(6, 'pct') / 100)) < 1e-9, '第一＋二＋六階 pct% 魔攻'));
 
   const c2 = loadContext();
   const calls2 = stubHits(c2);
@@ -241,7 +252,7 @@ test('連鎖閃電 T6：無下一個敵人即停止，雷幻身仍保留增傷',
   assert.equal(calls2.length, 2, '沒有雷幻身時，單一敵人只吃起手那一段（含雷鳴術追加）');
 });
 
-test('連鎖閃電 T7：雷電暴風＝三道鏈、彈射 +1、傷害 +110%', () => {
+test('連鎖閃電 T7：雷電暴風＝多道鏈、彈射追加、傷害追加（皆讀表）', () => {
   const c = loadContext();
   const calls = stubHits(c);
   const p = playerEnt();
@@ -251,12 +262,14 @@ test('連鎖閃電 T7：雷電暴風＝三道鏈、彈射 +1、傷害 +110%', ()
   forceRolls(c, 0.999);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
-  // 每道鏈：6 個目標 ×（本體 + 雷鳴術）＝ 12，加 5 次彈射的擴散 ＝ 17；三道共 51
-  assert.equal(calls.length, 51, '3 道 × 17 段');
-  assert.ok(Math.abs(calls[0].atk - 500 * 3.85) < 1e-9, '165% + 55% + 55% + 110% ＝ 385% 魔攻');
+  // 每道鏈：目標 ×（本體 + 雷鳴術）＋ 彈射的擴散；共 count 道
+  const n7 = CL_N4 + Math.floor(CL(7, 'add'));
+  const perChain = n7 * (1 + CL_EXTRA) + (n7 - 1) * CL(5, 'count');
+  assert.equal(calls.length, CL(7, 'count') * perChain, 'count 道 × 每道段數');
+  assert.ok(Math.abs(calls[0].atk - (CL_DMG2 + 500 * (CL(6, 'pct') + CL(7, 'pct')) / 100)) < 1e-9, '第一＋二＋六＋七階 pct% 魔攻');
 });
 
-test('連鎖閃電 T7：每次彈射有 20% 機率生成同規格閃電鏈', () => {
+test('連鎖閃電 T7：每次彈射有表定機率生成同規格閃電鏈', () => {
   const c = loadContext();
   stubHits(c);
   const specs = stubVfx(c);
@@ -264,14 +277,14 @@ test('連鎖閃電 T7：每次彈射有 20% 機率生成同規格閃電鏈', () 
   const es = [];
   for (let i = 0; i < 4; i++) es.push(enemy(1e9, (5 + i * 3) * M, 0));
   setLevels(c, 'chainlightning', [1, 1, 1, 1, 1, 1, 1]);
-  assert.equal(c.SKILLS2.chainlightning.tiers[6].fx.chance, 20);
-  assert.match(c.SKILLS2.chainlightning.tiers[6].desc, /每次彈射有 \{chance\}% 機率生成 1 條閃電鏈/);
+  assert.equal(c.SKILLS2.chainlightning.tiers[6].fx.chance, CL(7, 'chance'));
+  assert.match(c.SKILLS2.chainlightning.tiers[6].desc, /每次彈射有 \{chance\}% 機率(?:再)?生成 1 條閃電鏈/);
   // 目標排序本身也會擲骰；全數必中可穩定驗證生成鏈的佇列路徑。
   forceRolls(c, 0);
   c.castSkill2(p, es, 'chainlightning', 'mv-float');
   settleChain(c);
   const chainStarts = specs.filter((spec) => spec.variant === 'lightning-chain' && spec.targets.length === 1);
-  assert.ok(chainStarts.length > 3, '3 道初始鏈外，彈射成功時應再生成閃電鏈');
+  assert.ok(chainStarts.length > CL(7, 'count'), '初始鏈之外，彈射成功時應再生成閃電鏈');
 });
 
 test('連鎖閃電：彈射範圍外的敵人不會被跳到', () => {
@@ -323,8 +336,8 @@ test('落雷術 T1：施放當下不結算，落地才扣血；表定 2 個目�
   assert.ok(out, '應可施放');
   assert.equal(calls.length, 0, '天降打擊在落地前不得結算');
   run(c, p, es, 3);
-  assert.equal(calls.length, 2, '2 道落雷、各 1 次');
-  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * 2.2) < 1e-9, '220% 魔攻'));
+  assert.equal(calls.length, TS(1, 'count'), 'count 道落雷、各 1 次');
+  calls.forEach((call) => assert.ok(Math.abs(call.atk - 500 * TS(1, 'pct') / 100) < 1e-9, '第一階 pct% 魔攻'));
 });
 
 test('落雷術 T2／T3：目標數與每目標次數各自追加', () => {
@@ -349,7 +362,7 @@ test('落雷術 T4：閃電增幅與本體累加', () => {
   c.castSkill2(p, es, 'thunderstrike', 'mv-float');
   run(c, p, es, 3);
   assert.equal(calls.length, 6, '(2+1) 個目標 × (1+1) 次');
-  assert.ok(Math.abs(calls[0].atk - 500 * 3.3) < 1e-9, '220% + 110% ＝ 330% 魔攻');
+  assert.ok(Math.abs(calls[0].atk - 500 * (TS(1, 'pct') + TS(4, 'pct')) / 100) < 1e-9, '第一階＋第四階 pct% 魔攻');
 });
 
 test('落雷術 T5：雷電脈衝在落地後暈眩目標本身與 6 米內的 1 個敵人', () => {
@@ -505,8 +518,9 @@ test('雷球 T5：強化雷球同時作用在飛行雷球、環體電球與雷�
   assert.ok(Math.abs(flying.dmgVal - 500 * (55 + 33) / 100) < 1e-9, '飛行雷球 55% + 33%');
   assert.ok(Math.abs(c.SKILL2_RT.orbits[0].dmgVal - 500 * (110 + 33) / 100) < 1e-9, '環體電球 110% + 33%');
   run(c, p, es, 2.5);
-  const fall = calls.filter((call) => Math.abs(call.atk - 500 * (330 + 33) / 100) < 1e-9);
-  assert.ok(fall.length > 0, '雷殞天落 330% + 33%');
+  const METEOR = 500 * (table.fx('thunderorb', 7, 'pct', 1) + table.fx('thunderorb', 5, 'pct', 1)) / 100;   /* 讀表（曾為 330%＋33%） */
+  const fall = calls.filter((call) => Math.abs(call.atk - METEOR) < 1e-9);
+  assert.ok(fall.length > 0, '雷殞天落 第七階 pct% ＋ 第五階 pct%');
 });
 
 test('雷球 T6：伴生雷球在環體電球命中處留下靜止雷球', () => {
@@ -536,7 +550,7 @@ test('雷球 T7：雷殞天落是追加（飛行雷球照常召喚），落地�
   assert.equal(c.SKILL2_RT.grounds.length, 3, '第 7 階不取代飛行雷球（2 + T3 的 1 顆）');
   assert.equal(c.SKILL2_RT.meteors.length, 2, '再追加 2 顆從天而降的巨大雷球');
   run(c, p, es, 2);
-  assert.ok(calls.some((call) => Math.abs(call.atk - 500 * (330 + 33) / 100) < 1e-9), '巨雷球 330% + 33%');
+  assert.ok(calls.some((call) => Math.abs(call.atk - 500 * (table.fx('thunderorb', 7, 'pct', 1) + table.fx('thunderorb', 5, 'pct', 1)) / 100) < 1e-9), '巨雷球 第七階 pct% ＋ 第五階 pct%');
   assert.ok(c.effectActive(es[0], 'stun'), '命中地面的衝擊波擊暈敵人');
 });
 
@@ -640,21 +654,21 @@ test('無座標時三個技能都能施放並造成傷害（高塔退化）', ()
   assert.ok(calls.length > beforeTick, '落雷與雷球在 tick 中結算');
 });
 
-test('CHAIN 固定18米每244ms速度 抵達才傷害並立即發射下一段',()=>{
+test('CHAIN 表定飛行速度 抵達才傷害並立即發射下一段',()=>{
  const c=loadContext(),calls=stubHits(c),p=playerEnt(),es=Array.from({length:5},(_,i)=>enemy(1e9,50+i*30,0,'e'+i));
  const events=stubVfx(c);setLevels(c,'chainlightning',[1,0,0,0,0,0,0]);
  c.castSkill2(p,es,'chainlightning','mv-float');
  assert.equal(events.filter(e=>e.variant==='lightning-chain').length,1,'只發射首段，不預排死目標');
- for(let i=1;i<=4;i++){
+ for(let i=1;i<=CL_N;i++){
   const at=c.SKILL2_RT.meteors.find(m=>m.variant==='lightning-chain-hit').at;
   c.GT=at-.001;c.sgTickMeteors(tickCtx(c,p,es));assert.equal(calls.length,i-1);
   c.GT=at;c.sgTickMeteors(tickCtx(c,p,es));assert.equal(calls.length,i);
   const flight=events.filter(e=>e.variant==='lightning-chain')[i-1];
   const a=flight.area,distance=Math.hypot(a.x-a.sourceX,a.y-a.sourceY);
-  assert.ok(Math.abs(distance/flight.travelMs.at(-1)-180/244)<1e-8);
-  if(i===1)assert.ok(Math.abs(at-50/180*.244)<1e-8);
+  assert.ok(Math.abs(distance/flight.travelMs.at(-1)-c.bfMeterPx(CL_SPEED_M)/1000)<1e-8);
+  if(i===1)assert.ok(Math.abs(at-50/c.bfMeterPx(CL_SPEED_M))<1e-8);
  }
- const chains=events.filter(e=>e.variant==='lightning-chain');assert.equal(chains.length,4);
+ const chains=events.filter(e=>e.variant==='lightning-chain');assert.equal(chains.length,CL_N);
  assert.ok(chains.every(e=>e.hit===false&&!e.delayMs&&e.lineLength===180));
  assert.ok(chains.every(e=>!e.vfx.attack&&e.vfx.projectile===table.vfx('chainlightning',1,'飛行子彈')));
 });
@@ -711,7 +725,7 @@ test('CHAIN 致死首擊抵達後仍逐段彈向存活敵人，沒有整鏈瞬�
 });
 
 
-test('CHAIN 每次致死後重新找敵，連續四擊；新出現敵人可接棒，範圍外不選',()=>{
+test('CHAIN 每次致死後重新找敵，連續表定次數；新出現敵人可接棒，範圍外不選',()=>{
  const c=loadContext(),calls=stubHits(c),events=stubVfx(c),p=playerEnt();
  const a=enemy(50,50,0,'a'),b=enemy(50,80,0,'b'),far=enemy(50,9999,0,'far');let pool=[a,b,far];
  setLevels(c,'chainlightning',[1,0,0,0,0,0,0]);c.castSkill2(p,pool,'chainlightning','mv-float');
@@ -721,10 +735,10 @@ test('CHAIN 每次致死後重新找敵，連續四擊；新出現敵人可接�
  const e=enemy(50,140,0,'e');pool=[d,e,far];
  c.GT=1.098;c.sgTickMeteors(tickCtx(c,p,pool));
  c.GT=1.464;c.sgTickMeteors(tickCtx(c,p,[e,far]));
- assert.deepEqual(calls.map(h=>h.ent.name),['a','b','d','e']);
+ assert.deepEqual(calls.map(h=>h.ent.name),['a','b','d','e'].slice(0,CL_N));
  assert.equal(far.hp,50);assert.equal(c.SKILL2_RT.meteors.length,0);
  const chains=events.filter(s=>s.variant==='lightning-chain');
- assert.deepEqual(chains.map(s=>Array.from(s.targets)),[['a'],['a','b'],['b','d'],['d','e']]);
+ assert.deepEqual(chains.map(s=>Array.from(s.targets)),[['a'],['a','b'],['b','d'],['d','e']].slice(0,CL_N));
 });
 
 test('CHAIN 飛行目標被另一條鏈擊殺後仍找下一隻，沒有候選才結束',()=>{
@@ -738,7 +752,7 @@ test('CHAIN 近距離首擊不降低後續速度，移動目標未追到不命�
  const c=loadContext(),calls=stubHits(c),events=stubVfx(c),p=playerEnt();
  const a=enemy(10000,2,0,'a'),b=enemy(10000,300,0,'b');
  setLevels(c,'chainlightning',[1,0,0,0,0,0,0]);c.castSkill2(p,[a,b],'chainlightning','mv-float');
- const speed=180/.244,first=events.find(e=>e.variant==='lightning-chain');
+ const speed=c.bfMeterPx(CL_SPEED_M),first=events.find(e=>e.variant==='lightning-chain');
  assert.ok(Math.abs(first.area.homingSpeed-speed)<1e-8);
  c.GT=.01;c.sgTickMeteors(tickCtx(c,p,[a,b]));assert.equal(calls.length,1);
  const second=events.filter(e=>e.variant==='lightning-chain')[1];assert.ok(Math.abs(second.area.homingSpeed-speed)<1e-8);
