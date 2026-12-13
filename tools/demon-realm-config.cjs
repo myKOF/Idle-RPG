@@ -57,13 +57,21 @@ function compile(csv) {
     'waveCount', 'challengeLimitSec', 'fieldDamageIntervalSec', 'spawnRadiusM']) {
     if (!Number.isFinite(data.rules[key]) || !(data.rules[key] > 0)) throw new Error(`demon_realm_effect: invalid ${key}`);
   }
-  for (const key of ['accelerateBelowEnemyCount', 'stageIncrementPerWave', 'portalCooldownSec', 'groupSpreadM',
+  for (const key of ['accelerateBelowEnemyCount', 'stageIncrementPerWave', 'groupSpreadM',
     'goldPerWaveMultiplier', 'xpPerWaveMultiplier']) {
     if (!Number.isFinite(data.rules[key]) || data.rules[key] < 0) throw new Error(`demon_realm_effect: invalid ${key}`);
   }
   for (const key of ['eliteGroupsPerWave', 'bossWaveInterval', 'bossesPerBossWave', 'waveCount',
     'accelerateBelowEnemyCount', 'stageIncrementPerWave']) {
     if (!Number.isInteger(data.rules[key])) throw new Error(`demon_realm_effect: ${key} must be an integer`);
+  }
+  const { unlock, portalCooldownSecRange } = data.rules;
+  if (!unlock || typeof unlock.zone !== 'string' || !unlock.zone || !Number.isInteger(unlock.clearedStage) || unlock.clearedStage < 1) {
+    throw new Error('demon_realm_effect: invalid unlock milestone');
+  }
+  if (!Array.isArray(portalCooldownSecRange) || portalCooldownSecRange.length !== 2 ||
+      !portalCooldownSecRange.every(value => Number.isInteger(value) && value >= 1) || portalCooldownSecRange[0] >= portalCooldownSecRange[1]) {
+    throw new Error('demon_realm_effect: invalid portalCooldownSecRange');
   }
   if (typeof data.rules.enabled !== 'boolean' || typeof data.rules.enemyLoot !== 'boolean' || !Array.isArray(data.rules.portalLocations) ||
       !data.rules.portalLocations.length || data.rules.portalLocations.some(point => !Array.isArray(point) ||

@@ -3024,7 +3024,10 @@ var BattleRenderer = (function () {
       var dying = dieLeft > 0 && reviveLeft > 0;
       var counting = reviveLeft > 0 && !dying;
       var rising = !counting && !dying && riseLeft > 0;
-      var dead = dying || counting || rising;
+      // 入侵戰敗後等確認結算，沒有野外復活倒數，仍須播完倒地並維持姿態。
+      var invasion = panel.demonRealm;
+      var defeated = !!(invasion && invasion.active && invasion.result && invasion.result.reason === 'death');
+      var dead = dying || counting || rising || defeated;
       p.riseLeft = rising ? riseLeft : 0;
       if (rising !== !!p.rising) {
         p.rising = rising;

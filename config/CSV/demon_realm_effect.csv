@@ -7,7 +7,8 @@ bossesPerBossWave,rules,,一般首領波生成的野外首領數。魔王盛宴�
 waveCount,rules,,單次挑戰的總波數。清完最後一波與所有存活敵人後通關。,,,,30
 stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依玩家已解鎖區域的最高進度和門色偏移計算。,,,,1
 enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true
-portalCooldownSec,rules,,確認結算後，下一扇傳送門可出現前的等待時間（秒）。,,,,600
+unlock,rules,,魔軍入侵解鎖條件。參數依序為場景識別碼與必須實際打通的關卡。,,,,"{""zone"":""Icefield"",""clearedStage"":150}"
+portalCooldownSecRange,rules,,初次解鎖及每次確認結算後，抽取此範圍內的整數秒數；倒數結束後才出現傳送門。,,,,"[8,12]"
 challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,300
 fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1
 spawnRadiusM,rules,,出怪時各小隊中心與玩家位置的距離（公尺）。,,,,30
@@ -15,9 +16,9 @@ groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,2
 goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
 xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
 portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24]]"
-red,difficulty,紅色傳送門,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
-purple,difficulty,紫色傳送門,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
-blackPurple,difficulty,黑紫色傳送門,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
+red,difficulty,地獄兵團入侵,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
+purple,difficulty,地獄魔將入侵,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
+blackPurple,difficulty,深淵魔王軍入侵,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
 field-01,field,大地崩壞,每秒受到最大生命值 20% 的地屬性傷害。,1,1,1,"{""elements"":[""earth""],""hpPct"":20}"
 field-02,field,極寒領域,每秒受到最大生命值 20% 的水屬性傷害。,1,1,1,"{""elements"":[""water""],""hpPct"":20}"
 field-03,field,煉獄焚身,每秒受到最大生命值 20% 的火屬性傷害。,1,1,1,"{""elements"":[""fire""],""hpPct"":20}"

@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = '0816e0e8';
+var DEMON_REALM_DATA_VERSION = 'd60c49c8';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -11,7 +11,14 @@ var DEMON_REALM_CONFIG = {
     "waveCount": 30,
     "stageIncrementPerWave": 1,
     "enabled": true,
-    "portalCooldownSec": 600,
+    "unlock": {
+      "zone": "Icefield",
+      "clearedStage": 150
+    },
+    "portalCooldownSecRange": [
+      8,
+      12
+    ],
     "challengeLimitSec": 300,
     "fieldDamageIntervalSec": 1,
     "spawnRadiusM": 30,
@@ -64,7 +71,7 @@ var DEMON_REALM_CONFIG = {
   },
   "difficulties": {
     "red": {
-      "name": "紅色傳送門",
+      "name": "地獄兵團入侵",
       "stageOffset": -20,
       "effectCountMin": 0,
       "effectCountMax": 1,
@@ -76,7 +83,7 @@ var DEMON_REALM_CONFIG = {
       "color": "#cd3436"
     },
     "purple": {
-      "name": "紫色傳送門",
+      "name": "地獄魔將入侵",
       "stageOffset": -8,
       "effectCountMin": 1,
       "effectCountMax": 2,
@@ -88,7 +95,7 @@ var DEMON_REALM_CONFIG = {
       "color": "#9349ea"
     },
     "blackPurple": {
-      "name": "黑紫色傳送門",
+      "name": "深淵魔王軍入侵",
       "stageOffset": 1,
       "effectCountMin": 1,
       "effectCountMax": 3,

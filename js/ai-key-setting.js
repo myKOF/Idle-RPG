@@ -436,7 +436,9 @@
   };
 
   function isInvasionPrompt(text) {
-    return /魔[軍军](?:入侵|[傳传]送[門门])|(?:黑紫|紫|[紅红])色?(?:[傳传]送)?[門门]/.test(String(text || ''));
+    var clause = normalizeInvasionText(text);
+    return /魔軍(?:入侵|傳送門)|(?:黑紫|紫|紅)色?的?(?:傳送)?門/.test(clause) ||
+      /^(?:(?:不要|別|不必)?(?:[查詢看找]+|生成|生出|刷出?|刷新|召喚|進[入去]?|開啟?|挑戰)(?:一?(?:扇|個|座|道))?)?(?:黑紫|紫|紅)色\??$/.test(clause);
   }
 
   function parseInvasionEffects(text) {
@@ -453,34 +455,63 @@
     return ids.every(Boolean) && new Set(ids).size === ids.length ? ids.join(',') : null;
   }
 
-  function parseFastInvasion(raw) {
+  function normalizeInvasionText(raw) {
     var glyphs = {
       军:'軍', 传:'傳', 门:'門', 现:'現', 状:'狀', 态:'態', 红:'紅', 随:'隨', 机:'機', 词:'詞', 缀:'綴',
       开:'開', 进:'進', 击:'擊', 战:'戰', 认:'認', 领:'領', 奖:'獎', 励:'勵', 时:'時', 产:'產', 败:'敗',
-      询:'詢', 显:'顯', 请:'請', 减:'減', 设:'設', 图:'圖', 点:'點', 这:'這', 当:'當', 结:'結', 让:'讓'
+      询:'詢', 显:'顯', 请:'請', 减:'減', 设:'設', 图:'圖', 点:'點', 这:'這', 当:'當', 结:'結', 让:'讓',
+      帮:'幫', 个:'個', 启:'啟', 唤:'喚', 里:'裡', 几:'幾', 狱:'獄', 团:'團', 将:'將', 渊:'淵', 别:'別'
     };
-    var converted = String(raw).normalize('NFKC').replace(/[\u4e00-\u9fff]/g, function (c) { return glyphs[c] || c; });
-    var text = normalizeFastClause(converted).replace(/\s+/g, '').replace(/^再/, '');
-    var target = '(?:魔軍入侵(?:的?傳送門|門|挑戰)?|魔軍傳送門|(?:黑紫|紫|紅)色?(?:傳送門|門))';
+    function convert(value) {
+      return String(value || '').normalize('NFKC').replace(/[\u4e00-\u9fff]/g, function (c) { return glyphs[c] || c; }).replace(/\s+/g, '');
+    }
+    var text = normalizeFastClause(convert(raw)).replace(/^再/, '').replace(/紫黑(?=色|傳送門|門|魔軍)/g, '黑紫');
+    if (typeof DEMON_REALM_CONFIG !== 'undefined' && DEMON_REALM_CONFIG.difficulties) {
+      var colorLabel = { red: '紅色', purple: '紫色', blackPurple: '黑紫色' };
+      Object.keys(colorLabel).forEach(function (key) {
+        var entry = DEMON_REALM_CONFIG.difficulties[key];
+        if (entry && entry.name) text = text.replaceAll(convert(entry.name), colorLabel[key] + '魔軍入侵');
+      });
+    }
+    return text;
+  }
+
+  function parseFastInvasion(raw) {
+    var text = normalizeInvasionText(raw);
+    var name = '魔軍(?:入侵)?';
+    var suffix = '(?:傳送門|門|挑戰)';
+    var colorTarget = '(?:' + name + '的?[:,、]?)?(?:黑紫|紫|紅)色?的?(?:' + name + '的?)?' + suffix + '?';
+    var target = '(?:魔軍入侵(?:的?' + suffix + ')?|魔軍傳送門|' + colorTarget + ')';
     var colors = { 黑紫: 'blackpurple', 紫: 'purple', 紅: 'red', 隨機: 'random' };
     var realms = { 人界: 'human', 神界: 'god' };
-    var query = new RegExp('^(?:(?:查詢|查看|顯示|看看|看一下)(?:現在|目前|當前)?' + target +
-      '(?:的?(?:狀態|進度|減益|詞綴|位置|冷卻))?|(?:有沒有|有無|是否有)' + target + '|(?:現在|目前|當前)?' + target +
-      '(?:的?(?:狀態|進度|減益|詞綴|冷卻|在哪(?:裡|兒)?|第?幾波|還剩幾秒|還要多久刷新)))\\??$');
-    if (query.test(text)) return 'invasion status';
+    function colorOf(phrase) {
+      var color = phrase.match(/黑紫|紫|紅|隨機/);
+      return color ? colors[color[0]] : '';
+    }
+    var query = new RegExp('^(?:(?:查詢|查|查看|顯示|看看|看一下|找|有沒有|有無|是否有)?(?:現在|目前|當前)?' + target +
+      '(?:的?(?:狀態|進度|減益|詞綴|位置|冷卻|在哪(?:裡|兒)?|第?幾波|還剩幾秒|還要多久刷新))?)\\??$');
+    if (query.test(text)) {
+      var queryColor = colorOf(text);
+      return 'invasion status' + (queryColor ? ' ' + queryColor : '');
+    }
 
     var chosen = text.match(/^(.*?)(?:[,、]?(?:並)?)(?:指定|設定|固定)(?:減益|詞綴)(?:為|是|:)?(.+)$/);
     var spawnText = chosen ? chosen[1] : text;
-    var spawn = spawnText.match(/^(?:在(人界|神界)(?:地圖)?上?)?(?:(?:生成|刷出|刷新|刷|召喚|建立|產生)(?:一(?:扇|個|座|道))?|開(?:啟)?一(?:扇|個|座|道))(?:魔軍(?:入侵的?)?)?(?:(黑紫|紫|紅|隨機)色?)?(?:魔軍(?:入侵的?)?)?(?:傳送門|門)(?:在(人界|神界))?$/);
+    var spawn = spawnText.match(new RegExp('^(?:魔軍入侵[:,、]?)?(?:在(人界|神界)(?:地圖)?上?)?' +
+      '(?:生成|生出|刷出|刷新|刷|召喚|建立|產生|開啟|開)(?:一?(?:扇|個|座|道))?' +
+      '(' + target + '|(?:魔軍(?:入侵)?的?)?隨機色?(?:魔軍(?:入侵)?的?)?(?:傳送門|門)|傳送門|門)(?:在(人界|神界))?$'));
     if (spawn) {
       if (spawn[1] && spawn[3] && spawn[1] !== spawn[3]) return null;
       var ids = chosen ? parseInvasionEffects(chosen[2]) : null;
       if (chosen && !ids) return null;
-      return 'invasion spawn ' + (colors[spawn[2]] || 'random') + ' ' + (realms[spawn[1] || spawn[3]] || 'current') + (ids ? ' ' + ids : '');
+      return 'invasion spawn ' + (colorOf(spawn[2]) || 'random') + ' ' + (realms[spawn[1] || spawn[3]] || 'current') + (ids ? ' ' + ids : '');
     }
     if (chosen) return null;
-    var enter = text.match(/^(?:進入|進|開始|挑戰)(?:魔軍入侵(?:挑戰|傳送門|門)?|魔軍傳送門|(黑紫|紫|紅)色?(?:傳送門|門))$/);
-    if (enter) return 'invasion start' + (enter[1] ? ' ' + colors[enter[1]] : '');
+    var enter = text.match(new RegExp('^(?:魔軍入侵[:,、]?)?(?:進入|進去|進|開始|開打|挑戰|打)(' + target + ')$'));
+    if (enter) {
+      var enterColor = colorOf(enter[1]);
+      return 'invasion start' + (enterColor ? ' ' + enterColor : '');
+    }
     if (/^(?:清空|清掉|清除|擊殺)魔軍入侵(?:的)?(?:(?:當前|目前|這一?|本)(?:波|波次)(?:的?(?:所有|全部)?敵人)?|(?:所有|全部)敵人)$/.test(text) ||
         /^魔軍入侵(?:清空|清掉|清除)(?:當前|目前|這一?|本)(?:波|波次)$/.test(text)) return 'invasion clear_wave';
     if (/^(?:放棄|退出)魔軍入侵(?:挑戰)?$/.test(text)) return 'invasion finish death';

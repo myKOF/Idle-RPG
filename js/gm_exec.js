@@ -1055,6 +1055,7 @@
       G.stage.best = Math.max(Number(G.stage.best) || 1, progress.best);
       progress.best = G.stage.best;
     }
+    if (typeof demonRealmPortalTick === 'function') demonRealmPortalTick();
     gmDirty();
     return { ok: true, message: '【' + ZONES[zone].name + '】已通關至第 ' + progress.cleared + ' 關（前面場景全部通關，保留後續進度，不補發獎勵）' };
   }
@@ -1138,6 +1139,7 @@
       FIELD.spawnCd = 0.5;
     }
 
+    if (typeof demonRealmPortalTick === 'function') demonRealmPortalTick();
     gmDirty();
     if (typeof UI !== 'undefined' && UI.dirty) {
       UI.dirty.battle = true;
@@ -1505,13 +1507,12 @@
     if (effects.some(function (id) { return !Object.hasOwn(config.effects, id); }) || new Set(effects).size !== effects.length) {
       return { ok: false, message: '減益 ID 不存在或重複，請使用 demon_realm_effect 表的識別碼，以逗號分隔。' };
     }
-    if (!config.rules.enabled || !G.stage || !isZoneUnlocked(ZONE_LIST[0])) {
-      return { ok: false, message: '魔軍入侵或世界地圖尚未開放。' };
-    }
+    var currentRealm = demonRealmCurrentRealm();
+    if (!currentRealm) return { ok: false, message: '目前的世界尚未開放魔軍入侵。' };
     if (G.tower.active || demonRealmActive()) return { ok: false, message: '請先結束目前的挑戰並確認結算。' };
-    if (realm === 'current') realm = ZONES[G.stage.zone].realm;
-    var points = demonRealmPortalPoints(realm);
-    if (!points.length) return { ok: false, message: '該界尚未開放，或沒有配置傳送門候選點。' };
+    if (realm !== 'current' && realm !== currentRealm) return { ok: false, message: '請先前往指定的世界，傳送門只能在人目前所在的界刷新。' };
+    var points = demonRealmPortalPoints(currentRealm);
+    if (!points.length) return { ok: false, message: '目前所在界沒有配置傳送門候選點。' };
     var state = demonRealmState();
     var point = points[Math.floor(Math.random() * points.length)];
     var portal = demonRealmSpawnPortal(state, point, color === 'random' ? null : color, args[2] ? effects : null);
@@ -1527,7 +1528,19 @@
     var view = demonRealmView() || {};
     var portal = view.portal;
     var result = view.result;
-    if (action === 'status' && !args.length) {
+    if (action === 'status' && args.length <= 1) {
+      var queryColor = gmInvasionColor(args[0]);
+      if (queryColor && !Object.hasOwn(DEMON_REALM_CONFIG.difficulties, queryColor)) return { ok: false, message: usage };
+      if (!result && !view.active && !demonRealmUnlocked()) {
+        var unlock = DEMON_REALM_CONFIG.rules.unlock;
+        return { ok: true, message: '魔軍入侵尚未解鎖。請先通關' + ZONES[unlock.zone].name + '第 ' + unlock.clearedStage + ' 關。' };
+      }
+      if (queryColor) {
+        var queryDifficulty = DEMON_REALM_CONFIG.difficulties[queryColor];
+        if (!portal || portal.difficulty !== queryColor) {
+          return { ok: true, message: '目前沒有' + queryDifficulty.name + '。' + (portal ? '現有：' + gmInvasionPortalText(portal) : '') };
+        }
+      }
       if (result) {
         var outcome = { win: '通關', death: '戰敗', timeout: '超時' };
         return { ok: true, message: '待結算：' + outcome[result.reason] + '，完成 ' + result.waves + '/' + result.waveCount +

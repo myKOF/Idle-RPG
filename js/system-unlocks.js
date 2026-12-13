@@ -34,6 +34,7 @@ function systemUnlockEntries(state) {
   // 全域入口：以真正通關紀錄判斷，僅點擊入口才已讀，不隨主面板操作清除。
   var desert = state.zoneProgress && state.zoneProgress.desert;
   add('worldMap.firstClear', null, '#btn-world-map', Number(desert && desert.cleared) >= 100, false);
+  add('demonRealm.firstPortal', null, '#demon-realm-first-portal-hint', !!(state.demonRealm && state.demonRealm.portal), false);
   return entries;
 }
 
