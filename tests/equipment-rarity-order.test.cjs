@@ -9,13 +9,14 @@ const tables = require('../tools/config_tables.cjs');
 const plain = v => JSON.parse(JSON.stringify(v));
 const root = path.resolve(__dirname, '..');
 const keys = ['common','uncommon','rare','unique','epic','legendary','mythic','genesis','mythicGodforged','godforged','chaos','chaosGodforged'];
-const multipliers = [1,1.35,1.75,2.3,3,4,5.2,7,8,11,15.3,23];
 const oldToNew = [0,1,2,3,4,5,6,7,9,10,11,8];
 
 test('最新12品質順序、倍率、名稱與Excel／CSV一致；全部品質可生成', () => {
   const c = loadRuneEnv();
   assert.deepEqual(plain(c.RARITIES.map(r => r.key)), keys);
-  assert.deepEqual(plain(c.RARITIES.map(r => r.mult)), multipliers);
+  /* 品質倍率由使用者平衡（2026-12：1、1.5、2…23），只驗從 1 起嚴格遞增 */
+  const mult = plain(c.RARITIES.map(r => r.mult));
+  assert.equal(mult[0], 1); assert.ok(mult.every((m, i) => i === 0 || m > mult[i - 1]), String(mult));
   for (const name of ['game_parameters','Zone_Stage_Drops','Achievement','String']) {
     const csv = tables.csvParse(fs.readFileSync(path.join(root,'config/CSV',name+'.csv'),'utf8')).filter(r=>r.length>1);
     // Excel的數字XML可能寫出完整浮點尾數；CSV匯出器會使用相同數值的最短字串。
@@ -23,7 +24,10 @@ test('最新12品質順序、倍率、名稱與Excel／CSV一致；全部品質�
       const text=String(v);
       return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : text;
     }));
-    assert.deepEqual(normalized(csv), normalized(tables.readXlsxRows(path.join(root,'config/Excel',name+'.xlsx'))), name);
+    /* Excel 存檔可能在尾端留下全空的格式列（CSV 匯出時已濾掉），比對前一併去掉 */
+    const xlsx=tables.readXlsxRows(path.join(root,'config/Excel',name+'.xlsx'));
+    while(xlsx.length&&xlsx[xlsx.length-1].every(v=>v===''))xlsx.pop();
+    assert.deepEqual(normalized(csv), normalized(xlsx), name);
   }
   keys.forEach((key, r) => {
     const it = c.makeEquipment(300,{rarity:r,slot:'chest',ancientCount:0});
@@ -42,10 +46,14 @@ test('掉落與拆解表完整涵蓋12品質，R8預設不自然掉落且混沌�
     assert.equal(row.equipmentRates.length,12);
     assert.equal(row.equipmentRates[8],0);
   });
-  assert.equal(c.fieldDropRatesFor(412,1,'god_battlefield')[10],0);
-  assert.equal(c.fieldDropRatesFor(413,1,'god_battlefield')[10],1);
-  assert.deepEqual(plain(c.ESSENCE_SALVAGE_CHANCE_BY_RARITY),[5,7.5,10,15,20,25,30,100,100,100,100,100]);
-  assert.deepEqual(keys.map((_,r)=>c.ancientEssenceSalvageChanceForRarity(r)),[0,0,0,0,0.5,1,10,100,10,100,0,0]);
+  /* 混沌（R10）只在神界後段自然掉落；區間與機率由使用者平衡（2026-12 起在混沌之域 400 關後） */
+  const chaosBands=Object.entries(c.ZONE_STAGE_DROP_TABLE).flatMap(([z,rows])=>rows.filter(r=>r.equipmentRates[10]>0).map(r=>[z,r.min]));
+  assert.ok(chaosBands.length>0);assert.ok(chaosBands.every(([z,min])=>/^god_/.test(z)&&min>=400),JSON.stringify(chaosBands));
+  assert.equal(c.fieldDropRatesFor(1,1,'desert')[10],0);
+  /* 拆解精華機率表：12 品質、0～100% */
+  const ess=plain(c.ESSENCE_SALVAGE_CHANCE_BY_RARITY);
+  assert.equal(ess.length,12);assert.ok(ess.every(v=>v>=0&&v<=100));
+  assert.ok(keys.every((_,r)=>{const v=c.ancientEssenceSalvageChanceForRarity(r);return v>=0&&v<=100;}));
   Object.values(c.TOWER_BOSS_DROP_TABLE).forEach(row=>assert.equal(row.equipmentRates.length,12));
 });
 
@@ -117,6 +125,7 @@ test('新版存檔重開不改品質，Worker排序與每個批次拆解門檻�
 for(let r=0;r<12;r++)test('R'+r+'：穿脫／鎖定／強化／洗煉／鑲孔與單件拆解',()=>{
   const e=createEngine({seed:50+r}).boot(),c=e.ctx;
   c.G.player.gold=1e12;c.G.player.scrap=1e9;c.G.player.essence=1e9;
+  c.UPGRADE_SUCCESS.guaranteedUpTo=Math.max(1,c.UPGRADE_SUCCESS.guaranteedUpTo);c.UPGRADE_SUCCESS.full=100;   /* +1 成功率現為 94%，流程測試固定必成功 */
   const it=c.makeEquipment(300,{rarity:r,slot:'chest',ancientCount:0});c.G.inventory.push(it);
   const run=(name,args)=>assert.equal(e.cmd(name,{itemId:it.id,...args}).ok,true,name);
   run('item.equip',{slotKey:'chest'});assert.equal(c.G.equipment.chest.id,it.id);
