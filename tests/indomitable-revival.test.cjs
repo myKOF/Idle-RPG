@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createEngine}=require('../scripts/sim/engine'),table=require('./helpers/skill-table.cjs');
 function setup(lv=10){
  const e=createEngine({seed:42}).boot(null),c=e.ctx;
- c.G.player.level=2000;c.G.player.skills2={levels:{counter:Array(7).fill(10)},ult:{counter:{pick:1,lv}}};c.G.player.loadout=['sg:counter'];
+ c.G.player.level=2000;c.G.tower.highest=999;/* 超神有塔層解鎖門檻 */c.G.player.skills2={levels:{counter:Array(7).fill(10)},ult:{counter:{pick:1,lv}}};c.G.player.loadout=['sg:counter'];
  c.G.stage.current=121;c.G.stage.zone='swamp';c.G.stage.autoAdvance=false;c.markStatsDirty();c.initFieldPlayer();c.gmArenaSpawn(4,'normal',1e9);
  const p=c.FIELD.player,enemies=c.FIELD.monsters,home=c.bfPlayerPos(),r=c.bfMeterPx(30),body=c.bfEntityRadius(enemies[0]);
  enemies.forEach((m,i)=>{m.pos={x:home.x+[50,r+body,r+body+.001,150][i],y:home.y};m.ctrlRes=0;});
@@ -78,7 +78,7 @@ test('不屈鬥魂：免死先於天地共生，冷卻中致命傷再由復活�
 test('不屈鬥魂：卸裝、切換、降級或冷卻中均不能免死，真死亡正常退關及登記',()=>{
  for(const mode of ['unequip','switch','downgrade','cooldown']){
   const {c,p,deaths}=setup();if(mode==='unequip')c.G.player.loadout=[];if(mode==='switch')c.G.player.skills2.ult.counter.pick=0;
-  if(mode==='downgrade')c.G.player.skills2.levels.counter[6]=9;if(mode==='cooldown')p.skillCds['sg:counter']=1;
+  if(mode==='downgrade')c.G.player.skills2.levels.counter[6]=0;   // 超神只要求七階皆學過（≥1）：降到未學才失效if(mode==='cooldown')p.skillCds['sg:counter']=1;
   p.hp=0;assert.equal(c.skills2TryLastStand(p),false);c.onPlayerFieldDeath();assert.ok(c.FIELD.reviveCd>0);assert.equal(c.G.stage.current,111);assert.equal(deaths(),1);
  }
 });
