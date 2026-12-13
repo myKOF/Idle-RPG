@@ -97,7 +97,7 @@ spawn off                      收尾
 - 說明（遊戲內）：攻擊時有 10% 機率再次攻擊
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend doubleHit`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
 - 步驟與預期：只打普攻，數 100 次出手：約 10% 會連打兩下（第二下同樣結算命中與暴擊）
-- 邊界：追加的一擊不再觸發連擊（不會無限連鎖）；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 邊界：追加的一擊不再觸發連擊（不會無限連鎖）；第一下已擊殺時不追加；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
 - 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/formula.js`（`doubleHit`）；`js/combat.js`（`doubleHit`）
 
@@ -107,7 +107,7 @@ spawn off                      收尾
 - 說明（遊戲內）：攻擊時有 6% 機率暈眩敵人 1 秒
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend stun`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
 - 步驟與預期：普攻約 6% 機率讓目標暈眩 1 秒（頭上暈眩圖示、停止攻擊）
-- 邊界：BOSS 控制免疫照規則；搭配【崩山裂地者】時長加倍；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 邊界：BOSS 控制免疫與敵人控場抗性照規則；搭配【崩山裂地者】時長加倍；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
 - 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/legendary.js`（`stun`）；`js/formula.js`（`stun`）；`js/combat.js`（`stun`）；`js/skills2.js`（`stun`）；`js/runeword.js`（`stun`）；`js/status.js`（`stun`）
 
@@ -127,7 +127,7 @@ spawn off                      收尾
 - 說明（遊戲內）：每次攻擊附加 6% 攻擊力的真實傷害
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend trueDmg`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
 - 步驟與預期：每次普攻附加 6% 攻擊力的真實傷害（無視防禦與減傷）
-- 邊界：真實傷害不吃增傷乘區；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 邊界：真傷部分無視防禦，但加在敵種／增傷乘區之前，之後的乘區照算；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
 - 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/combat.js`（`trueDmg`）；`js/skills2.js`（`trueDmg`）；`js/runeword.js`（`trueDmg`）
 
@@ -149,7 +149,7 @@ spawn off                      收尾
 - 說明（遊戲內）：擊殺敵人時回復 5% 最大生命
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend soulEater`；`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地
 - 步驟與預期：用一般血量 `spawn 8`：每擊殺 1 隻回復 5% 最大生命（綠字）
-- 邊界：高塔 BOSS 戰沒有擊殺事件；`god 1` 不影響回復；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 邊界：只在野外擊殺觸發（高塔 BOSS 戰沒有擊殺事件）；溢出的回復不轉護盾；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
 - 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/combat.js`（`soulEater`）
 
