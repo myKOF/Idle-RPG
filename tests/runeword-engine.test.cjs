@@ -134,8 +134,9 @@ test('eraseRune 抹除符文：扣碎片與精華、符文退回符文庫、孔�
 });
 
 test('新版神鑄取回裝備保留原有符文，不拆出或複製',()=>{
-  const c=loadRuneEnv();c.G.player.reincarnations=2;
+  const c=loadRuneEnv();c.G.player.reincarnations=c.divineForgeUnlock('equip');   /* 裝備合成的轉生門檻（現為 3 轉） */
   const it=makeItem(c,{rarity:6});fillRunes(it,['r07','r07']);c.G.inventory.push(it);
+  assert.equal(c.forgeSetOperation('equip'),null);   /* 神鑄預設操作已改為太古精鑄；這裡測裝備合成的放入／取回 */
   assert.equal(c.forgePlaceItem(it.id),null);assert.equal(c.forgeRemoveItem(0),null);
   assert.equal(c.G.inventory[0].runes.filter(Boolean).length,2);assert.equal(c.runeCount('r07'),0);
 });
@@ -748,7 +749,8 @@ test('死亡出口接線：野外 onPlayerFieldDeath 與高塔 endTowerFight 都
 
 /* ---------------- 掉落 ---------------- */
 
-test('野外符文掉落率：越深的地圖可掉的最高階越高、永遠在 1~33；階越高越稀有；每個區間總率對得上原本的 0.3%', () => {
+/* 2026-12 使用者掉落平衡（5249b51b）：最高階不再到 33、總率依區間不同；仍守結構。 */
+test('野外符文掉落率：越深的地圖可掉的最高階不降低、永遠在 1~33；高階不比低階常見；每個區間都有掉落', () => {
   const c = loadRuneEnv();
   const top = (rates) => rates.reduce((m, r, i) => (r > 0 ? i + 1 : m), 0);
   let prev = 0;
@@ -756,17 +758,17 @@ test('野外符文掉落率：越深的地圖可掉的最高階越高、永遠�
     const bands = c.ZONE_STAGE_DROP_TABLE[z];
     const last = bands[bands.length - 1].materials.runeRates;
     assert.equal(last.length, 33, z + ' 每列要有 33 階的符文掉落率');
-    assert.ok(top(last) > prev, `${z} 的最高階應高於前一張圖`);
+    assert.ok(top(last) >= prev && top(last) > 0, `${z} 的最高階不低於前一張圖`);
     assert.ok(top(last) <= 33);
     prev = top(last);
     bands.forEach((b) => {
       const r = b.materials.runeRates;
       const sum = r.reduce((s, x) => s + x, 0);
-      assert.ok(Math.abs(sum - 0.3) < 1e-3, `${z} ${b.min}~${b.max} 符文總掉落率 ${sum} 應為 0.3`);
-      for (let t = 1; t < top(r); t++) assert.ok(r[t - 1] > r[t], `${z} ${b.min}~${b.max} 階越高越稀有`);
+      assert.ok(sum > 0 && r.every((x) => x >= 0), `${z} ${b.min}~${b.max} 符文總掉落率 ${sum}`);
+      for (let t = 1; t < top(r); t++) assert.ok(r[t - 1] >= r[t], `${z} ${b.min}~${b.max} 高階不比低階常見`);
     });
   });
-  assert.equal(prev, 33);
+  assert.ok(prev > 10 && prev <= 33, '神界最深處可掉高階符文');
 });
 
 test('野外掉落：符文入庫並回報字串；符文掉落率加成會放大機率；封魔塔掉落依該層逐階掉落率', () => {
@@ -780,7 +782,8 @@ test('野外掉落：符文入庫並回報字串；符文掉落率加成會放�
   c.rollDropCount = (pct) => { seen = pct; return 0; };
   c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, []);
   const basePct = seen;
-  assert.ok(Math.abs(basePct - 0.3) < 1e-9, '荒漠首區間第 1 階 = 表上的 0.3');
+  const table = c.ZONE_STAGE_DROP_TABLE.desert[0].materials.runeRates[0];
+  assert.ok(Math.abs(basePct - table) < 1e-9, '荒漠首區間第 1 階 = 表上的值 ' + table);
   pin(c, 'rw_scavenger', { fx: { runeFindPct: 8 } });
   equip(c, 'ring', wordItem(c, 'rw_scavenger'));                    // runeFindPct 8
   c.rwRollFieldRuneDrops('desert', 1, 0, 1, 1, []);
@@ -789,7 +792,8 @@ test('野外掉落：符文入庫並回報字串；符文掉落率加成會放�
   const got = c.rwRollTowerRuneDrop(150, 0);
   const tiers = c.towerBossDropFor(150).runeRates.filter((r) => r > 0).length;
   assert.equal(got.length, 2 * tiers);                              // 每個有機率的階各擲一次
-  got.forEach((id) => assert.ok(c.RUNE_BY_ID[id].tier <= 22));
+  const maxTier = c.towerBossDropFor(150).runeRates.reduce((m, r, i) => (r > 0 ? i + 1 : m), 0);
+  got.forEach((id) => assert.ok(c.RUNE_BY_ID[id].tier <= maxTier));   // 不超過該層表上最高階
   assert.deepEqual(Array.from(c.rwRollTowerRuneDrop(0, 0)), [], '表外樓層不掉');
 });
 
@@ -875,7 +879,7 @@ test('代價型效果：maxHpPct 乘算降低最大生命（下限 0.1），不�
 
 /* ---------------- 任務 ---------------- */
 
-test('任務：runeSocketCount 計累計鑲入次數，rune 獎勵發符文；任務表第 10 號已改成符文任務', () => {
+test('任務：runeSocketCount 計累計鑲入次數，rune 獎勵發符文；任務表有符文鑲嵌任務', () => {
   const c = loadRuneEnv();
   const it = makeItem(c, { rarity: 5 });
   assert.equal(c.taskProgressFor({ type: 'runeSocketCount' }), 0);
@@ -891,7 +895,7 @@ test('任務：runeSocketCount 計累計鑲入次數，rune 獎勵發符文；�
   assert.equal(c.runeCount('r02'), before + 3);
   c.taskGrantReward({ rewardType: 'rune', rewardParam: 'nope', rewardQty: 3 });
   assert.equal(c.totalRunes(), before + 3 + c.runeCount('r01'), '未知符文 id 不發獎也不報錯');
-  const t10 = c.TASKS.find((t) => t.order === 10);
+  const t10 = c.TASKS.find((t) => t.type === 'runeSocketCount');   // 任務表重排後依類型找（2026-12 為第 47 號）
   assert.equal(t10.type, 'runeSocketCount');
   assert.equal(t10.rewardType, 'rune');
   assert.ok(c.RUNE_BY_ID[t10.rewardParam], '獎勵符文 id 存在');
