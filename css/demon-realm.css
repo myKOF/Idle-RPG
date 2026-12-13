@@ -18,7 +18,7 @@
 
 .demon-realm-portal > i {
   position: relative;
-  width: clamp(38px, 4.3cqw, 66px);
+  width: clamp(76px, 8.6cqw, 132px);
   aspect-ratio: 0.76;
   pointer-events: none;
 }
@@ -34,27 +34,28 @@
 .demon-realm-portal > i::before {
   filter: drop-shadow(0 0 9px var(--demon-portal-color)) blur(4px);
   opacity: .62;
-  animation: demon-realm-portal-haze 5.6s ease-in-out infinite alternate;
+  animation: demon-realm-portal-haze 3.4s ease-in-out infinite alternate;
 }
 
 .demon-realm-portal > i::after {
   background-image: linear-gradient(120deg, var(--demon-portal-highlight), var(--demon-portal-light) 43%, var(--demon-portal-light) 62%, var(--demon-portal-highlight)), var(--demon-portal-art);
   background-blend-mode: multiply;
+  background-size: 175% 140%, contain;
   mask: var(--demon-portal-art) center / contain no-repeat;
-  animation: demon-realm-portal-rift 4.3s ease-in-out infinite alternate;
+  animation: demon-realm-portal-rift 2.8s ease-in-out infinite alternate;
 }
 
-.demon-realm-sparks { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.demon-realm-sparks { --spark-travel: 1; position: absolute; z-index: 1; inset: 0; pointer-events: none; }
 
 .demon-realm-sparks > span {
   position: absolute;
   left: var(--spark-x);
   top: var(--spark-y);
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--demon-portal-highlight);
-  box-shadow: 0 0 4px 1px var(--demon-portal-color);
+  box-shadow: 0 0 6px 1px var(--demon-portal-color);
   animation: demon-realm-portal-spark var(--spark-time) var(--spark-delay) ease-out infinite;
 }
 
@@ -82,27 +83,42 @@
 }
 
 @keyframes demon-realm-portal-haze {
-  from { opacity: .46; transform: translateY(-1%) rotate(-4deg) scale(1.02); }
-  to { opacity: .76; transform: translateY(2%) rotate(5deg) scale(1.12); }
+  from { opacity: .42; transform: translateY(-2%) rotate(-6deg) scale(1.02); }
+  to { opacity: .80; transform: translateY(3%) rotate(7deg) scale(1.16); }
 }
 
 @keyframes demon-realm-portal-rift {
-  from { transform: scale(.97) rotate(-1.5deg); }
-  to { transform: scale(1.035) rotate(1.5deg); }
+  from { background-position: 5% 72%, center; transform: scale(.96) rotate(-3deg); }
+  to { background-position: 95% 28%, center; transform: scale(1.055) rotate(3deg); }
 }
 
 @keyframes demon-realm-portal-spark {
   0% { opacity: 0; transform: translate(0, 0) scale(.6); }
-  24% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--spark-dx), var(--spark-dy)) scale(.3); }
+  22% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--spark-dx) * var(--spark-travel)), calc(var(--spark-dy) * var(--spark-travel))) scale(.35);
+  }
+}
+
+@keyframes demon-realm-portal-soft-haze {
+  from { opacity: .48; }
+  to { opacity: .72; }
+}
+
+@keyframes demon-realm-portal-soft-rift {
+  from { background-position: 5% 72%, center; }
+  to { background-position: 95% 28%, center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .demon-realm-portal > i::before, .demon-realm-portal > i::after { animation: none; }
-  .demon-realm-sparks { display: none; }
+  .demon-realm-portal > i::before { animation-name: demon-realm-portal-soft-haze; animation-duration: 4.5s; }
+  .demon-realm-portal > i::after { animation-name: demon-realm-portal-soft-rift; animation-duration: 3.8s; }
+  .demon-realm-sparks { --spark-travel: .68; }
+  .demon-realm-sparks > span { animation-duration: calc(var(--spark-time) * 1.3); }
+  .demon-realm-sparks > :nth-child(even) { display: none; }
 }
 
-.demon-realm-portal:disabled { cursor: default; opacity: .6; }
 .demon-realm-portal[hidden], #demon-realm-hud[hidden], .demon-realm-effects[hidden] { display: none; }
 
 .demon-realm-preview {

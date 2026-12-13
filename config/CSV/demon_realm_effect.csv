@@ -14,7 +14,7 @@ spawnRadiusM,rules,,出怪時各小隊中心與玩家位置的距離（公尺）
 groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,2
 goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
 xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
-portalLocations,rules,,候選位置清單。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。,,,,"[[""human"",35,35],[""human"",71,49],[""human"",39,73],[""human"",68,18],[""god"",48,30],[""god"",60,49],[""god"",38,68],[""god"",77,73]]"
+portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24]]"
 red,difficulty,紅色傳送門,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
 purple,difficulty,紫色傳送門,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
 blackPurple,difficulty,黑紫色傳送門,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"

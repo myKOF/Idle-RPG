@@ -11,11 +11,33 @@ function demonRealmState() {
     if (!G.demonRealm || typeof G.demonRealm !== 'object') G.demonRealm = { nextPortalAt: 0, serial: 0 };
     var state = G.demonRealm;
     var portal = state.portal;
+    if (!portal) return state;
+    demonRealmKeepPortalOnLand(portal);
     // 舊版存檔的傳送門尚無詞綴，第一次讀取時補抽並隨遊戲存檔保留。
-    if (portal && !Array.isArray(portal.effects) && Object.hasOwn(DEMON_REALM_CONFIG.difficulties, portal.difficulty)) {
+    if (!Array.isArray(portal.effects) && Object.hasOwn(DEMON_REALM_CONFIG.difficulties, portal.difficulty)) {
         portal.effects = demonRealmRollEffects(portal.difficulty, Math.random);
     }
     return state;
+}
+
+function demonRealmKeepPortalOnLand(portal) {
+    var locations = DEMON_REALM_CONFIG.rules.portalLocations;
+    if (locations.some(function (point) {
+        return point[0] === portal.realm && point[1] === portal.x && point[2] === portal.y;
+    })) return;
+
+    // 已存在的傳送門在座標退役時移到同一界最近的候選點，保留門色與詞綴。
+    var sameRealm = locations.filter(function (point) { return point[0] === portal.realm; });
+    var candidates = sameRealm.length ? sameRealm : locations;
+    var nearest = candidates[0];
+    var distance = Infinity;
+    candidates.forEach(function (point) {
+        var next = Math.hypot(point[1] - portal.x, point[2] - portal.y);
+        if (next < distance) { nearest = point; distance = next; }
+    });
+    portal.realm = nearest[0];
+    portal.x = nearest[1];
+    portal.y = nearest[2];
 }
 
 function demonRealmWeighted(values, weights, random) {

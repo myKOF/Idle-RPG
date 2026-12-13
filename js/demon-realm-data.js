@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = '296b973c';
+var DEMON_REALM_DATA_VERSION = '0816e0e8';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -21,43 +21,43 @@ var DEMON_REALM_CONFIG = {
     "portalLocations": [
       [
         "human",
-        35,
+        28,
         35
       ],
       [
         "human",
-        71,
-        49
+        31,
+        62
       ],
       [
         "human",
-        39,
-        73
+        62,
+        75
       ],
       [
         "human",
-        68,
-        18
+        78,
+        27
       ],
       [
         "god",
-        48,
-        30
+        34,
+        38
       ],
       [
         "god",
-        60,
-        49
+        41,
+        56
       ],
       [
         "god",
-        38,
+        30,
         68
       ],
       [
         "god",
-        77,
-        73
+        83,
+        24
       ]
     ],
     "enemyLoot": true

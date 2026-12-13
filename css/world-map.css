@@ -184,7 +184,7 @@ body.world-map-open { overflow: hidden; }
 #world-map-go { width: 100%; margin-top: 8px; border-color: #98723d; color: #f0d396; }
 .world-map-overlay button:disabled { opacity: .5; cursor: default; }
 /* 地圖的translate是座標定位，不能被共用disabled主題的transform:none!important清掉。 */
-.world-map-overlay :is(.world-map-hotspot, .world-map-god-portal, .world-map-human-portal):disabled { transform: translate(-50%, -50%) !important; opacity: 1; filter: none; }
+.world-map-overlay :is(.world-map-hotspot, .world-map-god-portal, .world-map-human-portal, .demon-realm-portal):disabled { transform: translate(-50%, -50%) !important; opacity: 1; filter: none; }
 .world-map-overlay[data-world-realm="god"] .world-map-dialog { width: min(calc(var(--ui-canvas-width, 100vw) - 16px), calc((var(--ui-canvas-height, 100dvh) - 16px) * 1678 / 937)); }
 .world-map-god { position: relative; width: 100%; aspect-ratio: 1678 / 937; container-type: inline-size; }
 #world-map-god-image { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }

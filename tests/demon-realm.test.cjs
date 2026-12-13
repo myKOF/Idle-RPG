@@ -94,6 +94,28 @@ test('loading a portal from an older save fills in its effects once and preserve
     assert.deepEqual(Object.keys(start(c).effects), []);
 });
 
+test('retired water and void portal positions move to a land slot without rerolling the portal', () => {
+    const { context: c } = game();
+    for (const [realm, x, y] of [['human', 39, 73], ['god', 77, 73]]) {
+        const save = JSON.parse(JSON.stringify(c.G));
+        const original = { id: '17', realm, x, y, difficulty: 'purple', effects: ['field-01'] };
+        save.demonRealm = { serial: 17, nextPortalAt: 0, portal: original };
+        c.boot({ maxRunId: 1, save, safeMode: true });
+        const portal = c.buildPanel('battle', {}).demonRealm.portal;
+        assert.equal(portal.realm, realm);
+        assert.equal(portal.id, '17');
+        assert.equal(portal.difficulty, 'purple');
+        assert.deepEqual(Array.from(portal.effects), ['field-01']);
+        assert.notDeepEqual([portal.x, portal.y], [x, y]);
+        assert.ok(c.DEMON_REALM_CONFIG.rules.portalLocations.some(point =>
+            point[0] === realm && point[1] === portal.x && point[2] === portal.y));
+        const migrated = { ...portal };
+        c.demonRealmPortalTick();
+        const current = c.demonRealmView().portal;
+        assert.deepEqual({ ...current }, migrated);
+    }
+});
+
 test('the authoritative Worker spawns four directions, does not advance field progress, and rewards only once', () => {
     const { context: c } = game();
     c.G.stage.best = 30;
