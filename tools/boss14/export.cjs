@@ -14,7 +14,9 @@ const library = path.join(resolveLibraryRoot({ libraryId: 'effects-materials' })
 const manifest = JSON.parse(fs.readFileSync(path.join(library, 'manifest.json'), 'utf8'));
 const targets = {
   'exports/boss14.glb': 'images/models/npc3d/boss14.glb',
-  'exports/boss14_abyss_lord.png': 'images/sprites/boss/boss14_abyss_lord.png'
+  'exports/boss14_abyss_lord.png': 'images/sprites/boss/boss14_abyss_lord.png',
+  'exports/boss14_lv2.glb': 'images/models/npc3d/boss14_lv2.glb',
+  'exports/boss14_abyss_lord_lv2.png': 'images/sprites/boss/boss14_abyss_lord_lv2.png'
 };
 const sha256 = (bytes, file = '') => crypto.createHash('sha256')
   .update(/\.(?:md|cjs|py)$/.test(file) ? bytes.toString('utf8').replace(/\r\n/g, '\n') : bytes)
