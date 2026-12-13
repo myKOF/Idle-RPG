@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const {createEngine} = require('../scripts/sim/engine');
+const {useTaskFormat13} = require('./helpers/task-v13.cjs');
 
 function setup() {
   const e = createEngine({seed: 31}).boot(null), c = e.ctx, p = c.G.player;
@@ -65,7 +66,7 @@ test('普通進階必須實際學會指定階，無須裝配；實際發500碎�
 
 test('更高普通階符合前階目標，未領前重置／降級重新計算；錯誤群組不達成', () => {
   const {c,p} = setup();
-  const first = select(c, 6), second = c.TASKS.find(t => t.order === 15);
+  const first = select(c, 8), second = c.TASKS.find(t => t.order === 15);
   for (let tier = 1; tier <= 3; tier++) assert.equal(c.skills2Learn('knife',tier), null);
   assert.equal(c.taskProgressFor(first), 4);
   assert.equal(c.taskProgressFor(second), 4);
@@ -104,6 +105,7 @@ test('暴雨梨花需學會指定終極，其他選項不算；券累加、面�
 
 test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及完整遷移鏈不變', () => {
   const {c} = setup();
+  useTaskFormat13(c);
   const previous = Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t => t.type !== 'defenseBoth' && t.type !== 'towerFloor' && t.order !== 7 && t.order !== 17 && t.order !== 18 && t.order !== 19 && ![12,13,15].includes(t.order));
   previous.splice(13,0,previous.splice(5,1)[0]);
   const oldTasks = previous.filter(t => t.type !== 'skillTier' && t.type !== 'skillUlt');
@@ -140,7 +142,7 @@ test('新任務導航會進技能頁並展開指定飛刀階級／終極選項',
     window:{addEventListener(){},removeEventListener(){}}, MutationObserver:class {observe(){} disconnect(){}}
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/quest-guide.js'),'utf8'), context);
-  for (const [order,focus,index] of [[6,'tier',1],[15,'tier',2],[38,'ult',0]]) {
+  for (const [order,focus,index] of [[8,'tier',1],[15,'tier',2],[38,'ult',0]]) {
     context.QuestGuide.follow(c.TASKS.find(t=>t.order===order));
     assert.equal(tab,'skills');
     assert.equal(context.UI.sgBrowse.gid,'knife');

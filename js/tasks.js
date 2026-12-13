@@ -16,6 +16,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 
    任務領取存檔為 G.taskState = { idx }：idx 為下一個可領取的任務索引（0 起）；
    格式10中段舊檔另保留enhance10AlreadyClaimed，代表已領而移到後方的全身+10任務。
+   格式14的reorderedClaimed保留前期任務重排後仍落在目前任務之後的已領索引。
    技能升級歷史另外存於 G.player.skills2.upgradeCount（舊存檔缺省時回推現有投資）。
    idx 之前的任務一律視為已領取；任務嚴格循序，僅 idx 那一筆可領。 */
 
@@ -30,9 +31,15 @@ function taskState() {
   var max = (typeof TASKS !== 'undefined') ? TASKS.length : 0;
   st.idx = Math.max(0, Math.min(Math.floor(Number(st.idx) || 0), max));
   var claimedAhead = taskClaimedEnhanceIndex(st);
-  if (claimedAhead >= 0 && st.idx >= claimedAhead) {
-    if (st.idx === claimedAhead) st.idx++;
-    delete st.enhance10AlreadyClaimed;
+  var reordered = Array.isArray(st.reorderedClaimed) ? st.reorderedClaimed : null;
+  while (st.idx < max && (st.idx === claimedAhead || (reordered && reordered.indexOf(st.idx) >= 0))) st.idx++;
+  if (claimedAhead >= 0 && st.idx > claimedAhead) delete st.enhance10AlreadyClaimed;
+  if (reordered) {
+    var remaining = reordered.filter(function (i) { return Number.isInteger(i) && i > st.idx && i < max; });
+    if (!remaining.length) delete st.reorderedClaimed;
+    else if (remaining.length !== reordered.length) st.reorderedClaimed = remaining;
+  } else if (st.reorderedClaimed !== undefined) {
+    delete st.reorderedClaimed;
   }
   return st;
 }
@@ -235,9 +242,10 @@ function taskPanelData() {
   var st = taskState();
   var list = [];
   var claimedAhead = taskClaimedEnhanceIndex(st);
+  var reordered = st.reorderedClaimed;
   for (var i = 0; i < TASKS.length; i++) {
     var def = TASKS[i];
-    var claimed = i < st.idx || i === claimedAhead;
+    var claimed = i < st.idx || i === claimedAhead || !!(reordered && reordered.indexOf(i) >= 0);
     var prog = claimed ? def.count : taskProgressFor(def);
     list.push({
       idx: i,

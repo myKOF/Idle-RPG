@@ -29,16 +29,20 @@ test('Task.xlsx、CSV與遊戲任務定義逐欄一致，任務順序連續且�
   const {c}=setup();
   assert.equal(csv.length,c.TASKS.length+1);
   const data=SCHEMAS.Task.extract(fs.readFileSync(path.join(root,'js/data.js'),'utf8'));
-  assert.deepEqual(data,csv.slice(1).map(row=>row.slice(0,9)));
+  assert.deepEqual(data,csv.slice(1).map(row=>[...row.slice(0,9),'',row[10]||'']));
+  assert.equal(Array.from(c.TASKS).filter(task => task.guideNote).length,7);
   assert.deepEqual(Array.from(c.TASKS,t=>t.order),Array.from({length:c.TASKS.length},(_,i)=>i+1));
   const source=fs.readFileSync(path.join(root,'js/tasks.js'),'utf8');
   for(const t of c.TASKS) assert.ok(source.includes("case '"+t.type+"'"),t.type);
 });
-test('裝配任務：預設已裝飛刀不算完成，需再自行裝配 1 個，達成只領一次200000金幣', () => {
+test('裝配任務：預設飛刀加上第二個技能，達成只領一次表定的1級寶石', () => {
   const {e,c,p} = setup();
   p.gold = 1000;
   const goal = select(c, 'skillEquipCount');
-  assert.equal(goal.order, 9); assert.equal(goal.count, 2); assert.equal(goal.rewardQty, 200000);
+  assert.equal(goal.order, 9); assert.equal(goal.count, 2);
+  assert.deepEqual([goal.rewardType, goal.rewardParam, goal.rewardQty], ['gem', '1', 10]);
+  const gems = () => Object.keys(c.GEM_TYPES).reduce((sum, type) => sum + c.gemCount(type, 1), 0);
+  const before = gems();
   assert.deepEqual(Array.from(p.loadout), ['sg:knife'], '新角色預設裝上飛刀');
   assert.equal(c.taskProgressFor(goal), 1);
   assert.equal(c.taskQuickView().ready, false);
@@ -56,9 +60,10 @@ test('裝配任務：預設已裝飛刀不算完成，需再自行裝配 1 個�
   assert.equal(c.taskProgressFor(goal), 2);
   assert.equal(e.panel('task').tasks[8].ready, true);
   assert.equal(e.cmd('task.claim').result.claimed, 9);
-  assert.equal(p.gold, 201000);
+  assert.equal(gems(), before + 10);
+  assert.equal(p.gold, 1000);
   assert.ok(c.taskClaim().err);
-  assert.equal(p.gold, 201000);
+  assert.equal(gems(), before + 10);
 });
 test('升級任務由單次及一鍵滿級累計，失敗不計，5次領400000金幣', () => {
   const {e,c,p} = setup(7);
@@ -129,7 +134,7 @@ test('終極首選及升級各計一次；切換與降級不計，失敗不計',
 test('熔爐任務：只要點過精良標籤（勾選或取消皆算）即達成，點其他品質不算', () => {
   const {e,c} = setup();
   const goal = select(c, 'forgeFineAuto');
-  assert.equal(goal.order, 7); assert.equal(goal.count, 1);
+  assert.equal(goal.order, 4); assert.equal(goal.count, 1);
   assert.equal(c.taskProgressFor(goal), 0);
   const fid = c.G.newForge.furnaces[0].id;
   assert.equal(e.cmd('newforge.setQuality', {furnaceId:fid, rarity:2, on:true}).result, true);

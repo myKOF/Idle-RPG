@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {createEngine}=require('../scripts/sim/engine');
+const {useTaskFormat13}=require('./helpers/task-v13.cjs');
 const plain=v=>JSON.parse(JSON.stringify(v));
 function boot(){return createEngine({seed:1103}).boot(null);}
 function goal(c){const d=c.TASKS.find(t=>t.type==='defenseBoth');assert.ok(d,'Task來源應有物理與魔法防禦皆達50');return d;}
@@ -42,7 +43,8 @@ test('實際Worker鑲嵌才更新雙防與任務，單邊／卸下拒領、成�
 });
 
 test('格式10全部53個索引及全身+10已領標記保持，插入點接雙防任務且冪等',()=>{
-  const c=boot().ctx,previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth');
+  const c=boot().ctx; useTaskFormat13(c);
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth');
   for(const ahead of [false,true])for(let idx=0;idx<=52;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=10;data.taskState={idx};if(ahead&&idx<23)data.taskState.enhance10AlreadyClaimed=true;
     const before=plain(data),out=c.migrateSave(data);let want=idx>24?idx+1:idx;if(want>26)want++;if(want>1)want++;
@@ -98,7 +100,8 @@ test('雙防200實際Worker進度：單邊200不算，雙邊達標只發3顆3級
 });
 
 test('格式11中間版本全部54個合法索引保持，邊界接雙防200且不重領',()=>{
-  const c=boot().ctx,previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>!(t.type==='defenseBoth'&&t.count===200));
+  const c=boot().ctx; useTaskFormat13(c);
+  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>!(t.type==='defenseBoth'&&t.count===200));
   for(let idx=0;idx<=53;idx++){
     const data=c.migrateSave(c.newGameState());data.saveSchema=11;data.taskState={idx};
     const before=plain(data),out=c.migrateSave(data);let want=idx>26?idx+1:idx;if(want>1)want++;

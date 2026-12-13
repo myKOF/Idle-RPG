@@ -23,7 +23,7 @@
 
    本檔三種環境都會載入：主執行緒 <script>、Worker importScripts、Node vm 測試。 */
 
-var SAVE_SCHEMA_VERSION = 13;
+var SAVE_SCHEMA_VERSION = 14;
 
 /* 上市後的遷移登錄，依 to 由小到大。每筆：
      { to: 2, name: 'xxxV1', date: 'YYYY-MM-DD', migrate: function (data) { ... } }
@@ -176,6 +176,22 @@ var SAVE_SCHEMA_MIGRATIONS = [{
     // 第1項後插入：恰在插入點者接新任務，已越過者保持原任務身份，不重發獎勵。
     if (idx > 1) idx++;
     data.taskState.idx = idx;
+  }
+}, {
+  to: 14, name: 'taskReorderEarlyForgeV1', date: '2026-12-13',
+  migrate: function (data) {
+    var st = data.taskState;
+    if (!st) return;
+    var oldIdx = Math.floor(Number(st.idx) || 0);
+    if (oldIdx <= 3 || oldIdx >= 8) return;
+    // 新第 4～8 項依序對應原第 7、8、4、5、6 項。首個未領者成為目前任務。
+    var first = 3, oldIndices = [6, 7, 3, 4, 5];
+    var firstPending = oldIndices.findIndex(function (index) { return index >= oldIdx; });
+    st.idx = first + firstPending;
+    st.reorderedClaimed = [];
+    oldIndices.forEach(function (index, offset) {
+      if (offset > firstPending && index < oldIdx) st.reorderedClaimed.push(first + offset);
+    });
   }
 }];
 

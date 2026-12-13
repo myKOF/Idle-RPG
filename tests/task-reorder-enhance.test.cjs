@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { createEngine } = require('../scripts/sim/engine');
+const { useTaskFormat13 } = require('./helpers/task-v13.cjs');
 const plain = value => JSON.parse(JSON.stringify(value));
 function schema() {
   const ctx = {};
@@ -20,7 +21,9 @@ function claimedNames(c) {
 }
 
 test('格式9全部53個合法索引保存已領任務身份；只重新排列未領任務，不發獎', () => {
-  const e = createEngine({ seed: 490 }).boot(), c = e.ctx, old = previousLayout(c.TASKS);
+  const e = createEngine({ seed: 490 }).boot(), c = e.ctx;
+  useTaskFormat13(c);
+  const old = previousLayout(c.TASKS);
   assert.equal(c.TASKS[15].type, 'composeCount'); assert.equal(c.TASKS[24].param, '0|0|10');
   for (let idx = 0; idx <= 52; idx++) {
     const saved = plain(c.migrateSave(c.newGameState())); saved.saveSchema = 9; saved.taskState = { idx };
@@ -72,15 +75,16 @@ test('尚未領+10的舊玩家與新局仍需完成第24項，且獎勵只發一
 
 test('格式0～8先完整跑歷史遷移再移動任務，已領集合相同且讀檔冪等', () => {
   const s = schema();
+  const format13 = { version: 13, migrations: s.SAVE_SCHEMA_MIGRATIONS.filter(m => m.to <= 13) };
   for (let from = 0; from <= 8; from++) for (let idx = 0; idx <= 40; idx++) {
     const old = { saveSchema: from, taskState: { idx } };
     const expected = plain(old);
     s.applySaveSchemaMigrations(expected, from, { version: 9, migrations: s.SAVE_SCHEMA_MIGRATIONS.filter(m => m.to <= 9) });
     const oldIndex = expected.taskState.idx;
-    s.applySaveSchemaMigrations(old, from);
+    s.applySaveSchemaMigrations(old, from, format13);
     assert.equal(old.taskState.idx, (()=>{let v=oldIndex>14&&oldIndex<24?oldIndex-1:oldIndex;if(v>24)v++;if(v>26)v++;if(v>1)v++;return v;})());
     assert.equal(!!old.taskState.enhance10AlreadyClaimed, oldIndex > 14 && oldIndex < 24);
-    const once = plain(old); s.applySaveSchemaMigrations(old, 13); assert.deepEqual(old, once);
+    const once = plain(old); s.applySaveSchemaMigrations(old, 13, format13); assert.deepEqual(old, once);
   }
 });
 
@@ -91,6 +95,6 @@ test('中段已領身份隨真正Worker存檔往返保存，未到達新位置�
   assert.equal(migrated.ctx.G.taskState.idx, 17);
   assert.equal(migrated.panel('task').tasks[24].claimed, true);
   const again = createEngine({ seed: 494 }).boot(JSON.parse(migrated.saveJson()));
-  assert.equal(again.ctx.G.saveSchema, 13); assert.equal(again.ctx.G.taskState.idx, 17);
+  assert.equal(again.ctx.G.saveSchema, 14); assert.equal(again.ctx.G.taskState.idx, 17);
   assert.equal(again.panel('task').tasks[24].claimed, true);
 });

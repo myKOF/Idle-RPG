@@ -1140,16 +1140,16 @@ const TASK_GLOSSARY_ROWS = [
    skillUlt（參數=群組ID:超神ID、數量=最低等級）/ ancientCount / maxHp / defenseBoth（數量=雙防最低值）/ stageClear（參數=地圖識別碼）/ towerFloor。
    獎勵類型：gold / scrap / essence / skillXp / merchantInvitation（參數留空、數量=張數）/ gem（參數=寶石等級[|寶石ID]）/
    book（參數=附魔書id）/ equip（參數=品質|等級|太古數；等級 0=依當前關卡、太古空白=自然擲骰）。
-   「備註」欄為純說明欄，不寫回 JS（同 Skills 表的「完整描述」欄）。
+   「備註」不寫回 JS。「新增說明」供任務跳轉後的箭頭框顯示，留空則不顯示。
    第二頁「參數定義」＝ TASK_GLOSSARY_ROWS（說明頁，程式不讀取）。 */
 SCHEMAS.Task = {
   name: 'Task', jsFile: 'data', sheet: 'Task', vars: ['TASKS'],
   extraSheets: [{ name: '參數定義', rows: TASK_GLOSSARY_ROWS }],
-  header: ['順序', '任務說明', '目標類型', '目標參數', '目標數量', '獎勵類型', '獎勵參數', '獎勵數量', '獎勵顯示'],
+  header: ['順序', '任務說明', '目標類型', '目標參數', '目標數量', '獎勵類型', '獎勵參數', '獎勵數量', '獎勵顯示', '備註', '新增說明'],
   extract(src) {
     const TASKS = evalLiteral(extractLiteral(src, 'TASKS').literal);
     return TASKS.map(t => [numStr(t.order), t.name, t.type, t.param || '', numStr(t.count),
-      t.rewardType, t.rewardParam || '', numStr(t.rewardQty), t.rewardLabel || '']);
+      t.rewardType, t.rewardParam || '', numStr(t.rewardQty), t.rewardLabel || '', '', t.guideNote || '']);
   },
   rebuild(dataRows, header) {
     const get = rowGetter(header);
@@ -1161,6 +1161,8 @@ SCHEMAS.Task = {
       const rp = get(r, '獎勵參數').trim(); if (rp !== '') o.rewardParam = rp;
       o.rewardQty = toNum(get(r, '獎勵數量'));
       o.rewardLabel = get(r, '獎勵顯示');
+      const guideNote = get(r, '新增說明');
+      if (guideNote.trim()) o.guideNote = guideNote;
       if (o.type === '') throw new Error('任務 ' + o.order + ' 缺目標類型');
       if (o.rewardType === '') throw new Error('任務 ' + o.order + ' 缺獎勵類型');
       return '  ' + jsLit(o);

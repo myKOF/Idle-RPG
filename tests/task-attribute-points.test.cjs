@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { createEngine } = require('../scripts/sim/engine');
+const { useTaskFormat13 } = require('./helpers/task-v13.cjs');
 const plain = value => JSON.parse(JSON.stringify(value));
 const boot = save => createEngine({ seed: 1211 }).boot(save);
 
@@ -11,10 +12,11 @@ test('第二項使用10個屬性投點獎勵十萬金幣，前後任務保持', 
   const c = boot().ctx;
   assert.equal(c.TASKS.length, 62);
   assert.deepEqual(plain(c.TASKS[1]), { order: 2, name: '使用10個屬性投點', type: 'attributePoints',
-    count: 10, rewardType: 'gold', rewardQty: 100000, rewardLabel: '金幣+100000' });
+    count: 10, rewardType: 'gold', rewardQty: 100000, rewardLabel: '金幣+100000',
+    guideNote: '點擊屬性點數按鈕進行點數投放。\n新手建議投放力量及體質' });
   assert.equal(c.TASKS[0].name, '將全身的裝備穿滿');
-  assert.equal(c.TASKS[2].name, '將全身的裝備替換成精良品質');
-  assert.equal(c.G.saveSchema, 13);
+  assert.equal(c.TASKS[2].name, '將全身的裝備替換成精良以上品質');
+  assert.equal(c.G.saveSchema, 14);
 });
 
 test('進度只計目前有效分配，跨屬性加總，非法或未分配點數不計且純讀', () => {
@@ -68,6 +70,7 @@ test('真Worker循序領取、9與10點邊界、退點回落、十萬獎勵及�
 
 test('格式12全部62個合法索引保持原任務身份、已領+10標記及其他資料，重讀冪等', () => {
   const c = boot().ctx;
+  useTaskFormat13(c);
   const previous = Array.from(c.TASKS).filter(t => t.type !== 'attributePoints');
   for (const ahead of [false, true]) for (let idx = 0; idx <= previous.length; idx++) {
     const data = plain(c.migrateSave(c.newGameState())); data.saveSchema = 12; data.taskState = { idx };
@@ -85,6 +88,7 @@ test('格式12全部62個合法索引保持原任務身份、已領+10標記及�
 
 test('格式0～11先完成歷史鏈再插入投點任務，舊版拒讀格式13', () => {
   const c = boot().ctx;
+  useTaskFormat13(c);
   const history = c.SAVE_SCHEMA_MIGRATIONS.filter(m => m.to <= 12);
   for (let from = 0; from <= 11; from++) for (let idx = 0; idx <= 61; idx++) {
     const old = { saveSchema: from, taskState: { idx } }, expected = plain(old);

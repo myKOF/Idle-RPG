@@ -78,6 +78,78 @@
   outline-offset: 2px;
 }
 
+#quest-action-guide {
+  --quest-note-surface: #242323;
+  --quest-note-edge: #ffdf54;
+  position: fixed;
+  z-index: 15001;
+  width: max-content;
+  max-width: min(340px, calc(100% - 32px));
+  border: 3px solid var(--quest-note-edge);
+  border-radius: 4px;
+  background: var(--quest-note-surface);
+  box-shadow: 0 5px 18px #0009;
+  color: #fff8df;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#quest-action-guide > p {
+  margin: 0;
+  padding: 12px 16px;
+  max-height: calc(var(--ui-canvas-height, 100dvh) - 38px);
+  box-sizing: border-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#quest-action-guide::after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  rotate: 45deg;
+  background: var(--quest-note-surface);
+}
+
+#quest-action-guide:is([data-side="above"], [data-side="below"])::after {
+  left: var(--quest-arrow-offset);
+  translate: -50% 0;
+}
+
+#quest-action-guide:is([data-side="left"], [data-side="right"])::after {
+  top: var(--quest-arrow-offset);
+  translate: 0 -50%;
+}
+
+#quest-action-guide[data-side="above"]::after {
+  bottom: -10px;
+  border-right: 3px solid var(--quest-note-edge);
+  border-bottom: 3px solid var(--quest-note-edge);
+}
+
+#quest-action-guide[data-side="below"]::after {
+  top: -10px;
+  border-top: 3px solid var(--quest-note-edge);
+  border-left: 3px solid var(--quest-note-edge);
+}
+
+#quest-action-guide[data-side="right"]::after {
+  left: -10px;
+  border-left: 3px solid var(--quest-note-edge);
+  border-bottom: 3px solid var(--quest-note-edge);
+}
+
+#quest-action-guide[data-side="left"]::after {
+  right: -10px;
+  border-top: 3px solid var(--quest-note-edge);
+  border-right: 3px solid var(--quest-note-edge);
+}
+
 @property --quest-guide-light {
   syntax: '<percentage>';
   inherits: false;

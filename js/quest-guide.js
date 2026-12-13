@@ -4,6 +4,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 var QuestGuide = (function () {
   var introStorageKey = null, introObserver = null;
   var highlightObserver = null, highlighted = null;
+  var clearNote = null;
   var highlightInputEvents = ['pointerdown', 'click', 'keydown', 'wheel'];
   var destinations = {
     attributePoints: { tab: 'char', target: '#attribute-points' },
@@ -12,7 +13,7 @@ var QuestGuide = (function () {
     rerollCount: { tab: 'equip', target: '[data-act="toggle-reroll"], [data-act="reroll-affix"]' },
     socketCount: { tab: 'equip', target: '[data-act="toggle-socket"]' },
     runeSocketCount: { tab: 'equip', target: '[data-act="toggle-rune"]' },
-    skillEquipCount: { tab: 'skills', target: '[data-skill-equip]' },
+    skillEquipCount: { tab: 'skills' },
     skillUpgradeCount: { tab: 'skills', target: '[data-skill2-learn]' },
     skillTier: { tab: 'skills', target: '[data-skill2-learn]' },
     skillUlt: { tab: 'skills', target: '[data-skill2-ultpick], [data-skill2-ultswitch]' },
@@ -76,6 +77,8 @@ var QuestGuide = (function () {
   function clearHighlight() {
     if (!highlightObserver) return;
     highlightObserver.disconnect();
+    if (clearNote) clearNote();
+    clearNote = null;
     if (highlighted) highlighted.classList.remove('quest-guide-highlight');
     highlightInputEvents.forEach(function (type) {
       window.removeEventListener(type, dismissHighlightOnInput, true);
@@ -88,21 +91,98 @@ var QuestGuide = (function () {
     if (event.isTrusted && !event.repeat) clearHighlight();
   }
 
-  function highlight(scope, selector) {
+  function placeNote(tip) {
+    var canvas = window.UiCanvas;
+    var rect = highlighted && canvas.rect(highlighted);
+    tip.hidden = !rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 ||
+      rect.left >= canvas.width || rect.top >= canvas.height;
+    if (tip.hidden) return;
+
+    var margin = 16, gap = 24;
+    var width = tip.offsetWidth, height = tip.offsetHeight;
+    var centerX = rect.left + rect.width / 2, centerY = rect.top + rect.height / 2;
+    var sideSpace = { right: canvas.width - rect.right, left: rect.left };
+    var sides = sideSpace.right >= sideSpace.left ? ['right', 'left'] : ['left', 'right'];
+    var placements = {
+      above:  { x: centerX - width / 2, y: rect.top - gap - height, room: rect.top - height },
+      below:  { x: centerX - width / 2, y: rect.bottom + gap, room: canvas.height - rect.bottom - height },
+      right:  { x: rect.right + gap, y: centerY - height / 2, room: sideSpace.right - width },
+      left:   { x: rect.left - gap - width, y: centerY - height / 2, room: sideSpace.left - width }
+    };
+    var order = ['above', 'below'].concat(sides);
+    var side = order.find(function (key) { return placements[key].room >= gap + margin; });
+    if (!side) side = order.reduce(function (best, key) {
+      return placements[key].room > placements[best].room ? key : best;
+    });
+    var place = placements[side];
+    var x = clamp(place.x, margin, Math.max(margin, canvas.width - width - margin));
+    var y = clamp(place.y, margin, Math.max(margin, canvas.height - height - margin));
+    var vertical = side === 'above' || side === 'below';
+    var edge = vertical ? width : height;
+    var arrow = clamp(vertical ? centerX - x : centerY - y, 14, Math.max(14, edge - 14));
+    tip.dataset.side = side;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+    tip.style.setProperty('--quest-arrow-offset', arrow + 'px');
+  }
+
+  function skillEquipTarget(scope) {
+    var selector;
+    return function () {
+      if (selector !== undefined) return selector;
+      var snapshot = uiSkillsPanelSnapshot();
+      if (!snapshot) return null;
+      var loadout = skillViewLoadout(snapshot);
+      function canEquip(gid) {
+        var levels = sgUiLevels(snapshot, gid);
+        return levels && levels[0] > 0 && loadout.indexOf('sg:' + gid) < 0;
+      }
+      var gid = canEquip('firehunt') ? 'firehunt' : Object.keys(SKILLS2).find(canEquip);
+      selector = gid ? '[data-skill-equip="sg:' + gid + '"]' : null;
+      if (gid) {
+        UI.sgBrowse.filter = 'all';
+        sgbSelectGroup(gid, snapshot);
+        renderSkills();
+        var card = scope.querySelector('[data-sgb-group="' + gid + '"]');
+        if (card) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      return selector;
+    };
+  }
+
+  function highlight(scope, selector, note) {
     if (!scope || !selector) return;
     var scrolled = false;
+    var tip = note && $id('quest-action-guide');
+    if (tip && !tip.firstElementChild) tip = null;
+    function reposition() { if (tip) placeNote(tip); }
+    if (tip) {
+      // Task 表的換行與文字原樣呈現。
+      tip.firstElementChild.textContent = note;
+      window.addEventListener('resize', reposition, { capture: true, passive: true });
+      window.addEventListener('scroll', reposition, { capture: true, passive: true });
+      clearNote = function () {
+        window.removeEventListener('resize', reposition, true);
+        window.removeEventListener('scroll', reposition, true);
+        tip.hidden = true;
+        tip.firstElementChild.textContent = '';
+      };
+    }
     function update() {
       if (scope.hidden) { clearHighlight(); return; }
-      var target = Array.from(scope.querySelectorAll(selector)).find(isOperable);
-      if (target === highlighted) return;
+      var query = typeof selector === 'function' ? selector() : selector;
+      var target = query && Array.from(scope.querySelectorAll(query)).find(isOperable);
+      if (target === highlighted) { reposition(); return; }
       if (highlighted) highlighted.classList.remove('quest-guide-highlight');
       highlighted = target;
-      if (!target) return;
-      target.classList.add('quest-guide-highlight');
-      if (!scrolled) {
-        scrolled = true;
-        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (target) {
+        target.classList.add('quest-guide-highlight');
+        if (!scrolled) {
+          scrolled = true;
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
       }
+      reposition();
     }
     highlightObserver = new MutationObserver(update);
     highlightObserver.observe(scope, {
@@ -126,7 +206,7 @@ var QuestGuide = (function () {
     if (def.type === 'stageClear') {
       if (!isOperable($id('btn-world-map'))) { showLocked(trigger, event); return; }
       closeQuestModal();
-      if (WorldMapUI.openForQuest(def.param)) highlight($id('world-map-modal'), '#world-map-go');
+      if (WorldMapUI.openForQuest(def.param)) highlight($id('world-map-modal'), '#world-map-go', def.guideNote);
       return;
     }
     var destination = destinations[def.type];
@@ -149,7 +229,8 @@ var QuestGuide = (function () {
     if (def.type === 'towerFloor' && typeof towerSelectFloor === 'function') towerSelectFloor(def.count);
     if (def.type === 'composeCount') setGemTool('compose');
     tabButton.focus({ preventScroll: true });
-    highlight($id('tab-' + destination.tab), destination.target);
+    var scope = $id('tab-' + destination.tab);
+    highlight(scope, def.type === 'skillEquipCount' && scope ? skillEquipTarget(scope) : destination.target, def.guideNote);
   }
 
   return { start: start, dismissIntro: dismissIntro, follow: follow, clearHighlight: clearHighlight };

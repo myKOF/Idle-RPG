@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="css/equipment-tooltip.css?v=20261118-tooltip-quality-color">
   <link rel="stylesheet" href="css/intro.css?v=20261118-intro-width">
   <link rel="stylesheet" href="css/start-menu.css?v=20261118-ui-palette">
-  <link rel="stylesheet" href="css/quest-guide.css?v=20261212-green-outline-v2">
+  <link rel="stylesheet" href="css/quest-guide.css?v=20261213-quest-notes-v1">
 </head>
 
 <body class="start-menu-pending">
@@ -1280,6 +1280,7 @@
     <p id="quest-guide-message" class="quest-guide-bubble" data-str="2565"></p>
     <span class="quest-guide-dagger" aria-hidden="true"></span>
   </div>
+  <div id="quest-action-guide" role="tooltip" hidden><p></p></div>
 </div></div>
 
   <!-- P5：模擬層只在 Worker 內執行（見 js/worker/sim.worker.js 的 importScripts）。
@@ -1297,7 +1298,7 @@
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
-  <script src="js/data.js?v=20261212-enchant-categories-v1"></script>
+  <script src="js/data.js?v=20261213-quest-notes-v1"></script>
   <script src="js/status.js?v=20261211-shared-combat-v1"></script>
   <script src="js/runeword_data.js?v=20261130-drop-table"></script>
   <script src="js/gem_resonance_data.js?v=1.0.1"></script>
@@ -1351,7 +1352,7 @@
   <script src="js/elite_data.js?v=1.0.7"></script>
   <script src="js/talents.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
-  <script src="js/save-schema.js?v=20261211-task-attribute-points-v1"></script>
+  <script src="js/save-schema.js?v=20261213-quest-notes-v1"></script>
   <script src="js/player.js?v=20261211-chest-batch-v1"></script>
   <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
   <script src="js/combat.js?v=20261211-combat-peak-v1"></script>
@@ -1366,7 +1367,7 @@
   <script src="js/ui.js?v=20261212-ui-enchant-divine-gems-auto-perf-v3"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-world-map.js?v=20261118-quest-guide"></script>
-  <script src="js/quest-guide.js?v=20261211-task-attribute-points-v1"></script>
+  <script src="js/quest-guide.js?v=20261213-quest-notes-v1"></script>
   <script src="js/ui-runeword.js?v=20261212-rune-compose-tip-v1"></script>
   <script src="js/ui-relic.js?v=20261210-relic-batch-v1"></script>
   <script src="js/ui-chest.js?v=20261211-chest-batch-v1"></script>
@@ -1391,7 +1392,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261118-intro-width"></script>
-  <script src="js/bridge.js?v=20261212-enchant-categories-v1"></script>
+  <script src="js/bridge.js?v=20261213-quest-notes-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->
