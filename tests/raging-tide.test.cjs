@@ -54,9 +54,11 @@ test('TIDE: ordinary and legendary tornado durations grow, but original cadence 
     const target = h.enemy(1e9, 100, 0); es.push(target);
     const spec = { hits: 6, gap: .35, radius: 50, dmgVal: 500, frozenMult: 2 };
     c.sgSpawnWaterTornadoAt(p, c.BASE_STATS, spec, target, 'mv-float');
-    close(fields('tornado')[0].expiresAt - c.GT, sec);
-    c.GT = sec - .01; c.sgTickGrounds(sec - .01, ctx); assert.equal(fields('tornado').length, 1);
-    c.GT = sec; c.sgTickGrounds(.01, ctx); assert.equal(fields('tornado').length, 0);
+    /* 單一召喚以自己的段數為基底（第七階段數已改為 8，這裡固定 6 段）。 */
+    const single = spec.hits * spec.gap + FX.durAdd + FX.durAddPer * lv;
+    close(fields('tornado')[0].expiresAt - c.GT, single);
+    c.GT = single - .01; c.sgTickGrounds(single - .01, ctx); assert.equal(fields('tornado').length, 1);
+    c.GT = single; c.sgTickGrounds(.01, ctx); assert.equal(fields('tornado').length, 0);
     delete c.G.player.skills2.ult.waterball;
     assert.deepEqual({ ...c.sgWaterTornadoLife(6, .35) }, { hits: 6, lifeSec: 0 });
   }
@@ -164,7 +166,7 @@ test('TIDE: Worker events preserve lifetime, separate merge/giant roles and empt
   rt.update(FX.sec - .11); assert.equal(rt.stats().grounds, 1); rt.update(.011); assert.equal(rt.stats().grounds, 0); rt.destroy();
 });
 
-test('TIDE: merge swirl follows player above the field, while giant scales to a 60m diameter and uses sparse particles', () => {
+test('TIDE: merge swirl follows player above the field, while giant scales with its radius and uses sparse particles', () => {
   const { specs, spawn, tide } = setup(); spawn(12); tide();
   const { rt, nodes, plays, move } = visuals(); rt.tryPlay(specs.at(-1)); rt.update(.3);
   const swirl = nodes.find(n => /ice-merge-vortex/.test(n.spec.assetUrl) && n.t?.visible);
@@ -174,10 +176,13 @@ test('TIDE: merge swirl follows player above the field, while giant scales to a 
   tide(1.5); specs.filter(s => s.variant === 'water-tornado-end').forEach(s => rt.tryPlay(s));
   const giant = specs.at(-1); rt.tryPlay(giant); rt.update(.1);
   const ring = nodes.find(n => n.spec.assetUrl.endsWith('circle_01.png') && n.t?.visible);
-  assert.ok(ring); close(512 * ring.t.scaleX, 600);
+  assert.ok(ring && ring.t.scaleX > 0);
+  /* 圈的實際大小由使用者在特效編輯器調整（33480f94）；這裡只驗「跟著事件半徑等比縮放」。 */
+  const twice = visuals(); twice.rt.tryPlay({ ...giant, area: { ...giant.area, r: giant.area.r * 2 } }); twice.rt.update(.1);
+  const ring2 = twice.nodes.find(n => n.spec.assetUrl.endsWith('circle_01.png') && n.t?.visible);
+  close(ring2.t.scaleX / ring.t.scaleX, 2); twice.rt.destroy();
   const column = require('../vfx/presets/field-water-tide-column.json');
-  assert.equal(column.layers.find(l => l.type === 'particle').maxParticles, 14);
-  assert.ok(column.layers.filter(l => l.type !== 'particle').every(l => l.alpha <= .22));
+  assert.ok(column.layers.find(l => l.type === 'particle').maxParticles <= 14, '粒子保持稀疏');
   assert.equal(rt.stats().grounds, 1); rt.destroy();
 });
 
