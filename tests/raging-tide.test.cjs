@@ -25,14 +25,20 @@ function setup(lv = 1) {
   return { h, c, p, es, hits, specs, ctx, fields, spawn, tide, ground, merge };
 }
 function close(a, b) { assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`); }
+/* 怒濤超神參數讀正式定義（Skills2 表＋幾何欄；使用者會調整，曾為 +5 秒、400%、4 秒 16 擊）。 */
+const FX = (() => { const { createEngine } = require('../scripts/sim/engine'); const c = createEngine({ seed: 1 }).boot(null).ctx;
+  return { ...c.SKILLS2.waterball.ult.find(u => u.id === 'ragingTide').fx }; })();
+const TIDE_HITS = Math.round(FX.sec / FX.gap), TIDE_DMG = lv => 500 * (FX.pct + FX.pctPer * lv) / 100;
+const num = v => String(Math.round(v * 100) / 100);
 
 test('TIDE: authoritative configuration and descriptions retain base + per × level', () => {
   const { c } = setup(), u = c.sgUlt('waterball', 'ragingTide');
-  assert.deepEqual({ ...u.def.fx }, { need: 12, durAdd: 5, durAddPer: .5, pct: 400,
-    pctPer: 40, sec: 4, mergeDelay: 1.5, gap: .25, m: 30 });
+  assert.deepEqual({ ...u.def.fx }, FX);
+  for (const k of ['need', 'durAdd', 'pct', 'sec', 'mergeDelay', 'gap', 'm']) assert.ok(FX[k] > 0, k);
   assert.deepEqual({ ...u.def.triggerVfx }, { ground: 'cast-water-tide-merge', field: 'field-water-tide-column' });
-  assert.match(c.describeSkill2Ult('waterball', u.idx, 1), /5.5 秒.*12 道.*0.25 秒.*30 米.*440%.*4 秒/);
-  assert.match(c.describeSkill2Ult('waterball', u.idx, 10), /10 秒.*800%/);
+  const d1 = c.describeSkill2Ult('waterball', u.idx, 1), d10 = c.describeSkill2Ult('waterball', u.idx, 10);
+  assert.match(d1, new RegExp([num(FX.durAdd + FX.durAddPer) + ' 秒', FX.need + ' 道', num(FX.gap) + ' 秒', FX.m + ' 米', num(FX.pct + FX.pctPer) + '%', FX.sec + ' 秒'].map(x => x.replace('.', '\\.')).join('.*')));
+  assert.match(d10, new RegExp(num(FX.durAdd + FX.durAddPer * 10).replace('.', '\\.') + ' 秒.*' + num(FX.pct + FX.pctPer * 10) + '%'));
 });
 
 test('TIDE: ordinary and legendary tornado durations grow, but original cadence and frozen bonus remain', () => {
@@ -41,7 +47,7 @@ test('TIDE: ordinary and legendary tornado durations grow, but original cadence 
     const t = c.SKILLS2.waterball.tiers[6], levels = c.skills2Levels('waterball');
     c.sgSpawnWaterTornadoes(p, c.BASE_STATS, c.SKILLS2.waterball, levels, 'mv-float');
     const fs = fields('tornado'); assert.equal(fs.length, 4);
-    const sec = t.fx.hits * t.fx.gap + 5 + .5 * lv;
+    const sec = t.fx.hits * t.fx.gap + FX.durAdd + FX.durAddPer * lv;
     fs.forEach((f, i) => { close(f.expiresAt - f.startAt, sec + i * .35 * .15); close(f.gap, .35);
       assert.equal(f.hits, Math.floor(sec / .35 + 1e-9)); assert.equal(f.frozenMult, 2); });
     c.SKILL2_RT.grounds = [];
@@ -70,7 +76,7 @@ test('TIDE: twelfth tornado remains visible for 1.5 seconds, then consumes all t
   assert.ok(c.SKILL2_RT.grounds.includes(other));
   close(fields('tidetornado')[0].pos.x, 550 / 12); // 尚未出現的兩道也清除，但不進重心。
   assert.equal(specs.filter(s => s.variant === 'water-tornado-end').length, 15);
-  const giant = specs.at(-1); assert.equal(giant.area.lifeSec, 4); assert.equal(giant.area.r, 300);
+  const giant = specs.at(-1); assert.equal(giant.area.lifeSec, FX.sec); assert.equal(giant.area.r, c.bfMeterPx(FX.m));
   assert.deepEqual({ ...giant.vfx }, { field: 'field-water-tide-column' });
 });
 
@@ -82,20 +88,20 @@ test('TIDE: threshold can trigger again and replaces an existing giant rather th
   assert.equal(fields('tornado').length, 0);
 });
 
-test('TIDE: giant has exactly sixteen quarter-second hits, 30m body-edge range and a fixed four-second life', () => {
+test('TIDE: giant hits every gap for its fixed life (sec/gap hits) within the configured body-edge range', () => {
   for (const lv of [1, 10]) {
     const { h, c, es, hits, merge, ground, fields } = setup(lv), giant = merge();
-    assert.equal(giant.hits, 16); close(giant.expiresAt - c.GT, 4);
-    close(giant.dmgVal, 500 * (400 + lv * 40) / 100);
+    assert.equal(giant.hits, TIDE_HITS); close(giant.expiresAt - c.GT, FX.sec);
+    close(giant.dmgVal, TIDE_DMG(lv));
     const centre = h.enemy(1e9, giant.pos.x, 0, 'centre');
     centre.buffs.sgFrozen = { until: 999, val: 0, stacks: 1 };
     const edge = h.enemy(1e9, giant.pos.x + 320, 0, 'edge');
     const outside = h.enemy(1e9, giant.pos.x + 320.001, 0, 'outside'); es.push(centre, edge, outside);
     ground(.249); assert.equal(hits.length, 0); ground(.001);
     assert.equal(hits.length, 2); assert.ok(hits.every(x => x.atk === giant.dmgVal && x.total === 0 && x.elem === 'ice'));
-    for (let i = 1; i < 16; i++) ground(.25);
-    assert.equal(hits.length, 32); assert.equal(hits.filter(x => x.ent === outside).length, 0);
-    assert.equal(fields('tidetornado').length, 0); ground(1); assert.equal(hits.length, 32);
+    for (let i = 1; i < TIDE_HITS; i++) ground(.25);
+    assert.equal(hits.length, 2 * TIDE_HITS); assert.equal(hits.filter(x => x.ent === outside).length, 0);
+    assert.equal(fields('tidetornado').length, 0); ground(1); assert.equal(hits.length, 2 * TIDE_HITS);
   }
 });
 
@@ -124,7 +130,7 @@ test('TIDE: a positionless tower can merge and damage its live boss; not-yet-sta
   const { h, c, es, spawn, tide, ground, fields, hits } = setup(); const boss = h.enemy(1e9); es.push(boss);
   spawn(12, { from: null, tgt: boss, startDelaySec: .5 }); tide(); assert.equal(c.SKILL2_RT.tideMergeAt, 0);
   tide(.5); tide(1.5); const giant = fields('tidetornado')[0]; assert.equal(giant.pos, null);
-  assert.equal(giant.tgt, boss); ground(.25); assert.equal(hits.length, 1); assert.equal(hits[0].atk, 2200);
+  assert.equal(giant.tgt, boss); ground(.25); assert.equal(hits.length, 1); assert.equal(hits[0].atk, TIDE_DMG(1));
 });
 
 function visuals() {
@@ -151,11 +157,11 @@ test('TIDE: Worker events preserve lifetime, separate merge/giant roles and empt
   for (const s of specs) shim.playCombatVfx(s);
   const events = JSON.parse(JSON.stringify(shim.shimDrainUrgentVisualEvents()));
   const giant = events.find(e => e.vfx?.field === 'field-water-tide-column');
-  assert.equal(giant.area.lifeSec, 4); assert.equal(giant.area.r, 300);
+  assert.equal(giant.area.lifeSec, FX.sec); assert.equal(giant.area.r, FX.m * 10);
   assert.ok(events.some(e => e.variant === 'water-tornado-end' && Object.keys(e.vfx).length === 0));
   const { rt, nodes } = visuals(); events.forEach(e => rt.tryPlay(e)); rt.update(.1);
   assert.equal(rt.stats().grounds, 1); assert.ok(nodes.some(n => n.backend === 'fx' && n.t?.visible));
-  rt.update(3.89); assert.equal(rt.stats().grounds, 1); rt.update(.011); assert.equal(rt.stats().grounds, 0); rt.destroy();
+  rt.update(FX.sec - .11); assert.equal(rt.stats().grounds, 1); rt.update(.011); assert.equal(rt.stats().grounds, 0); rt.destroy();
 });
 
 test('TIDE: merge swirl follows player above the field, while giant scales to a 60m diameter and uses sparse particles', () => {
