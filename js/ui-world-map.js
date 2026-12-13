@@ -140,7 +140,7 @@ var WorldMapUI = (function () {
     signature.push(header.player && header.player.reincarnations);
     signature.push(humanWorldCleared());
     var invasion = (peekUiPanelData('battle') || {}).demonRealm;
-    signature.push(invasion && invasion.portal && invasion.portal.id);
+    signature.push(JSON.stringify(invasion && invasion.portal));
     signature = signature.join('|');
     if (signature === state.signature) return;
     state.signature = signature;
@@ -168,6 +168,7 @@ var WorldMapUI = (function () {
   }
   function close() {
     if (!state.open) return;
+    if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.closePortalPreview(false);
     cancelRealmTransition();
     state.open = false;
     state.pending = null;
@@ -351,6 +352,7 @@ var WorldMapUI = (function () {
       if (event.target === this) close();
       else if (event.target === el('world-map-image') || event.target === el('world-map-human') ||
         event.target === el('world-map-god-image') || event.target === el('world-map-god')) {
+        if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.closePortalPreview(false);
         state.selected = null; state.hovered = null; state.signature = ''; refresh();
       }
     });
@@ -363,7 +365,9 @@ var WorldMapUI = (function () {
     document.addEventListener('keydown', function (event) {
       if (!state.open) return;
       if (event.key === 'Escape') {
-        event.preventDefault(); event.stopImmediatePropagation(); close(); return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (typeof DemonRealmUI === 'undefined' || !DemonRealmUI.closePortalPreview(true)) close();
+        return;
       }
       if (event.key !== 'Tab') return;
       var nodes = Array.prototype.filter.call(el('world-map-modal').querySelectorAll('button'), function (node) {

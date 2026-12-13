@@ -1,23 +1,23 @@
 ﻿識別碼,類別,名稱,說明,紅門權重,紫門權重,黑紫門權重,參數
-waveIntervalSec,rules,,,,,,10
-eliteGroupsPerWave,rules,,,,,,4
-accelerateBelowEnemyCount,rules,,,,,,6
-bossWaveInterval,rules,,,,,,10
-bossesPerBossWave,rules,,,,,,4
-waveCount,rules,,,,,,30
-stageIncrementPerWave,rules,,,,,,1
-enabled,rules,,,,,,true
-portalCooldownSec,rules,,,,,,600
-challengeLimitSec,rules,,,,,,300
-fieldDamageIntervalSec,rules,,,,,,1
-spawnRadiusM,rules,,,,,,30
-groupSpreadM,rules,,,,,,2
-goldPerWaveMultiplier,rules,,,,,,1
-xpPerWaveMultiplier,rules,,,,,,1
-portalLocations,rules,,,,,,"[[""human"",35,35],[""human"",71,49],[""human"",39,73],[""human"",68,18],[""god"",48,30],[""god"",60,49],[""god"",38,68],[""god"",77,73]]"
-red,difficulty,紅色傳送門,,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
-purple,difficulty,紫色傳送門,,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
-blackPurple,difficulty,黑紫色傳送門,,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
+waveIntervalSec,rules,,兩波之間的正常出怪間隔（秒）。剩餘敵人低於加速門檻時可以提前出怪。,,,,10
+eliteGroupsPerWave,rules,,每個非首領波生成的精英小隊數。,,,,4
+accelerateBelowEnemyCount,rules,,場上存活敵人少於此數量時，立即推進到下一波。,,,,6
+bossWaveInterval,rules,,每隔幾波改為首領波，例如 10 代表第 10、20、30 波。,,,,10
+bossesPerBossWave,rules,,一般首領波生成的野外首領數。魔王盛宴可在最終波額外增加首領。,,,,4
+waveCount,rules,,單次挑戰的總波數。清完最後一波與所有存活敵人後通關。,,,,30
+stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依玩家已解鎖區域的最高進度和門色偏移計算。,,,,1
+enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true
+portalCooldownSec,rules,,確認結算後，下一扇傳送門可出現前的等待時間（秒）。,,,,600
+challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,300
+fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1
+spawnRadiusM,rules,,出怪時各小隊中心與玩家位置的距離（公尺）。,,,,30
+groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,2
+goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
+xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
+portalLocations,rules,,候選位置清單。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。,,,,"[[""human"",35,35],[""human"",71,49],[""human"",39,73],[""human"",68,18],[""god"",48,30],[""god"",60,49],[""god"",38,68],[""god"",77,73]]"
+red,difficulty,紅色傳送門,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
+purple,difficulty,紫色傳送門,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
+blackPurple,difficulty,黑紫色傳送門,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
 field-01,field,大地崩壞,每秒受到最大生命值 20% 的地屬性傷害。,1,1,1,"{""elements"":[""earth""],""hpPct"":20}"
 field-02,field,極寒領域,每秒受到最大生命值 20% 的水屬性傷害。,1,1,1,"{""elements"":[""water""],""hpPct"":20}"
 field-03,field,煉獄焚身,每秒受到最大生命值 20% 的火屬性傷害。,1,1,1,"{""elements"":[""fire""],""hpPct"":20}"
@@ -158,4 +158,4 @@ special-17,special,混沌變異,每隔 15 秒，場上隨機一隻普通敵人�
 special-18,special,靈魂祭壇,戰場定期生成祭壇，持續恢復附近敵人的生命值，玩家必須摧毀祭壇才能阻止恢復。,1,1,1,"{""repeatSec"":15,""radiusM"":8,""healHpPctPerSec"":8,""altarHpMultiplier"":1}"
 special-19,special,血肉融合,場上每累計死亡 20 名敵人，就會生成一隻具有強大戰力的融合魔物。,1,1,1,"{""deathCount"":20,""hpMultiplier"":4,""damageMultiplier"":2}"
 special-20,special,混沌意志,每隔 30 秒額外隨機獲得一條混沌詞綴，持續至本次祕境結束，最多額外增加 5 條。,1,1,1,"{""repeatSec"":30,""maxExtraEffects"":5}"
-enemyLoot,rules,,,,,,true
+enemyLoot,rules,,是否允許入侵敵人掉落常規戰利品。挑戰的金幣與經驗仍依已完成波數結算。,,,,true

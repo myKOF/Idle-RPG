@@ -9,7 +9,13 @@ function demonRealmRun() {
 
 function demonRealmState() {
     if (!G.demonRealm || typeof G.demonRealm !== 'object') G.demonRealm = { nextPortalAt: 0, serial: 0 };
-    return G.demonRealm;
+    var state = G.demonRealm;
+    var portal = state.portal;
+    // 舊版存檔的傳送門尚無詞綴，第一次讀取時補抽並隨遊戲存檔保留。
+    if (portal && !Array.isArray(portal.effects) && Object.hasOwn(DEMON_REALM_CONFIG.difficulties, portal.difficulty)) {
+        portal.effects = demonRealmRollEffects(portal.difficulty, Math.random);
+    }
+    return state;
 }
 
 function demonRealmWeighted(values, weights, random) {
@@ -62,7 +68,9 @@ function demonRealmPortalTick() {
     var colors = Object.keys(cfg.difficulties);
     var color = demonRealmWeighted(colors, colors.map(function (key) { return cfg.difficulties[key].weight; }), Math.random);
     state.serial = (Number(state.serial) || 0) + 1;
-    state.portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2] };
+    state.portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
+        effects: demonRealmRollEffects(color, Math.random) };
+    if (typeof saveGame === 'function') saveGame();
     UI.dirty.battle = true;
 }
 
@@ -95,7 +103,9 @@ function demonRealmStart(id) {
     var difficulty = DEMON_REALM_CONFIG.difficulties[portal.difficulty];
     if (!difficulty) return STR(2680);
     var effects = Object.create(null);
-    demonRealmRollEffects(portal.difficulty, Math.random).forEach(function (effectId) { effects[effectId] = true; });
+    portal.effects.forEach(function (effectId) {
+        if (Object.hasOwn(DEMON_REALM_CONFIG.effects, effectId)) effects[effectId] = true;
+    });
     var originalPos = bfPlayerPos();
     var stage = Math.max(1, demonRealmBaseline() + difficulty.stageOffset);
     var limit = effects['special-14'] ? Math.min(rules.challengeLimitSec, DEMON_REALM_CONFIG.effects['special-14'].params.limitSec) : rules.challengeLimitSec;
@@ -305,9 +315,9 @@ function demonRealmConfirm(id) {
 }
 
 function demonRealmView() {
-    var state = G.demonRealm;
+    if (!G.demonRealm) return null;
+    var state = demonRealmState();
     var run = demonRealmRun();
-    if (!state) return null;
     return {
         portal: DEMON_REALM_CONFIG.rules.enabled ? state.portal || null : null, result: state.result || null,
         active: run ? { difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,

@@ -21,6 +21,7 @@ function compile(csv) {
   for (const [id, category, name, description, ...values] of rows) {
     if (!id && !category) continue;
     if (!id || ids.has(id)) throw new Error(`demon_realm_effect: missing or duplicate id ${id}`);
+    if (!description || !description.trim()) throw new Error(`demon_realm_effect: missing description for ${id}`);
     ids.add(id);
     let params;
     try { params = JSON.parse(values[3]); }
@@ -40,7 +41,7 @@ function compile(csv) {
       const list = data.categories[category];
       const index = list && list.length + 1;
       const weights = values.slice(0, 3).map(Number);
-      if (!list || id !== `${category}-${String(index).padStart(2, '0')}` || !name || !description ||
+      if (!list || id !== `${category}-${String(index).padStart(2, '0')}` || !name ||
           weights.length !== colors.length || weights.some(weight => !Number.isFinite(weight) || weight < 0) ||
           !params || typeof params !== 'object' || Array.isArray(params)) {
         throw new Error(`demon_realm_effect: invalid effect ${id}`);

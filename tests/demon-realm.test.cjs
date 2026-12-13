@@ -29,11 +29,10 @@ function game(random = 0) {
     return { context, wire };
 }
 
-function start(c, color = 'red') {
+function start(c) {
     c.demonRealmPortalTick();
     const portal = c.G.demonRealm.portal;
     assert.ok(portal);
-    portal.difficulty = color;
     assert.equal(c.runCommand('invasion.start', { id: portal.id }, false).result, null);
     return c.demonRealmRun();
 }
@@ -53,6 +52,46 @@ test('the native configuration has all 140 effects and weighted draws are unique
             }
         }
     }
+});
+
+test('the Worker locks portal effects when it spawns and keeps the same effects after loading and entering', () => {
+    const { context: c } = game(0.999);
+    c.demonRealmPortalTick();
+    const preview = c.buildPanel('battle', {}).demonRealm.portal;
+    const effects = Array.from(preview.effects);
+    assert.equal(preview.difficulty, 'blackPurple');
+    assert.equal(effects.length, 18);
+    const save = JSON.parse(JSON.stringify(c.G));
+    c.Math.random = () => 0;
+    c.boot({ maxRunId: 1, save, safeMode: true });
+    c.demonRealmPortalTick();
+    assert.deepEqual(Array.from(c.demonRealmView().portal.effects), effects);
+
+    c.demonRealmRollEffects = () => assert.fail('entering must use the advertised effects');
+    const run = start(c);
+    assert.equal(c.demonRealmView().portal, null);
+    assert.deepEqual(Object.keys(run.effects), effects);
+    assert.deepEqual(Array.from(c.buildPanel('battle', {}).demonRealm.active.effects), effects);
+    for (const id of effects) assert.ok(c.demonRealmEffect(id));
+    c.fieldTick(0.1);
+    assert.deepEqual(Array.from(c.demonRealmView().active.effects), effects);
+});
+
+test('loading a portal from an older save fills in its effects once and preserves an empty roll', () => {
+    const { context: c } = game();
+    c.demonRealmPortalTick();
+    const save = JSON.parse(JSON.stringify(c.G));
+    const portal = save.demonRealm.portal;
+    delete portal.effects;
+    c.boot({ maxRunId: 1, save, safeMode: true });
+    const preview = c.demonRealmView().portal;
+    assert.equal(preview.id, portal.id);
+    assert.equal(preview.difficulty, 'red');
+    assert.deepEqual(Array.from(preview.effects), []);
+
+    c.Math.random = () => 0.999;
+    assert.deepEqual(Array.from(c.demonRealmView().portal.effects), []);
+    assert.deepEqual(Object.keys(start(c).effects), []);
 });
 
 test('the authoritative Worker spawns four directions, does not advance field progress, and rewards only once', () => {
