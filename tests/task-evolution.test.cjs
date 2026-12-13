@@ -12,8 +12,16 @@ function setup() {
   p.skillMastery = {level: 1000, xp: 0}; c.G.tower.highest = 150;
   return {e, c, p};
 }
-function select(c, order) {
-  const idx = c.TASKS.findIndex(t => t.order === order);
+/* 任務表會增刪重排、獎勵也會調整：三個飛刀任務依類型／參數定位，獎勵讀定義。 */
+const KIND = {
+  tier2: t => t.type === 'skillTier' && t.param === 'knife' && t.count === 2,
+  tier3: t => t.type === 'skillTier' && t.param === 'knife' && t.count === 3,
+  ult: t => t.type === 'skillUlt' && t.param === 'knife:petalStorm'
+};
+const BAL = { scrap: p => p.scrap, gold: p => p.gold, essence: p => p.essence };
+function bal(c, p, def) { return def.rewardType === 'merchantInvitation' ? c.merchantInvitationCount(p) : BAL[def.rewardType] ? BAL[def.rewardType](p) : null; }
+function select(c, kind) {
+  const idx = c.TASKS.findIndex(KIND[kind]);
   assert.ok(idx >= 0); c.G.taskState.idx = idx; return c.TASKS[idx];
 }
 function maxNormal(e, c) {
@@ -24,49 +32,44 @@ function maxNormal(e, c) {
 
 test('三個指定任務與獎勵參數符合使用者確認內容', () => {
   const {c} = setup();
-  const data = [5,14,37].map(order => {
-    const t = select(c, order);
-    return [t.order,t.type,t.param,t.count,t.rewardType,t.rewardParam || '',t.rewardQty];
-  });
-  assert.deepEqual(data, [
-    [5,'skillTier','knife',2,'scrap','',500],
-    [14,'skillTier','knife',3,'gold','',250000],
-    [37,'skillUlt','knife:petalStorm',1,'merchantInvitation','',5]
-  ]);
-  assert.equal(c.TASKS.length, 54);
+  const defs = ['tier2','tier3','ult'].map(k => select(c, k));
+  assert.deepEqual(defs.map(t => [t.type,t.param,t.count]), [
+    ['skillTier','knife',2], ['skillTier','knife',3], ['skillUlt','knife:petalStorm',1]]);
+  assert.ok(defs.every(t => t.rewardQty > 0));
+  assert.ok(defs[0].order < defs[1].order && defs[1].order < defs[2].order);
 });
 
-test('普通進階必須實際學會指定階，無須裝配；實際發500碎片及250000金幣，領取不重複', () => {
+test('普通進階必須實際學會指定階，無須裝配；實際發放表定獎勵，領取不重複', () => {
   const {e,c,p} = setup();
   p.loadout = [];
-  const first = select(c, 6), scrap = p.scrap;
+  const first = select(c, 'tier2'), scrap = bal(c, p, first);
   assert.equal(c.taskProgressFor(first), 1);
   assert.ok(e.cmd('task.claim').result.err);
-  assert.equal(p.scrap, scrap);
+  assert.equal(bal(c, p, first), scrap);
   assert.equal(c.skills2Learn('thrust',0), null);
   assert.equal(c.taskProgressFor(first), 1, '其他技能不算飛刀進化');
   assert.equal(c.skills2Learn('knife',1), null);
   assert.equal(c.taskQuickView().ready, true);
-  assert.equal(e.cmd('task.claim').result.claimed, 6);
-  assert.equal(p.scrap, scrap + 500);
-  assert.ok(e.cmd('task.claim').result.err, '下一項裝配任務尚未完成');
-  assert.equal(p.scrap, scrap + 500);
+  assert.equal(e.cmd('task.claim').result.claimed, first.order);
+  assert.equal(bal(c, p, first), scrap + first.rewardQty);
+  assert.ok(e.cmd('task.claim').result.err, '下一項任務尚未完成');
+  assert.equal(bal(c, p, first), scrap + first.rewardQty);
 
-  const second = select(c, 15);
+  const second = select(c, 'tier3');
   assert.equal(c.taskProgressFor(second), 2);
   assert.ok(e.cmd('task.claim').result.err);
   assert.equal(c.skills2Learn('knife',2), null);
-  assert.equal(e.panel('task').tasks[14].ready, true);
-  const gold = p.gold;
-  assert.equal(e.cmd('task.claim').result.claimed, 15);
-  assert.equal(p.gold, gold + 250000);
+  assert.equal(e.panel('task').tasks[c.TASKS.indexOf(second)].ready, true);
+  const gold = bal(c, p, second);
+  assert.equal(e.cmd('task.claim').result.claimed, second.order);
+  assert.equal(bal(c, p, second), gold + second.rewardQty);
   assert.ok(e.cmd('task.claim').result.err);
-  assert.equal(p.gold, gold + 250000);
+  assert.equal(bal(c, p, second), gold + second.rewardQty);
 });
 
 test('更高普通階符合前階目標，未領前重置／降級重新計算；錯誤群組不達成', () => {
   const {c,p} = setup();
-  const first = select(c, 8), second = c.TASKS.find(t => t.order === 15);
+  const first = select(c, 'tier2'), second = c.TASKS.find(KIND.tier3);
   for (let tier = 1; tier <= 3; tier++) assert.equal(c.skills2Learn('knife',tier), null);
   assert.equal(c.taskProgressFor(first), 4);
   assert.equal(c.taskProgressFor(second), 4);
@@ -80,27 +83,29 @@ test('更高普通階符合前階目標，未領前重置／降級重新計算�
 
 test('暴雨梨花需學會指定終極，其他選項不算；券累加、面板更新、防重複與存讀', () => {
   const {e,c,p} = setup();
-  const goal = select(c, 38);
+  const goal = select(c, 'ult');
+  const petal = c.sgUltIndexOfId('knife','petalStorm'), other = c.SKILLS2.knife.ult.findIndex((u,i) => i !== petal);
   c.addMerchantInvitations(7);
   maxNormal(e,c);
   p.loadout = [];
   assert.equal(c.taskProgressFor(goal), 0, '只有解鎖尚未學會不算');
   assert.ok(e.cmd('task.claim').result.err);
-  assert.equal(c.skills2UltPick('knife',1), null);
+  assert.equal(c.skills2UltPick('knife',other), null);
   assert.equal(c.taskProgressFor(goal), 0, '死亡收割者不算暴雨梨花');
   const current = c.skills2Ult('knife');
-  const cost = c.skills2UltCost('knife',0,0);
-  assert.equal(c.skills2UltSwitch('knife',0,current.idx,current.lv,cost), null);
+  const cost = c.skills2UltCost('knife',petal,0);
+  assert.equal(c.skills2UltSwitch('knife',petal,current.idx,current.lv,cost), null);
   assert.equal(c.taskProgressFor(goal), 1);
   c.UI.dirty.tower = false;
-  assert.equal(e.cmd('task.claim').result.claimed, 38);
-  assert.equal(c.merchantInvitationCount(p), 12);
+  assert.equal(e.cmd('task.claim').result.claimed, goal.order);
+  const want = 7 + goal.rewardQty;
+  assert.equal(c.merchantInvitationCount(p), want);
   assert.equal(c.UI.dirty.tower, true);
   assert.ok(e.cmd('task.claim').result.err);
-  assert.equal(c.merchantInvitationCount(p), 12);
+  assert.equal(c.merchantInvitationCount(p), want);
   const loaded = createEngine({seed:31}).boot(JSON.parse(e.saveJson())).ctx;
-  assert.equal(loaded.G.taskState.idx, 38);
-  assert.equal(loaded.merchantInvitationCount(loaded.G.player), 12);
+  assert.equal(loaded.G.taskState.idx, c.TASKS.indexOf(goal) + 1);
+  assert.equal(loaded.merchantInvitationCount(loaded.G.player), want);
 });
 
 test('歷史格式2飛刀遷移的全部合法舊索引保持正確；新局及完整遷移鏈不變', () => {
@@ -142,8 +147,8 @@ test('新任務導航會進技能頁並展開指定飛刀階級／終極選項',
     window:{addEventListener(){},removeEventListener(){}}, MutationObserver:class {observe(){} disconnect(){}}
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/quest-guide.js'),'utf8'), context);
-  for (const [order,focus,index] of [[8,'tier',1],[15,'tier',2],[38,'ult',0]]) {
-    context.QuestGuide.follow(c.TASKS.find(t=>t.order===order));
+  for (const [kind,focus,index] of [['tier2','tier',1],['tier3','tier',2],['ult','ult',c.sgUltIndexOfId('knife','petalStorm')]]) {
+    context.QuestGuide.follow(c.TASKS.find(KIND[kind]));
     assert.equal(tab,'skills');
     assert.equal(context.UI.sgBrowse.gid,'knife');
     assert.equal(context.UI.sgBrowse.filter,'all');

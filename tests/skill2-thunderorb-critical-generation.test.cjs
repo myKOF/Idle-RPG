@@ -29,6 +29,7 @@ function run(seconds, opts) {
   const gm = (l) => eng.cmd('gm.exec', { line: l });
   ['level 800', 'sglv thunderorb max', 'sgult thunderorb 1', 'god 1', 'MP_lock'].forEach(gm);
   eng.state().player.loadout = ['sg:thunderorb'];
+  vm.runInContext('G.tower.highest = 999', eng.ctx);   // 超神依高塔層數解鎖（臨界雷劫需 39 層）
   gm('spawn ' + (opts.enemies || 32) + ' small 1000000');
   const ctx = eng.ctx;
   const read = (e) => vm.runInContext(e, ctx);
@@ -56,7 +57,8 @@ function run(seconds, opts) {
   }
   const byGen = {};
   born.forEach((f) => { byGen[f.__gen] = (byGen[f.__gen] || 0) + 1; });
-  return { born, byGen, peaks, read, ult: read("sgUlt('thunderorb','criticalThunderbolt')"), ultSec: read("sgUltVal(sgUlt('thunderorb','criticalThunderbolt'),'sec')") };
+  return { born, byGen, peaks, read, ult: read("sgUlt('thunderorb','criticalThunderbolt')"), ultSec: read("sgUltVal(sgUlt('thunderorb','criticalThunderbolt'),'sec')"),
+    childSec: read("sgUltVal(sgUlt('thunderorb','criticalThunderbolt'),'childSec')") };
 }
 
 const main = run(12);
@@ -68,7 +70,7 @@ test('GEN-1 只有兩代：首代（環體電球命中處）與首代命中時�
   assert.equal(Math.max(...gens), 2, '最深只能到第 2 代，實際 ' + JSON.stringify(main.byGen));
 });
 
-test('GEN-2 衍生球（第 2 代）沒有再生回呼、原地不動、壽命等於超神秒數、傷害與首代一致', () => {
+test('GEN-2 衍生球（第 2 代）沒有再生回呼、原地不動、壽命等於超神衍生秒數、傷害與首代一致', () => {
   const firsts = main.born.filter((f) => f.__gen === 1);
   const children = main.born.filter((f) => f.__gen === 2);
   assert.ok(children.length > 0);
@@ -76,7 +78,7 @@ test('GEN-2 衍生球（第 2 代）沒有再生回呼、原地不動、壽命�
     assert.ok(!f.onHit, '衍生球不可掛再生回呼（電球不可再生電球）');
     assert.equal(f.speed, 0, '衍生球不移動');
     assert.equal(f.dest, null);
-    assert.ok(Math.abs(f.expiresAt - f.bornAt - main.ultSec) < 1e-9, '壽命＝超神的持續秒數');
+    assert.ok(Math.abs(f.expiresAt - f.bornAt - main.childSec) < 1e-9, '壽命＝超神的衍生球秒數（childSec，與首代分開調）');
   });
   firsts.forEach((f) => {
     assert.equal(typeof f.onHit, 'function', '首代掛著再生回呼');
@@ -104,5 +106,5 @@ test('GEN-5 實作接線：衍生球以 derived 旗標建立，且只有非衍�
   const body = src.slice(start, src.indexOf('function sgThunderorbBurstHook(', start));
   assert.match(body, /function sgSpawnStationaryThunderOrb\(pEnt, st, floatSel, cfg, pos, lifeSec, outward, derived\)/);
   assert.match(body, /onHit: \(critical && !derived\) \? function/);
-  assert.match(body, /sgSpawnStationaryThunderOrb\(f\.pEnt, f\.st, f\.floatSel, cfg, spawnPos, critical\.lifeSec, false, true\);/);
+  assert.match(body, /sgSpawnStationaryThunderOrb\(f\.pEnt, f\.st, f\.floatSel, cfg, spawnPos, critical\.childSec, false, true\);/);
 });

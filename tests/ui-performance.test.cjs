@@ -51,16 +51,19 @@ test('背景分頁跳過 UI 重繪，回到前景後標記並立即刷新', () =
   assert.match(ui, /function uiRenderingSuspended\(\)/);
   assert.match(ui, /function markVisibleUiDirty\(\)/);
   assert.match(ui, /function handleVisibilityChange\(\)/);
-  assert.match(ui, /function uiTick\(\) \{\s*if \(uiRenderingSuspended\(\)\) return;/);
+  /* 塔商倒數在最前面（便宜、背景也要走完）；之後的重繪都在 uiRenderingSuspended 檢查之後 */
+  assert.match(ui, /function uiTick\(\) \{[\s\S]*?if \(uiRenderingSuspended\(\) \|\| uiPanelRefreshScheduled\) return;\s*uiApplyGameTime\(\);/);
   assert.match(ui, /document\.addEventListener\('visibilitychange', handleVisibilityChange\)/);
-  assert.match(ui, /handleVisibilityChange[\s\S]*markVisibleUiDirty\(\);[\s\S]*uiTick\(\);/);
+  /* 回前景改為標髒後排程刷新可見面板（等下一幀再請求資料與重繪），不再同步呼叫 uiTick */
+  assert.match(ui, /function handleVisibilityChange\(\)[\s\S]*?markVisibleUiDirty\(\);[\s\S]*?scheduleVisibleUiPanelRefresh\(true\);/);
 });
 
 test('熔爐消費背包 dirty 後會清旗標，切回裝備頁時再定向補標', () => {
   const ui = uiSource();
   assert.match(ui, /function markTabDirty\(name\)/);
   assert.match(ui, /function switchTab\(name\)[\s\S]*markTabDirty\(name\);/);
-  assert.match(ui, /function switchTab\(name\)[\s\S]*if \(validUiPanelKey\(name\)\) requestPanelData\(name, true\);/);
+  /* 切分頁改為排程刷新可見面板（等畫面切換後的第一幀再請求資料） */
+  assert.match(ui, /function switchTab\(name\)[\s\S]*?scheduleVisibleUiPanelRefresh\(false\);/);
   assert.match(ui, /name === 'equip'[\s\S]*UI\.dirty\.equip = true;[\s\S]*UI\.dirty\.inv = true;/);
   assert.match(ui, /name === 'newforge'[\s\S]*UI\.dirty\.newforge = true;/);
   assert.match(ui, /UI\.tab === 'newforge'\) \{ renderNewForge\(\); d\.newforge = false; d\.factory = false; d\.inv = false; \}/);
@@ -99,7 +102,8 @@ test('高頻戰鬥欄位使用值變更才寫入的 DOM 輔助函式', () => {
   assert.match(ui, /setStyleIfChanged\(mpFill, 'width'/);
   assert.match(ui, /setHtmlIfChanged\(skillEl, h\)/);
   assert.match(ui, /setHtmlIfChanged\(label, (?:'' \+ )?zoneIconHtml\(/);
-  assert.match(ui, /setCheckedIfChanged\(auto, stg\.autoAdvance\)/);
+  /* 關卡自動推進改成按鈕：指令未完成前不讓舊快照覆蓋 */
+  assert.match(ui, /if \(!isUiCommandPending\(nodePendingKey\('stage-auto'\)\)\) refreshStageAutoButton\(stg\.autoAdvance\);/);
   assert.match(ui, /setStyleIfChanged\(fill, 'width'/);
   assert.match(ui, /setHtmlIfChanged\(hpText,/);
 });

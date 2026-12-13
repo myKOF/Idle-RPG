@@ -41,19 +41,22 @@ function scene(id, moon = false) {
     tick(time){c.GT=time;c.sgTickGaleStrikes({getEnemies:()=>pool});}};
 }
 
-test('GALE-ULT Excel／CSV／JS一致，35%／70%及千鳥30米5目標皆由表讀取',()=>{
+test('GALE-ULT Excel／CSV／JS一致，雷神之怒機率／尺寸及千鳥30米5目標皆由表讀取',()=>{
   const rows = tables.readXlsxRows(path.join(__dirname,'../config/Excel/Skills2.xlsx'));
   assert.deepEqual(tables.csvParse(fs.readFileSync(path.join(__dirname,'../config/CSV/Skills2.csv'),'utf8')),rows);
-  assert.equal(table.fx('gale','thunderGodSlash','chance'),35);
+  const chance=table.fx('gale','thunderGodSlash','chance');   // 使用者調整：35 → 20
+  assert.ok(chance>0&&chance<100);
   assert.equal(table.fx('gale','thunderGodSlash','sizeMult'),.7);
   assert.equal(table.fx('gale','chidori','count'),5);
   assert.equal(table.number('gale','chidori','搜敵範圍（米）'),30);
   const h=scene('chidori');
   assert.equal(h.ult.def.fx.count,5);assert.equal(h.ult.def.fx.m,30);
+  assert.equal(scene('thunderGodSlash').ult.def.fx.chance,chance);
 });
 
-test('GALE-ULT 雷神之怒35%邊界，每次成功命中獨立擲骰，落雷不遞迴',()=>{
-  for(const [roll,expected] of [[0,1],[.349999,1],[.35,0],[.999,0]]) {
+const GOD_P=table.fx('gale','thunderGodSlash','chance')/100;   // 雷神之怒觸發率（讀表）
+test('GALE-ULT 雷神之怒機率邊界，每次成功命中獨立擲骰，落雷不遞迴',()=>{
+  for(const [roll,expected] of [[0,1],[GOD_P-1e-6,1],[GOD_P,0],[.999,0]]) {
     const h=scene('thunderGodSlash');h.c.Math.random=()=>roll;h.cast();
     const bolts=h.events.filter(e=>e.variant==='thunder-strike');
     assert.equal(bolts.length,expected);
@@ -78,7 +81,7 @@ test('GALE-ULT 雷神之怒機率與尺寸修改表值後跟隨，不寫死35或
 });
 
 test('GALE-ULT 多目標每次命中各擲骰，縮小的落雷仍傷害原8米邊緣敵人',()=>{
-  const h=scene('thunderGodSlash',true),rolls=[.1,.8,.2];
+  const h=scene('thunderGodSlash',true),rolls=[GOD_P/2,.99,GOD_P/4];   // 第 1、3 次成功，第 2 次失敗
   h.setPool([h.primary,h.enemy(170,'near'),h.enemy(180,'edge')]);
   h.c.Math.random=()=>{assert.ok(rolls.length);return rolls.shift();};h.cast();
   assert.equal(rolls.length,0);assert.equal(h.events.filter(e=>e.variant==='thunder-strike').length,2);

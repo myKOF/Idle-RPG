@@ -140,8 +140,8 @@ test('火狩：施放當下不結算，環繞碰到敵人才命中；吃魔攻�
   assert.ok(calls.length >= 1, '火狩掃過敵人應命中');
   assert.equal(calls[0].aCfg.dmgType, 'magic');
   assert.equal(calls[0].aCfg.skillElem, 'fire');
-  // 火狩 Lv.1＝110%（100 + 每級 10）→ 魔攻 500 × 110% ＝ 550（若誤吃物攻 1000 會是 1100）
-  assert.equal(Math.round(calls[0].aCfg.atk), 550);
+  // 吃魔攻 500 × 第 1 階 Lv.1 百分比（讀表；若誤吃物攻 1000 會變兩倍）
+  assert.equal(Math.round(calls[0].aCfg.atk), Math.round(500 * c.sgVal(c.SKILLS2.firehunt.tiers[0].fx, 'pct', 1) / 100));
 });
 
 test('接觸判定：同一次通過只命中一次，離開後再碰到才會再命中', () => {
@@ -315,7 +315,8 @@ test('極速火狩：旋轉速度提升，命中頻率跟著變快', () => {
 
   c.castSkill2(p, [m], 'firehunt', 'mv-float');
   const spin = c.SKILL2_RT.orbits[0].orbs[0].spin;
-  assert.ok(Math.abs(spin - Math.PI * 2 * baseRps(c) * 1.275) < 1e-6, '第 5 階 Lv.1＝ +27.5% 旋轉速度');
+  const boost = c.sgVal(c.SKILLS2.firehunt.tiers[4].fx, 'pct', 1);
+  assert.ok(Math.abs(spin - Math.PI * 2 * baseRps(c) * (1 + boost / 100)) < 1e-6, '第 5 階 Lv.1＝ +' + boost + '% 旋轉速度');
 
   // 同一段時間內：投資第 5 階的命中次數必須多於未投資（比較兩邊，不寫死次數）
   const slow = loadContext();
@@ -345,7 +346,8 @@ test('再生：火狩擊殺敵人時延長整組持續時間', () => {
   const before = f.until;
   run(c, p, [m], turnSec(c, 0.1));
   assert.equal(m.hp, 0, '敵人應被火狩擊殺');
-  assert.ok(Math.abs(f.until - (before + 0.44)) < 1e-9, '第 6 階 Lv.1＝擊殺延長 0.44 秒');
+  const ext = c.sgVal(c.SKILLS2.firehunt.tiers[5].fx, 'sec', 1);
+  assert.ok(Math.abs(f.until - (before + ext)) < 1e-9, '第 6 階 Lv.1＝擊殺延長 ' + ext + ' 秒');
 });
 
 /* 持續時間要看得見：火狩的剩餘時間掛在狀態列（狀態表 sgFirehunt），
@@ -457,6 +459,7 @@ test('戰鬥重置（開戰／死亡／讀檔）會清掉環繞場域，不會�
 test('火狩可裝載、可升級，且參數表往返一致', () => {
   const c = loadContext();
   c.G.player.gold = 1e12;
+  c.G.player.skillMastery = { level: 2000, xp: 0 };   /* 學習新階要技能點（熟練度給點） */
   assert.equal(c.skills2Learn('firehunt', 1), null);
   assert.equal(c.equipSkillToLoadout('sg:firehunt'), null);
 

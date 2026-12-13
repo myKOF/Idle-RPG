@@ -11,21 +11,21 @@
 
 | 類別 | 數量 | 條目編號 | 取得方式 |
 | --- | --- | --- | --- |
-| 傳奇特效：技能群組（23 群 × 5） | 115 | L001～L115 | 裝備隨機池；測試用 `legend 特效key` |
-| 傳奇特效：符文真言專屬（`RUNEWORD_ONLY_LEGENDARY`） | 15 | L116～L130 | 只由符文真言借用；裝備上的同名詞條不生效 |
-| 傳奇特效：停用（`LEGACY_LEGENDARY_DISABLED`） | 5 | L131～L135 | 不掉落、不生效；`legend 特效key 部位 force` 模擬舊存檔 |
-| 傳奇特效：通用（不屬於技能群組） | 9 | L136～L144 | 裝備隨機池；`legend 特效key` |
-| **傳奇特效合計**（`PASSIVE_POOL` 中 `legendary: true`） | **144** | L001～L144 | |
-| 符文真言（14／14／14／23：普通／精良／史詩／傳說） | **65** | W01～W65 | `runeword 真言id` 發配方符文 |
+| 傳奇特效：技能群組（26 群 × 5） | 131 | L001～L131 | 裝備隨機池；測試用 `legend 特效key` |
+| 傳奇特效：符文真言專屬（`RUNEWORD_ONLY_LEGENDARY`） | 15 | L132～L146 | 只由符文真言借用；裝備上的同名詞條不生效 |
+| 傳奇特效：停用（`LEGACY_LEGENDARY_DISABLED`） | 5 | L147～L151 | 不掉落、不生效；`legend 特效key 部位 force` 模擬舊存檔 |
+| 傳奇特效：通用（不屬於技能群組） | 0 | — | 裝備隨機池；`legend 特效key` |
+| **傳奇特效合計**（`PASSIVE_POOL` 中 `legendary: true`） | **151** | L001～L151 | |
+| 符文真言（18／14／14／23：普通／精良／史詩／傳說） | **69** | W01～W69 | `runeword 真言id` 發配方符文 |
 
 符文真言借用的傳奇特效共 24 個（專屬 15 個＋技能傳奇 9 個），在兩邊的條目互相標註。
-`PASSIVE_POOL` 另有 7 個非傳奇的被動（破甲、反震…），不在本文件範圍。
+`PASSIVE_POOL` 另有 0 個非傳奇的被動（破甲、反震…），不在本文件範圍。
 
 **核對方式**（三種都要對得上，任一不符就停止測試並回報）：
 
 1. 文件是否最新：`node tools/gen_legendary_runeword_test_cases.cjs --check`（印出「已是最新」）；`node --test tests/legendary-runeword-test-cases.test.cjs` 會檢查每個傳奇特效鍵與真言 id 都在文件與註記裡各出現一次。
-2. 遊戲內：GM `legend list` 回「144 個」、`legend list rwonly` 回「15 個」、`legend list disabled` 回「5 個」、`legend list general` 回「9 個」；`legend list 群組id` 每群 5 個；`runeword list` 列出 65 組。
-3. 配置表：`config/CSV/Equipment_Affix.csv` 第一欄為「傳奇特效」的列數＝151（144 個傳奇特效＋7 個非傳奇被動）；`config/CSV/Runes.csv` 的符文真言列數＝65（來源分別是 `config/Excel/Equipment_Affix.xlsx`、`config/Excel/Runes.xlsx`）。
+2. 遊戲內：GM `legend list` 回「151 個」、`legend list rwonly` 回「15 個」、`legend list disabled` 回「5 個」、`legend list general` 回「0 個」；`legend list 群組id` 每群 5 個；`runeword list` 列出 69 組。
+3. 配置表：`config/CSV/Equipment_Affix.csv` 第一欄為「傳奇特效」的列數＝151（151 個傳奇特效＋0 個非傳奇被動）；`config/CSV/Runes.csv` 的符文真言列數＝69（來源分別是 `config/Excel/Equipment_Affix.xlsx`、`config/Excel/Runes.xlsx`）。
 
 ## 1. 環境與準備
 
@@ -65,13 +65,127 @@ spawn off                      收尾
 | C9 | 舊存檔 | `docs/fixtures/save_lategame.json` 等舊存檔載入 | 舊裝備上的停用／專屬詞條原樣保留、不報錯、不生效；舊附魔不生效 |
 | C10 | 雙手武器與修羅亂舞 | 主手換雙手武器測一次技能群組特效；雙刀亂舞第 8 格修羅亂舞時副手雙手武器上的傳奇特效 | 技能傳奇的數值不因雙手武器改變（說明值即實際值）；修羅亂舞未生效時副手雙手武器的特效不計 |
 
-## 3. 傳奇特效逐項（144 個）
+## 3. 傳奇特效逐項（151 個）
 
 每個條目都要：①依「前置」準備 ②照「步驟與預期」至少觀察 2 次觸發並截圖（觸發瞬間＋狀態／數值） ③逐條驗「邊界」 ④做 C1。各條目共通的 C4（同名不生效）抽測即可。
 
-### 3.1 技能群組：飛刀 `knife`（5 個）
+### 3.1 技能群組：attack `attack`（7 個）
 
-#### L001 `knifeChain`｜連鎖（飛刀）
+#### L001 `sunder`｜破甲（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：攻擊時忽略目標 10% 防禦
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend sunder`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：對高防禦敵人普攻：傷害比未裝備時高（忽略目標 10% 防禦），對 0 防禦的敵人沒有差別
+- 邊界：只影響防禦換算，不是直接增傷；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`sunder`）；`js/formula.js`（`sunder`）；`js/combat.js`（`sunder`）；`js/skills2.js`（`sunder`）；`js/runeword.js`（`sunder`）
+
+#### L002 `thorns`｜反震（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：受擊時對敵人造成自身 5% 最大生命的傷害
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend thorns`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：讓敵人普攻你：每次受擊對攻擊者造成你最大生命 5% 的傷害
+- 邊界：與符文真言的被動「反震」相加；【魔法反震】已停用；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`thorns`）；`js/formula.js`（`thorns`）；`js/combat.js`（`thorns`）；`js/runeword.js`（`thorns`）
+
+#### L003 `doubleHit`｜連擊（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：攻擊時有 10% 機率再次攻擊
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend doubleHit`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：只打普攻，數 100 次出手：約 10% 會連打兩下（第二下同樣結算命中與暴擊）
+- 邊界：追加的一擊不再觸發連擊（不會無限連鎖）；第一下已擊殺時不追加；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/formula.js`（`doubleHit`）；`js/combat.js`（`doubleHit`）
+
+#### L004 `stun`｜暈眩（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：攻擊時有 6% 機率暈眩敵人 1 秒
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend stun`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：普攻約 6% 機率讓目標暈眩 1 秒（頭上暈眩圖示、停止攻擊）
+- 邊界：BOSS 控制免疫與敵人控場抗性照規則；搭配【崩山裂地者】時長加倍；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`stun`）；`js/formula.js`（`stun`）；`js/combat.js`（`stun`）；`js/skills2.js`（`stun`）；`js/runeword.js`（`stun`）；`js/status.js`（`stun`）
+
+#### L005 `slowHit`｜減速（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：攻擊時有 12% 機率使敵人攻速降低 30%，持續 3 秒
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend slowHit`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：普攻約 12% 機率讓目標攻速降低 30%、持續 3 秒
+- 邊界：同一目標重複觸發刷新時間，不疊加降幅；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/combat.js`（`slowHit`）
+
+#### L006 `trueDmg`｜真傷（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：每次攻擊附加 6% 攻擊力的真實傷害
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend trueDmg`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：每次普攻附加 6% 攻擊力的真實傷害（無視防禦與減傷）
+- 邊界：真傷部分無視防禦，但加在敵種／增傷乘區之前，之後的乘區照算；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/combat.js`（`trueDmg`）；`js/skills2.js`（`trueDmg`）；`js/runeword.js`（`trueDmg`）
+
+#### L007 `bloodthirst`｜嗜血（attack）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：對流血的敵人造成傷害額外+20%
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend bloodthirst`；`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻
+- 步驟與預期：需要流血來源（突刺【穿心裂血】、血刃斬、泥沼【侵蝕】）；對流血中的敵人傷害 +20%
+- 邊界：只認流血（id 含 bleed）；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`bloodthirst`）
+
+### 3.2 技能群組：defense `defense`（4 個）
+
+#### L008 `soulEater`｜吸魂（defense）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：擊殺敵人時回復 5% 最大生命
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend soulEater`；`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地
+- 步驟與預期：用一般血量 `spawn 8`：每擊殺 1 隻回復 5% 最大生命（綠字）
+- 邊界：只在野外擊殺觸發（高塔 BOSS 戰沒有擊殺事件）；溢出的回復不轉護盾；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/combat.js`（`soulEater`）
+
+#### L009 `fortify`｜強固（defense）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：當你沒有護盾時，獲得15%額外傷害減免
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend fortify`；`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地
+- 步驟與預期：沒有任何護盾時受到的傷害 -15%
+- 邊界：只要有護盾（任何來源）就不生效；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`fortify`）；`js/combat.js`（`fortify`）
+
+#### L010 `softenBlow`｜以柔剋剛（defense）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：當你一次性受到超過生命上限的30%的傷害時，該次傷害會轉為接下來5秒內每秒-6%生命傷害
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend softenBlow`；`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地
+- 步驟與預期：`elite 1 all 3 1` 用高傷敵人：單次受到超過最大生命 30% 的傷害時，該次歸 0，改為 5 秒內每秒損失 6% 生命
+- 邊界：多次大傷可同時排隊；`god 1` 下最低留 1 血、`HP_lock` 下不扣；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`stagger`、`softenBlow`）；`js/combat.js`（`softenBlow`）
+
+#### L011 `shieldWall`｜盾牆（defense）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：格擋減傷率上限提升至80%
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend shieldWall`；`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地
+- 步驟與預期：格擋減傷率上限提升至 80%（`statset blockred` 拉高後面板最多到 80%）
+- 邊界：原本上限已高於 80% 時取較高者；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/formula.js`（`shieldWall`）
+
+### 3.3 技能群組：飛刀 `knife`（5 個）
+
+#### L012 `knifeChain`｜連鎖（飛刀）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每把飛刀有 25% 機率再彈射 2 次。
@@ -81,9 +195,9 @@ spawn off                      收尾
 - 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`knifeBounceProc`）
 
-#### L002 `knifeSplitter`｜分裂者（飛刀）
+#### L013 `knifeSplitter`｜分裂者（飛刀）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【武庫】W49
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【武庫】W53
 - 說明（遊戲內）：飛刀殺死敵人時會分裂出 2 把小型飛刀，每把造成 50% 傷害，且可彈射 2 次。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend knifeSplitter`；`sglv knife max`，技能頁把飛刀裝上技能列
 - 步驟與預期：用真實血量 `spawn 8`；飛刀擊殺敵人時，從屍體位置分裂出 2 把小飛刀，各造成本體 50% 傷害並可再彈射 2 次
@@ -91,7 +205,7 @@ spawn off                      收尾
 - 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`knifeSplit`）
 
-#### L003 `knifeExecutioner`｜處刑者（飛刀）
+#### L014 `knifeExecutioner`｜處刑者（飛刀）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：飛刀會優先在生命值最高的目標間彈射，且對其造成的傷害 +30%。
@@ -101,7 +215,7 @@ spawn off                      收尾
 - 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`knifeExecutor`）
 
-#### L004 `knifeShadowblade`｜影刃（飛刀）
+#### L015 `knifeShadowblade`｜影刃（飛刀）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：射出的飛刀數量 +2 把。
@@ -111,7 +225,7 @@ spawn off                      收尾
 - 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`knifeCountAdd`）
 
-#### L005 `knifeWaltzblade`｜輪舞刃（飛刀）
+#### L016 `knifeWaltzblade`｜輪舞刃（飛刀）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：射出的第 1 把飛刀不再彈射，改為圍繞在你周圍 10 米處旋轉，對路徑上的所有敵人造成傷害，持續 5 秒。
@@ -121,9 +235,9 @@ spawn off                      收尾
 - 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`knifeOrbit`）
 
-### 3.2 技能群組：突刺 `thrust`（5 個）
+### 3.4 技能群組：突刺 `thrust`（5 個）
 
-#### L006 `piercingFocus`｜凝鋒穿刺（突刺）
+#### L017 `piercingFocus`｜凝鋒穿刺（突刺）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：突刺的長度 +30%、寬度 -15%，且造成的傷害 +30%。
@@ -133,7 +247,7 @@ spawn off                      收尾
 - 回歸風險：突刺命中掛勾 `sgThrustOnHit` 集中處理重傷／流血／落雷／易傷，任一欄位改名會讓其他幾個一起失效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/legendary.js`（`thrustLenPct`）；`js/skills2.js`（`thrustLenPct`、`thrustWidthPct`、`skillDamagePct`）
 
-#### L007 `thousandWounds`｜千瘡百孔（突刺）
+#### L018 `thousandWounds`｜千瘡百孔（突刺）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次突刺命中使敵人受到的突刺傷害 +4%，持續 5 秒，最多疊加 10 層。
@@ -143,9 +257,9 @@ spawn off                      收尾
 - 回歸風險：突刺命中掛勾 `sgThrustOnHit` 集中處理重傷／流血／落雷／易傷，任一欄位改名會讓其他幾個一起失效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thrustVuln`）
 
-#### L008 `sunpiercerLance`｜貫日之刺（突刺）
+#### L019 `sunpiercerLance`｜貫日之刺（突刺）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【孤狼】W51
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【孤狼】W55
 - 說明（遊戲內）：突刺有 25% 機率使敵人重傷，使其受到的傷害 +20%，持續 5 秒。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend sunpiercerLance`；`sglv thrust max`，突刺裝上技能列
 - 步驟與預期：突刺命中約 25% 使敵人「重傷」：狀態列出現圖示，5 秒內受到的**所有**傷害 +20%（普攻也會變高）
@@ -153,7 +267,7 @@ spawn off                      收尾
 - 回歸風險：突刺命中掛勾 `sgThrustOnHit` 集中處理重傷／流血／落雷／易傷，任一欄位改名會讓其他幾個一起失效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thrustWound`）
 
-#### L009 `thunderStab`｜迅雷穿刺（突刺）
+#### L020 `thunderStab`｜迅雷穿刺（突刺）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次突刺擊中敵人時有 15% 機率附加 1 道落雷。
@@ -163,7 +277,7 @@ spawn off                      收尾
 - 回歸風險：突刺命中掛勾 `sgThrustOnHit` 集中處理重傷／流血／落雷／易傷，任一欄位改名會讓其他幾個一起失效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thrustThunder`）
 
-#### L010 `heartrendBleed`｜穿心裂血（突刺）
+#### L021 `heartrendBleed`｜穿心裂血（突刺）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：突刺會附加流血，每 0.5 秒造成 50% 物理傷害，持續 5 秒。
@@ -173,9 +287,9 @@ spawn off                      收尾
 - 回歸風險：突刺命中掛勾 `sgThrustOnHit` 集中處理重傷／流血／落雷／易傷，任一欄位改名會讓其他幾個一起失效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thrustDot`）
 
-### 3.3 技能群組：迴旋斬 `cleave`（5 個）
+### 3.5 技能群組：迴旋斬 `cleave`（5 個）
 
-#### L011 `chainSpin`｜連環迴旋（迴旋斬）
+#### L022 `chainSpin`｜連環迴旋（迴旋斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迴旋斬的斬擊次數 +2 次。
@@ -185,7 +299,7 @@ spawn off                      收尾
 - 回歸風險：刀波間隔 `SG_CLEAVE_WAVE_GAP_SEC`；飛斬型態（第 6 階或裂空飛斬）會把攻擊角色改成投射物；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`cleaveSlashAdd`）
 
-#### L012 `galeBladeDance`｜旋風劍舞（迴旋斬）
+#### L023 `galeBladeDance`｜旋風劍舞（迴旋斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迴旋斬命中時有 25% 機率產生 1 道風刃，造成 100% 風系傷害。
@@ -195,7 +309,7 @@ spawn off                      收尾
 - 回歸風險：刀波間隔 `SG_CLEAVE_WAVE_GAP_SEC`；飛斬型態（第 6 階或裂空飛斬）會把攻擊角色改成投射物；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`cleaveWindBlade`）
 
-#### L013 `skyrendSlash`｜裂空飛斬（迴旋斬）
+#### L024 `skyrendSlash`｜裂空飛斬（迴旋斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迴旋斬的斬擊會向外飛出 60 米，命中路徑上的敵人。
@@ -205,7 +319,7 @@ spawn off                      收尾
 - 回歸風險：刀波間隔 `SG_CLEAVE_WAVE_GAP_SEC`；飛斬型態（第 6 階或裂空飛斬）會把攻擊角色改成投射物；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/legendary.js`（`cleaveFlyM`）；`js/skills2.js`（`cleaveFlyM`）
 
-#### L014 `exploitWeakness`｜乘虛之斬（迴旋斬）
+#### L025 `exploitWeakness`｜乘虛之斬（迴旋斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迴旋斬對暈眩中的敵人造成額外的 50% 傷害。
@@ -215,7 +329,7 @@ spawn off                      收尾
 - 回歸風險：刀波間隔 `SG_CLEAVE_WAVE_GAP_SEC`；飛斬型態（第 6 階或裂空飛斬）會把攻擊角色改成投射物；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`cleaveStunnedDmgPct`）
 
-#### L015 `gatheringVortex`｜聚敵旋渦（迴旋斬）
+#### L026 `gatheringVortex`｜聚敵旋渦（迴旋斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迴旋斬會將 36 米內的 2 個敵人拉近至身邊 10 米範圍內。
@@ -225,9 +339,9 @@ spawn off                      收尾
 - 回歸風險：刀波間隔 `SG_CLEAVE_WAVE_GAP_SEC`；飛斬型態（第 6 階或裂空飛斬）會把攻擊角色改成投射物；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`cleavePull`）
 
-### 3.4 技能群組：疾風迅雷 `gale`（5 個）
+### 3.6 技能群組：疾風迅雷 `gale`（5 個）
 
-#### L016 `galeWhirlwind`｜風捲殘雲（疾風迅雷）
+#### L027 `galeWhirlwind`｜風捲殘雲（疾風迅雷）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：疾風斬命中時有 25% 機率在目標處形成 1 道真空斬，對周圍 6 米內的敵人造成 100% 風系傷害。
@@ -237,9 +351,9 @@ spawn off                      收尾
 - 回歸風險：命中設定 `hookCfg` 同時帶真空斬／雙影／斬殺／風切，改動任一欄位要四個一起回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`galeVacuum`）
 
-#### L017 `galeExecute`｜斬殺（疾風迅雷）
+#### L028 `galeExecute`｜斬殺（疾風迅雷）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【屠龍者】W54
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【屠龍者】W58
 - 說明（遊戲內）：疾風斬有 20% 機率可立即殺死生命值 10% 以下的非 BOSS 敵人。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend galeExecute`；`sglv gale max`，疾風迅雷（GM 與特效說明稱「疾風斬」）裝上技能列
 - 步驟與預期：用真實血量 `spawn 8`；生命 10% 以下的非 BOSS 敵人被疾風斬命中時約 20% 直接死亡
@@ -247,7 +361,7 @@ spawn off                      收尾
 - 回歸風險：命中設定 `hookCfg` 同時帶真空斬／雙影／斬殺／風切，改動任一欄位要四個一起回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`galeExecute`）
 
-#### L018 `galeTwinShadow`｜雙影（疾風迅雷）
+#### L029 `galeTwinShadow`｜雙影（疾風迅雷）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：疾風斬命中時有 50% 機率額外對附近 1 個敵人造成 50% 傷害。
@@ -257,7 +371,7 @@ spawn off                      收尾
 - 回歸風險：命中設定 `hookCfg` 同時帶真空斬／雙影／斬殺／風切，改動任一欄位要四個一起回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`galeTwin`）
 
-#### L019 `galeWindwalker`｜風行者（疾風迅雷）
+#### L030 `galeWindwalker`｜風行者（疾風迅雷）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：疾風斬命中時附加風切狀態：移動速度 -80%、命中率 -50%，且每 0.5 秒受到 50% 風系傷害，持續 4 秒。
@@ -267,7 +381,7 @@ spawn off                      收尾
 - 回歸風險：命中設定 `hookCfg` 同時帶真空斬／雙影／斬殺／風切，改動任一欄位要四個一起回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`galeWindRend`）
 
-#### L020 `galeGodspeed`｜神速斬（疾風迅雷）
+#### L031 `galeGodspeed`｜神速斬（疾風迅雷）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：疾風斬每次命中時，疾風斬的冷卻時間 -0.05 秒。
@@ -277,9 +391,9 @@ spawn off                      收尾
 - 回歸風險：命中設定 `hookCfg` 同時帶真空斬／雙影／斬殺／風切，改動任一欄位要四個一起回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`galeCdrSec`）
 
-### 3.5 技能群組：血刃斬 `bloodblade`（5 個）
+### 3.7 技能群組：血刃斬 `bloodblade`（5 個）
 
-#### L021 `bloodPoisonBurst`｜毒爆（血刃斬）
+#### L032 `bloodPoisonBurst`｜毒爆（血刃斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血刃斬造成中毒的敵人死亡後留下一灘毒霧，對範圍 6 米內的敵人每 0.5 秒造成 50% 中毒傷害，持續 3 秒。
@@ -289,9 +403,9 @@ spawn off                      收尾
 - 回歸風險：敵人死亡掛勾 `sgBloodFieldsOnDeath` 同時處理毒霧與血霧；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`bloodPoisonMist`）
 
-#### L022 `bloodVenomRite`｜毒血祭（血刃斬）
+#### L033 `bloodVenomRite`｜毒血祭（血刃斬）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【血祭】W45
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【血祭】W49
 - 說明（遊戲內）：血刃斬的中毒每感染 1 個敵人就使自身生命值 -0.5%，但造成的中毒與流血傷害提高 50%。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend bloodVenomRite`；`sglv bloodblade max`，血刃斬裝上技能列；中毒需第 4 階血毒刃、流血為本體
 - 步驟與預期：血刃斬每讓 1 個敵人中毒，自身生命 -0.5%；中毒與流血傷害 +50%（與零日感染相乘）
@@ -299,7 +413,7 @@ spawn off                      收尾
 - 回歸風險：敵人死亡掛勾 `sgBloodFieldsOnDeath` 同時處理毒霧與血霧；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`bloodVenomRite`）
 
-#### L023 `bloodMist`｜血霧（血刃斬）
+#### L034 `bloodMist`｜血霧（血刃斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血刃斬造成流血的敵人死亡後留下一灘血霧，血霧內的敵人每次受傷都回復你 0.1% 生命值，持續 4 秒。
@@ -309,7 +423,7 @@ spawn off                      收尾
 - 回歸風險：敵人死亡掛勾 `sgBloodFieldsOnDeath` 同時處理毒霧與血霧；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`bloodMistField`）
 
-#### L024 `bloodShadow`｜血影（血刃斬）
+#### L035 `bloodShadow`｜血影（血刃斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血刃斬有 35% 機率揮出第 2 斬。
@@ -319,7 +433,7 @@ spawn off                      收尾
 - 回歸風險：敵人死亡掛勾 `sgBloodFieldsOnDeath` 同時處理毒霧與血霧；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`bloodSecondSlash`）
 
-#### L025 `bloodCleaver`｜切割（血刃斬）
+#### L036 `bloodCleaver`｜切割（血刃斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血刃斬的斬擊傷害 +100%。
@@ -329,9 +443,9 @@ spawn off                      收尾
 - 回歸風險：敵人死亡掛勾 `sgBloodFieldsOnDeath` 同時處理毒霧與血霧；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`bloodSlashPct`）
 
-### 3.6 技能群組：雙刀亂舞 `dualdance`（5 個）
+### 3.8 技能群組：雙刀亂舞 `dualdance`（5 個）
 
-#### L026 `danceFrenzy`｜狂舞（雙刀亂舞）
+#### L037 `danceFrenzy`｜狂舞（雙刀亂舞）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風之舞持續期間，每施放 1 次雙刀亂舞就使下一次的施放間隔縮短 6%。
@@ -341,7 +455,7 @@ spawn off                      收尾
 - 回歸風險：暴風亂舞化身狀態 `SKILL2_RT.storm`；死亡延後與修羅亂舞（第 8 格）的裝備規則互不干擾；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`danceStormGap`）
 
-#### L027 `danceBerserker`｜狂戰士（雙刀亂舞）
+#### L038 `danceBerserker`｜狂戰士（雙刀亂舞）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：鐵血之舞造成的自身生命損失 -25%，且造成的傷害 +25%。
@@ -351,7 +465,7 @@ spawn off                      收尾
 - 回歸風險：暴風亂舞化身狀態 `SKILL2_RT.storm`；死亡延後與修羅亂舞（第 8 格）的裝備規則互不干擾；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`danceIronAmp`）
 
-#### L028 `danceUnyielding`｜不屈之誓（雙刀亂舞）
+#### L039 `danceUnyielding`｜不屈之誓（雙刀亂舞）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風之舞持續期間你的死亡延後 8 秒才生效，且這 8 秒內你的傷害提高 50%。
@@ -361,7 +475,7 @@ spawn off                      收尾
 - 回歸風險：暴風亂舞化身狀態 `SKILL2_RT.storm`；死亡延後與修羅亂舞（第 8 格）的裝備規則互不干擾；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`danceDeathDefer`）
 
-#### L029 `danceThousandCuts`｜殺千刀（雙刀亂舞）
+#### L040 `danceThousandCuts`｜殺千刀（雙刀亂舞）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：雙刀亂舞每殺死 1 個敵人就使暴風之舞的持續時間 +0.2 秒。
@@ -371,7 +485,7 @@ spawn off                      收尾
 - 回歸風險：暴風亂舞化身狀態 `SKILL2_RT.storm`；死亡延後與修羅亂舞（第 8 格）的裝備規則互不干擾；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`danceStormKill`）
 
-#### L030 `danceTwinBlades`｜雙生刃（雙刀亂舞）
+#### L041 `danceTwinBlades`｜雙生刃（雙刀亂舞）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：雙刀亂舞的擊中目標數量 +2 個。
@@ -381,11 +495,11 @@ spawn off                      收尾
 - 回歸風險：暴風亂舞化身狀態 `SKILL2_RT.storm`；死亡延後與修羅亂舞（第 8 格）的裝備規則互不干擾；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`danceTargetAdd`）
 
-### 3.7 技能群組：反擊 `counter`（5 個）
+### 3.9 技能群組：反擊 `counter`（5 個）
 
-#### L031 `counterOath`｜堅韌誓言（反擊）
+#### L042 `counterOath`｜堅韌誓言（反擊）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【輪迴】W46
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【輪迴】W50
 - 說明（遊戲內）：反擊 200 次後獲得無敵狀態，持續 3 秒。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend counterOath`；`sglv counter max`，**反擊必須裝上技能列**才會觸發（主動型被動，受擊觸發）；用 `elite 1 all 3 1000000` 讓敵人持續攻擊你、`god 1`
 - 步驟與預期：累計反擊 200 次後獲得無敵 3 秒（狀態列無敵圖示、受擊不扣血）
@@ -393,7 +507,7 @@ spawn off                      收尾
 - 回歸風險：反擊規格 `sgCounterLegendSpec`（`counterPerfect`／`counterBloodPay`／`counterFireball`／`counterOath`／`counterWrath` 同一處讀取）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`counterOath`）
 
-#### L032 `counterWrath`｜怒火（反擊）
+#### L043 `counterWrath`｜怒火（反擊）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：反擊 100 次後獲得怒火狀態，造成的傷害提高 30%，持續 4 秒。
@@ -403,7 +517,7 @@ spawn off                      收尾
 - 回歸風險：反擊規格 `sgCounterLegendSpec`（`counterPerfect`／`counterBloodPay`／`counterFireball`／`counterOath`／`counterWrath` 同一處讀取）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`counterWrath`）
 
-#### L033 `counterPerfect`｜完美姿態（反擊）
+#### L044 `counterPerfect`｜完美姿態（反擊）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次反擊有 5% 機率造成完美反擊，該次反擊傷害提高 500%。
@@ -413,7 +527,7 @@ spawn off                      收尾
 - 回歸風險：反擊規格 `sgCounterLegendSpec`（`counterPerfect`／`counterBloodPay`／`counterFireball`／`counterOath`／`counterWrath` 同一處讀取）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`counterPerfect`）
 
-#### L034 `counterBloodPay`｜以血還血（反擊）
+#### L045 `counterBloodPay`｜以血還血（反擊）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次反擊損失自身 0.25% 生命值，但反擊傷害提高 100%。
@@ -423,7 +537,7 @@ spawn off                      收尾
 - 回歸風險：反擊規格 `sgCounterLegendSpec`（`counterPerfect`／`counterBloodPay`／`counterFireball`／`counterOath`／`counterWrath` 同一處讀取）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`counterBloodPay`）
 
-#### L035 `counterWindBody`｜風之體（反擊）
+#### L046 `counterWindBody`｜風之體（反擊）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：反擊有 20% 機率附加 1 顆火球射向目標，造成 100% 普攻傷害的火焰傷害。
@@ -433,9 +547,9 @@ spawn off                      收尾
 - 回歸風險：反擊規格 `sgCounterLegendSpec`（`counterPerfect`／`counterBloodPay`／`counterFireball`／`counterOath`／`counterWrath` 同一處讀取）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`counterFireball`）
 
-### 3.8 技能群組：嗜血狂怒 `bloodrage`（5 個）
+### 3.10 技能群組：嗜血狂怒 `bloodrage`（5 個）
 
-#### L036 `rageValor`｜英勇氣概（嗜血狂怒）
+#### L047 `rageValor`｜英勇氣概（嗜血狂怒）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：嗜血狂怒的攻速額外 +30%（與本體同為突破上限的乘算）。
@@ -445,7 +559,7 @@ spawn off                      收尾
 - 回歸風險：每 tick 讀 `sgLegendTick` 快取（以 `legendaryEffects` 物件為版本印記，換裝立即失效）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rageAspdPct`）
 
-#### L037 `rageBurnBlood`｜燃血（嗜血狂怒）
+#### L048 `rageBurnBlood`｜燃血（嗜血狂怒）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血飲術每造成 1 次自身生命損失就使你造成的傷害 +1%，最多疊 50 層，持續 4 秒。
@@ -455,7 +569,7 @@ spawn off                      收尾
 - 回歸風險：每 tick 讀 `sgLegendTick` 快取（以 `legendaryEffects` 物件為版本印記，換裝立即失效）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rageBurnBlood`）
 
-#### L038 `rageBloodDebt`｜血債償還（嗜血狂怒）
+#### L049 `rageBloodDebt`｜血債償還（嗜血狂怒）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：血飲術造成的自身生命損失降低 25%。
@@ -465,7 +579,7 @@ spawn off                      收尾
 - 回歸風險：每 tick 讀 `sgLegendTick` 快取（以 `legendaryEffects` 物件為版本印記，換裝立即失效）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rageSelfCut`）
 
-#### L039 `rageZealot`｜狂熱者（嗜血狂怒）
+#### L050 `rageZealot`｜狂熱者（嗜血狂怒）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每 0.5 連擊數使狂血盛宴的傷害加成再提高 10%。
@@ -475,7 +589,7 @@ spawn off                      收尾
 - 回歸風險：每 tick 讀 `sgLegendTick` 快取（以 `legendaryEffects` 物件為版本印記，換裝立即失效）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rageZealotPct`）
 
-#### L040 `rageSlaughterer`｜屠戮者（嗜血狂怒）
+#### L051 `rageSlaughterer`｜屠戮者（嗜血狂怒）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：狂怒期間每殺死 1 個敵人使嗜血反震的效果提高 5%，最多疊 10 層，持續 4 秒。
@@ -485,9 +599,9 @@ spawn off                      收尾
 - 回歸風險：每 tick 讀 `sgLegendTick` 快取（以 `legendaryEffects` 物件為版本印記，換裝立即失效）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rageThornsStack`）
 
-### 3.9 技能群組：火球術 `fireball`（5 個）
+### 3.11 技能群組：火球術 `fireball`（5 個）
 
-#### L041 `fireballBeadShot`｜連珠火（火球術）
+#### L052 `fireballBeadShot`｜連珠火（火球術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次發射火球數量 +1 個，且累計每發射 5 個火球會再額外發射 1 個火球。
@@ -497,7 +611,7 @@ spawn off                      收尾
 - 回歸風險：火球與殞石兩條分支各自讀傳奇（一般火球是平射、殞石走 `sgTickMeteors`），兩種型態都要測；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`fireballCountAdd`）
 
-#### L042 `fireballEmber`｜燃燼（火球術）
+#### L053 `fireballEmber`｜燃燼（火球術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火球術造成的燃燒效果傷害 +50%。
@@ -507,7 +621,7 @@ spawn off                      收尾
 - 回歸風險：火球與殞石兩條分支各自讀傳奇（一般火球是平射、殞石走 `sgTickMeteors`），兩種型態都要測；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`fireballBurnDmgPct`）
 
-#### L043 `fireballPool`｜火池（火球術）
+#### L054 `fireballPool`｜火池（火球術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火球及殞石爆炸後會在地上留下一團半徑 6 米的火池，每 0.5 秒對範圍內的敵人造成 50% 火焰傷害，持續 4 秒。
@@ -517,7 +631,7 @@ spawn off                      收尾
 - 回歸風險：火球與殞石兩條分支各自讀傳奇（一般火球是平射、殞石走 `sgTickMeteors`），兩種型態都要測；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firePool`）
 
-#### L044 `fireballHeart`｜烈焰之心（火球術）
+#### L055 `fireballHeart`｜烈焰之心（火球術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火球及殞石對燃燒狀態的敵人造成的傷害 +30%。
@@ -527,7 +641,7 @@ spawn off                      收尾
 - 回歸風險：火球與殞石兩條分支各自讀傳奇（一般火球是平射、殞石走 `sgTickMeteors`），兩種型態都要測；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`fireballBurningDmgPct`）
 
-#### L045 `fireballBurst`｜爆裂（火球術）
+#### L056 `fireballBurst`｜爆裂（火球術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火球爆裂會額外產生 3 個小火球。
@@ -537,9 +651,9 @@ spawn off                      收尾
 - 回歸風險：火球與殞石兩條分支各自讀傳奇（一般火球是平射、殞石走 `sgTickMeteors`），兩種型態都要測；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`fireballSplitAdd`）
 
-### 3.10 技能群組：火龍捲 `firepillar`（5 個）
+### 3.12 技能群組：火龍捲 `firepillar`（5 個）
 
-#### L046 `firepillarTracking`｜追蹤烈焰（火龍捲）
+#### L057 `firepillarTracking`｜追蹤烈焰（火龍捲）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火龍捲移動速度 +50%。
@@ -549,7 +663,7 @@ spawn off                      收尾
 - 回歸風險：地面場域 `SKILL2_RT.grounds`：共鳴只數火龍捲本體，火池／毒霧不算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firepillarSpeedPct`）
 
-#### L047 `firepillarSpread`｜火龍擴散（火龍捲）
+#### L058 `firepillarSpread`｜火龍擴散（火龍捲）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火龍捲的體積增加 30%。
@@ -559,7 +673,7 @@ spawn off                      收尾
 - 回歸風險：地面場域 `SKILL2_RT.grounds`：共鳴只數火龍捲本體，火池／毒霧不算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firepillarScalePct`）
 
-#### L048 `firepillarOutburst`｜火焰爆衝（火龍捲）
+#### L059 `firepillarOutburst`｜火焰爆衝（火龍捲）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火龍捲的傷害段數 +3 段。
@@ -569,7 +683,7 @@ spawn off                      收尾
 - 回歸風險：地面場域 `SKILL2_RT.grounds`：共鳴只數火龍捲本體，火池／毒霧不算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firepillarHitsAdd`）
 
-#### L049 `firepillarDeflagration`｜爆燃（火龍捲）
+#### L060 `firepillarDeflagration`｜爆燃（火龍捲）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火龍捲每造成 1 段傷害就使該敵人受到的燃燒傷害 +10%。
@@ -579,7 +693,7 @@ spawn off                      收尾
 - 回歸風險：地面場域 `SKILL2_RT.grounds`：共鳴只數火龍捲本體，火池／毒霧不算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firepillarBurnAmp`）
 
-#### L050 `firepillarResonance`｜火龍共鳴（火龍捲）
+#### L061 `firepillarResonance`｜火龍共鳴（火龍捲）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：場上每存在 1 道火龍捲，所有火龍捲造成的傷害 +10%。
@@ -589,9 +703,9 @@ spawn off                      收尾
 - 回歸風險：地面場域 `SKILL2_RT.grounds`：共鳴只數火龍捲本體，火池／毒霧不算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firepillarResonancePct`）
 
-### 3.11 技能群組：火狩 `firehunt`（5 個）
+### 3.13 技能群組：火狩 `firehunt`（5 個）
 
-#### L051 `firehuntAmplify`｜增焰（火狩）
+#### L062 `firehuntAmplify`｜增焰（火狩）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：火狩的體積與環繞半徑 +25%。
@@ -601,7 +715,7 @@ spawn off                      收尾
 - 回歸風險：環繞物上限 `SG_ORBIT_MAX_ORBS`；數量減半與增幅同時套用才是原本的交換；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firehuntScalePct`）
 
-#### L052 `firehuntConcurrent`｜伴生併發（火狩）
+#### L063 `firehuntConcurrent`｜伴生併發（火狩）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每 1 秒，你的 1 團火狩會飛出攻擊半徑 36 米內的任意敵人，對目標 10 米內的所有敵人造成 300% 火焰傷害。
@@ -611,7 +725,7 @@ spawn off                      收尾
 - 回歸風險：環繞物上限 `SG_ORBIT_MAX_ORBS`；數量減半與增幅同時套用才是原本的交換；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firehuntLaunch`）
 
-#### L053 `firehuntBlaze`｜烈火狩（火狩）
+#### L064 `firehuntBlaze`｜烈火狩（火狩）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：在火狩的持續時間內，每 1 秒你的火焰傷害提高 2%，最多 20 層（與火焰增幅各自計算層數，火狩全部消失後結束）。
@@ -621,7 +735,7 @@ spawn off                      收尾
 - 回歸風險：環繞物上限 `SG_ORBIT_MAX_ORBS`；數量減半與增幅同時套用才是原本的交換；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firehuntFireAmp`）
 
-#### L054 `firehuntDetonate`｜炎爆（火狩）
+#### L065 `firehuntDetonate`｜炎爆（火狩）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：一個敵人被火狩命中 10 次後會爆炸，對其周圍 6 米內的敵人造成 250% 火焰傷害。
@@ -631,9 +745,9 @@ spawn off                      收尾
 - 回歸風險：環繞物上限 `SG_ORBIT_MAX_ORBS`；數量減半與增幅同時套用才是原本的交換；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firehuntDetonate`）
 
-#### L055 `firehuntHunter`｜狩獵者（火狩）
+#### L066 `firehuntHunter`｜狩獵者（火狩）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【神罰】W62
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【神罰】W66
 - 說明（遊戲內）：你的火狩數量減半（無條件進位，至少 1 團），但造成的傷害額外 +150%。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend firehuntHunter`；`sglv firehunt max`，火狩裝上技能列；環繞半徑 8 米＝施法距離，敵人要靠近
 - 步驟與預期：火狩數量減半（無條件進位、至少 1 團），但每團傷害 +150%
@@ -641,9 +755,9 @@ spawn off                      收尾
 - 回歸風險：環繞物上限 `SG_ORBIT_MAX_ORBS`；數量減半與增幅同時套用才是原本的交換；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`firehuntHunter`）
 
-### 3.12 技能群組：岩甲術 `rockarmor`（5 個）
+### 3.14 技能群組：岩甲術 `rockarmor`（5 個）
 
-#### L056 `rockHeavyArmor`｜重岩甲（岩甲術）
+#### L067 `rockHeavyArmor`｜重岩甲（岩甲術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：岩甲護盾效果 +30%。
@@ -653,7 +767,7 @@ spawn off                      收尾
 - 回歸風險：護盾乘區：傳奇【重岩甲】與超神【金剛不壞】乘在同一個 pct，第 4 階【護盾增幅】只放大生命護盾效率；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rockShieldPct`）
 
-#### L057 `rockLightArmor`｜輕飛甲（岩甲術）
+#### L068 `rockLightArmor`｜輕飛甲（岩甲術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：岩甲護盾存在期間，你的移動速度 +30%。
@@ -663,7 +777,7 @@ spawn off                      收尾
 - 回歸風險：護盾乘區：傳奇【重岩甲】與超神【金剛不壞】乘在同一個 pct，第 4 階【護盾增幅】只放大生命護盾效率；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rockMoveSpeedPct`）
 
-#### L058 `rockAmpBoost`｜巨岩增幅（岩甲術）
+#### L069 `rockAmpBoost`｜巨岩增幅（岩甲術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：岩甲增幅可疊加的層數 +10 層。
@@ -673,7 +787,7 @@ spawn off                      收尾
 - 回歸風險：護盾乘區：傳奇【重岩甲】與超神【金剛不壞】乘在同一個 pct，第 4 階【護盾增幅】只放大生命護盾效率；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rockAmpStacksAdd`）
 
-#### L059 `rockSpikeArmor`｜尖刺甲（岩甲術）
+#### L070 `rockSpikeArmor`｜尖刺甲（岩甲術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：岩甲尖刺的效果提高 50%。
@@ -683,9 +797,9 @@ spawn off                      收尾
 - 回歸風險：護盾乘區：傳奇【重岩甲】與超神【金剛不壞】乘在同一個 pct，第 4 階【護盾增幅】只放大生命護盾效率；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rockSpikePct`）
 
-#### L060 `rockEarthHeart`｜大地之心（岩甲術）
+#### L071 `rockEarthHeart`｜大地之心（岩甲術）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【地裂】W43
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【地裂】W47
 - 說明（遊戲內）：當你的生命護盾降至 0 時獲得無敵 3 秒；此效果每 60 秒只能觸發 1 次。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend rockEarthHeart`；`sglv rockarmor max`，岩甲術裝上技能列；`elite 1 all 3 1000000` 讓敵人打你、`god 1`
 - 步驟與預期：生命護盾被打到 0 的那一下獲得無敵 3 秒
@@ -693,9 +807,9 @@ spawn off                      收尾
 - 回歸風險：護盾乘區：傳奇【重岩甲】與超神【金剛不壞】乘在同一個 pct，第 4 階【護盾增幅】只放大生命護盾效率；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`rockHeartInvuln`）
 
-### 3.13 技能群組：泥沼術 `mire`（5 個）
+### 3.15 技能群組：泥沼術 `mire`（5 個）
 
-#### L061 `mireSpread`｜蔓延（泥沼術）
+#### L072 `mireSpread`｜蔓延（泥沼術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：泥沼術的範圍 +25%。
@@ -705,7 +819,7 @@ spawn off                      收尾
 - 回歸風險：泥沼內判定與控場判定沿用全專案口徑（暈眩／緩速；凍結、石化走暈眩管線）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`mireScalePct`）
 
-#### L062 `mireWeaken`｜削弱（泥沼術）
+#### L073 `mireWeaken`｜削弱（泥沼術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：在泥沼術範圍中的敵人造成的傷害 -20%。
@@ -715,9 +829,9 @@ spawn off                      收尾
 - 回歸風險：泥沼內判定與控場判定沿用全專案口徑（暈眩／緩速；凍結、石化走暈眩管線）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`mireWeaken`）
 
-#### L063 `mireCorrupt`｜腐化（泥沼術）
+#### L074 `mireCorrupt`｜腐化（泥沼術）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【混沌之主】W53
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【混沌之主】W57
 - 說明（遊戲內）：在泥沼術範圍內所有受到控場的敵人，受到的傷害 +20%。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend mireCorrupt`；`sglv mire max`，泥沼術裝上技能列；熔岩沼＝第 7 階
 - 步驟與預期：泥沼內「暈眩或緩速中」的敵人受到的傷害 +20%
@@ -725,7 +839,7 @@ spawn off                      收尾
 - 回歸風險：泥沼內判定與控場判定沿用全專案口徑（暈眩／緩速；凍結、石化走暈眩管線）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`mireCorruptPct`）
 
-#### L064 `mireLavaBurn`｜熔火（泥沼術）
+#### L075 `mireLavaBurn`｜熔火（泥沼術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：熔岩沼的火焰傷害 +50%。
@@ -735,7 +849,7 @@ spawn off                      收尾
 - 回歸風險：泥沼內判定與控場判定沿用全專案口徑（暈眩／緩速；凍結、石化走暈眩管線）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`mireLavaPct`）
 
-#### L065 `mireErode`｜侵蝕（泥沼術）
+#### L076 `mireErode`｜侵蝕（泥沼術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：泥沼術會附加流血，每 0.5 秒造成 150% 物理傷害，持續 5 秒。
@@ -745,9 +859,9 @@ spawn off                      收尾
 - 回歸風險：泥沼內判定與控場判定沿用全專案口徑（暈眩／緩速；凍結、石化走暈眩管線）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`mireBleed`）
 
-### 3.14 技能群組：大地守護 `earthguard`（5 個）
+### 3.16 技能群組：大地守護 `earthguard`（5 個）
 
-#### L066 `earthguardManaFeed`｜魔力滋養（大地守護）
+#### L077 `earthguardManaFeed`｜魔力滋養（大地守護）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：大地守護會使溢出法力的 50% 轉為你的生命護盾。
@@ -757,7 +871,7 @@ spawn off                      收尾
 - 回歸風險：天地共生的復甦期間 `skills2AutoCastBlocked` 為真：所有自動觸發暫停；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`egManaOverflowShield`）
 
-#### L067 `earthguardLifeFeed`｜生命滋養（大地守護）
+#### L078 `earthguardLifeFeed`｜生命滋養（大地守護）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：大地守護會使你額外獲得魔力再生法力回復加成的 20% 作為吸魔效果加成。
@@ -767,7 +881,7 @@ spawn off                      收尾
 - 回歸風險：天地共生的復甦期間 `skills2AutoCastBlocked` 為真：所有自動觸發暫停；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`egManaDrainFromRegen`）
 
-#### L068 `earthguardSoulLink`｜靈魂連結（大地守護）
+#### L079 `earthguardSoulLink`｜靈魂連結（大地守護）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：生命反射之盾可以額外對 1 個敵人產生作用。
@@ -777,7 +891,7 @@ spawn off                      收尾
 - 回歸風險：天地共生的復甦期間 `skills2AutoCastBlocked` 為真：所有自動觸發暫停；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`egReflectAdd`）
 
-#### L069 `earthguardHeartOfEarth`｜地之心（大地守護）
+#### L080 `earthguardHeartOfEarth`｜地之心（大地守護）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每殺死 1 個敵人，天地共生的復活冷卻時間 -0.2 秒。
@@ -787,7 +901,7 @@ spawn off                      收尾
 - 回歸風險：天地共生的復甦期間 `skills2AutoCastBlocked` 為真：所有自動觸發暫停；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`egKillCdr`）
 
-#### L070 `earthguardUndyingWill`｜不滅意志（大地守護）
+#### L081 `earthguardUndyingWill`｜不滅意志（大地守護）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：天地共生復活後的減傷時間內，每殺死 1 個敵人則減傷時間 +0.5 秒。
@@ -797,9 +911,9 @@ spawn off                      收尾
 - 回歸風險：天地共生的復甦期間 `skills2AutoCastBlocked` 為真：所有自動觸發暫停；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`egKillInvuln`）
 
-### 3.15 技能群組：連鎖閃電 `chainlightning`（5 個）
+### 3.17 技能群組：連鎖閃電 `chainlightning`（5 個）
 
-#### L071 `chainlightningSurge`｜電荷連鎖（連鎖閃電）
+#### L082 `chainlightningSurge`｜電荷連鎖（連鎖閃電）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：連鎖閃電有 35% 機率再連鎖 2 次。
@@ -809,7 +923,7 @@ spawn off                      收尾
 - 回歸風險：閃電鏈的待命命中計數自我修復邏輯；超神單鏈型態會把道數退回 1；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`chainLinkProc`）
 
-#### L072 `chainlightningVolley`｜電擊（連鎖閃電）
+#### L083 `chainlightningVolley`｜電擊（連鎖閃電）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：連鎖閃電有 50% 機率額外發射 2 道連鎖閃電。
@@ -819,7 +933,7 @@ spawn off                      收尾
 - 回歸風險：閃電鏈的待命命中計數自我修復邏輯；超神單鏈型態會把道數退回 1；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`chainBoltProc`）
 
-#### L073 `chainlightningScatter`｜雷散落（連鎖閃電）
+#### L084 `chainlightningScatter`｜雷散落（連鎖閃電）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：電殛擴散額外對 1 個敵人造成傷害，且其傷害提高 50%。
@@ -829,7 +943,7 @@ spawn off                      收尾
 - 回歸風險：閃電鏈的待命命中計數自我修復邏輯；超神單鏈型態會把道數退回 1；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`chainSplashAdd`、`chainSplashPct`）
 
-#### L074 `chainlightningSuper`｜超導（連鎖閃電）
+#### L085 `chainlightningSuper`｜超導（連鎖閃電）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：連鎖閃電每彈射 1 次，該道閃電鏈的傷害 +10%。
@@ -839,7 +953,7 @@ spawn off                      收尾
 - 回歸風險：閃電鏈的待命命中計數自我修復邏輯；超神單鏈型態會把道數退回 1；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`chainBouncePct`）
 
-#### L075 `chainlightningOverload`｜過載（連鎖閃電）
+#### L086 `chainlightningOverload`｜過載（連鎖閃電）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：同一個敵人受到 10 次連鎖閃電的彈射後產生爆炸，對周圍 10 米內的敵人造成 400% 雷電傷害。
@@ -849,9 +963,9 @@ spawn off                      收尾
 - 回歸風險：閃電鏈的待命命中計數自我修復邏輯；超神單鏈型態會把道數退回 1；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`chainOverload`）
 
-### 3.16 技能群組：落雷術 `thunderstrike`（5 個）
+### 3.18 技能群組：落雷術 `thunderstrike`（5 個）
 
-#### L076 `thunderstrikeTriple`｜三重雷（落雷術）
+#### L087 `thunderstrikeTriple`｜三重雷（落雷術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：雙重落雷的攻擊次數 +1 次。
@@ -861,7 +975,7 @@ spawn off                      收尾
 - 回歸風險：落雷排程（落下時間後才結算）；雷池是地面場域；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderHitAdd`）
 
-#### L077 `thunderstrikeLock`｜雷鎖（落雷術）
+#### L088 `thunderstrikeLock`｜雷鎖（落雷術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：落雷術擊中時有 25% 機率在地上留下一個雷池，每 0.5 秒造成該道落雷 20% 的雷電傷害，持續 4 秒。
@@ -871,7 +985,7 @@ spawn off                      收尾
 - 回歸風險：落雷排程（落下時間後才結算）；雷池是地面場域；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderPool`）
 
-#### L078 `thunderstrikeQuake`｜震雷（落雷術）
+#### L089 `thunderstrikeQuake`｜震雷（落雷術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：被落雷術擊中的敵人暈眩時間 +1 秒，且其在暈眩狀態下受到的傷害 +25%。
@@ -881,7 +995,7 @@ spawn off                      收尾
 - 回歸風險：落雷排程（落下時間後才結算）；雷池是地面場域；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderStunAdd`、`thunderStunnedVulnPct`）
 
-#### L079 `thunderstrikeRebirth`｜雷之再生（落雷術）
+#### L090 `thunderstrikeRebirth`｜雷之再生（落雷術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：迅雷重生的機率提高至 100%。
@@ -891,7 +1005,7 @@ spawn off                      收尾
 - 回歸風險：落雷排程（落下時間後才結算）；雷池是地面場域；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderRegenTo`）
 
-#### L080 `thunderstrikeRod`｜引雷針（落雷術）
+#### L091 `thunderstrikeRod`｜引雷針（落雷術）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：落雷術會優先攻擊 24 米內生命值最低的敵人，且對其造成的傷害提高 20%。
@@ -901,9 +1015,9 @@ spawn off                      收尾
 - 回歸風險：落雷排程（落下時間後才結算）；雷池是地面場域；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderRod`）
 
-### 3.17 技能群組：雷球 `thunderorb`（5 個）
+### 3.19 技能群組：雷球 `thunderorb`（5 個）
 
-#### L081 `thunderorbCore`｜雷核（雷球）
+#### L092 `thunderorbCore`｜雷核（雷球）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：雷球的體積增大 20%。
@@ -913,7 +1027,7 @@ spawn off                      收尾
 - 回歸風險：場上雷球數讀 `SKILL2_RT.grounds`；超神【臨界雷劫】會改寫伴生雷球的持續時間；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderorbScalePct`）
 
-#### L082 `thunderorbOverload`｜超載（雷球）
+#### L093 `thunderorbOverload`｜超載（雷球）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：場上每擁有 1 個雷球，你的雷電傷害 +2%。
@@ -923,7 +1037,7 @@ spawn off                      收尾
 - 回歸風險：場上雷球數讀 `SKILL2_RT.grounds`；超神【臨界雷劫】會改寫伴生雷球的持續時間；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderorbFieldAmpPct`）
 
-#### L083 `thunderorbShockCore`｜感電核心（雷球）
+#### L094 `thunderorbShockCore`｜感電核心（雷球）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：伴生雷球的持續時間增加 50%。
@@ -933,7 +1047,7 @@ spawn off                      收尾
 - 回歸風險：場上雷球數讀 `SKILL2_RT.grounds`；超神【臨界雷劫】會改寫伴生雷球的持續時間；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderorbCompanionSecPct`）
 
-#### L084 `thunderorbFallCount`｜雷殞落（雷球）
+#### L095 `thunderorbFallCount`｜雷殞落（雷球）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：雷殞天落降下的雷球數量 +1 顆。
@@ -943,7 +1057,7 @@ spawn off                      收尾
 - 回歸風險：場上雷球數讀 `SKILL2_RT.grounds`；超神【臨界雷劫】會改寫伴生雷球的持續時間；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderorbFallAdd`）
 
-#### L085 `thunderorbFallStun`｜雷殞震（雷球）
+#### L096 `thunderorbFallStun`｜雷殞震（雷球）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：被雷殞天落降下的雷球擊中的敵人會暈眩 4 秒。
@@ -953,9 +1067,9 @@ spawn off                      收尾
 - 回歸風險：場上雷球數讀 `SKILL2_RT.grounds`；超神【臨界雷劫】會改寫伴生雷球的持續時間；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`thunderorbFallStunTo`）
 
-### 3.18 技能群組：寒冰箭 `icearrow`（5 個）
+### 3.20 技能群組：寒冰箭 `icearrow`（5 個）
 
-#### L086 `icearrowVolley`｜連射（寒冰箭）
+#### L097 `icearrowVolley`｜連射（寒冰箭）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒冰箭射出數量 +2 支。
@@ -965,7 +1079,7 @@ spawn off                      收尾
 - 回歸風險：寒霜規格 `sgFrostSpec`；凍結判定與暈眩同一條管線；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`icearrowCountAdd`）
 
-#### L087 `icearrowSeal`｜冰封（寒冰箭）
+#### L098 `icearrowSeal`｜冰封（寒冰箭）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒冰箭傷害 +30%。
@@ -975,7 +1089,7 @@ spawn off                      收尾
 - 回歸風險：寒霜規格 `sgFrostSpec`；凍結判定與暈眩同一條管線；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`icearrowDamagePct`）
 
-#### L088 `icearrowWinter`｜凜冬侵蝕（寒冰箭）
+#### L099 `icearrowWinter`｜凜冬侵蝕（寒冰箭）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒冰箭造成的寒霜狀態傷害與持續時間 +30%。
@@ -985,7 +1099,7 @@ spawn off                      收尾
 - 回歸風險：寒霜規格 `sgFrostSpec`；凍結判定與暈眩同一條管線；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`icearrowFrostPct`）
 
-#### L089 `icearrowSplit`｜冰裂箭（寒冰箭）
+#### L100 `icearrowSplit`｜冰裂箭（寒冰箭）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒冰箭擊中敵人後會再分裂出 2 支小型寒冰箭，向前方的敵人造成 150% 寒冰傷害。
@@ -995,7 +1109,7 @@ spawn off                      收尾
 - 回歸風險：寒霜規格 `sgFrostSpec`；凍結判定與暈眩同一條管線；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`icearrowSplit`）
 
-#### L090 `icearrowDeepFreeze`｜深度凍結（寒冰箭）
+#### L101 `icearrowDeepFreeze`｜深度凍結（寒冰箭）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒冰箭擊中暈眩或凍結的敵人造成的傷害 +30%。
@@ -1005,9 +1119,9 @@ spawn off                      收尾
 - 回歸風險：寒霜規格 `sgFrostSpec`；凍結判定與暈眩同一條管線；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`icearrowControlPct`）
 
-### 3.19 技能群組：水流彈 `waterball`（5 個）
+### 3.21 技能群組：水流彈 `waterball`（5 個）
 
-#### L091 `waterballVolley`｜水流連彈（水流彈）
+#### L102 `waterballVolley`｜水流連彈（水流彈）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：水流彈的發射數量 +2 顆。
@@ -1017,7 +1131,7 @@ spawn off                      收尾
 - 回歸風險：水流彈拋物線（Worker 協議 v30）與彈射飛行時間；寒霜疊層上限是共用層；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`waterballShotAdd`）
 
-#### L092 `waterballNovaBurst`｜冰霜擴散（水流彈）
+#### L103 `waterballNovaBurst`｜冰霜擴散（水流彈）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：寒流爆散的擴散爆炸變成冰霜新星，且範圍增大 30%。
@@ -1027,7 +1141,7 @@ spawn off                      收尾
 - 回歸風險：水流彈拋物線（Worker 協議 v30）與彈射飛行時間；寒霜疊層上限是共用層；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`waterballBurstNova`）
 
-#### L093 `waterballFrostSurge`｜寒霜湧動（水流彈）
+#### L104 `waterballFrostSurge`｜寒霜湧動（水流彈）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：水流彈造成的寒霜狀態可在凍結後再疊加 5 層；寒霜凍傷依目前寒霜總層數計算。
@@ -1037,7 +1151,7 @@ spawn off                      收尾
 - 回歸風險：水流彈拋物線（Worker 協議 v30）與彈射飛行時間；寒霜疊層上限是共用層；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`waterballFrostOver`）
 
-#### L094 `waterballTorrent`｜激流（水流彈）
+#### L105 `waterballTorrent`｜激流（水流彈）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：水流彈的彈射次數 +2 次，且彈射速度 +30%。
@@ -1047,7 +1161,7 @@ spawn off                      收尾
 - 回歸風險：水流彈拋物線（Worker 協議 v30）與彈射飛行時間；寒霜疊層上限是共用層；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`waterballBounceAdd`、`waterballBounceSpeedPct`）
 
-#### L095 `waterballTornado`｜水龍勢（水流彈）
+#### L106 `waterballTornado`｜水龍勢（水流彈）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：水流彈擊中時有 10% 機率在目標處形成 1 道水龍捲，造成 4 段 100% 寒冰傷害。
@@ -1057,9 +1171,9 @@ spawn off                      收尾
 - 回歸風險：水流彈拋物線（Worker 協議 v30）與彈射飛行時間；寒霜疊層上限是共用層；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`waterballTornadoProc`）
 
-### 3.20 技能群組：冰霜新星 `frostnova`（5 個）
+### 3.22 技能群組：冰霜新星 `frostnova`（5 個）
 
-#### L096 `frostnovaShatter`｜碎冰（冰霜新星）
+#### L107 `frostnovaShatter`｜碎冰（冰霜新星）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：冰霜新星的攻擊範圍 +20%。
@@ -1069,7 +1183,7 @@ spawn off                      收尾
 - 回歸風險：再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`frostnovaScalePct`）
 
-#### L097 `frostnovaTwinBurst`｜雙冰爆（冰霜新星）
+#### L108 `frostnovaTwinBurst`｜雙冰爆（冰霜新星）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：冰霜新星擊中帶有寒霜狀態的敵人時，有 35% 機率在目標處再爆發 1 次冰霜新星。
@@ -1079,7 +1193,7 @@ spawn off                      收尾
 - 回歸風險：再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`frostnovaTwinBurst`）
 
-#### L098 `frostnovaIceSpike`｜寒冰衝擊（冰霜新星）
+#### L109 `frostnovaIceSpike`｜寒冰衝擊（冰霜新星）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：冰霜新星殺死被凍結的敵人時，會在目標地面昇起 1 根冰錐，對周圍 8 米內的敵人造成 4 段 100% 寒冰傷害。
@@ -1089,7 +1203,7 @@ spawn off                      收尾
 - 回歸風險：再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`frostnovaKillSpike`）
 
-#### L099 `frostnovaColdTide`｜寒潮（冰霜新星）
+#### L110 `frostnovaColdTide`｜寒潮（冰霜新星）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：冰霜新星擊中帶有寒霜狀態的敵人時，有 20% 機率在目標處再爆發 1 次冰霜新星。
@@ -1099,7 +1213,7 @@ spawn off                      收尾
 - 回歸風險：再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`frostnovaColdTide`）
 
-#### L100 `frostnovaWinterFrost`｜凜冬寒霜（冰霜新星）
+#### L111 `frostnovaWinterFrost`｜凜冬寒霜（冰霜新星）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風雪對帶有寒霜狀態的敵人，每層寒霜傷害 +5%。
@@ -1109,9 +1223,9 @@ spawn off                      收尾
 - 回歸風險：再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`frostnovaBlizzardLayer`）
 
-### 3.21 技能群組：風刃 `windblade`（5 個）
+### 3.23 技能群組：風刃 `windblade`（5 個）
 
-#### L101 `windbladeRend`｜裂風（風刃）
+#### L112 `windbladeRend`｜裂風（風刃）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：風刃每擊中敵人 1 次則傷害額外 +2%，最多疊加 20 層（最高 +40%）。
@@ -1121,7 +1235,7 @@ spawn off                      收尾
 - 回歸風險：風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`windbladeRamp`）
 
-#### L102 `windbladePressure`｜增壓（風刃）
+#### L113 `windbladePressure`｜增壓（風刃）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：風刃的體積增大 25%，且飛行速度 +30%。
@@ -1131,7 +1245,7 @@ spawn off                      收尾
 - 回歸風險：風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`windbladeSizePct`、`windbladeSpeedPct`）
 
-#### L103 `windbladeTrace`｜風之痕（風刃）
+#### L114 `windbladeTrace`｜風之痕（風刃）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：亂披風會在風刃另一側額外射出 1 道小型風刃，且小型風刃傷害 +30%。
@@ -1141,7 +1255,7 @@ spawn off                      收尾
 - 回歸風險：風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`windbladeSmallMirror`、`windbladeSmallDmgPct`）
 
-#### L104 `windbladeErode`｜風蝕（風刃）
+#### L115 `windbladeErode`｜風蝕（風刃）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：風刃擊中敵人時會附加風蝕狀態，讓敵人受到的傷害 +25%，持續 4 秒。
@@ -1151,9 +1265,9 @@ spawn off                      收尾
 - 回歸風險：風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`windbladeErode`）
 
-#### L105 `windbladeVoidCut`｜斷空刃（風刃）
+#### L116 `windbladeVoidCut`｜斷空刃（風刃）
 
-- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【虛空行者】W58
+- 狀態：可隨機掉落（裝備傳奇池）｜被符文真言借用：【虛空行者】W62
 - 說明（遊戲內）：暴風真空刃每個方向改為連續射出 3 道風刃，且風刃傷害額外 +30%。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend windbladeVoidCut`；`sglv windblade max`，風刃裝上技能列；亂披風＝第 4 階、暴風真空刃＝第 7 階
 - 步驟與預期：暴風真空刃（第 7 階）每個方向連續射出 3 道，風刃傷害 +30%
@@ -1161,9 +1275,9 @@ spawn off                      收尾
 - 回歸風險：風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`windbladeVolleyTo`、`windbladeDmgPct`）
 
-### 3.22 技能群組：真空斬 `vacuumslash`（5 個）
+### 3.24 技能群組：真空斬 `vacuumslash`（5 個）
 
-#### L106 `vacuumResonance`｜共振（真空斬）
+#### L117 `vacuumResonance`｜共振（真空斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：真空爆震會額外多造成 1 次傷害。
@@ -1173,7 +1287,7 @@ spawn off                      收尾
 - 回歸風險：風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`vacuumBurstAdd`）
 
-#### L107 `vacuumRift`｜裂痕（真空斬）
+#### L118 `vacuumRift`｜裂痕（真空斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：真空斬造成的風切狀態疊加層數 +3 層。
@@ -1183,7 +1297,7 @@ spawn off                      收尾
 - 回歸風險：風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`vacuumRendStacks`）
 
-#### L108 `vacuumWindBlade`｜真空風刃（真空斬）
+#### L119 `vacuumWindBlade`｜真空風刃（真空斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：每次施放真空斬會額外射出 2 道小型風刃。
@@ -1193,7 +1307,7 @@ spawn off                      收尾
 - 回歸風險：風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`vacuumSmallBlades`）
 
-#### L109 `vacuumExpand`｜空間澎脹（真空斬）
+#### L120 `vacuumExpand`｜空間澎脹（真空斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：真空斬的體積 +25%。
@@ -1203,7 +1317,7 @@ spawn off                      收尾
 - 回歸風險：風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`vacuumScalePct`）
 
-#### L110 `vacuumFlux`｜虛空漲落（真空斬）
+#### L121 `vacuumFlux`｜虛空漲落（真空斬）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：虛空斬的持續時間 +3 秒。
@@ -1213,9 +1327,9 @@ spawn off                      收尾
 - 回歸風險：風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`vacuumVoidSec`）
 
-### 3.23 技能群組：暴風屏障 `stormbarrier`（5 個）
+### 3.25 技能群組：暴風屏障 `stormbarrier`（5 個）
 
-#### L111 `stormbarrierAbsorb`｜吸收（暴風屏障）
+#### L122 `stormbarrierAbsorb`｜吸收（暴風屏障）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風屏障的傷害減免 +10%。
@@ -1225,7 +1339,7 @@ spawn off                      收尾
 - 回歸風險：屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`stormbarrierRedPct`）
 
-#### L112 `stormbarrierReflect`｜暴風反射（暴風屏障）
+#### L123 `stormbarrierReflect`｜暴風反射（暴風屏障）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風之刃射出風刃的機率 +10%。
@@ -1235,7 +1349,7 @@ spawn off                      收尾
 - 回歸風險：屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`stormbladeChanceAdd`）
 
-#### L113 `stormbarrierCounterCut`｜逆風切（暴風屏障）
+#### L124 `stormbarrierCounterCut`｜逆風切（暴風屏障）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：亂風切所附加的風切狀態，每層傷害 +35%。
@@ -1245,7 +1359,7 @@ spawn off                      收尾
 - 回歸風險：屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`stormRendDmgPct`）
 
-#### L114 `stormbarrierWall`｜風之壁（暴風屏障）
+#### L125 `stormbarrierWall`｜風之壁（暴風屏障）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風屏障作用中，你的物理與魔法防禦額外 +20%。
@@ -1255,7 +1369,7 @@ spawn off                      收尾
 - 回歸風險：屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`stormbarrierDefPct`）
 
-#### L115 `stormbarrierCore`｜風暴核心（暴風屏障）
+#### L126 `stormbarrierCore`｜風暴核心（暴風屏障）
 
 - 狀態：可隨機掉落（裝備傳奇池）
 - 說明（遊戲內）：暴風神體的持續時間 +30%。
@@ -1265,303 +1379,265 @@ spawn off                      收尾
 - 回歸風險：屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
 - 生效位置：`js/skills2.js`（`stormGodSecPct`）
 
-### 3.24 符文真言專屬（15 個）
+### 3.26 技能群組：other `other`（5 個）
 
-#### L116 `mountainSunderer`｜崩山裂地者
+#### L127 `chainReaction`｜連鎖反應（other）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【永凍】W63
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：敵人每擁有1種異常狀態則受到傷害+10%，最多5種
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend chainReaction`；`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層
+- 步驟與預期：對敵人身上的異常狀態**種類**計數：每 1 種 +10%，最多 5 種（+50%）
+- 邊界：同一種疊多層只算 1 種；控場也算異常；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`debuffDamage`、`chainReaction`）
+
+#### L128 `elation`｜激昂（other）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：在敵人疊加異常狀態效果時，最高疊加層數+1層
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend elation`；`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層
+- 步驟與預期：敵人身上可疊層的異常狀態（寒霜、風切、千瘡百孔…）最高層數 +1
+- 邊界：只影響疊層上限，不影響每層數值；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/status.js`（`elation`）
+
+#### L129 `experienceTome`｜經驗寶典（other）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：獲得升級經驗值+20%
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend experienceTome`；`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層
+- 步驟與預期：屬性面板經驗加成 +20%；擊殺經驗同步增加
+- 邊界：計入 `A.xpBonus`，與其他經驗加成相加；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/formula.js`（`xpBonus`）；`js/combat.js`（`xpBonus`）；`js/tower.js`（`xpBonus`）
+
+#### L130 `goldenTouch`｜點金手（other）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：獲得金幣+30%
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend goldenTouch`；`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層
+- 步驟與預期：屬性面板金幣加成 +30%；擊殺金幣同步增加
+- 邊界：計入 `A.goldBonus`；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/formula.js`（`goldBonus`）；`js/combat.js`（`goldBonus`）；`js/status.js`（`goldBonus`）
+
+#### L131 `manaReflux`｜返哺（other）
+
+- 狀態：可隨機掉落（裝備傳奇池）
+- 說明（遊戲內）：每次施放技能有25%機率回復該技能消耗的80%法力值，返還的法力將在5秒內緩慢回復
+- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend manaReflux`；`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層
+- 步驟與預期：每次施放技能約 25% 返還該技能法力消耗的 80%，在 5 秒內慢慢回復（藍字）
+- 邊界：`MP_lock` 下扣法力為 0 時不返還；同名兩件只生效一件（C4）；技能沒裝上技能列時不作用
+- 回歸風險：其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋
+- 生效位置：`js/legendary.js`（`manaRefund`、`manaReflux`）
+
+### 3.27 符文真言專屬（15 個）
+
+#### L132 `mountainSunderer`｜崩山裂地者（attack）
+
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【永凍】W67
 - 說明（遊戲內）：當你對敵人造成暈眩或緩速效果時，該效果持續時間 +100%，且對處於該狀態的敵人造成的傷害提高 300%。
-- 前置：`runeword rw_permafrost`，依 W63 做出符文真言並穿上
+- 前置：`runeword rw_permafrost`，依 W67 做出符文真言並穿上
 - 步驟與預期：永凍本身普攻 15% 暈眩 1.5 秒 → 實際暈眩 3 秒；對暈眩或緩速中的敵人傷害 +300%（浮字約 ×4）
-- 邊界：只延長玩家施加的暈眩／緩速；BOSS 控制免疫照規則；`legend mountainSunderer weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：只延長玩家施加的暈眩／緩速；BOSS 控制免疫照規則；`legend mountainSunderer weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`controlDurationMult`、`controlledTargetDamagePct`、`mountainSunderer`）
 
-#### L117 `shadowTracker`｜影襲追蹤者
+#### L133 `shadowTracker`｜影襲追蹤者（飛刀）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【劍舞者】W57
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【劍舞者】W61
 - 說明（遊戲內）：每隔 12 秒自動向敵人射出 3 枚飛刀，每枚造成 150% 物理傷害；飛刀技能傷害 +25%。
-- 前置：`runeword rw_bladedancer`，依 W57 做出符文真言並穿上
+- 前置：`runeword rw_bladedancer`，依 W61 做出符文真言並穿上
 - 步驟與預期：不需要任何技能：每 12 秒自動對最近的敵人射出 3 枚飛刀，各 150%×1.25 物理傷害（來源「影襲追蹤者」）；飛刀技能傷害另 +25%
-- 邊界：倒地、天地共生復甦期間暫停計時；錯過的節拍不補發；`legend shadowTracker weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：倒地、天地共生復甦期間暫停計時；錯過的節拍不補發；`legend shadowTracker weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：飛刀逐段飛行與到達命中（Worker 協議 v32）：命中、彈射、擊殺判定都在飛行到達時結算；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`autoKnives`、`knifeSkillDmgPct`、`shadowTracker`）
 
-#### L118 `whirlwindStab`｜旋風之刺
+#### L134 `whirlwindStab`｜旋風之刺（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【影殺】W35
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【影殺】W39
 - 說明（遊戲內）：裝備兩把單手匕首時攻速額外提高 50%；每使用 20 次普攻後打出 3 連擊，每擊造成 120% 物理傷害。
-- 前置：`runeword rw_assassin`，依 W35 做出符文真言並穿上
+- 前置：`runeword rw_assassin`，依 W39 做出符文真言並穿上
 - 步驟與預期：主手與副手都是單手匕首：攻速 ×1.5；每 20 次普攻後打出 3 連擊，各 120% 物理
-- 邊界：副手不是匕首時兩個效果都不生效（影殺本身只要求匕首主手）；計數在戰鬥重置時歸零；`legend whirlwindStab weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：副手不是匕首時兩個效果都不生效（影殺本身只要求匕首主手）；計數在戰鬥重置時歸零；`legend whirlwindStab weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`dualDaggerAspdPct`、`basicAttackThreshold`、`flurryHits`、`flurryPowerPct`、`whirlwindStab`）
 
-#### L119 `doomProphet`｜末日預言者
+#### L135 `doomProphet`｜末日預言者（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【血月】W48
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【血月】W52
 - 說明（遊戲內）：沒有生命護盾時傷害提高 50%；生命值每降低 10%，傷害再提高 10%。
-- 前置：`runeword rw_bloodmoon`，依 W48 做出符文真言並穿上
+- 前置：`runeword rw_bloodmoon`，依 W52 做出符文真言並穿上
 - 步驟與預期：沒有生命護盾時傷害 +50%；生命每少 10% 再 +10%（50% 血量時 ×1.5×1.5）
-- 邊界：有護盾時只剩生命段；血月本身會讓最大生命 -30%、每秒 -2%，測試時注意；`legend doomProphet weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：有護盾時只剩生命段；血月本身會讓最大生命 -30%、每秒 -2%，測試時注意；`legend doomProphet weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`noShieldDamagePct`、`missingHpStepPct`、`damagePerStepPct`、`doomProphet`）
 
-#### L120 `berserkBloodAxe`｜狂暴血斧
+#### L136 `berserkBloodAxe`｜狂暴血斧（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【萬軍】W56
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【萬軍】W60
 - 說明（遊戲內）：擊殺敵人時獲得「狂暴」：攻速與攻擊提高 3%，持續 6 秒，最多疊加 20 層。
-- 前置：`runeword rw_legion`，依 W56 做出符文真言並穿上
+- 前置：`runeword rw_legion`，依 W60 做出符文真言並穿上
 - 步驟與預期：用真實血量；每擊殺 1 隻疊 1 層「狂暴」：攻速與攻擊各 +3%、6 秒，最多 20 層
-- 邊界：6 秒內沒有擊殺就整串歸零；高塔沒有擊殺事件＝無效；`legend berserkBloodAxe weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：6 秒內沒有擊殺就整串歸零；高塔沒有擊殺事件＝無效；`legend berserkBloodAxe weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`onKillBuff`、`berserkBloodAxe`）
 
-#### L121 `unyieldingGuard`｜不屈護衛
+#### L137 `unyieldingGuard`｜不屈護衛（defense）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【不朽之軀】W55
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【不朽之軀】W59
 - 說明（遊戲內）：格擋減傷率額外 +5%，且可突破格擋減傷率的上限。
-- 前置：`runeword rw_immortalbody`，依 W55 做出符文真言並穿上
+- 前置：`runeword rw_immortalbody`，依 W59 做出符文真言並穿上
 - 步驟與預期：`statset block 100` 與 `statset blockred` 拉到格擋減傷上限；受擊時減傷比上限再多 5%
-- 邊界：加在上限之後（`resolveHit`），不被上限夾回；`legend unyieldingGuard weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：加在上限之後（`resolveHit`），不被上限夾回；`legend unyieldingGuard weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/formula.js`（`blockDmgRedExtra`、`unyieldingGuard`）；`js/combat.js`（`blockDmgRedExtra`）
 
-#### L122 `thunderShock`｜雷霆之震
+#### L138 `thunderShock`｜雷霆之震（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【雷帝】W50
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【雷帝】W54
 - 說明（遊戲內）：受到傷害時有 20% 機率對攻擊你的敵人反射 200% 雷電傷害。
-- 前置：`runeword rw_thunderemperor`，依 W50 做出符文真言並穿上
+- 前置：`runeword rw_thunderemperor`，依 W54 做出符文真言並穿上
 - 步驟與預期：`elite 1 all 3 1000000`；受到傷害（含被護盾吸收）約 20% 對攻擊者反射 200% 雷電傷害（來源「雷霆之震」）
-- 邊界：攻擊者已死亡時不反射；反射擊殺要正確結算掉落；`legend thunderShock weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：攻擊者已死亡時不反射；反射擊殺要正確結算掉落；`legend thunderShock weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`onHurtReflect`、`thunderShock`）
 
-#### L123 `burningLaw`｜燃燒法則
+#### L139 `burningLaw`｜燃燒法則（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【鐵匠之魂】W65
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【鐵匠之魂】W69
 - 說明（遊戲內）：燃燒持續傷害每次作用時有 25% 機率將剩餘的作用次數立即用盡，且燃燒傷害提高 30%。
-- 前置：`runeword rw_smith`，依 W65 做出符文真言並穿上
+- 前置：`runeword rw_smith`，依 W69 做出符文真言並穿上
 - 步驟與預期：需要燃燒來源（火球術第 2 階）；燃燒每跳 +30%，且每跳約 25% 把剩餘次數一次結算完（大數字一跳後狀態消失）
-- 邊界：只處理敵人身上名稱為「燃燒」的持續傷害（程式以狀態名稱字面值比對）；`legend burningLaw weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：只處理敵人身上名稱為「燃燒」的持續傷害（程式以狀態名稱字面值比對）；`legend burningLaw weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`burnExhaustChance`、`burnDamagePct`、`burningLaw`）
 
-#### L124 `thunderMark`｜雷紋刻印
+#### L140 `thunderMark`｜雷紋刻印（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【星門】W61
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【星門】W65
 - 說明（遊戲內）：雷電技能命中時有 10% 機率留下雷紋刻印，使敵人受到的雷電傷害提高 35%，持續 6 秒。
-- 前置：`runeword rw_stargate`，依 W61 做出符文真言並穿上
+- 前置：`runeword rw_stargate`，依 W65 做出符文真言並穿上
 - 步驟與預期：雷屬性**技能**命中約 10% 讓敵人帶雷紋刻印 6 秒：受到的雷電傷害 +35%（依該擊的雷電比例）
-- 邊界：普攻不觸發；非雷電傷害不加成；`legend thunderMark weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：普攻不觸發；非雷電傷害不加成；`legend thunderMark weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`onLightningSkillHit`、`thunderMark`）
 
-#### L125 `iceSpikeBurst`｜冰霜尖刺
+#### L141 `iceSpikeBurst`｜冰霜尖刺（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【冰川】W64
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【冰川】W68
 - 說明（遊戲內）：寒冰技能命中時有 10% 機率產生冰爆，對敵人造成 200% 寒冰傷害。
-- 前置：`runeword rw_glacier`，依 W64 做出符文真言並穿上
+- 前置：`runeword rw_glacier`，依 W68 做出符文真言並穿上
 - 步驟與預期：寒冰屬性技能命中約 10% 產生冰爆，造成 200% 寒冰傷害（下一 tick 結算）
-- 邊界：冰爆不再觸發冰爆（不遞迴）；目標已死時取消；`legend iceSpikeBurst weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：冰爆不再觸發冰爆（不遞迴）；目標已死時取消；`legend iceSpikeBurst weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`onIceSkillHit`、`iceSpikeBurst`）
 
-#### L126 `heavenlyVow`｜天譴之誓
+#### L142 `heavenlyVow`｜天譴之誓（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【時之沙】W47
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【時之沙】W51
 - 說明（遊戲內）：每 6 秒隨機讓 1 個冷卻中的技能立即冷卻完畢，且該技能下一次施放的傷害提高 50%。
-- 前置：`runeword rw_timeloop`，依 W47 做出符文真言並穿上
+- 前置：`runeword rw_timeloop`，依 W51 做出符文真言並穿上
 - 步驟與預期：至少裝 2 個冷卻較長的技能；每 6 秒隨機讓 1 個冷卻中的新版技能冷卻歸零，它下一次施放的傷害 +50%（3 秒窗口涵蓋延遲命中）
-- 邊界：沒有技能在冷卻時這次不作用；倒地期間暫停計時；`legend heavenlyVow weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：沒有技能在冷卻時這次不作用；倒地期間暫停計時；`legend heavenlyVow weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`nextCastDmgPct`、`heavenlyVow`）
 
-#### L127 `godfallMeteor`｜神落天殞
+#### L143 `godfallMeteor`｜神落天殞（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【星墜】W52
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【星墜】W56
 - 說明（遊戲內）：隕石類技能傷害 +25%。
-- 前置：`runeword rw_starfall`，依 W52 做出符文真言並穿上
+- 前置：`runeword rw_starfall`，依 W56 做出符文真言並穿上
 - 步驟與預期：`sglv fireball max`（第 7 階隕石術）；隕石落地傷害 +25%
-- 邊界：不含超神【地爆天星】的固定百分比傷害；`legend godfallMeteor weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：不含超神【地爆天星】的固定百分比傷害；`legend godfallMeteor weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`meteorDmgPct`、`godfallMeteor`）
 
-#### L128 `stormAndThunder`｜風起雷落
+#### L144 `stormAndThunder`｜風起雷落（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【風暴之眼】W44
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【風暴之眼】W48
 - 說明（遊戲內）：風系與雷系傷害加成較高者，可額外獲得較低者 25% 的屬性傷害加成。
-- 前置：`runeword rw_galeeye`，依 W44 做出符文真言並穿上
+- 前置：`runeword rw_galeeye`，依 W48 做出符文真言並穿上
 - 步驟與預期：屬性面板比較風系與雷系「屬性傷害提升」：較高者額外獲得較低者 25%
-- 邊界：兩者相等時加給風系；較低者不變；`legend stormAndThunder weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：兩者相等時加給風系；較低者不變；`legend stormAndThunder weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`shareFromLowerPct`、`stormAndThunder`）
 
-#### L129 `elementHeart`｜元素之心
+#### L145 `elementHeart`｜元素之心（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【創世紀】W59
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【創世紀】W63
 - 說明（遊戲內）：所有元素抗性 -50%，但所有屬性傷害加成額外提高 35%。
-- 前置：`runeword rw_genesis`，依 W59 做出符文真言並穿上
+- 前置：`runeword rw_genesis`，依 W63 做出符文真言並穿上
 - 步驟與預期：屬性面板：所有元素抗性 ×0.5；所有屬性傷害提升 +35（加算）
-- 邊界：抗性在 `computeStats` 計算，傷害提升在 `legendaryElementDamageUp`；兩邊都要看；`legend elementHeart weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：抗性在 `computeStats` 計算，傷害提升在 `legendaryElementDamageUp`；兩邊都要看；`legend elementHeart weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/formula.js`（`elemResMult`、`elementHeart`）；`js/legendary.js`（`elemDmgUpPct`、`elementHeart`）
 
-#### L130 `deadTime`｜亡者時間
+#### L146 `deadTime`｜亡者時間（attack）
 
-- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【滅世】W60
+- 狀態：**符文真言專屬**（裝備上不生效）｜被符文真言借用：【滅世】W64
 - 說明（遊戲內）：範圍 40 米內的敵人死亡，都會使你的物理技能冷卻時間 -0.05 秒。
-- 前置：`runeword rw_worldend`，依 W60 做出符文真言並穿上
+- 前置：`runeword rw_worldend`，依 W64 做出符文真言並穿上
 - 步驟與預期：用真實血量；40 米內每死 1 個敵人，所有冷卻中的**物理**新版技能冷卻 -0.05 秒
-- 邊界：魔法群組（火球、雷系、冰系…）不受影響；40 米外的死亡不算；高塔無擊殺事件；`legend deadTime weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
+- 邊界：魔法群組（火球、雷系、冰系…）不受影響；40 米外的死亡不算；高塔無擊殺事件；`legend deadTime weapon force` 放在裝備上：不生效（與穿上符文真言時比對），裝備詳情該行顯示灰字並加「(僅符文真言生效)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/formula.js` 聚合（略過裝備上的專屬鍵）與 `js/runeword.js` `rwFinishAggregate`（真言借用寫回）
 - 生效位置：`js/legendary.js`（`physCdrSec`、`deadTime`）
 
-### 3.25 停用（5 個）
+### 3.28 停用（5 個）
 
-#### L131 `fireSpiritShield`｜火靈盾
+#### L147 `fireSpiritShield`｜火靈盾（attack）
 
 - 狀態：**停用**（任何來源都不生效）
 - 說明（遊戲內）：身體永久被火焰包覆，每秒損失 1% 最大生命；攻擊你的敵人持續受到 20% 火焰灼燒傷害，最多疊加 10 層。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all`；先不加 force 輸入 `legend fireSpiritShield`，應被拒絕
 - 步驟與預期：`legend fireSpiritShield weapon force`：不應每秒損失生命、攻擊者不應被灼燒
-- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend fireSpiritShield weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
+- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend fireSpiritShield weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
 - 生效位置：`js/legendary.js`（`selfHpDrainPctPerSec`、`retaliateBurnPct`、`fireSpiritShield`）
 
-#### L132 `magicLightShield`｜魔法光盾
+#### L148 `magicLightShield`｜魔法光盾（defense）
 
 - 狀態：**停用**（任何來源都不生效）
 - 說明（遊戲內）：生命值低於 50% 時產生相當於最大生命的光盾；光盾期間受到的傷害降低 35%，持續 5 秒；內建冷卻 20 秒。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all`；先不加 force 輸入 `legend magicLightShield`，應被拒絕
 - 步驟與預期：`legend magicLightShield weapon force`：生命低於 50% 時不應產生光盾
-- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend magicLightShield weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
+- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend magicLightShield weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
 - 生效位置：`js/legendary.js`（`lowHpThresholdPct`、`shieldHpPct`、`magicLightShield`）
 
-#### L133 `lightCollision`｜光之碰撞
+#### L149 `lightCollision`｜光之碰撞（attack）
 
 - 狀態：**停用**（任何來源都不生效）
 - 說明（遊戲內）：每隔 4 秒自動發射追蹤光彈尋找最近的目標，造成 250% 聖屬性傷害。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all`；先不加 force 輸入 `legend lightCollision`，應被拒絕
 - 步驟與預期：`legend lightCollision weapon force`：不應每 4 秒自動發射光彈
-- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend lightCollision weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
+- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend lightCollision weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
 - 生效位置：`js/legendary.js`（`autoProjectile`、`lightCollision`）
 
-#### L134 `ghostLamp`｜幽冥神燈
+#### L150 `ghostLamp`｜幽冥神燈（attack）
 
 - 狀態：**停用**（任何來源都不生效）
 - 說明（遊戲內）：召喚 2 個擁有你 20% 生命與攻擊力的鬼娃衝向敵人；敵人優先攻擊鬼娃，鬼娃死亡時對所有敵人造成 300% 暗影傷害。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all`；先不加 force 輸入 `legend ghostLamp`，應被拒絕
 - 步驟與預期：`legend ghostLamp weapon force`：不應召喚鬼娃、敵人仍直接攻擊你
-- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend ghostLamp weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
+- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend ghostLamp weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
 - 生效位置：`js/legendary.js`（`ghostLamp`）
 
-#### L135 `magicRecoil`｜魔法反震
+#### L151 `magicRecoil`｜魔法反震（attack）
 
 - 狀態：**停用**（任何來源都不生效）
 - 說明（遊戲內）：反震敵人時消耗 10 點魔力，且該次反震傷害提高 100%。
 - 前置：`equipset legendary 100 0 0 wear` → `legend clear all`；先不加 force 輸入 `legend magicRecoil`，應被拒絕
 - 步驟與預期：`legend magicRecoil weapon force`＋有反震：反震時不應扣 10 點法力、反震傷害不翻倍
-- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend magicRecoil weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）
-- 回歸風險：閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
+- 邊界：新掉落的裝備不會出現；舊存檔殘留不報錯；`legend magicRecoil weapon force` 放在裝備上：不生效，裝備詳情該行顯示灰字並加「(已停用)」（見第 5 節 K1）；技能沒裝上技能列時不作用
+- 回歸風險：攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸；`legendarySkill2Mods` 把同群組生效中的 fx 平坦合併：數字相加、物件後者覆蓋；閘門在 `js/legendary.js` `legendaryHas`；任何繞過它直接讀 `st.legendaryEffects` 的新程式都會讓停用失效
 - 生效位置：`js/legendary.js`（`thornsManaCost`、`thornsDamagePct`、`magicRecoil`）
 
-### 3.26 通用（9 個）
+### 3.29 通用（0 個）
 
-#### L136 `bloodthirst`｜嗜血
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：對流血的敵人造成傷害額外+20%
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend bloodthirst`
-- 步驟與預期：需要流血來源（突刺【穿心裂血】、血刃斬、泥沼【侵蝕】）；對流血中的敵人傷害 +20%
-- 邊界：只認流血（id 含 bleed）；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/legendary.js`（`bloodthirst`）
-
-#### L137 `chainReaction`｜連鎖反應
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：敵人每擁有1種異常狀態則受到傷害+10%，最多5種
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend chainReaction`
-- 步驟與預期：對敵人身上的異常狀態**種類**計數：每 1 種 +10%，最多 5 種（+50%）
-- 邊界：同一種疊多層只算 1 種；控場也算異常；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/legendary.js`（`debuffDamage`、`chainReaction`）
-
-#### L138 `elation`｜激昂
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：在敵人疊加異常狀態效果時，最高疊加層數+1層
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend elation`
-- 步驟與預期：敵人身上可疊層的異常狀態（寒霜、風切、千瘡百孔…）最高層數 +1
-- 邊界：只影響疊層上限，不影響每層數值；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/status.js`（`elation`）
-
-#### L139 `experienceTome`｜經驗寶典
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：獲得升級經驗值+20%
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend experienceTome`
-- 步驟與預期：屬性面板經驗加成 +20%；擊殺經驗同步增加
-- 邊界：計入 `A.xpBonus`，與其他經驗加成相加；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/formula.js`（`xpBonus`）；`js/combat.js`（`xpBonus`）；`js/tower.js`（`xpBonus`）
-
-#### L140 `goldenTouch`｜點金手
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：獲得金幣+30%
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend goldenTouch`
-- 步驟與預期：屬性面板金幣加成 +30%；擊殺金幣同步增加
-- 邊界：計入 `A.goldBonus`；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/formula.js`（`goldBonus`）；`js/combat.js`（`goldBonus`）
-
-#### L141 `fortify`｜強固
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：當你沒有護盾時，獲得15%額外傷害減免
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend fortify`
-- 步驟與預期：沒有任何護盾時受到的傷害 -15%
-- 邊界：只要有護盾（任何來源）就不生效；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/legendary.js`（`fortify`）
-
-#### L142 `softenBlow`｜以柔剋剛
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：當你一次性受到超過生命上限的30%的傷害時，該次傷害會轉為接下來5秒內每秒-6%生命傷害
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend softenBlow`
-- 步驟與預期：`elite 1 all 3 1` 用高傷敵人：單次受到超過最大生命 30% 的傷害時，該次歸 0，改為 5 秒內每秒損失 6% 生命
-- 邊界：多次大傷可同時排隊；`god 1` 下最低留 1 血、`HP_lock` 下不扣；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/legendary.js`（`stagger`、`softenBlow`）
-
-#### L143 `shieldWall`｜盾牆
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：格擋減傷率上限提升至80%
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend shieldWall`
-- 步驟與預期：格擋減傷率上限提升至 80%（`statset blockred` 拉高後面板最多到 80%）
-- 邊界：原本上限已高於 80% 時取較高者；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/formula.js`（`shieldWall`）
-
-#### L144 `manaReflux`｜返哺
-
-- 狀態：可隨機掉落（裝備傳奇池）
-- 說明（遊戲內）：每次施放技能有25%機率回復該技能消耗的80%法力值，返還的法力將在5秒內緩慢回復
-- 前置：`equipset legendary 100 0 0 wear` → `legend clear all` → `legend manaReflux`
-- 步驟與預期：每次施放技能約 25% 返還該技能法力消耗的 80%，在 5 秒內慢慢回復（藍字）
-- 邊界：`MP_lock` 下扣法力為 0 時不返還；同名兩件只生效一件（C4）
-- 回歸風險：數值讀 `passiveValueFor`（固定 base，不隨稀有度）
-- 生效位置：`js/legendary.js`（`manaRefund`、`manaReflux`）
-
-## 4. 符文真言逐項（65 組）
+## 4. 符文真言逐項（69 組）
 
 共通流程：依「測試裝備」用 GM 發一件剛好放得下的最低品質裝備並穿上 → `runeword 真言id` 發配方符文 → 裝備頁選該裝備 →「符文」→ 依配方順序點孔鑲入 → 按「刻印」→ 孔列下方出現符文真言橫幅＝成形。
 「預期」是遊戲引擎對該測試裝備（Lv100、強化 +0）算出的效果行，裝備詳情應逐字相同（C1）；用別的等級或稀有度時屬性數字會不同、機制行不變。
@@ -1575,16 +1651,16 @@ spawn off                      收尾
 - 同一組真言穿在兩件裝備上：屬性各算，機制（fx／觸發／被動／借用傳奇）只算一次。
 - 圖鑑：成形一次後永久揭露（`runewordSeen`），存讀檔與拆裝後仍在（詳見 `docs/RUNEWORD_DESIGN.md` 7.5 節）。
 
-### 4.1 第 1 級　普通（14 組）
+### 4.1 第 1 級　普通（18 組）
 
 #### W01 `rw_firstcry`｜初啼
 
 - 配方（依序）：微光 `r01` → 餘燼 `r02`（2 孔）｜適用：主手／雙手武器
-- 測試裝備：`equip 6 100 sword1h`（最低品質 神話（`6`））→ 穿上 → `runeword rw_firstcry`
+- 測試裝備：`equip 5 100 sword1h`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_firstcry`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +577
-  - 魔法攻擊 +577
-  - 命中率 +9.7%
+  - 物理攻擊 +38
+  - 魔法攻擊 +38
+  - 命中率 +6%
 - 機制測試：
   - 只有屬性條目：逐條比對屬性面板增加量＝預期
 - 邊界：見本節開頭的成形邊界
@@ -1593,11 +1669,11 @@ spawn off                      收尾
 #### W02 `rw_nightwatch`｜守夜
 
 - 配方（依序）：餘燼 `r02` → 巖心 `r05`（2 孔）｜適用：胸甲
-- 測試裝備：`equip 6 100 chest`（最低品質 神話（`6`））→ 穿上 → `runeword rw_nightwatch`
+- 測試裝備：`equip 5 100 chest`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_nightwatch`
 - 預期（裝備詳情的效果行）：
-  - 物理防禦 +348
-  - 生命值 +21.3K
-  - 生命恢復/秒 +33
+  - 物理防禦 +129
+  - 生命值 +1.28K
+  - 生命恢復/秒 +22
 - 機制測試：
   - 只有屬性條目：逐條比對屬性面板增加量＝預期
 - 邊界：見本節開頭的成形邊界
@@ -1606,10 +1682,10 @@ spawn off                      收尾
 #### W03 `rw_frostwhisper`｜霜語
 
 - 配方（依序）：霜痕 `r03` → 風語 `r04`（2 孔）｜適用：施法類武器／副手
-- 測試裝備：`equip 6 100 wand1h`（最低品質 神話（`6`））→ 穿上 → `runeword rw_frostwhisper`
+- 測試裝備：`equip 5 100 wand1h`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_frostwhisper`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +721
-  - 冰屬性傷害提升 +17.5%
+  - 魔法攻擊 +47
+  - 冰屬性傷害提升 +12%
   - 普通攻擊命中時有 10% 機率：目標緩速 2 秒
 - 機制測試：
   - 觸發「普攻命中時」（10% 機率）：緩速目標 2 秒
@@ -1622,8 +1698,8 @@ spawn off                      收尾
 - 測試裝備：`equip 7 100 boots`（最低品質 創世（`7`））→ 穿上 → `runeword rw_windwalk`
 - 預期（裝備詳情的效果行）：
   - 閃避率 +12.7%
-  - 生命值 +21.0K
-  - 命中率 +11.9%
+  - 生命值 +1.64K
+  - 命中率 +9.6%
 - 機制測試：
   - 只有屬性條目：逐條比對屬性面板增加量＝預期
 - 邊界：見本節開頭的成形邊界
@@ -1632,11 +1708,11 @@ spawn off                      收尾
 #### W05 `rw_stoneskin`｜石膚
 
 - 配方（依序）：巖心 `r05` → 霜痕 `r03`（2 孔）｜適用：護肩、護腿
-- 測試裝備：`equip 6 100 shoulder`（最低品質 神話（`6`））→ 穿上 → `runeword rw_stoneskin`
+- 測試裝備：`equip 5 100 shoulder`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_stoneskin`
 - 預期（裝備詳情的效果行）：
-  - 物理防禦 +23.2%
-  - 生命值 +21.7%
-  - 物理抗性 +72.4%
+  - 物理防禦 +10.4%
+  - 生命值 +7.2%
+  - 物理抗性 +47.8%
   - 反震 1.5%
 - 機制測試：
   - 被動「反震」+1.5：受擊時對攻擊者造成你最大生命 1.5% 的傷害（與裝備反震相加）
@@ -1646,11 +1722,11 @@ spawn off                      收尾
 #### W06 `rw_viperkiss`｜蛇吻
 
 - 配方（依序）：毒牙 `r06` → 暗影 `r08`（2 孔）｜適用：單手劍、單手匕首、單手魔劍
-- 測試裝備：`equip 6 100 sword1h`（最低品質 神話（`6`））→ 穿上 → `runeword rw_viperkiss`
+- 測試裝備：`equip 5 100 sword1h`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_viperkiss`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +18.6%
-  - 毒屬性傷害提升 +17.5%
-  - 暴擊率 +4.4%
+  - 物理攻擊 +11.9%
+  - 毒屬性傷害提升 +12%
+  - 暴擊率 +3%
   - 普通攻擊命中時有 15% 機率：對目標施加中毒（每秒 30% 攻擊力，4 秒）
 - 機制測試：
   - 觸發「普攻命中時」（15% 機率）：附加中毒：每秒 30% 魔攻（沒有魔攻用物攻）、4 秒
@@ -1660,10 +1736,10 @@ spawn off                      收尾
 #### W07 `rw_minorthunder`｜輕雷
 
 - 配方（依序）：雷鳴 `r07` → 風語 `r04`（2 孔）｜適用：單手武器
-- 測試裝備：`equip 6 100 sword1h`（最低品質 神話（`6`））→ 穿上 → `runeword rw_minorthunder`
+- 測試裝備：`equip 5 100 sword1h`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_minorthunder`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +23.2%
-  - 雷屬性傷害提升 +23.3%
+  - 魔法攻擊 +14.9%
+  - 雷屬性傷害提升 +15.9%
   - 普通攻擊命中時有 8% 機率：對目標造成 45% 雷電傷害
 - 機制測試：
   - 觸發「普攻命中時」（8% 機率）：造成 45% 雷屬性傷害（對象：當前目標；走完整傷害管線，吃抗性與爆擊）
@@ -1673,11 +1749,11 @@ spawn off                      收尾
 #### W08 `rw_lightguard`｜聖光之守
 
 - 配方（依序）：微光 `r01` → 聖輝 `r09`（2 孔）｜適用：頭盔
-- 測試裝備：`equip 6 100 helmet`（最低品質 神話（`6`））→ 穿上 → `runeword rw_lightguard`
+- 測試裝備：`equip 5 100 helmet`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_lightguard`
 - 預期（裝備詳情的效果行）：
-  - 法力值 +3.11K
-  - 聖光抗性 +197.5%
-  - 生命值 +18.1%
+  - 法力值 +610
+  - 聖光抗性 +119.3%
+  - 生命值 +6%
   - 擊殺敵人時回復 0.5% 最大法力
 - 機制測試：
   - 野外每擊殺 1 隻回復 0.5% 最大法力（高塔沒有擊殺事件）
@@ -1687,11 +1763,11 @@ spawn off                      收尾
 #### W09 `rw_bloodring`｜血誓之環
 
 - 配方（依序）：血誓 `r10` → 暗影 `r08`（2 孔）｜適用：戒指
-- 測試裝備：`equip 6 100 ring`（最低品質 神話（`6`））→ 穿上 → `runeword rw_bloodring`
+- 測試裝備：`equip 5 100 ring`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_bloodring`
 - 預期（裝備詳情的效果行）：
-  - 吸血 +19
-  - 物理攻擊 +15.5%
-  - 命中率 +9.7%
+  - 吸血 +22
+  - 物理攻擊 +9.9%
+  - 命中率 +6%
   - 擊殺敵人時回復 0.5% 最大生命
 - 機制測試：
   - 野外每擊殺 1 隻回復 0.5% 最大生命（高塔沒有擊殺事件）
@@ -1701,11 +1777,11 @@ spawn off                      收尾
 #### W10 `rw_steelheart`｜鋼心
 
 - 配方（依序）：巖心 `r05` → 血誓 `r10`（2 孔）｜適用：腰帶
-- 測試裝備：`equip 6 100 belt`（最低品質 神話（`6`））→ 穿上 → `runeword rw_steelheart`
+- 測試裝備：`equip 5 100 belt`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_steelheart`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +27.1%
-  - 物理防禦 +23.2%
-  - 韌性 +15.5%
+  - 生命值 +9%
+  - 物理防禦 +10.4%
+  - 韌性 +11.9%
 - 機制測試：
   - 只有屬性條目：逐條比對屬性面板增加量＝預期
 - 邊界：見本節開頭的成形邊界
@@ -1716,9 +1792,9 @@ spawn off                      收尾
 - 配方（依序）：微光 `r01` → 餘燼 `r02` → 暗影 `r08`（3 孔）｜適用：項鍊
 - 測試裝備：`equip 7 100 amulet`（最低品質 創世（`7`））→ 穿上 → `runeword rw_springflow`
 - 預期（裝備詳情的效果行）：
-  - 法力恢復/秒 +10
-  - 生命恢復/秒 +81
-  - 法力值 +2.87K
+  - 法力恢復/秒 +6
+  - 生命恢復/秒 +70
+  - 法力值 +732
   - 擊殺敵人時回復 1% 最大法力
 - 機制測試：
   - 野外每擊殺 1 隻回復 1% 最大法力（高塔沒有擊殺事件）
@@ -1728,11 +1804,11 @@ spawn off                      收尾
 #### W12 `rw_scavenger`｜拾荒者
 
 - 配方（依序）：微光 `r01` → 風語 `r04`（2 孔）｜適用：戒指／項鍊
-- 測試裝備：`equip 6 100 ring`（最低品質 神話（`6`））→ 穿上 → `runeword rw_scavenger`
+- 測試裝備：`equip 5 100 ring`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_scavenger`
 - 預期（裝備詳情的效果行）：
-  - 金幣加成 +16.8%
-  - 經驗加成 +4.9%
-  - 掉寶率 +6.2%
+  - 金幣加成 +12.9%
+  - 經驗加成 +3.6%
+  - 掉寶率 +4.8%
   - 符文掉落率 +4%
 - 機制測試：
   - 符文掉落率 ×(1+4%)（野外與封魔塔通關），以同場景長時間掉落數比較
@@ -1742,11 +1818,11 @@ spawn off                      收尾
 #### W13 `rw_breaker`｜破軍
 
 - 配方（依序）：餘燼 `r02` → 血誓 `r10` → 巖心 `r05`（3 孔）｜適用：雙手武器（只能放在雙手武器）
-- 測試裝備：`equip 6 100 axe2h`（最低品質 神話（`6`），雙手武器）→ 穿上 → `runeword rw_breaker`
+- 測試裝備：`equip 5 100 axe2h`（最低品質 傳說（`5`），雙手武器）→ 穿上 → `runeword rw_breaker`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +18.6%
-  - 暴擊傷害 +69.6%
-  - 物理穿透 +6.4%
+  - 物理攻擊 +11.9%
+  - 暴擊傷害 +29.8%
+  - 物理穿透 +4.6%
 - 機制測試：
   - 只有屬性條目：逐條比對屬性面板增加量＝預期
 - 邊界：雙手武器專用
@@ -1755,54 +1831,106 @@ spawn off                      收尾
 #### W14 `rw_burnstar`｜燃星
 
 - 配方（依序）：餘燼 `r02` → 聖輝 `r09`（2 孔）｜適用：施法類武器／副手
-- 測試裝備：`equip 6 100 wand1h`（最低品質 神話（`6`））→ 穿上 → `runeword rw_burnstar`
+- 測試裝備：`equip 5 100 wand1h`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_burnstar`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +23.2%
-  - 火屬性傷害提升 +17.5%
-  - 法力值 +2.33K
+  - 魔法攻擊 +14.9%
+  - 火屬性傷害提升 +12%
+  - 法力值 +458
   - 施放技能時有 15% 機率：回復 6% 最大法力
 - 機制測試：
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」（15% 機率）：回復 6% 最大法力
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
+#### W15 `rw_gripwind`｜疾握
+
+- 配方（依序）：風語 `r04` → 餘燼 `r02`（2 孔）｜適用：手套
+- 測試裝備：`equip 5 100 gloves`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_gripwind`
+- 預期（裝備詳情的效果行）：
+  - 攻擊速度 +25.3%
+  - 物理攻擊 +38
+  - 命中率 +6%
+- 機制測試：
+  - 只有屬性條目：逐條比對屬性面板增加量＝預期
+- 邊界：見本節開頭的成形邊界
+- 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
+
+#### W16 `rw_ceasefire`｜止戈
+
+- 配方（依序）：雷鳴 `r07` → 巖心 `r05`（2 孔）｜適用：護腕
+- 測試裝備：`equip 5 100 wrist`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_ceasefire`
+- 預期（裝備詳情的效果行）：
+  - 格擋率 +4.5%
+  - 物理防禦 +103
+  - 韌性 +11.9%
+- 機制測試：
+  - 只有屬性條目：逐條比對屬性面板增加量＝預期
+- 邊界：見本節開頭的成形邊界
+- 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
+
+#### W17 `rw_lightdust`｜輕塵
+
+- 配方（依序）：暗影 `r08` → 風語 `r04`（2 孔）｜適用：靴子
+- 測試裝備：`equip 5 100 boots`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_lightdust`
+- 預期（裝備詳情的效果行）：
+  - 閃避率 +8%
+  - 生命值 +773
+  - 攻擊速度 +16.9%
+- 機制測試：
+  - 只有屬性條目：逐條比對屬性面板增加量＝預期
+- 邊界：見本節開頭的成形邊界
+- 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
+
+#### W18 `rw_ironwall`｜鐵壁
+
+- 配方（依序）：巖心 `r05` → 聖輝 `r09`（2 孔）｜適用：盾牌
+- 測試裝備：`equip 5 100 shield`（最低品質 傳說（`5`））→ 穿上 → `runeword rw_ironwall`
+- 預期（裝備詳情的效果行）：
+  - 格擋率 +6%
+  - 物理防禦 +8.3%
+  - 聖光抗性 +79.5%
+- 機制測試：
+  - 只有屬性條目：逐條比對屬性面板增加量＝預期
+- 邊界：見本節開頭的成形邊界
+- 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
+
 ### 4.2 第 2 級　精良（14 組）
 
-#### W15 `rw_galeblade`｜疾風烈刃
+#### W19 `rw_galeblade`｜疾風烈刃
 
 - 配方（依序）：風語 `r04` → 疾影 `r13` → 磐石 `r14`（3 孔）｜適用：單手劍、單手匕首、單手魔劍
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_galeblade`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +22.7%
-  - 暴擊率 +7%
-  - 物理攻擊 +24.8%
+  - 攻擊速度 +58.2%
+  - 暴擊率 +6.2%
+  - 物理攻擊 +20.7%
   - 攻擊速度額外乘算 +4%（突破攻速上限）
 - 機制測試：
   - 攻速乘算 ×(1+4%)，可突破攻速上限：先 `maxstats`，鑲入後面板攻速仍上升
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；攻速乘區 `rwAttackSpeedMultiplier`（經 `legendaryAttackSpeedMultiplier`）
 
-#### W16 `rw_thundergod`｜雷神之怒
+#### W20 `rw_thundergod`｜雷神之怒
 
 - 配方（依序）：雷鳴 `r07` → 血誓 `r10` → 鋼魄 `r11` → 夜幕 `r16`（4 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 10 100 sword1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_thundergod`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +49.6%
-  - 雷屬性傷害提升 +61.9%
-  - 暴擊傷害 +185.5%
+  - 物理攻擊 +41.4%
+  - 雷屬性傷害提升 +55.1%
+  - 暴擊傷害 +103.2%
   - 普通攻擊命中時有 15% 機率：對所有敵人造成 60% 雷電傷害
 - 機制測試：
   - 觸發「普攻命中時」（15% 機率）：造成 60% 雷屬性傷害（對象：全部敵人；走完整傷害管線，吃抗性與爆擊）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W17 `rw_winterherald`｜凜冬使者
+#### W21 `rw_winterherald`｜凜冬使者
 
 - 配方（依序）：霜痕 `r03` → 霜痕 `r03` → 靈泉 `r12`（3 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 7 100 wand1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_winterherald`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +33.2%
-  - 冰屬性傷害提升 +37.3%
+  - 魔法攻擊 +27.7%
+  - 冰屬性傷害提升 +33.2%
   - 冷卻縮減 +1%
   - 對暈眩或緩速中的敵人傷害 +7.5%
   - 普通攻擊命中時有 20% 機率：目標暈眩 1.5 秒
@@ -1812,14 +1940,14 @@ spawn off                      收尾
 - 邊界：暈眩觸發後對該目標的控場增傷立即生效
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W18 `rw_bloodgulp`｜血飲者
+#### W22 `rw_bloodgulp`｜血飲者
 
 - 配方（依序）：血誓 `r10` → 暗影 `r08` → 疾影 `r13`（3 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_bloodgulp`
 - 預期（裝備詳情的效果行）：
-  - 吸血 +31
-  - 物理攻擊 +33.2%
-  - 暴擊率 +4.6%
+  - 吸血 +45
+  - 物理攻擊 +27.7%
+  - 暴擊率 +4.1%
   - 擊殺敵人時回復 1.5% 最大生命
   - 生命低於 35% 時，傷害 +12.5%
 - 機制測試：
@@ -1828,84 +1956,84 @@ spawn off                      收尾
 - 邊界：高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；擊殺掛勾 `rwOnKill`（只有野外）
 
-#### W19 `rw_unmoving`｜不動山
+#### W23 `rw_unmoving`｜不動山
 
 - 配方（依序）：巖心 `r05` → 磐石 `r14` → 鋼魄 `r11`（3 孔）｜適用：胸甲
 - 測試裝備：`equip 7 100 chest`（最低品質 創世（`7`））→ 穿上 → `runeword rw_unmoving`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +57.8%
-  - 物理防禦 +49.6%
-  - 物理抗性 +95.8%
+  - 生命值 +24.8%
+  - 物理防禦 +28.9%
+  - 物理抗性 +82.1%
   - 單次受到的傷害最多只會是最大生命的 40%
 - 機制測試：
   - 單次受到的傷害不超過最大生命的 40%（用 `elite 1 all 3 1` 高傷敵人驗證；多組時取最嚴格者）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；單次受傷上限經 `rwMaxHitPct` 進 `resolveHit`
 
-#### W20 `rw_shadowstep`｜影步
+#### W24 `rw_shadowstep`｜影步
 
 - 配方（依序）：暗影 `r08` → 疾影 `r13` → 夜幕 `r16`（3 孔）｜適用：靴子、護腿
 - 測試裝備：`equip 7 100 boots`（最低品質 創世（`7`））→ 穿上 → `runeword rw_shadowstep`
 - 預期（裝備詳情的效果行）：
   - 閃避率 +19.4%
-  - 命中率 +20.8%
-  - 生命值 +28.9%
+  - 命中率 +16.6%
+  - 生命值 +12.4%
   - 受到傷害時有 15% 機率：無敵 1 秒（內建冷卻 10 秒）
 - 機制測試：
   - 觸發「受到生命傷害時」（15% 機率、冷卻 10 秒）：無敵 1 秒（狀態列無敵圖示、受擊不扣血）
 - 邊界：冷卻 10 秒內再受擊不觸發；冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W21 `rw_dawncrown`｜旭日之冠
+#### W25 `rw_dawncrown`｜旭日之冠
 
 - 配方（依序）：曙光 `r15` → 聖輝 `r09` → 靈泉 `r12`（3 孔）｜適用：頭盔
 - 測試裝備：`equip 7 100 helmet`（最低品質 創世（`7`））→ 穿上 → `runeword rw_dawncrown`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +38.7%
-  - 法力值 +4.98K
-  - 全屬性抗性 +45.2%
+  - 生命值 +16.6%
+  - 法力值 +1.26K
+  - 全屬性抗性 +37%
   - 每 10 秒：回復 4% 最大生命，回復 4% 最大法力
 - 機制測試：
   - 觸發「每隔固定秒數」（每 10 秒）：回復 4% 最大生命（綠字）；回復 4% 最大法力
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W22 `rw_poisoncloud`｜毒雲
+#### W26 `rw_poisoncloud`｜毒雲
 
 - 配方（依序）：毒牙 `r06` → 毒牙 `r06` → 靈泉 `r12`（3 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 7 100 wand1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_poisoncloud`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +33.2%
-  - 毒屬性傷害提升 +37.3%
-  - 魔法穿透 +10.2%
+  - 魔法攻擊 +27.7%
+  - 毒屬性傷害提升 +33.2%
+  - 魔法穿透 +9.6%
   - 施放技能時有 25% 機率：對所有敵人施加中毒（每秒 30% 攻擊力，4 秒）
 - 機制測試：
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」（25% 機率）：附加中毒：每秒 30% 魔攻（沒有魔攻用物攻）、4 秒，對全部敵人
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W23 `rw_awakening`｜驚蟄
+#### W27 `rw_awakening`｜驚蟄
 
 - 配方（依序）：風語 `r04` → 雷鳴 `r07` → 疾影 `r13`（3 孔）｜適用：手套
 - 測試裝備：`equip 7 100 gloves`（最低品質 創世（`7`））→ 穿上 → `runeword rw_awakening`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +27.3%
-  - 暴擊率 +9.4%
-  - 物理攻擊 +24.8%
+  - 攻擊速度 +70.1%
+  - 暴擊率 +8.3%
+  - 物理攻擊 +20.7%
   - 普通攻擊暴擊時：獲得「攻速」+6%（3 秒，最多 3 層）
 - 機制測試：
   - 觸發「普攻暴擊時」：獲得增益 `aspdUp` 6、3 秒，最多疊 3 層（以真言名稱分開存放，不與同名增益互相刷新）
 - 邊界：疊層增益與其他來源的同名攻速增益分開計算
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W24 `rw_ironoath`｜重甲鐵誓
+#### W28 `rw_ironoath`｜重甲鐵誓
 
 - 配方（依序）：磐石 `r14` → 鋼魄 `r11` → 血誓 `r10`（3 孔）｜適用：護肩
 - 測試裝備：`equip 7 100 shoulder`（最低品質 創世（`7`））→ 穿上 → `runeword rw_ironoath`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +48%
-  - 物理防禦 +33.2%
-  - 物理抗性 +95.8%
+  - 生命值 +20.6%
+  - 物理防禦 +19.3%
+  - 物理抗性 +82.1%
   - 反震 6%
   - 受到傷害時有 20% 機率：對攻擊者造成 50% 物理傷害（內建冷卻 3 秒）
 - 機制測試：
@@ -1914,14 +2042,14 @@ spawn off                      收尾
 - 邊界：反擊傷害冷卻 3 秒；冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W25 `rw_gambler`｜賭徒之戒
+#### W29 `rw_gambler`｜賭徒之戒
 
 - 配方（依序）：微光 `r01` → 疾影 `r13` → 夜幕 `r16` → 鋼魄 `r11`（4 孔）｜適用：戒指
 - 測試裝備：`equip 10 100 ring`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_gambler`
 - 預期（裝備詳情的效果行）：
-  - 幸運值 +519
-  - 暴擊率 +18.8%
-  - 暴擊傷害 +308.3%
+  - 幸運值 +437
+  - 暴擊率 +16.6%
+  - 暴擊傷害 +171.4%
   - 掉寶率 +22.2%
   - 符文掉落率 +7.5%
 - 機制測試：
@@ -1929,27 +2057,27 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
 
-#### W26 `rw_guardian`｜守護者之盾
+#### W30 `rw_guardian`｜守護者之盾
 
 - 配方（依序）：磐石 `r14` → 鋼魄 `r11` → 巖心 `r05` → 曙光 `r15`（4 孔）｜適用：盾牌
 - 測試裝備：`equip 10 100 shield`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_guardian`
 - 預期（裝備詳情的效果行）：
-  - 格擋率 +33%
-  - 格擋減傷 +99.2%
-  - 生命值 +77.4%
+  - 格擋率 +24.8%
+  - 格擋減傷 +33.1%
+  - 生命值 +33.2%
   - 格擋成功時有 40% 機率：對攻擊者造成 100% 物理傷害
 - 機制測試：
   - 觸發「格擋時（先 `statset block 100`）」（40% 機率）：造成 100% 物理傷害（對象：攻擊你的敵人；走完整傷害管線，吃抗性與爆擊）
 - 邊界：只限盾牌（副手欄）
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W27 `rw_arcaneecho`｜奧術迴響
+#### W31 `rw_arcaneecho`｜奧術迴響
 
 - 配方（依序）：靈泉 `r12` → 曙光 `r15` → 靈泉 `r12` → 聖輝 `r09`（4 孔）｜適用：法器、魔法書、水晶球
 - 測試裝備：`equip 10 100 focus`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_arcaneecho`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +99.2%
-  - 法力值 +9.96K
+  - 魔法攻擊 +82.7%
+  - 法力值 +2.53K
   - 冷卻縮減 +4.2%
   - 施放技能時有 20% 機率：所有技能冷卻縮短 0.75 秒
 - 機制測試：
@@ -1957,14 +2085,14 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W28 `rw_tidecall`｜潮汐
+#### W32 `rw_tidecall`｜潮汐
 
 - 配方（依序）：暗影 `r08` → 靈泉 `r12` → 磐石 `r14`（3 孔）｜適用：戒指／項鍊
 - 測試裝備：`equip 7 100 ring`（最低品質 創世（`7`））→ 穿上 → `runeword rw_tidecall`
 - 預期（裝備詳情的效果行）：
-  - 法力恢復/秒 +12
-  - 生命恢復/秒 +105
-  - 魔法攻擊 +33.2%
+  - 法力恢復/秒 +8
+  - 生命恢復/秒 +91
+  - 魔法攻擊 +27.7%
   - 擊殺敵人時回復 1% 最大法力
   - 技能法力消耗 -7.5%
   - 每 8 秒：回復 2% 最大生命，回復 3% 最大法力
@@ -1977,15 +2105,15 @@ spawn off                      收尾
 
 ### 4.3 第 3 級　史詩（14 組）
 
-#### W29 `rw_apocalypse`｜天啟
+#### W33 `rw_apocalypse`｜天啟
 
 - 配方（依序）：血誓 `r10` → 鋼魄 `r11` → 蒼穹 `r21` → 熔岩 `r23`（4 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 10 100 sword1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_apocalypse`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +83.9%
-  - 魔法攻擊 +83.9%
-  - 暴擊傷害 +314%
-  - 對BOSS傷害 +69.8%
+  - 物理攻擊 +70%
+  - 魔法攻擊 +70%
+  - 暴擊傷害 +174.6%
+  - 對BOSS傷害 +35%
   - 造成的所有傷害 +9%
   - 攻擊速度額外乘算 +5%（突破攻速上限）
 - 機制測試：
@@ -1994,15 +2122,15 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；攻速乘區 `rwAttackSpeedMultiplier`（經 `legendaryAttackSpeedMultiplier`）
 
-#### W30 `rw_soulcleaver`｜斷魂
+#### W34 `rw_soulcleaver`｜斷魂
 
 - 配方（依序）：鋼魄 `r11` → 嵐 `r20` → 厚土 `r22`（3 孔）｜適用：雙手武器（只能放在雙手武器）
-- 測試裝備：`equip 6 100 axe2h`（最低品質 神話（`6`），雙手武器）→ 穿上 → `runeword rw_soulcleaver`
+- 測試裝備：`equip 5 100 axe2h`（最低品質 傳說（`5`），雙手武器）→ 穿上 → `runeword rw_soulcleaver`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +45.6%
-  - 暴擊傷害 +170.5%
-  - 對菁英傷害 +28.4%
-  - 物理穿透 +11.4%
+  - 物理攻擊 +29.2%
+  - 暴擊傷害 +72.9%
+  - 對菁英傷害 +10.9%
+  - 物理穿透 +8.3%
   - 對生命低於 30% 的敵人傷害 +30%
   - 普通攻擊命中時有 8% 機率：直接斬殺生命低於 7.5% 的非 BOSS 敵人
 - 機制測試：
@@ -2011,15 +2139,15 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W31 `rw_chainstorm`｜連環雷暴
+#### W35 `rw_chainstorm`｜連環雷暴
 
 - 配方（依序）：雷鳴 `r07` → 疾影 `r13` → 雷鳴 `r07` → 烈陽 `r17`（4 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 10 100 wand1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_chainstorm`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +83.9%
-  - 雷屬性傷害提升 +63.1%
-  - 風屬性傷害提升 +41.9%
-  - 魔法穿透 +28.2%
+  - 魔法攻擊 +70%
+  - 雷屬性傷害提升 +56.1%
+  - 風屬性傷害提升 +37.2%
+  - 魔法穿透 +26.5%
   - 普通攻擊暴擊時有 30% 機率：對所有敵人造成 60% 雷電傷害
   - 施放技能時有 25% 機率：對隨機 3 名敵人造成 50% 雷電傷害
 - 機制測試：
@@ -2028,15 +2156,15 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W32 `rw_timewarden`｜時之守望
+#### W36 `rw_timewarden`｜時之守望
 
 - 配方（依序）：寒月 `r18` → 嵐 `r20` → 寒月 `r18` → 靈泉 `r12`（4 孔）｜適用：法器、魔法書、水晶球
 - 測試裝備：`equip 10 100 focus`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_timewarden`
 - 預期（裝備詳情的效果行）：
   - 冷卻縮減 +7%
-  - 魔法攻擊 +83.9%
-  - 法力恢復/秒 +21
-  - 生命值 +64.9%
+  - 魔法攻擊 +70%
+  - 法力恢復/秒 +14
+  - 生命值 +27.9%
   - 所有技能冷卻時間 -10%（乘算，突破冷卻縮減上限）
   - 擊殺敵人時：所有技能冷卻縮短 0.5 秒
 - 機制測試：
@@ -2045,30 +2173,30 @@ spawn off                      收尾
 - 邊界：高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；冷卻乘區 `rwCooldownFactor`（`js/skills2.js` 冷卻計算）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W33 `rw_lastbreath`｜絕境
+#### W37 `rw_lastbreath`｜絕境
 
 - 配方（依序）：磐石 `r14` → 厚土 `r22` → 寒月 `r18`（3 孔）｜適用：胸甲
 - 測試裝備：`equip 7 100 chest`（最低品質 創世（`7`））→ 穿上 → `runeword rw_lastbreath`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +65.4%
-  - 物理防禦 +48.8%
-  - 魔法防禦 +48.8%
-  - 全局減傷 +250
+  - 生命值 +28.1%
+  - 物理防禦 +28.5%
+  - 魔法防禦 +28.5%
+  - 全局減傷 +123
   - 生命低於 30% 時：無敵 3 秒，回復 15% 最大生命，淨化負面狀態（內建冷卻 90 秒）
 - 機制測試：
   - 觸發「生命低於門檻時」（生命 < 30%、冷卻 90 秒）：無敵 3 秒（狀態列無敵圖示、受擊不扣血）；回復 15% 最大生命（綠字）；淨化身上的負面狀態
 - 邊界：冷卻 90 秒；觸發時連同淨化；冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W34 `rw_swarmhunter`｜群獵
+#### W38 `rw_swarmhunter`｜群獵
 
 - 配方（依序）：疾影 `r13` → 驚蟄 `r19` → 熔岩 `r23` → 夜幕 `r16`（4 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 10 100 sword1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_swarmhunter`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +38.6%
-  - 物理攻擊 +70.2%
-  - 暴擊率 +11.9%
-  - 範圍傷害 +11.7%
+  - 攻擊速度 +99.2%
+  - 物理攻擊 +58.5%
+  - 暴擊率 +10.5%
+  - 範圍傷害 +14%
   - 場上每多一名敵人，傷害 +2.5%（最多計 10 名）
   - 普通攻擊同時對其他所有敵人造成 10% 的傷害
 - 機制測試：
@@ -2077,31 +2205,31 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）
 
-#### W35 `rw_assassin`｜影殺
+#### W39 `rw_assassin`｜影殺
 
 - 配方（依序）：暗影 `r08` → 夜幕 `r16` → 疾影 `r13` → 厚土 `r22`（4 孔）｜適用：單手匕首
 - 測試裝備：`equip 10 100 dagger1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_assassin`
 - 預期（裝備詳情的效果行）：
-  - 暴擊率 +11.9%
-  - 暴擊傷害 +208.4%
-  - 物理攻擊 +55.7%
+  - 暴擊率 +10.5%
+  - 暴擊傷害 +115.9%
+  - 物理攻擊 +46.4%
   - 閃避率 +14%
   - 對生命高於 70% 的敵人傷害 +10%
   - 傳奇特效【旋風之刺】：裝備兩把單手匕首時攻速額外提高 50%；每使用 20 次普攻後打出 3 連擊，每擊造成 120% 物理傷害。
 - 機制測試：
   - 目標生命 > 70% 時傷害 +10%（滿血木樁有、打到 70% 以下消失）
-  - 借用傳奇特效【旋風之刺】`whirlwindStab`：照 L118 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【旋風之刺】`whirlwindStab`：照 L134 的步驟驗證（符文真言專屬）
 - 邊界：主手匕首即可成形，但借用的【旋風之刺】要主副手都是單手匕首才生效
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）
 
-#### W36 `rw_manafountain`｜魔泉
+#### W40 `rw_manafountain`｜魔泉
 
 - 配方（依序）：靈泉 `r12` → 寒月 `r18` → 蒼穹 `r21`（3 孔）｜適用：頭盔、項鍊
 - 測試裝備：`equip 7 100 helmet`（最低品質 創世（`7`））→ 穿上 → `runeword rw_manafountain`
 - 預期（裝備詳情的效果行）：
-  - 法力值 +5.63K
-  - 法力恢復/秒 +14
-  - 魔法攻擊 +35.1%
+  - 法力值 +1.43K
+  - 法力恢復/秒 +9
+  - 魔法攻擊 +29.3%
   - 技能法力消耗 -20%
   - 擊殺敵人時回復 1.5% 最大法力
 - 機制測試：
@@ -2110,14 +2238,14 @@ spawn off                      收尾
 - 邊界：高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；法力乘區 `rwManaCostFactor`（`js/skills.js`、`js/skills2.js` 多處扣法力）；擊殺掛勾 `rwOnKill`（只有野外）
 
-#### W37 `rw_thornedfury`｜荊棘之怒
+#### W41 `rw_thornedfury`｜荊棘之怒
 
 - 配方（依序）：磐石 `r14` → 熔岩 `r23` → 厚土 `r22` → 鋼魄 `r11`（4 孔）｜適用：胸甲、盾牌
 - 測試裝備：`equip 10 100 chest`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_thornedfury`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +113.9%
-  - 物理防禦 +97.6%
-  - 物理抗性 +325.2%
+  - 生命值 +48.9%
+  - 物理防禦 +56.9%
+  - 物理抗性 +278.9%
   - 反震 17.5%
   - 受到傷害時有 25% 機率：對所有敵人造成 75% 物理傷害（內建冷卻 2 秒）
 - 機制測試：
@@ -2126,15 +2254,15 @@ spawn off                      收尾
 - 邊界：冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W38 `rw_bossbane`｜弒王者
+#### W42 `rw_bossbane`｜弒王者
 
 - 配方（依序）：蒼穹 `r21` → 血誓 `r10` → 鋼魄 `r11`（3 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_bossbane`
 - 預期（裝備詳情的效果行）：
-  - 對BOSS傷害 +58.1%
-  - 對菁英傷害 +46.7%
-  - 物理攻擊 +35.1%
-  - 魔法攻擊 +35.1%
+  - 對BOSS傷害 +29.1%
+  - 對菁英傷害 +23.4%
+  - 物理攻擊 +29.3%
+  - 魔法攻擊 +29.3%
   - 對生命高於 70% 的敵人傷害 +20%
   - 場上只有一名敵人時，傷害 +20%
 - 機制測試：
@@ -2143,14 +2271,14 @@ spawn off                      收尾
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）
 
-#### W39 `rw_vitalpact`｜生命契約
+#### W43 `rw_vitalpact`｜生命契約
 
 - 配方（依序）：血誓 `r10` → 暗影 `r08` → 厚土 `r22`（3 孔）｜適用：戒指／項鍊
 - 測試裝備：`equip 7 100 ring`（最低品質 創世（`7`））→ 穿上 → `runeword rw_vitalpact`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +65.4%
-  - 吸血 +35
-  - 生命恢復/秒 +119
+  - 生命值 +28.1%
+  - 吸血 +51
+  - 生命恢復/秒 +103
   - 擊殺敵人時回復 3% 最大生命
   - 生命高於 90% 時，傷害 +12.5%
 - 機制測試：
@@ -2159,44 +2287,44 @@ spawn off                      收尾
 - 邊界：高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；擊殺掛勾 `rwOnKill`（只有野外）
 
-#### W40 `rw_shieldwall`｜護盾牆
+#### W44 `rw_shieldwall`｜護盾牆
 
 - 配方（依序）：蒼穹 `r21` → 磐石 `r14` → 蒼穹 `r21` → 厚土 `r22`（4 孔）｜適用：胸甲、護肩、頭盔
 - 測試裝備：`equip 10 100 chest`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_shieldwall`
 - 預期（裝備詳情的效果行）：
-  - 護盾效率 +93.3%
-  - 生命值 +97.9%
-  - 全局減傷 +630
+  - 護盾效率 +58.4%
+  - 生命值 +42%
+  - 全局減傷 +309
   - 每 8 秒：獲得相當於 10% 最大生命的護盾（8 秒）
 - 機制測試：
   - 觸發「每隔固定秒數」（每 8 秒）：獲得 10% 最大生命的護盾、8 秒
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W41 `rw_elemental`｜元素之環
+#### W45 `rw_elemental`｜元素之環
 
 - 配方（依序）：霜痕 `r03` → 烈陽 `r17` → 嵐 `r20`（3 孔）｜適用：戒指
 - 測試裝備：`equip 7 100 ring`（最低品質 創世（`7`））→ 穿上 → `runeword rw_elemental`
 - 預期（裝備詳情的效果行）：
-  - 火屬性傷害提升 +18.9%
-  - 冰屬性傷害提升 +18.9%
-  - 雷屬性傷害提升 +18.9%
-  - 風屬性傷害提升 +18.9%
-  - 毒屬性傷害提升 +18.9%
+  - 火屬性傷害提升 +16.8%
+  - 冰屬性傷害提升 +16.8%
+  - 雷屬性傷害提升 +16.8%
+  - 風屬性傷害提升 +16.8%
+  - 毒屬性傷害提升 +16.8%
   - 造成的所有傷害 +5%
 - 機制測試：
   - 所有輸出傷害 ×(1+5%)：普攻、技能、觸發傷害、持續傷害一起變化
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）
 
-#### W42 `rw_blitz`｜閃擊
+#### W46 `rw_blitz`｜閃擊
 
 - 配方（依序）：疾影 `r13` → 驚蟄 `r19` → 風語 `r04`（3 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_blitz`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +30.9%
-  - 暴擊率 +11.9%
-  - 命中率 +17.4%
+  - 攻擊速度 +79.3%
+  - 暴擊率 +10.5%
+  - 命中率 +13.9%
   - 攻擊速度額外乘算 +7.5%（突破攻速上限）
   - 每 6 次普通攻擊命中：免費施放一個隨機的已裝配技能
 - 機制測試：
@@ -2207,53 +2335,53 @@ spawn off                      收尾
 
 ### 4.4 第 4 級　傳說（23 組）
 
-#### W43 `rw_quake`｜地裂
+#### W47 `rw_quake`｜地裂
 
 - 配方（依序）：巖心 `r05` → 磐石 `r14` → 厚土 `r22` → 雷霆 `r25` → 星辰 `r27`（5 孔）｜適用：雙手武器（只能放在雙手武器）
 - 測試裝備：`equip 10 100 axe2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_quake`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +91.5%
-  - 對菁英傷害 +57.1%
-  - 物理穿透 +28.2%
-  - 暴擊傷害 +256.9%
+  - 物理攻擊 +76.3%
+  - 對菁英傷害 +28.6%
+  - 物理穿透 +26.5%
+  - 暴擊傷害 +142.8%
   - 對生命高於 70% 的敵人傷害 +15%
   - 普通攻擊命中時有 8% 機率：對所有敵人造成 110% 物理傷害
   - 傳奇特效【大地之心】：當你的生命護盾降至 0 時獲得無敵 3 秒；此效果每 60 秒只能觸發 1 次。
 - 機制測試：
   - 目標生命 > 70% 時傷害 +15%（滿血木樁有、打到 70% 以下消失）
   - 觸發「普攻命中時」（8% 機率）：造成 110% 物理傷害（對象：全部敵人；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【大地之心】`rockEarthHeart`：照 L060 的步驟驗證（技能傳奇，需裝配 岩甲術）
+  - 借用傳奇特效【大地之心】`rockEarthHeart`：照 L071 的步驟驗證（技能傳奇，需裝配 岩甲術）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W44 `rw_galeeye`｜風暴之眼
+#### W48 `rw_galeeye`｜風暴之眼
 
 - 配方（依序）：風語 `r04` → 驚蟄 `r19` → 嵐 `r20` → 虛空 `r26` → 命運 `r28`（5 孔）｜適用：雙手武器（只能放在雙手武器）
 - 測試裝備：`equip 10 100 axe2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_galeeye`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +56.7%
-  - 暴擊率 +22.7%
-  - 物理攻擊 +80.1%
-  - 範圍傷害 +12%
+  - 攻擊速度 +145.6%
+  - 暴擊率 +20%
+  - 物理攻擊 +66.8%
+  - 範圍傷害 +14.4%
   - 攻擊速度額外乘算 +9%（突破攻速上限）
   - 普通攻擊暴擊時：獲得「攻速」+6%（4 秒，最多 4 層）
   - 傳奇特效【風起雷落】：風系與雷系傷害加成較高者，可額外獲得較低者 25% 的屬性傷害加成。
 - 機制測試：
   - 攻速乘算 ×(1+9%)，可突破攻速上限：先 `maxstats`，鑲入後面板攻速仍上升
   - 觸發「普攻暴擊時」：獲得增益 `aspdUp` 6、4 秒，最多疊 4 層（以真言名稱分開存放，不與同名增益互相刷新）
-  - 借用傳奇特效【風起雷落】`stormAndThunder`：照 L128 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【風起雷落】`stormAndThunder`：照 L144 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；攻速乘區 `rwAttackSpeedMultiplier`（經 `legendaryAttackSpeedMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W45 `rw_bloodrite`｜血祭
+#### W49 `rw_bloodrite`｜血祭
 
 - 配方（依序）：血誓 `r10` → 暗影 `r08` → 厚土 `r22` → 冰魄 `r24` → 虛空 `r26`（5 孔）｜適用：雙手武器（只能放在雙手武器）
 - 測試裝備：`equip 10 100 axe2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_bloodrite`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +103%
-  - 吸血 +64
-  - 暴擊傷害 +385.3%
-  - 生命值 +80.1%
+  - 物理攻擊 +85.9%
+  - 吸血 +94
+  - 暴擊傷害 +214.3%
+  - 生命值 +34.4%
   - 擊殺敵人時回復 4% 最大生命
   - 生命低於 35% 時，傷害 +30%
   - 造成的所有傷害 +15%
@@ -2262,34 +2390,34 @@ spawn off                      收尾
   - 野外每擊殺 1 隻回復 4% 最大生命（高塔沒有擊殺事件）
   - 自身生命 ≤ 35% 時傷害 +30%
   - 所有輸出傷害 ×(1+15%)：普攻、技能、觸發傷害、持續傷害一起變化
-  - 借用傳奇特效【毒血祭】`bloodVenomRite`：照 L022 的步驟驗證（技能傳奇，需裝配 血刃斬）
+  - 借用傳奇特效【毒血祭】`bloodVenomRite`：照 L033 的步驟驗證（技能傳奇，需裝配 血刃斬）
 - 邊界：借用的【毒血祭】需裝配血刃斬才有感；高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；擊殺掛勾 `rwOnKill`（只有野外）
 
-#### W46 `rw_reincarnation`｜輪迴
+#### W50 `rw_reincarnation`｜輪迴
 
 - 配方（依序）：命運 `r28` → 輪迴 `r29` → 永恆 `r30` → 創生 `r32`（4 孔）｜適用：胸甲
 - 測試裝備：`equip 10 100 chest`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_reincarnation`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +106.8%
-  - 物理防禦 +91.5%
-  - 魔法防禦 +91.5%
+  - 生命值 +45.8%
+  - 物理防禦 +53.4%
+  - 魔法防禦 +53.4%
   - 死亡時以 30% 生命復活並淨化，無敵 3 秒，所有技能冷卻重置，之後 10 秒內傷害 +30%，冷卻 180 秒
   - 傳奇特效【堅韌誓言】：反擊 200 次後獲得無敵狀態，持續 3 秒。
 - 機制測試：
   - 致死時復活：生命 30%、法力回滿、淨化、無敵 3 秒、全傷害 +30% 10 秒、所有冷卻重置；冷卻 180 秒，**進出高塔不重置**；野外與封魔塔都要測（塔戰致死不判負）
-  - 借用傳奇特效【堅韌誓言】`counterOath`：照 L031 的步驟驗證（技能傳奇，需裝配 反擊）
+  - 借用傳奇特效【堅韌誓言】`counterOath`：照 L042 的步驟驗證（技能傳奇，需裝配 反擊）
 - 邊界：借用的【堅韌誓言】需裝配反擊；復活冷卻跨戰鬥保留
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；死亡攔截 `rwTryRevive`（野外 `js/combat.js`、高塔 `js/tower.js` 兩個入口）
 
-#### W47 `rw_timeloop`｜時之沙
+#### W51 `rw_timeloop`｜時之沙
 
 - 配方（依序）：虛空 `r26` → 輪迴 `r29` → 永恆 `r30`（3 孔）｜適用：項鍊
 - 測試裝備：`equip 7 100 amulet`（最低品質 創世（`7`））→ 穿上 → `runeword rw_timeloop`
 - 預期（裝備詳情的效果行）：
   - 冷卻縮減 +3.6%
-  - 法力恢復/秒 +14
-  - 魔法攻擊 +34.3%
+  - 法力恢復/秒 +10
+  - 魔法攻擊 +28.6%
   - 所有技能冷卻時間 -22.5%（乘算，突破冷卻縮減上限）
   - 最大生命 -20%（乘算，代價）
   - 施放技能時有 25% 機率：免費再施放一次剛施放的技能
@@ -2298,19 +2426,19 @@ spawn off                      收尾
   - 技能冷卻 ×(1−22.5%)，可突破冷卻縮減上限；多組相加，最低 ×0.2
   - 最大生命 -20%（屬性面板；代價，不隨稀有度放大）
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」（25% 機率）：免費再施放一次剛放的技能（不扣法力、不再觸發施放事件）
-  - 借用傳奇特效【天譴之誓】`heavenlyVow`：照 L126 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【天譴之誓】`heavenlyVow`：照 L142 的步驟驗證（符文真言專屬）
 - 邊界：借用的【天譴之誓】與自身的重施放可能在同一次施放後連續出現；免費施放不再觸發施放事件（巢狀上限 3），不得無限連鎖
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；冷卻乘區 `rwCooldownFactor`（`js/skills2.js` 冷卻計算）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W48 `rw_bloodmoon`｜血月
+#### W52 `rw_bloodmoon`｜血月
 
 - 配方（依序）：夜幕 `r16` → 熔岩 `r23` → 雷霆 `r25` → 命運 `r28`（4 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 10 100 sword1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_bloodmoon`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +68.7%
-  - 魔法攻擊 +68.7%
-  - 暴擊傷害 +256.9%
-  - 吸血 +29
+  - 物理攻擊 +57.3%
+  - 魔法攻擊 +57.3%
+  - 暴擊傷害 +142.8%
+  - 吸血 +42
   - 造成的所有傷害 +30%
   - 代價：每秒損失 2% 最大生命（不會致死）
   - 擊殺敵人時回復 4% 最大生命
@@ -2321,18 +2449,18 @@ spawn off                      收尾
   - 每秒損失最大生命的 2%，不會因此死亡（最低 1）；倒地、復甦期間暫停；`HP_lock` 時不扣
   - 野外每擊殺 1 隻回復 4% 最大生命（高塔沒有擊殺事件）
   - 最大生命 -30%（屬性面板；代價，不隨稀有度放大）
-  - 借用傳奇特效【末日預言者】`doomProphet`：照 L119 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【末日預言者】`doomProphet`：照 L135 的步驟驗證（符文真言專屬）
 - 邊界：高塔無擊殺事件
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；擊殺掛勾 `rwOnKill`（只有野外）；每 tick 自損在 `rwTick`
 
-#### W49 `rw_arsenal`｜武庫
+#### W53 `rw_arsenal`｜武庫
 
 - 配方（依序）：嵐 `r20` → 虛空 `r26` → 星辰 `r27`（3 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_arsenal`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +18.9%
-  - 物理攻擊 +34.3%
-  - 魔法攻擊 +34.3%
+  - 攻擊速度 +48.5%
+  - 物理攻擊 +28.6%
+  - 魔法攻擊 +28.6%
   - 技能傷害 +20%
   - 每 4 次普通攻擊命中：免費施放一個隨機的已裝配技能
   - 施放技能時有 15% 機率：免費再施放一次剛施放的技能
@@ -2341,18 +2469,18 @@ spawn off                      收尾
   - 技能傷害 +20%（乘算），普攻不變
   - 觸發「普攻命中時」（每第 4 次）：免費施放 1 個技能列上可施放的主動新版技能（技能列沒有主動技能時不作用）
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」（15% 機率）：免費再施放一次剛放的技能（不扣法力、不再觸發施放事件）
-  - 借用傳奇特效【分裂者】`knifeSplitter`：照 L002 的步驟驗證（技能傳奇，需裝配 飛刀）
+  - 借用傳奇特效【分裂者】`knifeSplitter`：照 L013 的步驟驗證（技能傳奇，需裝配 飛刀）
 - 邊界：借用的【分裂者】需裝配飛刀；每 4 下普攻免費施放與施放時 15% 重施放可能同時出現；免費施放不再觸發施放事件（巢狀上限 3），不得無限連鎖
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W50 `rw_thunderemperor`｜雷帝
+#### W54 `rw_thunderemperor`｜雷帝
 
 - 配方（依序）：雷霆 `r25` → 雷鳴 `r07` → 虛空 `r26` → 創生 `r32`（4 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 10 100 wand1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_thunderemperor`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +68.7%
-  - 雷屬性傷害提升 +60.2%
-  - 暴擊率 +13%
+  - 魔法攻擊 +57.3%
+  - 雷屬性傷害提升 +53.6%
+  - 暴擊率 +11.4%
   - 對暈眩或緩速中的敵人傷害 +5%
   - 每 3 秒：對隨機 3 名敵人造成 60% 雷電傷害
   - 普通攻擊暴擊時：所有敵人暈眩 1 秒
@@ -2361,18 +2489,18 @@ spawn off                      收尾
   - 目標暈眩或緩速中時傷害 +5%
   - 觸發「每隔固定秒數」（每 3 秒）：造成 60% 雷屬性傷害（對象：隨機 3 個；走完整傷害管線，吃抗性與爆擊）
   - 觸發「普攻暴擊時」：暈眩全部敵人 1 秒（BOSS 控制免疫照規則；搭配【崩山裂地者】會延長）
-  - 借用傳奇特效【雷霆之震】`thunderShock`：照 L122 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【雷霆之震】`thunderShock`：照 L138 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W51 `rw_lonewolf`｜孤狼
+#### W55 `rw_lonewolf`｜孤狼
 
 - 配方（依序）：蒼穹 `r21` → 雷霆 `r25` → 星辰 `r27`（3 孔）｜適用：主手／雙手武器
 - 測試裝備：`equip 7 100 sword1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_lonewolf`
 - 預期（裝備詳情的效果行）：
-  - 暴擊傷害 +149.9%
-  - 物理攻擊 +34.3%
-  - 對BOSS傷害 +33.3%
+  - 暴擊傷害 +83.3%
+  - 物理攻擊 +28.6%
+  - 對BOSS傷害 +16.7%
   - 場上只有一名敵人時，傷害 +40%
   - 對生命高於 70% 的敵人傷害 +20%
   - 所有技能冷卻時間 -7.5%（乘算，突破冷卻縮減上限）
@@ -2381,54 +2509,54 @@ spawn off                      收尾
   - 場上只剩 1 隻敵人時傷害 +40%（`spawn 1 boss 1000` 有、`spawn 8` 沒有；高塔 BOSS 戰恆成立）
   - 目標生命 > 70% 時傷害 +20%（滿血木樁有、打到 70% 以下消失）
   - 技能冷卻 ×(1−7.5%)，可突破冷卻縮減上限；多組相加，最低 ×0.2
-  - 借用傳奇特效【貫日之刺】`sunpiercerLance`：照 L008 的步驟驗證（技能傳奇，需裝配 突刺）
+  - 借用傳奇特效【貫日之刺】`sunpiercerLance`：照 L019 的步驟驗證（技能傳奇，需裝配 突刺）
 - 邊界：借用的【貫日之刺】需裝配突刺
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；冷卻乘區 `rwCooldownFactor`（`js/skills2.js` 冷卻計算）
 
-#### W52 `rw_starfall`｜星墜
+#### W56 `rw_starfall`｜星墜
 
 - 配方（依序）：虛空 `r26` → 冰魄 `r24` → 星辰 `r27` → 輪迴 `r29`（4 孔）｜適用：雙手法杖（只能放在雙手武器）
 - 測試裝備：`equip 7 100 staff2h`（最低品質 創世（`7`），雙手武器）→ 穿上 → `runeword rw_starfall`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +40.1%
-  - 火屬性傷害提升 +21.5%
-  - 冰屬性傷害提升 +21.5%
-  - 魔法穿透 +14.1%
+  - 魔法攻擊 +33.4%
+  - 火屬性傷害提升 +19.1%
+  - 冰屬性傷害提升 +19.1%
+  - 魔法穿透 +13.2%
   - 每 3 秒：對隨機 5 名敵人造成 75% 隨機元素傷害
   - 傳奇特效【神落天殞】：隕石類技能傷害 +25%。
 - 機制測試：
   - 觸發「每隔固定秒數」（每 3 秒）：造成 75% 隨機屬性傷害（對象：隨機 5 個；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【神落天殞】`godfallMeteor`：照 L127 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【神落天殞】`godfallMeteor`：照 L143 的步驟驗證（符文真言專屬）
 - 邊界：只限雙手法杖
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W53 `rw_chaoslord`｜混沌之主
+#### W57 `rw_chaoslord`｜混沌之主
 
 - 配方（依序）：虛空 `r26` → 永恆 `r30` → 混沌 `r31`（3 孔）｜適用：戒指／項鍊
 - 測試裝備：`equip 7 100 ring`（最低品質 創世（`7`））→ 穿上 → `runeword rw_chaoslord`
 - 預期（裝備詳情的效果行）：
-  - 全屬性抗性 +94.5%
-  - 幸運值 +240
-  - 暴擊率 +9.7%
+  - 全屬性抗性 +77.4%
+  - 幸運值 +202
+  - 暴擊率 +8.6%
   - 技能傷害 +12.5%
   - 施放技能時：隨機獲得一種增益（攻擊／攻速／爆傷／防禦／閃避／所有傷害，8 秒）
   - 傳奇特效【腐化】：在泥沼術範圍內所有受到控場的敵人，受到的傷害 +20%。
 - 機制測試：
   - 技能傷害 +12.5%（乘算），普攻不變
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」：從 6 種增益隨機獲得 1 種、8 秒（atkUp 25／aspdUp 25／critDmgUp 60／defUp 40／evasionUp 30／allDmgUp 20）
-  - 借用傳奇特效【腐化】`mireCorrupt`：照 L063 的步驟驗證（技能傳奇，需裝配 泥沼術）
+  - 借用傳奇特效【腐化】`mireCorrupt`：照 L074 的步驟驗證（技能傳奇，需裝配 泥沼術）
 - 邊界：借用的【腐化】需裝配泥沼術；每次施放都換一個隨機增益
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W54 `rw_dragonslayer`｜屠龍者
+#### W58 `rw_dragonslayer`｜屠龍者
 
 - 配方（依序）：星辰 `r27` → 永恆 `r30` → 混沌 `r31`（3 孔）｜適用：雙手武器（只能放在雙手武器）
-- 測試裝備：`equip 6 100 axe2h`（最低品質 神話（`6`），雙手武器）→ 穿上 → `runeword rw_dragonslayer`
+- 測試裝備：`equip 5 100 axe2h`（最低品質 傳說（`5`），雙手武器）→ 穿上 → `runeword rw_dragonslayer`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +23.2%
-  - 對BOSS傷害 +38.7%
-  - 暴擊傷害 +87%
-  - 物理穿透 +15.3%
+  - 物理攻擊 +14.9%
+  - 對BOSS傷害 +14.9%
+  - 暴擊傷害 +37.2%
+  - 物理穿透 +11%
   - 對生命高於 70% 的敵人傷害 +25%
   - 造成的所有傷害 +12.5%
   - 普通攻擊暴擊時有 20% 機率：對目標造成 125% 物理傷害
@@ -2437,18 +2565,18 @@ spawn off                      收尾
   - 目標生命 > 70% 時傷害 +25%（滿血木樁有、打到 70% 以下消失）
   - 所有輸出傷害 ×(1+12.5%)：普攻、技能、觸發傷害、持續傷害一起變化
   - 觸發「普攻暴擊時」（20% 機率）：造成 125% 物理傷害（對象：當前目標；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【斬殺】`galeExecute`：照 L017 的步驟驗證（技能傳奇，需裝配 疾風迅雷）
+  - 借用傳奇特效【斬殺】`galeExecute`：照 L028 的步驟驗證（技能傳奇，需裝配 疾風迅雷）
 - 邊界：借用的【斬殺】需裝配疾風迅雷
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W55 `rw_immortalbody`｜不朽之軀
+#### W59 `rw_immortalbody`｜不朽之軀
 
 - 配方（依序）：永恆 `r30` → 終焉 `r33` → 輪迴 `r29` → 創生 `r32`（4 孔）｜適用：防具
 - 測試裝備：`equip 10 100 chest`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_immortalbody`
 - 預期（裝備詳情的效果行）：
-  - 生命值 +133.4%
-  - 全局減傷 +616
-  - 全屬性抗性 +189%
+  - 生命值 +57.3%
+  - 全局減傷 +302
+  - 全屬性抗性 +154.8%
   - 單次受到的傷害最多只會是最大生命的 15%
   - 造成的所有傷害 -20%
   - 生命低於 40% 時：獲得相當於 20% 最大生命的護盾（6 秒），無敵 2 秒（內建冷卻 60 秒）
@@ -2457,70 +2585,70 @@ spawn off                      收尾
   - 單次受到的傷害不超過最大生命的 15%（用 `elite 1 all 3 1` 高傷敵人驗證；多組時取最嚴格者）
   - 所有輸出傷害 ×(1-20%)（代價）：普攻、技能、觸發傷害、持續傷害一起變化
   - 觸發「生命低於門檻時」（生命 < 40%、冷卻 60 秒）：獲得 20% 最大生命的護盾、6 秒；無敵 2 秒（狀態列無敵圖示、受擊不扣血）
-  - 借用傳奇特效【不屈護衛】`unyieldingGuard`：照 L121 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【不屈護衛】`unyieldingGuard`：照 L137 的步驟驗證（符文真言專屬）
 - 邊界：單次傷害上限 15% 與低血護盾＋無敵可同時發生；冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；單次受傷上限經 `rwMaxHitPct` 進 `resolveHit`；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W56 `rw_legion`｜萬軍
+#### W60 `rw_legion`｜萬軍
 
 - 配方（依序）：嵐 `r20` → 虛空 `r26` → 命運 `r28` → 永恆 `r30`（4 孔）｜適用：雙手大劍、雙手斧（只能放在雙手武器）
 - 測試裝備：`equip 7 100 greatsword2h`（最低品質 創世（`7`），雙手武器）→ 穿上 → `runeword rw_legion`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +34.3%
-  - 攻擊速度 +18.9%
-  - 範圍傷害 +4.8%
+  - 物理攻擊 +28.6%
+  - 攻擊速度 +48.5%
+  - 範圍傷害 +5.7%
   - 普通攻擊同時對其他所有敵人造成 25% 的傷害
   - 場上每多一名敵人，傷害 +3%（最多計 10 名）
   - 傳奇特效【狂暴血斧】：擊殺敵人時獲得「狂暴」：攻速與攻擊提高 3%，持續 6 秒，最多疊加 20 層。
 - 機制測試：
   - 普攻命中時，對**其他所有**敵人造成該次普攻傷害 25% 的直接傷害（不再走防禦，來源「符文真言·擴散」）
   - 每多 1 隻敵人傷害 +3%，最多算 10 隻（+30%）
-  - 借用傳奇特效【狂暴血斧】`berserkBloodAxe`：照 L120 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【狂暴血斧】`berserkBloodAxe`：照 L136 的步驟驗證（符文真言專屬）
 - 邊界：只限雙手大劍／雙手斧
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）
 
-#### W57 `rw_bladedancer`｜劍舞者
+#### W61 `rw_bladedancer`｜劍舞者
 
 - 配方（依序）：驚蟄 `r19` → 冰魄 `r24` → 虛空 `r26`（3 孔）｜適用：雙手武器（只能放在雙手武器）
-- 測試裝備：`equip 6 100 axe2h`（最低品質 神話（`6`），雙手武器）→ 穿上 → `runeword rw_bladedancer`
+- 測試裝備：`equip 5 100 axe2h`（最低品質 傳說（`5`），雙手武器）→ 穿上 → `runeword rw_bladedancer`
 - 預期（裝備詳情的效果行）：
-  - 攻擊速度 +15.4%
-  - 暴擊率 +7.9%
-  - 物理攻擊 +27.9%
+  - 攻擊速度 +30.3%
+  - 暴擊率 +5.4%
+  - 物理攻擊 +17.9%
   - 攻擊速度額外乘算 +7.5%（突破攻速上限）
   - 傳奇特效【影襲追蹤者】：每隔 12 秒自動向敵人射出 3 枚飛刀，每枚造成 150% 物理傷害；飛刀技能傷害 +25%。
 - 機制測試：
   - 攻速乘算 ×(1+7.5%)，可突破攻速上限：先 `maxstats`，鑲入後面板攻速仍上升
-  - 借用傳奇特效【影襲追蹤者】`shadowTracker`：照 L117 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【影襲追蹤者】`shadowTracker`：照 L133 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；攻速乘區 `rwAttackSpeedMultiplier`（經 `legendaryAttackSpeedMultiplier`）
 
-#### W58 `rw_voidwalker`｜虛空行者
+#### W62 `rw_voidwalker`｜虛空行者
 
 - 配方（依序）：虛空 `r26` → 命運 `r28` → 輪迴 `r29`（3 孔）｜適用：靴子
 - 測試裝備：`equip 7 100 boots`（最低品質 創世（`7`））→ 穿上 → `runeword rw_voidwalker`
 - 預期（裝備詳情的效果行）：
   - 閃避率 +22.9%
-  - 命中率 +28.6%
-  - 生命值 +40%
+  - 命中率 +22.9%
+  - 生命值 +17.2%
   - 造成的所有傷害 +12.5%
   - 受到傷害時有 30% 機率：無敵 1.5 秒，對所有敵人造成 75% 暗影傷害（內建冷卻 4 秒）
   - 傳奇特效【斷空刃】：暴風真空刃每個方向改為連續射出 3 道風刃，且風刃傷害額外 +30%。
 - 機制測試：
   - 所有輸出傷害 ×(1+12.5%)：普攻、技能、觸發傷害、持續傷害一起變化
   - 觸發「受到生命傷害時」（30% 機率、冷卻 4 秒）：無敵 1.5 秒（狀態列無敵圖示、受擊不扣血）；造成 75% 暗屬性傷害（對象：全部敵人；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【斷空刃】`windbladeVoidCut`：照 L105 的步驟驗證（技能傳奇，需裝配 風刃）
+  - 借用傳奇特效【斷空刃】`windbladeVoidCut`：照 L116 的步驟驗證（技能傳奇，需裝配 風刃）
 - 邊界：借用的【斷空刃】需裝配風刃（第 7 階）；冷卻內不再觸發
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W59 `rw_genesis`｜創世紀
+#### W63 `rw_genesis`｜創世紀
 
 - 配方（依序）：永恆 `r30` → 混沌 `r31` → 創生 `r32` → 終焉 `r33`（4 孔）｜適用：任何裝備
 - 測試裝備：`equip 10 100 sword1h`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_genesis`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +68.7%
-  - 魔法攻擊 +68.7%
-  - 全屬性傷害提升 +25.8%
+  - 物理攻擊 +57.3%
+  - 魔法攻擊 +57.3%
+  - 全屬性傷害提升 +23%
   - 造成的所有傷害 +25%
   - 所有技能冷卻時間 -10%（乘算，突破冷卻縮減上限）
   - 攻擊速度額外乘算 +7.5%（突破攻速上限）
@@ -2531,19 +2659,19 @@ spawn off                      收尾
   - 技能冷卻 ×(1−10%)，可突破冷卻縮減上限；多組相加，最低 ×0.2
   - 攻速乘算 ×(1+7.5%)，可突破攻速上限：先 `maxstats`，鑲入後面板攻速仍上升
   - 技能法力消耗 ×(1−15%)（看法力條扣量；技能列顯示仍是基礎值，已知限制）
-  - 借用傳奇特效【元素之心】`elementHeart`：照 L129 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【元素之心】`elementHeart`：照 L145 的步驟驗證（符文真言專屬）
 - 邊界：適用任何裝備；元素抗性減半是代價
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；攻速乘區 `rwAttackSpeedMultiplier`（經 `legendaryAttackSpeedMultiplier`）；冷卻乘區 `rwCooldownFactor`（`js/skills2.js` 冷卻計算）；法力乘區 `rwManaCostFactor`（`js/skills.js`、`js/skills2.js` 多處扣法力）
 
-#### W60 `rw_worldend`｜滅世
+#### W64 `rw_worldend`｜滅世
 
 - 配方（依序）：熔岩 `r23` → 虛空 `r26` → 命運 `r28` → 永恆 `r30` → 混沌 `r31`（5 孔）｜適用：雙手武器（只能放在雙手武器）
 - 測試裝備：`equip 10 100 axe2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_worldend`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +80.1%
-  - 暴擊傷害 +299.7%
-  - 對BOSS傷害 +66.7%
-  - 範圍傷害 +9.6%
+  - 物理攻擊 +66.8%
+  - 暴擊傷害 +166.7%
+  - 對BOSS傷害 +33.4%
+  - 範圍傷害 +11.5%
   - 造成的所有傷害 +9%
   - 普通攻擊同時對其他所有敵人造成 7.5% 的傷害
   - 普通攻擊暴擊時有 10% 機率：對所有敵人造成 125% 物理傷害
@@ -2552,20 +2680,20 @@ spawn off                      收尾
   - 所有輸出傷害 ×(1+9%)：普攻、技能、觸發傷害、持續傷害一起變化
   - 普攻命中時，對**其他所有**敵人造成該次普攻傷害 7.5% 的直接傷害（不再走防禦，來源「符文真言·擴散」）
   - 觸發「普攻暴擊時」（10% 機率）：造成 125% 物理傷害（對象：全部敵人；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【亡者時間】`deadTime`：照 L130 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【亡者時間】`deadTime`：照 L146 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W61 `rw_stargate`｜星門
+#### W65 `rw_stargate`｜星門
 
 - 配方（依序）：嵐 `r20` → 雷霆 `r25` → 星辰 `r27` → 輪迴 `r29` → 永恆 `r30`（5 孔）｜適用：雙手法杖（只能放在雙手武器）
 - 測試裝備：`equip 10 100 staff2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_stargate`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +114.4%
-  - 雷屬性傷害提升 +43%
-  - 風屬性傷害提升 +43%
+  - 魔法攻擊 +95.4%
+  - 雷屬性傷害提升 +38.3%
+  - 風屬性傷害提升 +38.3%
   - 冷卻縮減 +5%
-  - 魔法穿透 +28.2%
+  - 魔法穿透 +26.5%
   - 所有技能冷卻時間 -12.5%（乘算，突破冷卻縮減上限）
   - 技能傷害 +20%
   - 施放技能時有 20% 機率：免費再施放一次剛施放的技能
@@ -2574,19 +2702,19 @@ spawn off                      收尾
   - 技能冷卻 ×(1−12.5%)，可突破冷卻縮減上限；多組相加，最低 ×0.2
   - 技能傷害 +20%（乘算），普攻不變
   - 觸發「施放技能時（免費施放不再觸發，不會無限連鎖）」（20% 機率）：免費再施放一次剛放的技能（不扣法力、不再觸發施放事件）
-  - 借用傳奇特效【雷紋刻印】`thunderMark`：照 L124 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【雷紋刻印】`thunderMark`：照 L140 的步驟驗證（符文真言專屬）
 - 邊界：只限雙手法杖；免費施放不再觸發施放事件（巢狀上限 3），不得無限連鎖
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；冷卻乘區 `rwCooldownFactor`（`js/skills2.js` 冷卻計算）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W62 `rw_divinewrath`｜神罰
+#### W66 `rw_divinewrath`｜神罰
 
 - 配方（依序）：蒼穹 `r21` → 冰魄 `r24` → 輪迴 `r29` → 混沌 `r31` → 終焉 `r33`（5 孔）｜適用：雙手武器（只能放在雙手武器）
 - 測試裝備：`equip 10 100 axe2h`（最低品質 混沌（`10`），雙手武器）→ 穿上 → `runeword rw_divinewrath`
 - 預期（裝備詳情的效果行）：
-  - 物理攻擊 +68.7%
-  - 對BOSS傷害 +95.2%
-  - 聖屬性傷害提升 +51.6%
-  - 暴擊率 +13%
+  - 物理攻擊 +57.3%
+  - 對BOSS傷害 +47.7%
+  - 聖屬性傷害提升 +45.9%
+  - 暴擊率 +11.4%
   - 天罰 10%
   - 對生命高於 70% 的敵人傷害 +20%
   - 普通攻擊暴擊時有 15% 機率：對目標造成 175% 聖光傷害
@@ -2595,17 +2723,17 @@ spawn off                      收尾
   - 目標生命 > 70% 時傷害 +20%（滿血木樁有、打到 70% 以下消失）
   - 被動「天罰」10%：普攻命中有 10% 機率追加 250% 物攻的直接傷害（落雷外觀，來源「天罰」）
   - 觸發「普攻暴擊時」（15% 機率）：造成 175% 聖屬性傷害（對象：當前目標；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【狩獵者】`firehuntHunter`：照 L055 的步驟驗證（技能傳奇，需裝配 火狩）
+  - 借用傳奇特效【狩獵者】`firehuntHunter`：照 L066 的步驟驗證（技能傳奇，需裝配 火狩）
 - 邊界：借用的【狩獵者】需裝配火狩
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W63 `rw_permafrost`｜永凍
+#### W67 `rw_permafrost`｜永凍
 
 - 配方（依序）：寒月 `r18` → 冰魄 `r24` → 永恆 `r30`（3 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 7 100 wand1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_permafrost`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +51.5%
-  - 冰屬性傷害提升 +43%
+  - 魔法攻擊 +42.9%
+  - 冰屬性傷害提升 +38.3%
   - 冷卻縮減 +2.2%
   - 對暈眩或緩速中的敵人傷害 +22.5%
   - 普通攻擊命中時有 15% 機率：目標暈眩 1.5 秒
@@ -2613,19 +2741,19 @@ spawn off                      收尾
 - 機制測試：
   - 目標暈眩或緩速中時傷害 +22.5%
   - 觸發「普攻命中時」（15% 機率）：暈眩目標 1.5 秒（BOSS 控制免疫照規則；搭配【崩山裂地者】會延長）
-  - 借用傳奇特效【崩山裂地者】`mountainSunderer`：照 L116 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【崩山裂地者】`mountainSunderer`：照 L132 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W64 `rw_glacier`｜冰川
+#### W68 `rw_glacier`｜冰川
 
 - 配方（依序）：霜痕 `r03` → 雷霆 `r25` → 命運 `r28`（3 孔）｜適用：施法類武器／副手
 - 測試裝備：`equip 7 100 wand1h`（最低品質 創世（`7`））→ 穿上 → `runeword rw_glacier`
 - 預期（裝備詳情的效果行）：
-  - 魔法攻擊 +40.1%
-  - 冰屬性傷害提升 +25.8%
-  - 暴擊傷害 +128.4%
-  - 對BOSS傷害 +28.6%
+  - 魔法攻擊 +33.4%
+  - 冰屬性傷害提升 +23%
+  - 暴擊傷害 +71.4%
+  - 對BOSS傷害 +14.3%
   - 對生命高於 70% 的敵人傷害 +20%
   - 對暈眩或緩速中的敵人傷害 +10%
   - 普通攻擊暴擊時有 25% 機率：對目標造成 100% 冰霜傷害
@@ -2634,21 +2762,21 @@ spawn off                      收尾
   - 目標生命 > 70% 時傷害 +20%（滿血木樁有、打到 70% 以下消失）
   - 目標暈眩或緩速中時傷害 +10%
   - 觸發「普攻暴擊時」（25% 機率）：造成 100% 冰屬性傷害（對象：當前目標；走完整傷害管線，吃抗性與爆擊）
-  - 借用傳奇特效【冰霜尖刺】`iceSpikeBurst`：照 L125 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【冰霜尖刺】`iceSpikeBurst`：照 L141 的步驟驗證（符文真言專屬）
 - 邊界：見本節開頭的成形邊界
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）；條件式增傷收斂在 `rwOutgoingMultiplier`（併入 `legendaryOutgoingDamageMultiplier`）；觸發引擎 `rwFire`（`every`／`cd`／`chance` 計數存在 `RW_RT.procs`，戰鬥重置清空）
 
-#### W65 `rw_smith`｜鐵匠之魂
+#### W69 `rw_smith`｜鐵匠之魂
 
 - 配方（依序）：餘燼 `r02` → 鋼魄 `r11` → 熔岩 `r23` → 永恆 `r30`（4 孔）｜適用：項鍊
 - 測試裝備：`equip 10 100 amulet`（最低品質 混沌（`10`））→ 穿上 → `runeword rw_smith`
 - 預期（裝備詳情的效果行）：
-  - 寶石鑲嵌效率 +99.2%
-  - 詞條上限率 +58%
+  - 寶石鑲嵌效率 +41.4%
+  - 詞條上限率 +49.8%
   - 強化成功率 +41.4%
   - 傳奇特效【燃燒法則】：燃燒持續傷害每次作用時有 25% 機率將剩餘的作用次數立即用盡，且燃燒傷害提高 30%。
 - 機制測試：
-  - 借用傳奇特效【燃燒法則】`burningLaw`：照 L123 的步驟驗證（符文真言專屬）
+  - 借用傳奇特效【燃燒法則】`burningLaw`：照 L139 的步驟驗證（符文真言專屬）
 - 邊界：沒有屬性條目以外的機制，只有借用的【燃燒法則】
 - 回歸風險：屬性走與詞條同一套公式（`rwStatValue`，不乘雙手倍率）
 
@@ -2668,6 +2796,6 @@ spawn off                      收尾
 `docs/LEGENDARY_RUNEWORD_TEST_REPORT.md`：
 
 1. 環境：分支與 commit、瀏覽器、測試存檔來源、`--check` 結果與第 0 節三種核對的實際數字。
-2. 總表：每個條目一列（L001～L144、W01～W65），欄位＝編號｜key／id｜結果（通過／失敗／無法測／已知 K#）｜觸發樣本數｜截圖檔名｜備註。
+2. 總表：每個條目一列（L001～L151、W01～W69），欄位＝編號｜key／id｜結果（通過／失敗／無法測／已知 K#）｜觸發樣本數｜截圖檔名｜備註。
 3. 失敗明細：編號、重現步驟（含 GM 指令）、預期、實際、截圖、Console 訊息。
 4. 共通檢查 C1～C10 的結果與抽測了哪些條目。

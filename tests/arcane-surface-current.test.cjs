@@ -20,7 +20,12 @@ test('ARCANE-CURRENT 表面電流逐格流動，完整貼合已編輯柱身的�
     rt.update(time - previous); previous = time;
     const body = nodes.find(n => n.spec.assetUrl.endsWith('/cylinder.svg') && n.t?.zIndex === 2).t;
     const current = nodes.find(n => n.spec.assetUrl.endsWith('/surface-current.svg')).t;
-    for (const key of ['x', 'y', 'rotation', 'scaleX', 'scaleY', 'skewX', 'sortY']) assert.equal(current[key], body[key], key);
+    for (const key of ['rotation', 'scaleY', 'skewX']) assert.equal(current[key], body[key], key);
+    assert.ok(current.scaleX > 0 && current.scaleX <= body.scaleX, '電流貼在柱身上、不寬於柱身（使用者調窄過）');
+    /* 使用者在編輯器給電流圖層 position.x 偏移（旋轉軸座標系內），世界座標位移上限＝偏移×軸縮放×播放縮放 */
+    const layer = preset.layers.find(l => l.id === 'surface-current'), axis = preset.layers.find(l => l.id === 'rod-axis');
+    const maxShift = Math.hypot((layer.position || {}).x || 0, (layer.position || {}).y || 0) * Math.max(axis.scale.x, axis.scale.y) * 2 + 1e-9;
+    for (const key of ['x', 'y', 'sortY']) assert.ok(Math.abs(current[key] - body[key]) <= maxShift, key + ' ' + current[key] + ' vs ' + body[key]);
     assert.equal(current.visible, body.visible);
     assert.ok(current.alpha > 0 && current.alpha < body.alpha, 'surface current must remain subtle');
     frames.add(current.frame);

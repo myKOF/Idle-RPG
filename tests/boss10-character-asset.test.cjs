@@ -35,18 +35,21 @@ for (const [baseFloor, material, suffix] of [[10,1,''],[28,2,'_lv2'],[46,3,'_lv3
   assert.deepEqual(rows, csv);
   const id = 'tower_boss_'+baseFloor;
   const row = rows.find(entry => entry[0] === id);
-  assert.equal(row[rows[0].indexOf('NPC名稱')], '熔岩巨人');
+  /* 名稱與戰鬥數值由使用者在 NPC 表調整（如第 28 層改名「冰雪巨人」、第 10 層攻速 3→1.2），只驗與表一致 */
+  const h = rows[0], name = row[h.indexOf('NPC名稱')];
+  assert.ok(name);
   assert.ok(row[rows[0].indexOf('備註')].startsWith('外觀：熔岩巨人'+material+'｜'));
   const source = fs.readFileSync(require.resolve('../js/data.js'), 'utf8');
   const bosses = cfg.evalLiteral(cfg.extractLiteral(source, 'BOSS_LIST').literal);
   const boss = bosses[baseFloor-1];
   assert.deepEqual([boss.id, boss.name, boss.attr, boss.runSpeed, boss.atkSpeed, boss.atkRange],
-    [id, '熔岩巨人', 'dark', 21, 3, 32]);
+    [id, name, 'dark', Number(row[h.indexOf('移動速度(米/秒)')]), Number(row[h.indexOf('攻擊速度(次/秒)')]), Number(row[h.indexOf('攻擊距離(米)')])]);
   assert.deepEqual(boss.skills, { ex: ['e_curse', 'e_manadrain'], rnd: [4,6] });
   assert.equal(boss.model3d.file, modelPath);
   assert.equal(boss.img, 'sprites/boss/boss10_lava'+suffix+'.png');
   assert.deepEqual(Object.values(boss.model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-  for (const floor of [12, 29, 50]) assert.equal(bosses[floor-1].model3d, undefined);
+  /* 其他樓層陸續接入自己的模型；只驗 boss10 模型不會出現在別的樓層 */
+  bosses.forEach((b, i) => { if (![10, 28, 46].includes(i + 1)) assert.ok(!String(b.model3d?.file || '').includes('/boss10'), b.id); });
 
   const formula = fs.readFileSync(require.resolve('../js/formula.js'), 'utf8');
   const lookupSource = formula.match(/^function towerBossDefFor\(floor\) \{[\s\S]*?^\}/m)?.[0];

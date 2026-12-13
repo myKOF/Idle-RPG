@@ -20,13 +20,13 @@ function load(files) {
   return context;
 }
 
-test('十張地圖依圖片順序與100～600有限上限', () => {
+test('十張地圖依圖片順序與有限上限', () => {
   const c = load(['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js', 'js/status.js', 'js/formula.js']);
   assert.deepEqual(JSON.parse(JSON.stringify(c.ZONE_LIST)), [
     'desert', 'Icefield', 'mist_forest', 'lava_mountain', 'swamp', 'thunder_peak', 'undead_mountains',
     'god_battlefield', 'god_chaos', 'god_sanctuary'
   ]);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.ZONE_LIST.map((z) => c.ZONES[z].maxStage))), [100, 150, 200, 250, 300, 350, 400, 450, 500, 600]);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.ZONE_LIST.map((z) => c.ZONES[z].maxStage))), [100, 150, 200, 250, 300, 350, 400, 500, 600, 700]);   // 2026-12 使用者數值平衡後的上限
   assert.equal(c.ZONES.undead_mountains.name, '亡靈山脈');
   for (const key of ['god_battlefield', 'god_chaos', 'god_sanctuary']) assert.equal(c.ZONES[key].reqReincarnation, undefined);
 });
@@ -57,30 +57,34 @@ test('NPC 配置表與地圖權重表可選出亡靈山脈指定 NPC', () => {
 
 test('NPC CSV 集中所有地圖的基本資料，不重複存放公式倍率', () => {
   const lines = fs.readFileSync(path.join(root, 'config/CSV/NPC.csv'), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/);
-  // 10 張圖 × 12 隻 × 4 種類型（normal／elite／elite_adv／boss，2026-10-13 起）＋封魔塔 BOSS 10 列＋標題列。
-  assert.equal(lines.length, 491);
+  // 10 張圖 × 12 隻 × 4 種類型（normal／elite／elite_adv／boss，2026-10-13 起）＋封魔塔 BOSS 列＋標題列。
+  const types = {}; lines.slice(1).forEach((l) => { const t = l.split(',')[3]; types[t] = (types[t] || 0) + 1; });
+  for (const t of ['normal', 'elite', 'elite_adv', 'boss']) assert.equal(types[t], 120, t);
+  assert.ok(types.tower_boss >= 10, '封魔塔 BOSS（2026-12 起 50 列）');
+  assert.equal(lines.length, 1 + 480 + types.tower_boss);
   assert.equal(lines[0].split(',').slice(0, 5).join(','), 'NPC識別碼,NPC名稱,所屬地圖識別碼,類型,屬性');
   assert.ok(lines.some((line) => line.startsWith('desert_1,史萊姆,desert,normal,')));
   assert.ok(lines.some((line) => line.startsWith('god_sanctuary_12,神聖執法官,god_sanctuary,boss,')));
-  assert.ok(lines.some((line) => line.startsWith('tower_boss_1,烈焰魔君,tower,tower_boss,')));
+  assert.ok(lines.some((line) => /^tower_boss_1,[^,]+,tower,tower_boss,/.test(line)));   // 首領名稱隨美術更換（現為骷髏王）
   assert.equal(Object.keys(load(['js/util.js', 'js/strings_data.js', 'js/strings.js', 'js/data.js']).NPC_CONFIG_TABLE).length, 120);
 });
 
 test('地圖表承接場景專屬倍率與所有地圖的分段掉落資料', () => {
   const zones = fs.readFileSync(path.join(root, 'config/CSV/Zones.csv'), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/);
   const drops = fs.readFileSync(path.join(root, 'config/CSV/Zone_Stage_Drops.csv'), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/);
-  assert.ok(zones[0].startsWith('順序,地圖識別碼,地圖名稱,位面,關卡上限,前置地圖識別碼,前置通關關卡,最低轉生次數,生命倍率,攻擊倍率,防禦倍率,攻速倍率,經驗金幣獎勵倍率,'));
+  assert.ok(zones[0].startsWith('順序,地圖識別碼,地圖名稱,BGM,BGM2,位面,關卡上限,前置地圖識別碼,前置通關關卡,最低轉生次數,生命倍率,攻擊倍率,防禦倍率,攻速倍率,經驗金幣獎勵倍率,'));
   /* 期望值＝Zones.csv 目前的設定。場景倍率 2026-08-10 從主參數表撥離到這張表之後，
      這裡是唯一來源；js/data.js 的 ZONES 由 apply_params 依此表回寫。
      測試釘住數值是刻意的（AI_RULES.md 9.1 的例外）：倍率被調整時這條會紅，
      讓「數值改了」變成一個需要有人明確同意的動作。
-     2026-08-11（使用者確認）：荒漠不再是全 1 的基準圖，前兩個倍率調成 0.8。 */
-  assert.match(zones.find((line) => line.includes(',desert,')), /,0\.8,0\.8,1,1,1,/);
-  assert.match(zones.find((line) => line.includes(',undead_mountains,')), /,20,50,10,1\.8,2\.25,/);
-  assert.match(zones.find((line) => line.includes(',god_sanctuary,')), /,500,8000,100,2\.5,24,/);
-  // 使用者2026-11-04來源表包含77筆關卡掉落，另加標題列。
-  assert.equal(drops.length, 78);
-  assert.ok(drops.some((line) => line.startsWith('god_sanctuary,575,600,')));
+     2026-08-11（使用者確認）：荒漠不再是全 1 的基準圖，前兩個倍率調成 0.8。
+     2026-12-11（使用者 16f3e276「數值平衡」等）：重新釘住目前倍率。 */
+  assert.match(zones.find((line) => line.includes(',desert,')), /,0\.4,0\.5,0\.3,1,1\.1,/);
+  assert.match(zones.find((line) => line.includes(',undead_mountains,')), /,200,200,16,1\.8,1\.5,/);
+  assert.match(zones.find((line) => line.includes(',god_sanctuary,')), /,60000,60000,500,2,3\.4,/);
+  // 使用者2026-11-04來源表包含77筆關卡掉落；2026-12 掉落平衡（5249b51b）細分為229筆，另加標題列。
+  assert.equal(drops.length, 230);
+  assert.ok(drops.some((line) => line.startsWith('god_sanctuary,650,700,')));
 });
 
 test('掉落配置依地圖與關卡區間查表，且支援材料欄位', () => {
@@ -91,7 +95,7 @@ test('掉落配置依地圖與關卡區間查表，且支援材料欄位', () =>
   assert.equal(early.max, 149);
   assert.equal(late.min, 300);
   assert.equal(late.materials.bookRate, 0);
-  assert.equal(c.fieldDropRatesFor(330, 330, 'undead_mountains')[6], 6);
+  assert.equal(c.fieldDropRatesFor(330, 330, 'undead_mountains')[6], 3);   // 2026-12 掉落平衡（5249b51b）
 });
 
 /* 打贏地圖最後一關時 best 會被 maxStage 夾住，光看 best 分不出「打贏最後一關」與

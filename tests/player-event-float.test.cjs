@@ -241,14 +241,15 @@ test('高塔 BOSS 攻擊被玩家閃避時，黃色閃避字顯示在玩家浮�
 });
 
 test('高塔 BOSS 浮層收到 MISS 時，會轉成玩家區黃色閃避字', () => {
-  assert.match(ui, /if \(elId === 'tb-float' && text === 'MISS' && cls === 'miss'\) \{/);
+  /* 高塔 BOSS 浮層改以 isTowerBossFloatId 判斷（Canvas 戰場也走這條），閃避字走 String 表（讀檔時已展開成文字） */
+  assert.match(ui, /if \(text === 'MISS' && cls === 'miss' && isTowerBossFloatId\(elId\)\) \{/);
   assert.match(ui, /elId = 'tp-float';/);
   assert.match(ui, /text = '閃避!';/);
   assert.match(ui, /cls = 'player-event dodge defend';/);
 });
 
 test('高塔 BOSS 敵方閃避 MISS 會節流，避免畫面被連擊 MISS 洗版', () => {
-  assert.match(ui, /if \(elId === 'tb-float' && text === 'MISS' && cls && cls\.indexOf\('enemy-dodge'\) >= 0\) \{/);
+  assert.match(ui, /if \(text === 'MISS' && cls && cls\.indexOf\('enemy-dodge'\) >= 0 && isTowerBossFloatId\(elId\)\) \{/);
   assert.match(ui, /data-last-miss-at/);
   assert.match(ui, /now - lastMissAt < 300/);
 });
@@ -418,7 +419,9 @@ test('敵方區四種傷害樣式獨立，爆擊不改變普攻／技能來源�
   assert.match(combat, /'crit enemy-attack'/);
   // 技能傷害數字一律走 combatDamageFloatClass('enemy-skill', 結算結果)：新版技能 sgHitOne、反擊與潛力技能
   // 傷害數字前不放技能圖示（2026-10-05；tests/float-no-skill-icon.test.cjs 另有逐處檢查），文字就是 s
-  assert.match(skills2, /floatEnemyEvent\(target,\s*floatSel,\s*s,\s*\(typeof combatDamageFloatClass === 'function'\) \? combatDamageFloatClass\('enemy-skill',\s*res\) : 'enemy-skill',\s*res\.dmg,\s*delayMs\)/);
+  /* 技能傷害浮字集中在 sgDamageFloat（直接命中／擴散／反射／反擊共用，另有分組） */
+  assert.match(skills2, /var cls = res && typeof combatDamageFloatClass === 'function' \? combatDamageFloatClass\('enemy-skill', res\) : 'enemy-skill';/);
+  assert.match(skills2, /floatEnemyEvent\(target, floatSel, text, cls, damage, delayMs\);/);
   const classCtx = {};
   vm.runInNewContext(util, classCtx);
   assert.equal(classCtx.combatDamageFloatClass('enemy-skill', { crit: false }), 'dmg enemy-skill');
@@ -519,7 +522,7 @@ test('skill cast summary formats total damage and keeps the doubled lifetime con
   assert.match(renderer, /if \(!S\.ready\)[\s\S]*?queueFloatUntilReady\(ev\)/);
   /* 中間允許有別的開機工作（例如 VFX Preset Runtime 的組裝）；
      這條要驗的是「一就緒就把排隊中的浮字倒出來」，不是那兩行必須相鄰。 */
-  assert.match(renderer, /S\.ready = true;[\s\S]{0,200}?flushPendingFloats\(\);/);
+  assert.match(renderer, /S\.ready = true;[\s\S]{0,600}?flushPendingFloats\(\);/);
   assert.match(skills2, /if \(out\._pendingProjectiles > 0\)[\s\S]*?out\._skillFloatPending/);
   assert.match(skills2, /sgFinishSkillCastFloat\(projectile\.out\)/);
   // 技能名稱字要等技能本體（switch 內各 sgCastXxx）把 out.dmg 累加完才送

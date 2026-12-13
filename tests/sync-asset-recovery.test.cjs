@@ -119,7 +119,7 @@ function codeFixture(f){
  for(const name of ['sync_ai_worktrees.ps1','sync-index-recovery.ps1','sync-asset-recovery.ps1','invoke-sync-with-report.ps1']){const dest=path.join(repo,'tools',name);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(project,'tools',name),dest);}
  fs.copyFileSync(path.join(project,'sync_ai_worktrees.bat'),path.join(repo,'sync_ai_worktrees.bat'));write(repo,'tools/vfx/vfx-library-root.cjs',"console.log(process.env.SYNC_TEST_ASSET_ROOT);\n");write(repo,'.gitignore','logs/\n');git(repo,'add','.');git(repo,'commit','-m','[Codex] test: initial sync fixture');
  for(const name of ['antigravity','claude','codex'])git(repo,'worktree','add','-b','ai/'+name,path.join(f.root,name));git(repo,'init','--bare',remote);git(repo,'remote','add','origin',remote);git(repo,'push','origin','--all');
- return {repo,run(args=[]){return spawnSync('cmd.exe',['/d','/c','sync_ai_worktrees.bat',...args],{cwd:repo,encoding:'utf8',timeout:120000,env:{...process.env,SYNC_AI_NO_PAUSE:'1',SYNC_TEST_ASSET_ROOT:f.asset}});}};
+ return {repo,run(args=[]){return spawnSync('cmd.exe',['/d','/c','.\\sync_ai_worktrees.bat',...args],{cwd:repo,encoding:'utf8',timeout:120000,env:{...process.env,SYNC_AI_NO_PAUSE:'1',SYNC_TEST_ASSET_ROOT:f.asset}});}};
 }
 
 test('actual BAT continues asset and AI sync and includes retained backup paths in Markdown',{skip:!windows},()=>{

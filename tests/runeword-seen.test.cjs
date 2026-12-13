@@ -8,6 +8,10 @@ const { loadRuneEnv, makeItem, fillRunes, rarityForSlots } = require('./helpers/
      ・只增不減：拆掉符文、換掉裝備都不會讓記錄消失
      ・存檔：欄位整理（丟掉未知 id）、記錄功能上線前就已成形的裝備讀檔時補記 */
 const seenIds = (c) => Object.keys(c.G.player.runewordSeen || {}).sort();
+/* 塔解鎖層數由使用者在表上調整（初啼 3→5 層等），依表推導：W[i] = 第 i 個解鎖的符文之語 */
+const towerWords = (c) => Object.values(c.RUNEWORD_BY_ID).filter(w => w.towerUnlockFloor > 0)
+  .sort((a, b) => a.towerUnlockFloor - b.towerUnlockFloor).map(w => ({ id: w.id, floor: w.towerUnlockFloor }));
+const upTo = (c, floor) => towerWords(c).filter(w => w.floor <= floor).map(w => w.id).sort();
 
 test('新遊戲：runewordSeen 是空表', () => {
   const c = loadRuneEnv();
@@ -120,30 +124,31 @@ test('Worker 的 gems 面板快照帶 runewordSeen（主執行緒圖鑑的資料
 
 
 test('塔解鎖：最高已通關層數達標才寫入；重複通關／拆裝不撤銷，僅標資訊不賦予能力', () => {
-  const c = loadRuneEnv();
-  assert.equal(c.rwUnlockTowerWords(2), 0);
-  assert.equal(c.rwUnlockTowerWords(3), 1);
-  assert.deepEqual(seenIds(c), ['rw_firstcry']);
-  assert.equal(c.rwUnlockTowerWords(3), 0);
-  assert.equal(c.rwMarkSeen('rw_firstcry'), false, '塔解鎖後自行成形共用同一筆，不重複增加');
-  assert.equal(c.rwUnlockTowerWords(6), 1);
-  assert.deepEqual(seenIds(c), ['rw_firstcry','rw_nightwatch']);
-  c.RUNEWORD_BY_ID.rw_firstcry.towerUnlockFloor = 100;
-  c.RUNEWORD_BY_ID.rw_frostwhisper.towerUnlockFloor = 0;
-  assert.equal(c.rwUnlockTowerWords(9), 0);
-  assert.equal(c.rwHasSeen('rw_firstcry'), true);
-  assert.equal(c.rwHasSeen('rw_frostwhisper'), false);
+  const c = loadRuneEnv(), W = towerWords(c);
+  assert.ok(W[0].floor < W[1].floor && W[1].floor < W[2].floor, '前三個解鎖層數各不相同');
+  assert.equal(c.rwUnlockTowerWords(W[0].floor - 1), 0);
+  assert.equal(c.rwUnlockTowerWords(W[0].floor), 1);
+  assert.deepEqual(seenIds(c), [W[0].id]);
+  assert.equal(c.rwUnlockTowerWords(W[0].floor), 0);
+  assert.equal(c.rwMarkSeen(W[0].id), false, '塔解鎖後自行成形共用同一筆，不重複增加');
+  assert.equal(c.rwUnlockTowerWords(W[1].floor), 1);
+  assert.deepEqual(seenIds(c), [W[0].id, W[1].id].sort());
+  c.RUNEWORD_BY_ID[W[0].id].towerUnlockFloor = 100;
+  c.RUNEWORD_BY_ID[W[2].id].towerUnlockFloor = 0;
+  assert.equal(c.rwUnlockTowerWords(W[2].floor), 0);
+  assert.equal(c.rwHasSeen(W[0].id), true);
+  assert.equal(c.rwHasSeen(W[2].id), false);
   assert.equal(c.rwActiveWord(makeItem(c)), null);
   assert.equal(c.UI.dirty.gems, true);
   for (const bad of [undefined, NaN, Infinity, -1]) assert.equal(c.rwSeenFromTower({},bad),0);
 });
 
 test('舊存檔：塔進度補記與自行成形聯集；儲存／讀檔保留且門檻變高不撤銷', () => {
-  const c = loadRuneEnv();
-  const raw = { version: 2, player: {level:100, runewordSeen:{rw_viperkiss:1}}, tower:{highest:6}, equipment:{}, inventory:[] };
+  const c = loadRuneEnv(), W = towerWords(c), H = W[1].floor;
+  const raw = { version: 2, player: {level:100, runewordSeen:{rw_viperkiss:1}}, tower:{highest:H}, equipment:{}, inventory:[] };
   const out = c.migrateSave(raw);
-  assert.deepEqual(Object.keys(out.player.runewordSeen).sort(), ['rw_firstcry','rw_nightwatch','rw_viperkiss']);
-  c.RUNEWORD_BY_ID.rw_firstcry.towerUnlockFloor = 300;
+  assert.deepEqual(Object.keys(out.player.runewordSeen).sort(), [...new Set([...upTo(c, H), 'rw_viperkiss'])].sort());
+  c.RUNEWORD_BY_ID[W[0].id].towerUnlockFloor = 300;
   out.tower.highest = 0;
   const again = c.migrateSave(JSON.parse(JSON.stringify(out)));
   assert.deepEqual(Object.keys(again.player.runewordSeen).sort(), Object.keys(out.player.runewordSeen).sort());
@@ -154,6 +159,7 @@ test('實際塔結算：失敗／未過門檻不解鎖，達標勝利立即解�
   c.showTowerResultModal = () => {};
   const end = (floor, win) => {
     c.G.tower.active = true;
+    c.TOWER.showingResult = false;   // 結算有「結果顯示中不重複結算」防護，每場模擬前先關掉結果
     c.TOWER.floor = floor;
     c.TOWER.boss = {hp:win?0:100,maxHp:100,xp:0};
     c.TOWER.player = {hp:100,maxHp:100};
@@ -164,13 +170,14 @@ test('實際塔結算：失敗／未過門檻不解鎖，達標勝利立即解�
     c.endTowerFight(win,win?null:'timeout');
     return c.TOWER.result;
   };
-  end(3,false);
+  const F = towerWords(c)[0];
+  end(F.floor,false);
   assert.deepEqual(seenIds(c), []);
-  end(2,true);
+  end(F.floor-1,true);
   assert.deepEqual(seenIds(c), []);
-  let result=end(3,true);
-  assert.deepEqual(seenIds(c), ['rw_firstcry']);
+  let result=end(F.floor,true);
+  assert.deepEqual(seenIds(c), [F.id]);
   assert.ok(result.rewards.some(s=>s.includes('解鎖符文真言資訊 ×1')));
-  result=end(3,true);
+  result=end(F.floor,true);
   assert.ok(!result.rewards.some(s=>s.includes('解鎖符文真言資訊')));
 });

@@ -128,11 +128,12 @@ test('BPS-5 makeBoss：固定技能、額外 NPC 技能、101 層隨機玩家技
     return { ex: Array.from(bd.skills.ex).length, rnd: Array.from(bd.skills.rnd) };
   };
   const make = (floor) => run(c, 'makeBoss(' + floor + ')');
-  // 第 19 層：固定帶暴雨梨花，其餘照舊（專屬＋4~6 隨機）
+  // 暴雨梨花解鎖的那層：固定帶暴雨梨花，其餘照舊（專屬＋4~6 隨機）。層數讀解鎖設定（使用者調整過，現為 40）
+  const PETAL = Number(run(c, "SKILLS2.knife.ult.filter(function (u) { return u.id === 'petalStorm'; })[0].unlock.tower"));
   for (let i = 0; i < 20; i++) {
-    const b = make(19);
+    const b = make(PETAL);
     assert.ok(b.affixes.indexOf('ps_petalStorm') >= 0);
-    const b0 = base(19);
+    const b0 = base(PETAL);
     const npc = b.affixes.filter((id) => id.indexOf('e_') === 0).length;
     assert.ok(npc >= b0.ex + b0.rnd[0] && npc <= b0.ex + b0.rnd[1], 'NPC 技能數 ' + npc);
   }
@@ -233,7 +234,7 @@ test('BPS-9 環繞體：只送一則軌道事件，圓心指到 BOSS，角速度
   assert.ok(a.orbs >= 2 && a.spinRate !== 0 && isFinite(a.startAng) && a.r > 0 && a.orbR > 0);
   assert.equal(orbit[0].vfx.projectile, c.ELITE_AFFIXES.ps_solarRing.v.proj, '環繞體外觀＝玩家烈陽星環那一列');
   const rt = fs.readFileSync(path.join(root, 'js/vfx-runtime.js'), 'utf8');
-  assert.ok(/orbitCentre\(presetId, centreId\)/.test(rt) && /spec\.area\.centreId/.test(rt), '顯示層認得 area.centreId');
+  assert.ok(/orbitCentre\(presetId, centreId(?:, atFoot)?\)/.test(rt) && /spec\.area\.centreId/.test(rt), '顯示層認得 area.centreId');
 });
 
 test('BPS-10 不屈鬥魂：致命傷保命一次、冷卻內第二次才真的死；天地再造／逆轉乾坤有復活次數', () => {
@@ -314,7 +315,8 @@ test('BPS-13 整場塔戰連跑 60 秒：帶玩家技能的 BOSS 不丟例外、
   c.console = { error: (...a) => c.errors.push(a.map(String).join(' ')), log() {}, warn() {} };
   const logs = [];
   c.blog = (t) => logs.push(String(t));
-  run(c, 'GM_TEST = { god: true }; G.tower.highest = 18; G.player.gold = 1e30; UI = { dirty: {} }; startTowerFight(19);' +
+  const PETAL = Number(run(c, "SKILLS2.knife.ult.filter(function (u) { return u.id === 'petalStorm'; })[0].unlock.tower"));   // 暴雨梨花解鎖層
+  run(c, 'GM_TEST = { god: true }; G.tower.highest = ' + (PETAL - 1) + '; G.player.gold = 1e30; UI = { dirty: {} }; startTowerFight(' + PETAL + ');' +
     'TOWER.boss.hp = TOWER.boss.maxHp = 1e15; TOWER.player.hp = 1e15;');
   assert.ok(c.TOWER.boss.affixes.indexOf('ps_petalStorm') >= 0);
   for (let i = 0; i < 600 && c.G.tower.active && !c.TOWER.showingResult; i++) {
@@ -351,7 +353,7 @@ test('BPS-16 第32層冰霜女皇保留全部NPC技能，整場會自動施放�
     run(c, 'G.tower.highest = 31; G.player.gold = 1e30; UI = { dirty: {} }; startTowerFight(32);' +
       'TOWER.boss.hp = TOWER.boss.maxHp = 1e15; TOWER.player.hp = 1e15;');
     const b = c.TOWER.boss;
-    assert.match(b.name, /冰霜女皇/);
+    assert.ok(b.name.endsWith(c.BOSS_LIST[31].name), b.name);   // 第 32 層 BOSS 名稱由 NPC 表決定（使用者改過）
     assert.ok(b.affixes.includes('ps_thunderFlash'));
     assert.ok(b.affixes.some((id) => id.startsWith('e_')), '保留NPC技能競爭施放時機');
     const original = c.eliteHitPlayer;

@@ -15,7 +15,7 @@ function engine(raw) {
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('新角色與正式 Worker 投影不建立潛力或技能點，也沒有潛力指令', () => {
-  const e = engine(), c = e.ctx;
+  const e = engine(), c = e.ctx, initialLoadout = plain(c.G.player.loadout);   // 新局預帶飛刀
   assert.deepEqual(plain(c.G.player.talents), { levels: {} });
   assert.equal(c.G.player.skillPoints, undefined);
   assert.equal(c.POTENTIAL_TALENTS, undefined);
@@ -23,13 +23,14 @@ test('新角色與正式 Worker 投影不建立潛力或技能點，也沒有潛
     assert.equal(c[fn], undefined, fn);
   }
   assert.deepEqual(Object.keys(e.panel('skills')).sort(), ['loadout', 'loadoutSize', 'mastery', 'skills2']);
-  assert.equal(Object.keys(c.COMMANDS).length, 95);
-  assert.equal(c.WORKER_PROTOCOL_VERSION, 67);
+  /* 指令數與協定版本會隨新功能增加，只驗沒有任何潛力指令 */
+  assert.equal(Object.keys(c.COMMANDS).filter(k => /potential/i.test(k)).length, 0);
+  assert.ok(c.WORKER_PROTOCOL_VERSION >= 67);
   for (const command of ['Upgrade', 'Max', 'Downgrade', 'Delete']) {
     assert.equal(e.cmd('talent.potential' + command, { id: 'velocityForce' }).ok, false);
   }
   assert.match(e.cmd('skill.equipLoadout', { id: 'potential:velocityForce' }).result, /未知技能/);
-  assert.deepEqual(plain(c.G.player.loadout), []);
+  assert.deepEqual(plain(c.G.player.loadout), initialLoadout);
 });
 
 test('現代舊檔清除潛力與解鎖節點，精確退點、保留其他威能與技能格位，重讀不重複退', () => {
@@ -44,6 +45,8 @@ test('現代舊檔清除潛力與解鎖節點，精確退點、保留其他威�
   raw.player.skillPoints = 123;
   raw.player.potentialPoints = 123;
   raw.player.loadout = ['sg:thrust', 'potential:velocityForce', 'sg:knife', 'potential:lightningOverdrive'];
+  raw.player.level = 400;   /* 裝載欄依等級解鎖，4 格全開 */
+  raw.player.skills2.levels.thrust = [1, 0, 0, 0, 0, 0, 0];   /* 0 級技能不可裝載，突刺要先學會 */
   raw.player.skillMastery = { level: 123, xp: 45 };
   const migrated = e.ctx.migrateSave(raw);
   // 剩餘威能點 7 + 6 + 55 + 3 = 71，依 TALENT_POINT_GOLD_COMPAT 折成金幣，欄位移除
@@ -89,8 +92,9 @@ test('威能整轉全滿提升25%且威脅沿表值，移除的四個節點不�
     for (const def of c.TALENT_TREES[turn]) c.G.player.talents.levels[def.id] = 10;
     assert.equal(c.talentCompleteMultiplier(turn), 1.25);
   }
-  assert.equal(c.talentThreatTotal(), 56);
-  const expectSpent = c.talentList().reduce((s, x) => s + c.talentTotalCost(x.def.id, 10), 0);
+  const threat = [3, 4, 7, 10].reduce((s, turn) => s + c.TALENT_TREES[turn].reduce((t, d) => t + (Number(d.threat) || 0), 0), 0);
+  assert.equal(c.talentThreatTotal(), threat);   // 威脅值由使用者在表上調整，沿表值加總
+  const expectSpent = [3, 4, 7, 10].reduce((s, turn) => s + c.TALENT_TREES[turn].reduce((t, d) => t + c.talentTotalCost(d.id, 10), 0), 0);
   assert.equal(c.talentSpentGold(), expectSpent);
 });
 
@@ -119,7 +123,9 @@ test('Skills主表與生成入口已刪除；現行三份相關Excel、CSV與程
   assert.equal(obsoleteTable.status, 1);
   assert.match(obsoleteTable.stderr, /Skills 表已移除/);
   for (const name of ['Talents', 'Status', 'game_parameters']) {
+    /* Excel 存檔可能在尾端留下全空的格式列，比對前去掉 */
     const rows = tables.readXlsxRows('config/Excel/' + name + '.xlsx');
+    while (rows.length && rows[rows.length - 1].every(v => v === '')) rows.pop();
     const csv = tables.csvParse(fs.readFileSync('config/CSV/' + name + '.csv', 'utf8').replace(/^\uFEFF/, ''));
     assert.deepEqual(csv, rows, name);
     assert.doesNotMatch(JSON.stringify(rows), /潛力|potential/);

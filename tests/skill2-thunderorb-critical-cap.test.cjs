@@ -30,6 +30,7 @@ function scenario(seconds, opts) {
   const gm = (l) => eng.cmd('gm.exec', { line: l });
   ['level 800', 'sglv thunderorb max', 'sgult thunderorb 1', 'god 1', 'MP_lock'].forEach(gm);
   eng.state().player.loadout = ['sg:thunderorb'];
+  vm.runInContext('G.tower.highest = 999', eng.ctx);   // 超神依高塔層數解鎖（臨界雷劫需 39 層）
   gm('spawn 32 small 1000000');
   const ctx = eng.ctx;
   const read = (e) => vm.runInContext(e, ctx);

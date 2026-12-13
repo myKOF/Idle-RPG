@@ -8,14 +8,17 @@ function load(){
 const base=()=>({hp:10000,hpRegen:100,mp:1000,mpRegen:50,lifesteal:20,manaSteal:10,elemDmgUp:{fire:40},globalDmgRed:100});
 test('裝配大地守護：回復三倍、汲取兩倍，展示等於戰鬥結算且不污染原值',()=>{
  const c=load(),st=base(),before=JSON.stringify(st),p=c.playerPanelStats(st).passivePanel;
- assert.equal(p.hpRegen,c.playerHpRegenBasePerSec(st)*3);assert.equal(p.mpRegen,150);
- assert.equal(p.lifesteal,40);assert.equal(p.manaSteal,20);
+ /* 回復倍率讀表（使用者調整：10 級 ×3 → ×2）；吸血／吸魔倍率由汲取函式決定 */
+ const RH=c.skill2RegenFactor('hp'),RM=c.skill2RegenFactor('mp');assert.ok(RH>1&&RM>1);
+ assert.equal(p.hpRegen,c.playerHpRegenBasePerSec(st)*RH);assert.equal(p.mpRegen,50*RM);
+ assert.ok(p.lifesteal>20);assert.ok(p.manaSteal>10);
  assert.equal(p.lifesteal,c.lifestealHealAmount(20));assert.equal(p.manaSteal,c.manaStealAmount(10));
  for(const k of ['hpDrain','mpDrain','hpDrainBase','mpDrainBase'])assert.equal(p[k],undefined,k+' 已隨吸血／吸魔改定值移除');
- assert.equal(p.elemPct,50);assert.ok(Math.abs(p.damageRed-20)<1e-9);
+ const E=c.skill2ElemDamageUpPct(),FIRE=40*(1+E/100)+E;   // 大地祝福讀表（使用者調整：10 級 50 → 30）
+ assert.ok(E>0);assert.equal(p.elemPct,E);assert.ok(Math.abs(p.damageRed-20)<1e-9);
  assert.equal(JSON.stringify(st),before);
  assert.equal(c.playerHpRegenPerSec(st),p.hpRegen);
- const projected=c.playerPanelStats(st);assert.ok(Math.abs(c.passivePanelElement(projected,'fire')-110)<1e-9);
+ const projected=c.playerPanelStats(st);assert.ok(Math.abs(c.passivePanelElement(projected,'fire')-FIRE)<1e-9);
  assert.equal(c.playerPanelStats(projected).passivePanel.hpRegen,p.hpRegen,'重複投影不重複乘算');
 });
 test('卸下及未學習都移除加成；光耀之堂的定時回復不放大面板每秒回復',()=>{
@@ -31,15 +34,16 @@ test('卸下及未學習都移除加成；光耀之堂的定時回復不放大�
 });
 test('序列化後無 G 的 UI 仍顯示正確回復／汲取；預覽套使用自己的基準',()=>{
  const c=load(),st=base(),snap=JSON.parse(JSON.stringify(c.playerPanelStats(st)));
- const preview=c.playerPanelStats({...st,hp:20000,mpRegen:70});assert.equal(preview.passivePanel.mpRegen,210);
+ const RM=c.skill2RegenFactor('mp'),MS=c.manaStealAmount(10),E=c.skill2ElemDamageUpPct(),FIRE=40*(1+E/100)+E;
+ const preview=c.playerPanelStats({...st,hp:20000,mpRegen:70});assert.equal(preview.passivePanel.mpRegen,70*RM);
  const rows=c.STAT_GROUPS.flatMap(g=>g.rows),byName=name=>rows.find(r=>r[0].includes(name));
  delete c.G;
- assert.equal(byName('法力恢復')[1](snap),c.statFmt(150,null,'/s'));
- assert.equal(byName('吸魔')[1](snap),c.statFmt(20,c.STAT_CAPS.manaSteal,'raw1'));
+ assert.equal(byName('法力恢復')[1](snap),c.statFmt(50*RM,null,'/s'));
+ assert.equal(byName('吸魔')[1](snap),c.statFmt(MS,c.STAT_CAPS.manaSteal,'raw1'));
  assert.match(byName('吸魔')[2](snap),/固定回復此數值的/);
  assert.doesNotMatch(byName('吸魔')[2](snap),/單獨計算/);
  assert.doesNotMatch(byName('吸魔')[2](snap),/汲取換算基準/);
- assert.equal(byName('火屬性傷害提升')[1](snap),c.statFmt(110,null,'%',true));
+ assert.equal(byName('火屬性傷害提升')[1](snap),c.statFmt(FIRE,null,'%',true));
  assert.equal(byName('法力恢復')[1](st),c.statFmt(50,null,'/s'),'舊快照相容');
 });
 test('裝卸技能協議立即更新屬性與裝備預覽',()=>{
@@ -55,11 +59,12 @@ test('正式 Worker header 快照在裝卸後重新投影，保留戰鬥與預�
  const equipSrc=fs.readFileSync('js/skills.js','utf8');
  vm.runInContext(equipSrc.slice(equipSrc.indexOf('function equipSkillToLoadout('),equipSrc.indexOf('/* ---- 施放條件')),c);
  c.loadoutSize=()=>10;let dirty=0;c.markStatsDirty=()=>dirty++;
- assert.equal(c.buildPanel('header').viewStats.passivePanel.mpRegen,240);
+ const RM=c.skill2RegenFactor('mp');
+ assert.equal(c.buildPanel('header').viewStats.passivePanel.mpRegen,80*RM);
  c.unequipSkillFromLoadout('sg:earthguard');
  assert.equal(c.buildPanel('header').stats.passivePanel.mpRegen,50);
  assert.equal(c.buildPanel('header').viewStats.passivePanel.mpRegen,80);
  assert.equal(c.equipSkillToLoadout('sg:earthguard'),null);
- assert.equal(c.buildPanel('header').stats.passivePanel.mpRegen,150);assert.equal(dirty,2);
+ assert.equal(c.buildPanel('header').stats.passivePanel.mpRegen,50*RM);assert.equal(dirty,2);
  assert.equal(battle.passivePanel,undefined);assert.equal(preview.passivePanel,undefined);
 });

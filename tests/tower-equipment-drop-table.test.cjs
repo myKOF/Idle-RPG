@@ -24,7 +24,9 @@ function expected(floor) {
 test('封魔塔 150 層每層一列，遊戲讀到的 12 種品質掉落率與 CSV／Excel 一致', () => {
   assert.equal(towerRows.length, 150);
   const xlsx = readXlsxRows(path.join(root, 'config/Excel/Zone_Stage_Drops.xlsx'));
-  assert.deepEqual(xlsx.filter(r => r[0] === 'tower').map(r => r.map(String)), towerRows.map(r => r.map(String)), 'Excel 與 CSV 的封魔塔列要一致');
+  /* Excel 存的浮點數會帶二進位誤差（10.199999999999999），數值欄以 12 位有效數字比對；含 | 的掉落率字串逐段比對 */
+  const norm = (v) => String(v).split('|').map((x) => (x !== '' && isFinite(+x) ? String(+(+x).toPrecision(12)) : x)).join('|');
+  assert.deepEqual(xlsx.filter(r => r[0] === 'tower').map(r => r.map(norm)), towerRows.map(r => r.map(norm)), 'Excel 與 CSV 的封魔塔列要一致');
   const c = loadEliteEnv();
   assert.equal(c.RARITIES[10].key, 'chaos');
   for (let floor = 1; floor <= 150; floor++) {
@@ -134,6 +136,8 @@ test('套用器依 Zone_Stage_Drops 逐層產表，並拒絕缺層／重複／�
   assert.throws(() => apply(data => { towerRow(data, 9)[COL('符文掉落率（階R1至R33）')] = '1|2'; }), /欄位數量錯誤/);
   assert.throws(() => apply(data => { towerRow(data, 9)[COL('邀請券掉落率')] = '101'; }), /0~100/);
   const dryRun = execFileSync(process.execPath, ['tools/apply_params.cjs'], { cwd: root, encoding: 'utf8' });
-  assert.match(dryRun, /對應參數總數：612/);
+  // 參數總數隨參數表新增而成長，不釘數量；只要全部一致、沒有變更與錨點問題
+  const total = dryRun.match(/對應參數總數：(\d+)（一致 (\d+)/);
+  assert.ok(total && Number(total[1]) > 0 && total[1] === total[2], dryRun);
   assert.match(dryRun, /將變更 0、錨點問題 0/);
 });

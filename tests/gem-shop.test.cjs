@@ -33,8 +33,8 @@ test('寶石權重表與價格符合 Store 的20級配置，總和不限定100',
   }
   // CSV: config/CSV/Store.csv。
   assert.equal(context.gemShopPrice(1), 10000);
-  assert.equal(context.gemShopPrice(6), 10000000);
-  assert.equal(context.gemShopPrice(10), 2400000000);
+  assert.equal(context.gemShopPrice(6), 15000000);     // 2026-12-10 平衡同步（5249b51b）
+  assert.equal(context.gemShopPrice(10), 6400000000);
 });
 
 /* 期望值＝目前設定算出來的實際值（js/formula.js gemShopUpgradeCost）。
@@ -42,14 +42,15 @@ test('寶石權重表與價格符合 Store 的20級配置，總和不限定100',
    這裡刻意寫死數字，不重寫一次公式——重寫公式的話，公式本身被改動時測試會跟著一起變，
    等於什麼都沒守到。測試是唯一該釘住數值的地方（AI_RULES.md 9.1 的例外）。
 
-   這條原本長期是紅的：公式的指數改過，但期望值沒有同步更新。 */
+   這條原本長期是紅的：公式的指數改過，但期望值沒有同步更新。
+   2026-12-13 依 fbceed0a（調整商店升級金幣公式）重新釘值。 */
 test('商店升級費用與等級上限正確', () => {
   const context = loadGameContext();
-  assert.equal(context.gemShopUpgradeCost(1), 1000055);
-  assert.equal(context.gemShopUpgradeCost(2), 1000302.5);
-  assert.equal(context.gemShopUpgradeCost(5), 1050328.4375);
-  assert.equal(context.gemShopUpgradeCost(10), 254295162.11914062);
-  assert.equal(context.gemShopUpgradeCost(19), 1166517076508395.2);
+  assert.equal(context.gemShopUpgradeCost(1), 1000057);
+  assert.equal(context.gemShopUpgradeCost(2), 1000324.9);
+  assert.equal(context.gemShopUpgradeCost(5), 1060169.2057);
+  assert.equal(context.gemShopUpgradeCost(10), 363033331.45689136);
+  assert.equal(context.gemShopUpgradeCost(19), 2299440932329392);
   assert.equal(context.gemShopUpgradeCost(20), 0);
 });
 
@@ -81,7 +82,7 @@ test('商店依等級刷出對應數量與高階寶石', () => {
 test('金幣足夠時升級商店並立即重刷，金幣不足時維持原狀', () => {
   const context = loadGameContext();
   context.wpick = (pairs) => pairs[0][0];
-  context.G.player.gold = 1000055;
+  context.G.player.gold = context.gemShopUpgradeCost(1);   // 剛好夠升一級
   context.G.player.gemShop.items = [{ type: 'garnet', lv: 1, sold: false }];
   assert.equal(context.upgradeGemShop(), null);
   assert.equal(context.G.player.gemShop.level, 2);

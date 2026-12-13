@@ -7,7 +7,7 @@ const Core=require('../js/vfx-core'),Runtime=require('../js/vfx-runtime');
 const preset=id=>JSON.parse(fs.readFileSync(path.join(__dirname,'../vfx/presets',id+'.json'),'utf8'));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 function launch(kind){
- const c=createEngine({seed:42}).boot(null).ctx;c.G.player.level=2000;c.G.player.loadout=['sg:stormbarrier'];
+ const c=createEngine({seed:42}).boot(null).ctx;c.G.player.level=2000;c.G.tower.highest=999;/* 超神解鎖含高塔層數門檻 */c.G.player.loadout=['sg:stormbarrier'];
  c.G.player.skills2.levels.stormbarrier=Array(7).fill(10);c.G.player.skills2.ult={stormbarrier:{pick:c.sgUltIndexOfId('stormbarrier','skyfallStars'),lv:1}};
  c.initFieldPlayer();c.gmArenaSpawn(1,'elite',1e9);const p=c.FIELD.player,m=c.FIELD.monsters[0];p.mp=1e9;m.pos={x:100,y:0};m._enterCd=0;
  const events=[];c.playCombatVfx=e=>events.push(JSON.parse(JSON.stringify(e)));

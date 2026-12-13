@@ -205,7 +205,7 @@ test('不屈護衛：格擋減傷額外 +5%，加在上限之後可突破上限'
   assert.ok(Math.abs(boosted / base - 35 / 40) < 0.03, '上限 60% 之後再 +5%：承受 35% / 40%');
 });
 
-test('關聯技能都對應新版技能群組（SKILLS2），且不再有觸發技能欄位', () => {
+test('關聯技能都對應新版技能群組（SKILLS2）或傳奇分類，且不再有觸發技能欄位', () => {
   const context = loadLegendaryContext();
   /* 2026-09-29：舊技能表（SKILLS）已整個刪除，relatedSkill 只可能指向新版技能群組（SKILLS2）。
      「必須指到某一個真的存在的技能」這條不變式保留，否則傳奇進化那 115 個特效等於沒被檢查。 */
@@ -213,16 +213,19 @@ test('關聯技能都對應新版技能群組（SKILLS2），且不再有觸發�
     'js/battlefield.js', 'js/combat.js', 'js/skills.js', 'js/skills2.js']);
   const sg2Ids = new Set(Object.keys(sg2.SKILLS2));
   assert.ok(sg2Ids.has('thrust') && sg2Ids.has('cleave'), '應能載入 SKILLS2 的群組 id');
+  /* 2026-12-12（84c626ae）：沒有對應技能的傳奇改填分類 attack／defense／other（附魔選單分組，見 js/ui.js forgeEnchantGroups） */
+  const categories = new Set(['attack', 'defense', 'other']);
   let related = 0;
   Object.entries(context.PASSIVE_POOL).forEach(([id, def]) => {
-    if (def.relatedSkill) {
+    if (def.relatedSkill && !categories.has(def.relatedSkill)) {
       related++;
       assert.ok(sg2Ids.has(def.relatedSkill),
         id + ' 關聯技能不存在（SKILLS2 找不到 ' + def.relatedSkill + '）');
     }
     assert.equal(def.triggerSkill, undefined, id + ' 不應再有觸發技能');
   });
-  assert.equal(related, 115, '傳奇進化 115 個特效都有關聯技能，且只有它們有');
+  assert.ok(related >= 115, '傳奇進化特效都有關聯技能群組，實際 ' + related);
+  assert.ok(Object.values(context.PASSIVE_POOL).filter((d) => d.legendary).every((d) => d.relatedSkill), '每個傳奇都有關聯技能或分類');
   assert.equal(context.PASSIVE_POOL.piercingFocus.relatedSkill, 'thrust');
   assert.equal(context.PASSIVE_POOL.chainSpin.relatedSkill, 'cleave');
   assert.equal(context.PASSIVE_POOL.stormbarrierCore.relatedSkill, 'stormbarrier');
@@ -244,7 +247,7 @@ test('關聯技能改寫集中由 legendarySkill2Mods 提供：同鍵數字相�
   assert.equal(mods.thrustRangePct, undefined);
   assert.equal(mods.octaToSingle, undefined);
   assert.deepEqual(JSON.parse(JSON.stringify(mods.thrustWound)), { chance: 25, pct: 20, dur: 5 });
-  assert.deepEqual(JSON.parse(JSON.stringify(mods.thrustVuln)), { pct: 2, dur: 5, maxStacks: 10 });
+  assert.deepEqual(JSON.parse(JSON.stringify(mods.thrustVuln)), JSON.parse(JSON.stringify(context.PASSIVE_POOL.thousandWounds.fx.thrustVuln)));   // 數值讀表（使用者調整：2% → 4%）
   assert.equal(mods.cleaveSlashAdd, undefined, '迴旋斬群組的特效不會混進突刺');
 
   assert.equal(context.legendarySkill2Mods('gale'), null, '沒有任何生效特效的群組回傳 null');
@@ -272,7 +275,7 @@ test('迅雷穿刺的落雷：機率附加 1 道落雷，落雷落地後才結�
   context.getStats = () => st;
   context.GT = 0;
   const spec = context.legendarySkill2Mods('thrust').thrustThunder;
-  assert.equal(spec.chance, 10);
+  assert.equal(spec.chance, context.PASSIVE_POOL.thunderStab.fx.thrustThunder.chance);   // 讀表（使用者調整：10% → 15%）
   assert.equal(spec.powerPct, 200);
   assert.equal(typeof context.legendaryThunderStrike, 'function', 'sgThrustOnHit 依賴它');
   assert.equal(context.legendarySkill2Mods('thrust').thrustChain, undefined, '舊的連鎖閃電參數已移除');

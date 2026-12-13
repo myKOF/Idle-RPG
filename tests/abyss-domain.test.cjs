@@ -35,18 +35,25 @@ function enemy(x, y = 0, extra = {}) {
   return { hp: 1e6, maxHp: 1e6, pos: { x, y }, buffs: {}, effects: {}, dots: [],
     level: 1, def: 0, mdef: 0, resist: {}, ctrlRes: 0, atkRange: 1000, ...extra };
 }
+/* 深淵領域數值讀正式定義（使用者平衡：曾為 10＋1 層、50%＋5%）。 */
+const ENG = (() => { const { createEngine } = require('../scripts/sim/engine'); return createEngine({ seed: 1 }).boot(null).ctx; })();
+const FX = { ...ENG.SKILLS2.waterball.ult.find(u => u.id === 'abyssBurial').fx };
+const OVER = lv => Math.floor(FX.stacks + FX.stacksPer * lv);
+const VULN = lv => FX.vuln + FX.vulnPer * lv, AMP = lv => 1 + VULN(lv) / 100;
+const CAP = lv => ENG.STATUS.sgFrost.maxStacks + OVER(lv);
+const num = v => String(Math.round(v * 100) / 100).replace('.', '\\.');
 function close(actual, expected) { assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`); }
 
 test('ABYSS: configuration and level descriptions use the shared domain values', () => {
   const { c } = setup();
   const u = c.sgUlt('waterball', 'abyssBurial');
-  assert.deepEqual({ ...u.def.fx }, { stacks: 10, stacksPer: 1, vuln: 50, vulnPer: 5,
-    pullSpeed: 3, pullStopM: 8, pullExtraM: 10, gap: .35, m: 30 });
+  assert.deepEqual({ ...u.def.fx }, FX);
+  assert.deepEqual([FX.pullSpeed, FX.pullStopM, FX.gap, FX.m], [3, 8, .35, 30]);
   const one = c.describeSkill2Ult('waterball', u.idx, 1);
   const ten = c.describeSkill2Ult('waterball', u.idx, 10);
   assert.match(one, /30 米.*寒冰領域.*0.35 秒/);
-  assert.match(one, /11 層.*55%/);
-  assert.match(ten, /20 層.*100%/);
+  assert.match(one, new RegExp(num(FX.stacks + FX.stacksPer) + ' 層.*' + num(VULN(1)) + '%'));
+  assert.match(ten, new RegExp(num(FX.stacks + FX.stacksPer * 10) + ' 層.*' + num(VULN(10)) + '%'));
   assert.doesNotMatch(one, /40 米|pullExtraM|吸入範圍/);
 });
 
@@ -69,8 +76,8 @@ test('ABYSS: 30m frost/vulnerability and 40m pull boundaries stay separate', () 
   const { c, es, tick } = setup();
   const inside = enemy(320), pullOnly = enemy(-400), outside = enemy(0, 420.1);
   es.push(inside, pullOnly, outside);
-  assert.equal(c.sgAbyssOverStacks(inside), 11);
-  assert.equal(c.skill2AbyssDamageTakenMultiplier(inside), 1.55);
+  assert.equal(c.sgAbyssOverStacks(inside), OVER(1));
+  assert.equal(c.skill2AbyssDamageTakenMultiplier(inside), AMP(1));
   assert.equal(c.sgAbyssOverStacks(pullOnly), 0);
   assert.equal(c.skill2AbyssDamageTakenMultiplier(pullOnly), 1);
   tick(0);
@@ -123,7 +130,7 @@ test('ABYSS: death, revival, unequip, entering and positionless tower behavior',
   c.SKILL2_RT.earthguardRevival = null; tick(1); close(e.pos.x, 170); close(entering.pos.x, -200);
   assert.equal(c.skill2AbyssDamageTakenMultiplier(entering), 1);
   const tower = enemy(0, 0, { pos: undefined, towerBoss: true });
-  assert.equal(c.skill2AbyssDamageTakenMultiplier(tower), 1.55);
+  assert.equal(c.skill2AbyssDamageTakenMultiplier(tower), AMP(1));
   c.G.player.loadout = [];
   assert.equal(c.skill2AbyssDamageTakenMultiplier(e), 1);
   tick(1); close(e.pos.x, 170);
@@ -137,10 +144,10 @@ test('ABYSS: physical/magic hits, direct damage and DoT amplify once; player and
     const e = enemy(100); es.push(e); tick(0);
     const cfg = { atk: 100, matk: 100, dmgType, hit: 10000, level: 1, isPlayer: true };
     const def = { def: 0, mdef: 0, level: 1, dodge: 0, pRes: 0, mRes: 0, resist: {} };
-    assert.equal(c.resolveHit(c.FIELD.player, e, cfg, def).dmg, 155);
-    assert.equal(c.applyEnemyHpDamage(e, 100), 155);
+    assert.equal(c.resolveHit(c.FIELD.player, e, cfg, def).dmg, Math.floor(100 * AMP(1)));
+    close(c.applyEnemyHpDamage(e, 100), 100 * AMP(1));   /* 直接扣血不取整 */
     e.dots = [{ dps: 100, interval: 1, acc: 0, until: 10, name: '流血' }];
-    const before = e.hp; c.tickStatuses(e, 1); close(before - e.hp, 155);
+    const before = e.hp; c.tickStatuses(e, 1); assert.ok(Math.abs(before - e.hp - 100 * AMP(1)) <= 1, before - e.hp);
     assert.equal(c.applyEnemyHpDamage(c.FIELD.player, 100), 100);
     e.towerBoss = true; e.maxHp = 1000; e.hp = 1000;
     assert.equal(c.applyEnemyHpDamage(e, 1000), 50, '易傷不能突破高塔單次扣血上限（5%）');
@@ -148,8 +155,8 @@ test('ABYSS: physical/magic hits, direct damage and DoT amplify once; player and
   }
 });
 
-test('ABYSS: vulnerability increments each level and shared frost cap reaches 16/25 layers', () => {
-  for (const [lv, amp, cap] of [[1,1.55,16], [10,2,25]]) {
+test('ABYSS: vulnerability increments each level and shared frost cap grows by the over-stacks', () => {
+  for (const [lv, amp, cap] of [1, 10].map(lv => [lv, AMP(lv), CAP(lv)])) {
     const { c, es, tick } = setup(lv);
     const e = enemy(100); es.push(e);
     for (let i = 0; i < 60; i++) tick(.35);
@@ -160,7 +167,7 @@ test('ABYSS: vulnerability increments each level and shared frost cap reaches 16
     assert.ok(c.sgApplyFrost(another, other) > 0);
     for (let i = 0; i < 30; i++) c.sgApplyFrost(another, other);
     assert.equal(another.buffs.sgFrost.stacks, cap, '其他技能的寒霜也吃共用額外上限');
-    assert.equal(c.sgAbyssOverStacks(e), lv === 1 ? 11 : 20);
+    assert.equal(c.sgAbyssOverStacks(e), OVER(lv));
   }
 });
 

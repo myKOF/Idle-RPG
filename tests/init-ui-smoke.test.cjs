@@ -77,7 +77,9 @@ function fakeElement() {
     removeAttribute: (name) => { delete element[name]; },
     getAttribute: (name) => element[name] === undefined ? null : element[name],
     hasAttribute: (name) => element[name] !== undefined,
-    closest: () => null,
+    /* 只有 label 回傳假元素：index.html 的 forge-auto 等開關包在 <label> 內，renderForge 直接改它的 hidden。
+       其他選擇器維持 null，事件代理（e.target.closest(...)）照「沒命中」處理。 */
+    closest: (sel) => (sel === 'label' ? fakeElement() : null),
     contains: () => false,
     focus: () => {},
     blur: () => {},
@@ -94,6 +96,9 @@ test('initUI 可在 Worker 面板尚未抵達時安全啟動', () => {
   const elements = Object.create(null);
   const workerHandlers = Object.create(null);
   const panelRequests = [];
+  /* 計時器與影格進佇列，需要時手動推進（切頁的面板請求由 scheduleVisibleUiPanelRefresh 排程） */
+  const queued = [];
+  const flush = () => { for (let i = 0; i < 50 && queued.length; i++) queued.shift()(); };
   const body = fakeElement();
   const document = {
     hidden: false,
@@ -115,7 +120,8 @@ test('initUI 可在 Worker 面板尚未抵達時安全啟動', () => {
     },
     setInterval: () => 0,
     clearInterval: () => {},
-    setTimeout: () => 0,
+    setTimeout: (fn) => { if (typeof fn === 'function') queued.push(fn); return 0; },
+    requestAnimationFrame: (fn) => { queued.push(fn); return 1; },
     clearTimeout: () => {},
     $id: (id) => elements[id] || (elements[id] = fakeElement()),
     clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
@@ -150,11 +156,14 @@ test('initUI 可在 Worker 面板尚未抵達時安全啟動', () => {
     GT: 0
   };
   context.window.window = context.window;
+  context.navigator = {};   // 瀏覽器必有；initUI 會讀 navigator.keyboard（全螢幕鍵盤鎖定）
   vm.createContext(context);
   // 狀態表與列舉器：ui.js 的狀態列與提示框直接讀狀態表（js/status.js）
   for (const sf of ['strings_data.js', 'strings.js']) vm.runInContext(fs.readFileSync(path.join(root, 'js', sf), 'utf8'), context, { filename: 'js/' + sf });
   vm.runInContext(fs.readFileSync(path.join(root, 'js', 'status.js'), 'utf8'), context, { filename: 'js/status.js' });
   for (const sf of ['strings_data.js', 'strings.js']) vm.runInContext(fs.readFileSync(path.join(root, 'js', sf), 'utf8'), context, { filename: 'js/' + sf });
+  // initUI 依神鑄模式清單綁定分頁按鈕；只取 data.js 這一行常數，不載入整份資料
+  vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8').match(/^var DIVINE_FORGE_MODES = .*;$/m)[0], context);
   vm.runInContext(fs.readFileSync(path.join(root, 'js', 'ui.js'), 'utf8'), context, { filename: 'js/ui.js' });
 
   // initUI 的開機時機早於任何 PANEL 回應，刻意保持面板快取為空。
@@ -166,8 +175,17 @@ test('initUI 可在 Worker 面板尚未抵達時安全啟動', () => {
   workerHandlers.PANEL({ name: 'factory', data: context.UI_WORKER_STATE.panels.factory });
   assert.equal(elements['toggle-autoequip'].checked, true);
 
+  flush();   // 先讓 initUI 留下的排程跑完
+  /* initUI 期間已請求過技能面板；等待中的請求不重送（去重），所以先讓它的回應抵達 */
+  assert.ok(context.UI_WORKER_STATE.panelRequests.skills, 'initUI 已請求技能面板');
+  context.UI_WORKER_STATE.panels.skills = { skills: {}, unlocks: {}, loadout: [], loadoutSize: 4, fusions: [], points: 0, budget: 0 };
+  workerHandlers.PANEL({ name: 'skills', data: context.UI_WORKER_STATE.panels.skills });
+  flush();
   panelRequests.length = 0;
+  /* 切頁的面板請求改由 scheduleVisibleUiPanelRefresh 排程（兩個影格後再 setTimeout 0），讓瀏覽器先畫出新分頁 */
   context.switchTab('skills');
+  assert.deepEqual(panelRequests, [], '切頁當下不立即請求，先讓分頁畫出來');
+  flush();
   assert.deepEqual(panelRequests.map((request) => request.name), ['skills']);
 });
 
@@ -224,10 +242,11 @@ test('Worker Snapshot 完整但主執行緒 G 為空時 initUI 與 uiTick 不拋
     GT: 0
   };
   context.window.window = context.window;
+  context.navigator = {};   // 瀏覽器必有；initUI 會讀 navigator.keyboard（全螢幕鍵盤鎖定）
   vm.createContext(context);
   for (const file of [
     'util.js', 'strings_data.js', 'strings.js', 'data.js', 'formula.js', 'stats.js', 'item.js', 'skills.js',
-    'talents.js', 'player.js', 'special_rules.js', 'combat.js', 'legendary.js',
+    'talents.js', 'player.js', 'special_rules.js', 'combat.js', 'legendary.js', 'runeword_data.js', 'gem_resonance.js',
     'tower.js', 'factory.js', 'newforge.js', 'forge.js', 'save.js'
   ]) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', file), 'utf8'), context, { filename: 'js/' + file });

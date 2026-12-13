@@ -16,11 +16,12 @@ function setup(floor = 1) {
 
 test('新增兩個封魔塔任務的參數與獎勵符合Task來源，原荒漠獎勵調整保持', () => {
   const {c} = setup();
-  assert.equal(c.TASKS.length,54);
-  assert.deepEqual(plain(c.TASKS.filter(t=>t.type==='towerFloor').map(t=>
-    [t.order,t.param||'',t.count,t.rewardType,t.rewardParam,t.rewardQty])),[
-    [26,'',1,'equip','4|1|1',2],
-    [41,'',20,'equip','5|150|2',1]
+  assert.ok(c.TASKS.length>=54,'任務表之後持續追加（現 '+c.TASKS.length+' 筆）');
+  /* 12-08 起尾段又加了 35～150 層的封魔塔任務；這裡只驗最早加入的 1、20 層，序號隨前面插入而位移不釘 */
+  assert.deepEqual(plain(c.TASKS.filter(t=>t.type==='towerFloor'&&t.count<=20).map(t=>
+    [t.order===c.TASKS.indexOf(t)+1,t.param||'',t.count,t.rewardType,t.rewardParam,t.rewardQty])),[
+    [true,'',1,'equip','4|1|1',2],
+    [true,'',20,'equip','5|150|2',1]
   ]);
   const desert=c.TASKS.find(t=>t.type==='stageClear'&&t.param==='desert'&&t.count===50);
   assert.ok(desert);assert.equal(desert.order,29);
@@ -83,18 +84,41 @@ test('二十層門檻前不達成，通關後發2太古傳奇150級裝備，更�
   assert.equal(c.taskProgressFor(def),21);
 });
 
+/* 格式 12 當時的任務表：由現表撤回 taskReorderEarlyForgeV1（格式 14）、移除屬性投點（格式 13）
+   與 2026-12-08「平衡調整」在尾段插入的 35～150 層封魔塔任務（那次沒有升存檔格式）。 */
+function schema12Tasks(c){
+  const list=Array.from(c.TASKS),cur=list.slice(3,8);
+  [6,7,3,4,5].forEach((old,k)=>{list[old]=cur[k];});
+  return list.filter(t=>t.type!=='attributePoints'&&!(t.type==='towerFloor'&&t.count>=35));
+}
 test('格式3全部47個合法索引保留既有任務身份與已領狀態，插入邊界接新任務且冪等', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth'&&t.type!=='towerFloor'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
+  const list12=schema12Tasks(c),key=t=>t.name;
+  assert.equal(list12.length,54,'格式 12 的任務表應為 54 筆');
+  assert.equal(new Set(list12.map(key)).size,54,'任務名稱可當身份');
+  /* 格式 3 當時的任務表：格式 9 的表把「強化至+10」放回第 15 項（格式 10 搬到第 24 項），
+     再移除格式 4～12 插入的任務（封魔塔 1／20 層、熔爐 3 零件、任意 5 顆、藍晶石、綠寶石、兩個雙防）。 */
+  const enhance=list12.find(t=>t.type==='equipSlots'&&t.param==='0|0|10');
+  const list9=list12.filter(t=>t.type!=='defenseBoth'&&t!==enhance);list9.splice(14,0,enhance);
+  const inserted=new Set(list12.filter(t=>t.type==='defenseBoth'||t.type==='towerFloor'
+    ||(t.type==='forgeParts'&&t.count===3)||(t.type==='socketCount'&&(t.count===5&&!t.param||t.param==='kyanite'||t.param==='emerald'))).map(key));
+  const list3=list9.filter(t=>!inserted.has(key(t)));
+  assert.equal(list3.length,46,'格式 3 的任務表應為 46 筆（索引 0～46，46＝全部領完）');
+  const upTo12={version:12,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=12)};
   for(let idx=0;idx<=46;idx++){
-    const data=c.newGameState();data.saveSchema=3;data.taskState.idx=idx;
+    const data=c.newGameState();data.saveSchema=3;data.taskState={idx};
     const gold=data.player.gold,scrap=data.player.scrap,highest=data.tower.highest;
+    const mid=JSON.parse(JSON.stringify(data));c.applySaveSchemaMigrations(mid,3,upTo12);
+    const w=mid.taskState.idx,claimed=new Set(list12.slice(0,w).map(key));
+    if(mid.taskState.enhance10AlreadyClaimed)claimed.add(key(enhance));
+    for(const t of list3.slice(0,idx))assert.ok(claimed.has(key(t)),'舊索引'+idx+'：已領的'+t.name+'不能再領');
+    if(idx<46)assert.ok(!claimed.has(key(list3[idx])),'舊索引'+idx+'：下一個未領的'+list3[idx].name+'不能被略過');
+    for(const name of claimed)assert.ok(list3.slice(0,idx).some(t=>key(t)===name)||inserted.has(name),'舊索引'+idx+'：只有新插入的任務可以略過（'+name+'）');
     const out=c.migrateSave(data);
-    const want=idx===46?54:idx===6?6:idx===15?16:idx===19?23:idx===33?40:c.TASKS.findIndex(t=>t.name===previous[idx].name);
-    assert.equal(out.taskState.idx,want,'舊索引'+idx);
-    for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want,'不能重領'+claimed.name);
+    const from12=c.newGameState();from12.saveSchema=12;from12.taskState=plain(mid.taskState);
+    assert.deepEqual(plain(out.taskState),plain(c.migrateSave(from12).taskState),'舊索引'+idx+'與格式12最終一致');
     assert.equal(out.player.gold,gold);assert.equal(out.player.scrap,scrap);assert.equal(out.tower.highest,highest);
-    assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);assert.equal(c.migrateSave(out).taskState.idx,want);
+    assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);assert.deepEqual(plain(c.migrateSave(out).taskState),plain(out.taskState));
   }
   for(const idx of [0,19,20,33,34,35,48]){
     const data=c.newGameState();data.taskState.idx=idx;

@@ -29,6 +29,10 @@ function at(engine, level, reinc) {
   c.G.player.level = level; c.G.player.reincarnations = reinc; c.markStatsDirty();
   return c.getStats();
 }
+/* 1 轉的四維／生命／法力倍率讀轉生對照表（使用者調整過：四維 1.5→1.2 等）。
+   固定 fixture 下 1000 級：四維 2003、生命 40485、法力未取整前 200＋10×999＋1.5×2003＝13194.5。 */
+const MP_RAW = 13194.5;
+function first(c) { return { s: c.reincarnationStatMultiplier(1), h: c.reincarnationHpMultiplier(1), m: c.reincarnationMpMultiplier(1) }; }
 function withoutLevel(stats) {
   return JSON.parse(JSON.stringify({ ...stats, level: 0 }));
 }
@@ -57,20 +61,22 @@ test('每個轉生階級的全部派生屬性固定以1000級計算，不隨實�
       assert.equal(c.G.player.level, level, '不得改寫玩家等級');
     }
   }
-  const first = at(engine, 1, 1);
-  assert.equal(first.int, 3005); assert.equal(first.hp, 60728); assert.equal(first.mp, 19792);
+  const first1 = at(engine, 1, 1);
+  const M = first(c);
+  assert.equal(first1.int, Math.round(2003 * M.s)); assert.equal(first1.hp, Math.round(40485 * M.h)); assert.equal(first1.mp, Math.round(MP_RAW * M.m));
 });
 
 test('轉生等級項保持1000，原始智力與法力定值先加總再套法力轉生倍率', () => {
   const engine = setup(); const c = engine.ctx;
   at(engine, 1, 1);
   c.G.equipment.chest = item(c, 'mpFlat', 80); c.markStatsDirty();
-  assert.equal(c.getStats().mp, 19912, '定值也乘1轉法力倍率');
+  const M = first(c);
+  assert.equal(c.getStats().mp, Math.round((MP_RAW + 80) * M.m), '定值也乘1轉法力倍率');
   c.G.equipment.chest = item(c, 'int', 10); c.markStatsDirty();
   const st = c.getStats();
   assert.equal(st.A.int, 2013);
-  assert.equal(st.int, 3020);
-  assert.equal(st.mp, 19814, '用倍率前的2013智力派生，避免重複乘四維倍率');
+  assert.equal(st.int, Math.round(2013 * M.s));
+  assert.equal(st.mp, Math.round((MP_RAW + 15) * M.m), '用倍率前的2013智力派生，避免重複乘四維倍率');
 });
 
 test('每級法力與每智力係數可獨立為零，讀取a/b/c不混欄', () => {
@@ -85,16 +91,17 @@ test('每級法力與每智力係數可獨立為零，讀取a/b/c不混欄', () 
 test('面板預覽與Worker戰鬥快照共用新派生值，檢視別套不改穿著屬性', () => {
   const engine = setup(); const c = engine.ctx;
   at(engine, 7, 1);
+  const M = first(c), MP1 = Math.round(MP_RAW * M.m), MP1F = Math.round((MP_RAW + 80) * M.m);
   c.G.equipmentSets[1].chest = item(c, 'mpFlat', 80);
   c.setEquipView(1);
   const header = engine.panel('header');
   assert.equal(header.player.level, 7);
-  assert.equal(header.stats.level, 7); assert.equal(header.stats.mp, 19792);
-  assert.equal(header.viewStats.mp, 19912); assert.equal(header.viewStats.int, 3005);
-  assert.equal(engine.view().mpMax, 19792);
-  assert.equal(c.getStats().mp, 19792);
+  assert.equal(header.stats.level, 7); assert.equal(header.stats.mp, MP1);
+  assert.equal(header.viewStats.mp, MP1F); assert.equal(header.viewStats.int, Math.round(2003 * M.s));
+  assert.equal(engine.view().mpMax, MP1);
+  assert.equal(c.getStats().mp, MP1);
   c.G.player.level = 999; c.markStatsDirty();
-  assert.equal(engine.panel('header').viewStats.mp, 19912);
+  assert.equal(engine.panel('header').viewStats.mp, MP1F);
 });
 
 test('正式轉生將實際等級歸1，派生維持1000基礎；舊檔重載及Demo同樣生效', () => {
@@ -118,13 +125,15 @@ test('正式轉生將實際等級歸1，派生維持1000基礎；舊檔重載及
 test('game_parameters目前來源a/b/c與runtime一致，新增每級錨點可獨立擾動', () => {
   const c = setup(false).ctx;
   const rows = fs.readFileSync(path.join(root, 'config/CSV/game_parameters.csv'), 'utf8').split(/\r?\n/);
-  const mana = rows.find(row => row.startsWith('56,')).split(',');
+  /* 參數編號會因刪列重排（現為 55 號），依分類＋名稱定位 */
+  const isMana = row => row.split(',')[2] === '2-屬性派生' && row.split(',')[3] === '法力上限';
+  const mana = rows.find(isMana).split(',');
   assert.deepEqual([c.DERIVED_COEF.mpBase, c.DERIVED_COEF.mpPerLevel, c.PRIMARY_STAT_EFFECTS.intMp], mana.slice(6, 9).map(Number));
   const changed = mana.slice(); changed[7] = '37'; changed[8] = '4.25';
   const input = path.join(os.tmpdir(), 'mana-params-' + randomUUID() + '.csv');
   const dataBefore = fs.readFileSync(path.join(root, 'js/data.js'));
   try {
-    fs.writeFileSync(input, rows.map(row => row.startsWith('56,') ? changed.join(',') : row).join('\r\n'));
+    fs.writeFileSync(input, rows.map(row => isMana(row) ? changed.join(',') : row).join('\r\n'));
     const output = execFileSync(process.execPath, ['tools/apply_params.cjs'], {
       cwd: root, encoding: 'utf8', env: { ...process.env, PARAMS_CSV: input }
     });

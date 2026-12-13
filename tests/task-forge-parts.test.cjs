@@ -20,14 +20,16 @@ function install(e,c,furnaceId) {
 
 test('新增第7項緊接精良自動分解，獎勵1件1級1星太古獨特裝備，原4零件任務保持', () => {
   const {c,def} = setup();
-  assert.equal(c.TASKS.length,54);
-  assert.deepEqual(plain(def),{order:8,name:'裝上3個熔爐零件',type:'forgeParts',count:3,
-    rewardType:'equip',rewardParam:'3|1|1',rewardQty:1,rewardLabel:'1星太古獨特1級裝備×1'});
-  assert.equal(c.TASKS[6].type,'forgeFineAuto');
-  assert.equal(c.TASKS[8].type,'skillEquipCount');
+  assert.ok(c.TASKS.length>=54,'任務表之後持續追加（現 '+c.TASKS.length+' 筆）');
+  /* 2026-12-13 taskReorderEarlyForgeV1 把熔爐兩項移到前面（現第 5 項），仍緊接精良自動分解 */
+  const at=c.TASKS.indexOf(def);
+  assert.deepEqual(plain(def),{order:at+1,name:'裝上3個熔爐零件',type:'forgeParts',count:3,
+    rewardType:'equip',rewardParam:'3|1|1',rewardQty:1,rewardLabel:'1星太古獨特1級裝備×1',guideNote:def.guideNote});
+  assert.ok(!def.guideNote||typeof def.guideNote==='string','導引說明（使用者後加）為選填文字');
+  assert.equal(c.TASKS[at-1].type,'forgeFineAuto');
   const original=c.TASKS.find(t=>t.type==='forgeParts'&&t.count===4);
-  assert.ok(original);assert.equal(original.order,23);
-  assert.equal(original.rewardType,'essence');assert.equal(original.rewardQty,50);
+  assert.ok(original);assert.ok(c.TASKS.indexOf(original)>at,'原 4 零件任務在後面');
+  assert.equal(original.rewardType,'essence');assert.ok(original.rewardQty>0);   // 精華數量由使用者調整（50 → 300）
 });
 
 test('真正Worker裝卸跨爐合計3件才達成，領獎一次且裝備與進度存讀保持', () => {
@@ -73,25 +75,28 @@ test('真正Worker裝卸跨爐合計3件才達成，領獎一次且裝備與進�
 
 test('格式5全部49個舊索引維持任務身份與已領狀態，插入邊界接新任務且冪等', () => {
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='attributePoints').map(t=>({...t,order:t.order-1})).filter(t=>t.type!=='defenseBoth'&&t.order!==7&&t.order!==17&&t.order!==18&&t.order!==19);
+  /* 格式 6～9 插入熔爐零件、寶石鑲嵌、藍晶石、祖母綠；之後（10～14）又有搬移、插入、重排，
+     由各自的測試負責。這裡先只跑到格式 9 驗插入公式，再驗完整遷移與「從格式 9 接著遷移」一致。 */
+  const upTo9={version:9,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=9)};
   for(let idx=0;idx<=48;idx++){
-    const data=c.migrateSave(c.newGameState());data.saveSchema=5;data.taskState.idx=idx;
+    const data=c.migrateSave(c.newGameState());data.saveSchema=5;data.taskState={idx};
     const before=plain(data);
-    const out=c.migrateSave(data);
     let want=idx>6?idx+1:idx;if(want>16)want++;if(want>17)want++;if(want>18)want++;
-    assert.equal(out.taskState.idx,want,'舊索引'+idx);
-    assert.equal(out.saveSchema,9);
-    if(idx<48&&idx!==6&&idx!==15)assert.equal(c.TASKS[want].name,previous[idx].name);
-    for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want);
+    const mid=JSON.parse(JSON.stringify(data));c.applySaveSchemaMigrations(mid,5,upTo9);
+    assert.equal(mid.taskState.idx,want,'舊索引'+idx+'→格式9');
+    const out=c.migrateSave(data);
+    assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);
+    const from9=c.migrateSave(Object.assign(c.migrateSave(c.newGameState()),{saveSchema:9,taskState:{idx:want}}));
+    assert.deepEqual(plain(out.taskState),plain(from9.taskState),'舊索引'+idx+'與格式9索引'+want+'最終一致');
     assert.deepEqual(plain(out.inventory),before.inventory);
     assert.equal(out.player.gold,before.player.gold);
     assert.equal(out.player.scrap,before.player.scrap);
     assert.deepEqual(plain(out.newForge),before.newForge);
-    assert.equal(c.migrateSave(out).taskState.idx,want);
+    assert.deepEqual(plain(c.migrateSave(out).taskState),plain(out.taskState),'再讀一次不再位移');
   }
   for(const idx of [0,5,6,7,8,16,17,18,49,50]){
     const data=c.newGameState();data.taskState.idx=idx;
-    assert.equal(c.migrateSave(data).taskState.idx,idx,'格式9不再平移');
+    assert.equal(c.migrateSave(data).taskState.idx,idx,'目前格式不再平移');
   }
 });
 

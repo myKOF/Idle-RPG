@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "en-arcane-beams-1",
-  "duration": 6,
+  "duration": 8,
   "loop": false,
   "layers": [
     {
@@ -20,7 +20,7 @@
       "alpha": 0.08,
       "tint": "#c850ff",
       "blendMode": "add",
-      "duration": 6,
+      "duration": 8,
       "rotationSpeed": 1.0471975511965976,
       "projection": {
         "x": 1,
@@ -39,7 +39,7 @@
         "x": 1.7244,
         "y": 1.7244
       },
-      "duration": 6,
+      "duration": 8,
       "rotationSpeed": 0,
       "outerScale": {
         "x": 1,
@@ -203,7 +203,7 @@
       "alpha": 1,
       "tint": "#ffffff",
       "blendMode": "add",
-      "duration": 6
+      "duration": 8
     },
     {
       "id": "sprite-7",

@@ -7,6 +7,13 @@ const helperFile = path.join(__dirname, 'skill2-windblade-vacuum-legendary.test.
 const h = { require: createRequire(helperFile), __dirname, console };
 vm.createContext(h);
 vm.runInContext(fs.readFileSync(helperFile, 'utf8').split("test('")[0], h);
+/* 傷害讀正式定義：魔攻 500 × 普通階累加% × 小刃%（第 4 階）× 超神獨立乘區。數值由使用者平衡。 */
+function expectDmg(c, lv) {
+  const g = c.SKILLS2.windblade, lvs = c.skills2Levels('windblade'), lg = c.sgLegend('windblade');
+  const u = g.ult.find(x => x.id === 'skyCollapse').fx;
+  return 500 * c.sgWindbladeDmgPct(g, lvs, lg) / 100 * c.sgVal(g.tiers[3].fx, 'pct', lvs[3]) / 100
+    * (1 + Math.max(0, Number(lg.windbladeSmallDmgPct) || 0) / 100) * (1 + (u.pct + u.pctPer * lv) / 100);
+}
 function setup(lv, legendary = []) {
   const c = h.loadContext(), p = h.playerEnt(); p.pos = { x: 0, y: 0 };
   h.maxLevels(c, 'windblade'); h.equip(c, 'windblade'); h.setUlt(c, 'windblade', 'skyCollapse', lv);
@@ -27,8 +34,7 @@ for (const lv of [1, 10]) test(`天穹崩裂 Lv.${lv}：20%邊界、一次一小
   assert.equal(c.SKILL2_RT.projectiles.length, 0);
   assert.equal(c.SKILL2_RT.grounds.length, 1);
   const f = c.SKILL2_RT.grounds[0];
-  // 固定fixture魔攻500、普通階傷害累加1170%，小刃60%，超神獨立乘區。
-  assert.equal(f.dmgVal, 500 * 11.7 * .6 * (1 + (50 + 5 * lv) / 100));
+  assert.ok(Math.abs(f.dmgVal - expectDmg(c, lv)) < 1e-6, [f.dmgVal, expectDmg(c, lv)]);
   assert.equal(f.hits * f.gap, 7);
   assert.equal(f.chaseM, 30); assert.ok(Math.abs(f.radius - 48) < 1e-9);
   assert.equal(f.pulseGap, 0, '小型風刃不產生大型風刃沿途脈衝');
@@ -55,8 +61,8 @@ for (const lv of [1, 10]) test(`天穹崩裂 Lv.${lv}：20%邊界、一次一小
 test('正式Worker：一次受擊只派送一個追擊場域，方向／尺寸／速度與判定一致，壽命到期回收', () => {
   const { createEngine } = require('../scripts/sim/engine');
   const c = createEngine({ seed: 9 }).boot(null).ctx;
-  c.G.player.level = 1000;
-  c.G.player.skills2 = { levels: { windblade: Array(7).fill(10) }, ult: { windblade: { pick: 2, lv: 10 } } };
+  c.G.player.level = 1000; c.G.tower.highest = 999;   /* 超神解鎖含高塔層數門檻 */
+  c.G.player.skills2 = { levels: { windblade: Array(7).fill(10) }, ult: { windblade: { pick: c.sgUltIndexOfId('windblade', 'skyCollapse'), lv: 10 } } };
   c.G.player.loadout = ['sg:windblade'];
   c._statsCache = null;
   const p = h.playerEnt(), m = h.enemy(1e9, 0, 20, 'attacker');
@@ -90,7 +96,8 @@ test('天穹崩裂：傳奇連射／鏡射保持一道，仍保留小刃傷害�
   const { c, p, m } = setup(10, ['windbladeVoidCut', 'windbladeTrace']); c.Math.random = () => 0;
   c.skills2OnPlayerDamaged(m, p, 1, false, {}, 'mv-float');
   assert.equal(c.SKILL2_RT.grounds.length, 1); assert.equal(c.SKILL2_RT.projectiles.length, 0);
-  assert.equal(c.SKILL2_RT.grounds[0].dmgVal, 500 * (11.7 + .3) * .6 * 2 * 1.3);
+  const lg = c.sgLegend('windblade'); assert.ok(lg.windbladeDmgPct > 0 && lg.windbladeSmallDmgPct > 0, '傳奇加成有作用');
+  assert.ok(Math.abs(c.SKILL2_RT.grounds[0].dmgVal - expectDmg(c, 10)) < 1e-6);
 });
 test('天穹崩裂：卸下／玩家死亡／攻擊者死亡／閃避／無敵／致死受擊都不生成', () => {
   for (const kind of ['unequip', 'deadPlayer', 'deadEnemy', 'miss', 'invuln', 'killed']) {

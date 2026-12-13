@@ -6,11 +6,14 @@
       "id": "hit-thunderstrike-bluewhite",
       "name": "hit-thunderstrike-bluewhite",
       "layerIds": [
-        "blue-impact-glow",
-        "white-impact-core",
-        "electric-burst",
-        "violet-ground-arcs",
-        "shock-ring"
+        "blue-droplets",
+        "white-droplets",
+        "electric-fork-0",
+        "electric-fork-1",
+        "electric-fork-2",
+        "electric-fork-3",
+        "electric-fork-4",
+        "impact-core"
       ]
     }
   ],

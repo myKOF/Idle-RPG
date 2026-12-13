@@ -10,6 +10,7 @@ function setup(lv = 10) {
   c.G.player.loadout = ['sg:fireball', 'sg:firehunt']; c.clearSkills2LevelsCache(); c.markStatsDirty();
   // 固定單層值以驗證機制；不要求使用者的工作區數值調校與 HEAD 相同。
   c.SKILLS2.fireball.tiers[5].fx.pct = .25; c.SKILLS2.fireball.tiers[5].fx.pctPer = .025;
+  c.SKILLS2.fireball.tiers[5].fx.maxStacks = 50;   // 表上層數上限由使用者調整（50 → 10），機制測試固定 50 層
   const base = c.getStats();
   c.getStats = () => Object.assign({}, base, { legendaryEffects: { firehuntBlaze: 1 }, legendaryEffectMults: { firehuntBlaze: 1 } });
   const p = c.FIELD.player; p.hp = base.hp; p.mp = 1e9;

@@ -29,7 +29,11 @@ const GROUPS = {
   frostnova: { pre: '`sglv frostnova max`，冰霜新星裝上技能列；暴風雪＝第 7 階', risk: '再爆發（雙冰爆／寒潮）以 `depth` 防遞迴；冰錐在敵人死亡時生成' },
   windblade: { pre: '`sglv windblade max`，風刃裝上技能列；亂披風＝第 4 階、暴風真空刃＝第 7 階', risk: '風刃本體傷害 `sgWindbladeBodyDamage` 同時被大／小風刃使用' },
   vacuumslash: { pre: '`sglv vacuumslash max`，真空斬裝上技能列；真空爆震＝第 2 階、風切＝第 3 階、虛空斬＝第 7 階', risk: '風切疊層上限由 `sgWindRendSpec` 統一計算（暴風屏障的亂風切也走這裡）' },
-  stormbarrier: { pre: '`sglv stormbarrier max`，暴風屏障裝上技能列；亂風切＝第 3 階、暴風之刃＝第 4 階、暴風神體＝第 7 階；`elite 1 all 3 1000000` 讓敵人打你', risk: '屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效' }
+  stormbarrier: { pre: '`sglv stormbarrier max`，暴風屏障裝上技能列；亂風切＝第 3 階、暴風之刃＝第 4 階、暴風神體＝第 7 階；`elite 1 all 3 1000000` 讓敵人打你', risk: '屏障減免與神體減免在風系加總；`skill2DefFactor` 只在屏障作用中生效' },
+  /* 傳奇附魔分類（2026-12-12 84c626ae：沒有對應技能的傳奇依效果分成攻擊／防禦／其他三類，選單有分類圖示） */
+  attack: { pre: '`spawn 8 small 1000` 用千倍血木樁；需要普攻的效果先 `loadout clear` 讓角色只打普攻', risk: '攻擊類多數掛在普攻命中流程（`resolveHit`／普攻結算），改動普攻結算順序要整組回歸' },
+  defense: { pre: '`elite 1 all 3 1000000` 讓敵人持續攻擊你，`god 1` 避免倒地', risk: '防禦類掛在受擊／治療出口（`healPlayer`、受傷結算），與護盾、格擋的先後順序要一起確認' },
+  other: { pre: '`spawn 8` 一般血量，觀察擊殺、掉落與狀態疊層', risk: '其他類橫跨經驗／金幣／異常狀態／法力，多半是加總進屬性面板，改屬性彙整要回歸' }
 };
 
 /* ---- 傳奇特效個別註記 ---- */
@@ -203,7 +207,15 @@ const LEGEND = {
   fortify: { s: '沒有任何護盾時受到的傷害 -15%', e: '只要有護盾（任何來源）就不生效' },
   softenBlow: { s: '`elite 1 all 3 1` 用高傷敵人：單次受到超過最大生命 30% 的傷害時，該次歸 0，改為 5 秒內每秒損失 6% 生命', e: '多次大傷可同時排隊；`god 1` 下最低留 1 血、`HP_lock` 下不扣' },
   shieldWall: { s: '格擋減傷率上限提升至 80%（`statset blockred` 拉高後面板最多到 80%）', e: '原本上限已高於 80% 時取較高者' },
-  manaReflux: { s: '每次施放技能約 25% 返還該技能法力消耗的 80%，在 5 秒內慢慢回復（藍字）', e: '`MP_lock` 下扣法力為 0 時不返還' }
+  manaReflux: { s: '每次施放技能約 25% 返還該技能法力消耗的 80%，在 5 秒內慢慢回復（藍字）', e: '`MP_lock` 下扣法力為 0 時不返還' },
+  /* 原一般被動升為傳奇（2026-12-12 84c626ae），數值不隨稀有度放大 */
+  sunder: { s: '對高防禦敵人普攻：傷害比未裝備時高（忽略目標 10% 防禦），對 0 防禦的敵人沒有差別', e: '只影響防禦換算，不是直接增傷' },
+  thorns: { s: '讓敵人普攻你：每次受擊對攻擊者造成你最大生命 5% 的傷害', e: '與符文真言的被動「反震」相加；【魔法反震】已停用' },
+  doubleHit: { s: '只打普攻，數 100 次出手：約 10% 會連打兩下（第二下同樣結算命中與暴擊）', e: '追加的一擊不再觸發連擊（不會無限連鎖）；第一下已擊殺時不追加' },
+  stun: { s: '普攻約 6% 機率讓目標暈眩 1 秒（頭上暈眩圖示、停止攻擊）', e: 'BOSS 控制免疫與敵人控場抗性照規則；搭配【崩山裂地者】時長加倍' },
+  slowHit: { s: '普攻約 12% 機率讓目標攻速降低 30%、持續 3 秒', e: '同一目標重複觸發刷新時間，不疊加降幅' },
+  trueDmg: { s: '每次普攻附加 6% 攻擊力的真實傷害（無視防禦與減傷）', e: '真傷部分無視防禦，但加在敵種／增傷乘區之前，之後的乘區照算' },
+  soulEater: { s: '用一般血量 `spawn 8`：每擊殺 1 隻回復 5% 最大生命（綠字）', e: '只在野外擊殺觸發（高塔 BOSS 戰沒有擊殺事件）；溢出的回復不轉護盾' }
 };
 
 /* ---- 符文真言機制模板（依 fx／被動／觸發／動作）----
@@ -284,7 +296,9 @@ const RUNEWORD = {
   rw_dragonslayer: { e: '借用的【斬殺】需裝配疾風迅雷' }, rw_immortalbody: { e: '單次傷害上限 15% 與低血護盾＋無敵可同時發生' },
   rw_legion: { e: '只限雙手大劍／雙手斧' }, rw_bladedancer: {}, rw_voidwalker: { e: '借用的【斷空刃】需裝配風刃（第 7 階）' },
   rw_genesis: { e: '適用任何裝備；元素抗性減半是代價' }, rw_worldend: {}, rw_stargate: { e: '只限雙手法杖' },
-  rw_divinewrath: { e: '借用的【狩獵者】需裝配火狩' }, rw_permafrost: {}, rw_glacier: {}, rw_smith: { e: '沒有屬性條目以外的機制，只有借用的【燃燒法則】' }
+  rw_divinewrath: { e: '借用的【狩獵者】需裝配火狩' }, rw_permafrost: {}, rw_glacier: {}, rw_smith: { e: '沒有屬性條目以外的機制，只有借用的【燃燒法則】' },
+  /* 2 孔防具真言（2026-11-30）：只有屬性條目 */
+  rw_gripwind: {}, rw_ceasefire: {}, rw_lightdust: {}, rw_ironwall: {}
 };
 
 module.exports = { GROUPS, LEGEND, FX, PASSIVE, TRIGGER, ACT, RUNEWORD };

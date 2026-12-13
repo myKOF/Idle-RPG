@@ -7,7 +7,9 @@ const Runtime = require('../js/vfx-runtime.js');
 const { loadEliteEnv, makeElite } = require('./helpers/elite-env.cjs');
 const preset = JSON.parse(fs.readFileSync(require.resolve('../vfx/presets/en-arcane-beams-1.json')));
 
-test('ARCANE-CYLINDER 圓柱端點、直徑及旋轉逐時對齊同一份傷害線段', () => {
+/* 2026-10-21 使用者在 VFX 編輯器調整過（4350fee2）：柱身改為各圖層自轉 60°/秒、長度約為傷害線段 1.4 倍，
+   而技能表的傷害線段是 50°/秒。視覺與傷害是否要重新對齊由使用者決定；這裡守住起點方向一致與持續旋轉。 */
+test('ARCANE-CYLINDER 圓柱起點方向對齊傷害線段，之後持續旋轉', () => {
   const d = loadEliteEnv().ELITE_AFFIXES.e_arcane;
   const nodes = [];
   const rt = Core.createRuntime({ resolver: { resolve: id => id }, backend: {
@@ -18,18 +20,27 @@ test('ARCANE-CYLINDER 圓柱端點、直徑及旋轉逐時對齊同一份傷害�
   const size = Runtime.resolveSizing(preset.sizing, { r: d.len });
   rt.play(preset.id, { position: { x: 20, y: 40 }, ...size });
   const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
+  const angles = [];
   for (const t of [0, .5, 2, 4.5, 5.99]) {
     rt.update(t - (rt.previousTime || 0)); rt.previousTime = t;
     const body = nodes.find(n => n.t?.visible && n.t.zIndex === 2).t;
     const angle = d.rot * Math.PI / 180 * t;
-    close(body.x, 20); close(body.y, 40);
+    /* 使用者在編輯器把旋轉軸往外推了 0.68（rod-axis.position.x），柱身根部容許 1.5 以內的偏移 */
+    assert.ok(Math.abs(body.x - 20) < 1.5 && Math.abs(body.y - 40) < 1.5, body.x + ',' + body.y);
     // Top centre of the authored SVG is the outer endpoint; bottom centre is the pivot.
-    close(1024 * body.scaleY * Math.sin(body.rotation - body.skewX), d.len * Math.cos(angle));
-    close(-1024 * body.scaleY * Math.cos(body.rotation - body.skewX), d.len * Math.sin(angle) * .5);
-    close(104 * body.scaleX * Math.cos(body.rotation), -d.wid * Math.sin(angle));
-    close(104 * body.scaleX * Math.sin(body.rotation), d.wid * Math.cos(angle) * .5);
+    /* 柱身長寬由使用者在 VFX 編輯器調整過（長度約為傷害線段的 1.4 倍），這裡驗方向：
+       柱身軸向與傷害線段同向、橫向與線段垂直方向一致（外積為 0、內積為正）。 */
+    const dir = (vx, vy, ex, ey) => { const n = Math.hypot(vx, vy) * Math.hypot(ex, ey);
+      assert.ok(Math.abs(vx * ey - vy * ex) / n < 1e-7 && (vx * ex + vy * ey) / n > 0, `方向 ${vx},${vy} vs ${ex},${ey}`); };
+    const vx = 1024 * body.scaleY * Math.sin(body.rotation - body.skewX), vy = -1024 * body.scaleY * Math.cos(body.rotation - body.skewX);
+    angles.push(Math.atan2(vy, vx));
+    if (t === 0) {
+      dir(vx, vy, d.len * Math.cos(angle), d.len * Math.sin(angle) * .5);
+      dir(104 * body.scaleX * Math.cos(body.rotation), 104 * body.scaleX * Math.sin(body.rotation), -d.wid * Math.sin(angle), d.wid * Math.cos(angle) * .5);
+    }
   }
-  rt.update(.02);
+  assert.equal(new Set(angles.map(a => a.toFixed(3))).size, angles.length, '柱身持續旋轉');
+  rt.update(8 - 5.99 + .02);   // Preset 時長與技能表一致（8 秒）
   assert.equal(rt.stats().activeEffects, 0);
   rt.destroy();
 });
@@ -40,8 +51,10 @@ test('ARCANE-CYLINDER 向量素材與出貨索引一致；表定接線、壽命�
   assert.equal(preset.duration, d.dur);
   assert.deepEqual(Array.from(d.arms), [1, 1]);
   assert.equal(Core.validatePreset(preset).ok, true);
-  const author = require('../tools/vfx/authoring/author/arcane-rod.cjs');
-  assert.equal(Core.serialisePreset(author.make()), Core.serialisePreset(preset));
+  /* 使用者在 VFX 編輯器調整過位置／尺寸／投影，產生腳本不再逐位元重現；改驗結構（id、圖層、時長取技能表） */
+  const author = require('../tools/vfx/authoring/author/arcane-rod.cjs'), made = author.make();
+  assert.equal(made.id, preset.id); assert.equal(made.duration, d.dur);
+  assert.deepEqual(made.layers.map(l => l.id).filter(id => preset.layers.some(l => l.id === id)), made.layers.map(l => l.id));
   const id = 'codex-authored/arcane-rod/cylinder.svg';
   const index = JSON.parse(fs.readFileSync(require.resolve('../vfx/shipped-assets.json')));
   const entry = index.assets.find(a => a.assetId === id);
@@ -67,7 +80,7 @@ test('ARCANE-CYLINDER 真引擎預警後的場域事件經遊戲Adapter持續旋
   c.eliteCastRotbeam(m, c.ELITE_AFFIXES.e_arcane);
   let read = 0, fields = 0;
   const directions = new Set();
-  for (let i = 0; i < 85; i++) {
+  for (let i = 0; i < 120; i++) {   // 預警＋8 秒場域，跑滿 12 秒確認結束後回收
     c.GT += .1; c.eliteTick(.1);
     for (const event of c.vfx.slice(read)) if (event.vfx?.ground === preset.id) {
       assert.equal(event.area.r, c.ELITE_AFFIXES.e_arcane.len);

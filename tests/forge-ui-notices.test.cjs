@@ -23,16 +23,26 @@ function harness() {
   return { engine, c, nf };
 }
 
+/* 零件與核心數值由使用者調整（核心每級 7.5+5、太古精華 40+20…），期望字串由零件說明與核心值推導：
+   說明裡的數值（已含機率折半）× 核心加成總和 = 綠色括號內的額外百分點。 */
+function expectedDesc(c, p, cores, coreLv) {
+  const desc = c.partDesc(p), m = desc.match(/([\d.]+)%/), base = Number(m[1]);
+  const extra = Math.round(base * cores * c.partValueForLevel('furnaceCore', coreLv) / 100 * 100) / 100;
+  return { html: desc.replace(m[0], m[0] + '<span style="color:var(--good)">(+' + extra + '%)</span>'), extra };
+}
+
 test('逐爐tips保留原值，核心額外百分點以綠色括號顯示，與權威效果一致', () => {
   const { c, nf } = harness();
   nf.partLevels.speedGear = 7;
-  nf.partLevels.furnaceCore = 7; // 一顆核心20%，兩顆40%。
+  nf.partLevels.furnaceCore = 7;
   const fu = { id: 1, partSlots: 4, parts: [{ key: 'speedGear' }, { key: 'furnaceCore' }, { key: 'furnaceCore' }] };
   const p = { key: 'speedGear', level: 7 };
-  assert.equal(c.nfPartDescHTML(p, fu, nf, {}), '分解速度 +175%<span style="color:var(--good)">(+70%)</span>');
-  assert.ok(Math.abs(c.newForgePartBonus(fu, 'speedGear') - 245) < 1e-10);
+  const e7 = expectedDesc(c, p, 2, 7);
+  assert.equal(c.nfPartDescHTML(p, fu, nf, {}), e7.html);
+  const speed = c.partValue(p);
+  assert.ok(Math.abs(c.newForgePartBonus(fu, 'speedGear') - (speed + e7.extra)) < 1e-9, '顯示的額外值與權威效果一致');
   nf.partLevels.furnaceCore = 1;
-  assert.equal(c.nfPartDescHTML(p, fu, nf, {}), '分解速度 +175%<span style="color:var(--good)">(+17.5%)</span>');
+  assert.equal(c.nfPartDescHTML(p, fu, nf, {}), expectedDesc(c, p, 2, 1).html);
   const other = { parts: [{ key: 'speedGear' }] };
   assert.equal(c.nfPartDescHTML(p, other, nf, {}), c.partDesc(p));
   assert.equal(c.nfPartDescHTML({ key: 'furnaceCore', level: 1 }, fu, nf, {}), c.partDesc({ key: 'furnaceCore', level: 1 }));
@@ -43,11 +53,12 @@ test('核心加成涵蓋不同零件與機率折半，裝配清單以目標爐�
   nf.partLevels.furnaceCore = 3;
   const fu = { id: 1, partSlots: 3, parts: [{ key: 'ancientEssenceRate' }, { key: 'furnaceCore' }] };
   const before = JSON.stringify(c.G);
-  assert.equal(c.nfPartDescHTML({ key: 'ancientEssenceRate', level: 1 }, fu, nf, {}),
-    '分解太古精華掉落率 +12.5%<span style="color:var(--good)">(+1.25%)</span>');
-  assert.match(c.nfPartDescHTML({ key: 'gemCollector', level: 1 }, fu, nf, {}), /3%<span[^>]+>\(\+0\.3%\)<\/span> 機率/);
+  const anc = expectedDesc(c, { key: 'ancientEssenceRate', level: 1 }, 1, 3);
+  assert.equal(c.nfPartDescHTML({ key: 'ancientEssenceRate', level: 1 }, fu, nf, {}), anc.html);
+  assert.equal(c.nfPartDescHTML({ key: 'gemCollector', level: 1 }, fu, nf, {}), expectedDesc(c, { key: 'gemCollector', level: 1 }, 1, 3).html);
+  const tip = '&lt;span style=&quot;color:var(--good)&quot;&gt;(+' + anc.extra + '%)&lt;/span&gt;';
   for (const html of [c.nfPartSlotsHTML(fu, nf, {}, {}), c.nfPartsListHTML(fu, {}, nf)]) {
-    assert.match(html, /data-tip="[^"]*&lt;span style=&quot;color:var\(--good\)&quot;&gt;\(\+1\.25%\)&lt;\/span&gt;/);
+    assert.ok(html.includes(tip), '提示框內的綠色括號已跳脫');
     assert.doesNotMatch(html, /data-tip="[^"]*<span style="/);
   }
   assert.equal(JSON.stringify(c.G), before, '顯示不改存檔');

@@ -92,10 +92,11 @@ function loadStatsContext() {
 
 test('computeStats 派生 elemDmgPct，天賦不再灌進固定值元素攻擊', () => {
   const c = loadStatsContext();
-  c.G.player.talents.levels.t5_fire = 10; // 5 轉：10 級 × 0.5% = 5%（V3）
-  c.G.player.talents.levels.t9_fire = 10; // 9 轉：10 級 × 2% = 20%（同元素相加）
+  c.G.player.talents.levels.t5_fire = 10; // 5 轉：10 級 × 每級值
+  c.G.player.talents.levels.t9_fire = 10; // 9 轉：10 級 × 每級值（同元素相加）
   const st = c.computeStats();
-  assert.equal(st.elemDmgPct.fire, 25);
+  // 每級數值讀表（使用者調整：0.5／2 → 4／8）；兩轉都沒點滿，不乘全滿倍率
+  assert.equal(st.elemDmgPct.fire, 10 * (c.talentDef('t5_fire').per + c.talentDef('t9_fire').per));
   assert.equal(st.elemDmgPct.ice, 0);
   assert.equal(st.elemAtk.fire, 0); // 無裝備附魔 → 固定值附傷應為 0
 });
@@ -106,9 +107,9 @@ test('computeStats 派生 elemDmgPct，天賦不再灌進固定值元素攻擊',
    該段斷言已移除。保留的是不依賴特定潛力的部分：未點的元素不憑空附傷。 */
 test('未點的元素不再憑空附傷', () => {
   const c = loadStatsContext();
-  c.G.player.talents.levels.t5_fire = 10; // 5%
+  c.G.player.talents.levels.t5_fire = 10;
   const st = c.computeStats();
-  assert.equal(st.elemDmgPct.fire, 5);
+  assert.equal(st.elemDmgPct.fire, 10 * c.talentDef('t5_fire').per);
   assert.equal(st.elemDmgPct.ice, 0);
   assert.equal(st.elemAtk.ice, 0);
 });

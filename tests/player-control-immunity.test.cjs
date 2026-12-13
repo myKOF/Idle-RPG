@@ -10,6 +10,7 @@ function setup(tower = false) {
     level: 1000, hpRegen: 0, mpRegen: 0, tenacity: 0, ctrlRes: 0, ccRed: 0,
     passives: {}, skillTriggers: {}, hit: 1e6, critRate: 0 };
   c.getStats = () => st;
+  c.G.player.level = 1000;   // 技能依玩家等級解鎖（火球需 100 級）
   c.G.player.loadout = [];
   c.G.player.skills2 = { levels: {}, ult: {} };
   const p = c.newPlayerEntity(st);

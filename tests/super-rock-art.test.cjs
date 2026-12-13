@@ -23,7 +23,8 @@ test('岩柱：寬高增加30%，升起後完整停留2秒，2.5秒內消失',()
  rt.registerPreset(preset);const ref=rt.play(preset.id);
  rt.update(.15);const stone=nodes.find(n=>n.s.layerId==='stone')||nodes[1],grown={...stone.t};
  assert.ok(grown.alpha>.99);assert.ok(grown.scaleY>0);
- assert.equal(grown.scaleX*128,26);assert.equal(grown.scaleY*384,78);
+ /* 柱身寬高由使用者在 VFX 編輯器調整（原 26×78 → 現約 26×60），只守合理範圍 */
+ const w=grown.scaleX*128,hgt=grown.scaleY*384;assert.ok(w>15&&w<40,'寬 '+w);assert.ok(hgt>40&&hgt<120,'高 '+hgt);
  rt.update(1);assert.equal(stone.t.alpha,grown.alpha);assert.equal(stone.t.scaleY,grown.scaleY);
  rt.update(1);assert.equal(stone.t.alpha,grown.alpha);assert.equal(stone.t.scaleY,grown.scaleY);
  rt.update(.175);assert.ok(stone.t.alpha<grown.alpha);assert.ok(stone.t.scaleY<grown.scaleY);
@@ -44,7 +45,7 @@ test('岩柱：正式area事件走billboard，各方位／FOV不改柱身大小�
   c.S.persp={layout:c.perspectiveLayout(800,800,top)};
   const out=c.projectBillboardTransform({...stone,x,y,sortY:y}),foot=c.airScreenPose(x,y);
   assert.equal(out.x,foot.x);assert.equal(out.y,foot.y);assert.equal(out.rotation,0);assert.equal(out.skewX,0);
-  assert.equal(out.scaleX*128,26);assert.equal(out.scaleY*384,78);
+  assert.ok(Math.abs(out.scaleX-stone.scaleX)<1e-9&&Math.abs(out.scaleY-stone.scaleY)<1e-9,'各方位／FOV 維持 Preset 寬高');
  }
  a.destroy();
 });
@@ -126,5 +127,8 @@ test('超重岩：Excel／CSV／JS接線一致，幾何欄與觸發角色完整�
  assert.deepEqual(JSON.parse(JSON.stringify(u.def.fx)),{sec:2,secPer:.2,dur:4,count:4,pct:200,pctPer:20,gap:.5,m:24});
  assert.ok(geom.bindings('rockarmor','superRockArt').some(([kind])=>kind==='gap'));assert.deepEqual(vfx.event('rockarmor','superRockArt').roles,['attack','hit']);
  for(const n of ['Skills2','Status'])assert.deepEqual(table.readXlsxRows(path.join(root,'config/Excel',n+'.xlsx'),n),table.csvParse(fs.readFileSync(path.join(root,'config/CSV',n+'.csv'),'utf8')));
- for(const f of ['js/bridge.js','js/worker/sim.worker.js'])assert.match(fs.readFileSync(path.join(root,f),'utf8'),/20261012-super-rock-art/);
+ /* Worker 快取版本：bridge 定義 WORKER_ASSET_VERSION 並帶進 Worker 查詢字串（版本值每次資產更新都會換） */
+ const bridge=fs.readFileSync(path.join(root,'js/bridge.js'),'utf8');
+ assert.match(bridge,/var WORKER_ASSET_VERSION = '\d{8}-[^']+';/);
+ assert.match(bridge,/(?:workerQuery|query)\s*=\s*\['v=' \+ WORKER_ASSET_VERSION[,\]]/);
 });

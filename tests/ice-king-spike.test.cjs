@@ -24,12 +24,14 @@ test('冰皇冰錐：獨立配置與原8米／4段傷害，冰箭不換外觀',(
  assert.equal(c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike').length,0);
  assert.equal(c.SKILLS2.icearrow.tiers[0].vfx.projectile,'proj-icearrow-frost');
 });
-test('冰皇冰錐：實際暴風雪每秒生成2至8根並派送新特效',()=>{
+test('冰皇冰錐：實際暴風雪每秒生成 min～max 根並派送新特效',()=>{
  const {h,c,p,specs}=setup(),es=[h.enemy(1e9,40,0,'target')];
+ /* 根數與段數讀表（使用者調整：2～8 根 4 段 → 4～10 根 6 段）；random 固定 0.5 取區間中段 */
+ const u=c.sgUlt('frostnova','iceKingDomain'),fx=u.def.fx,n=fx.min+Math.floor(.5*(fx.max-fx.min+1));
  assert.ok(c.castSkill2(p,es,'frostnova','mv-float'));h.advance(c,p,es,1.1);
- const spikes=c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike');assert.equal(spikes.length,5);
- assert.ok(spikes.every(f=>f.radius===80&&f.hits===4));
- assert.equal(specs.filter(s=>s.vfx?.ground===preset.id).length,5);
+ const spikes=c.SKILL2_RT.grounds.filter(f=>f.kind==='icespike');assert.equal(spikes.length,n);
+ assert.ok(spikes.every(f=>f.radius===80&&f.hits===c.sgUltVal(u,'hits')));
+ assert.equal(specs.filter(s=>s.vfx?.ground===preset.id).length,n);
  assert.ok(specs.some(s=>s.variant==='blizzard'&&s.vfx.ground==='ground-blizzard'));
 });
 test('冰皇冰錐：Worker至正式Runtime保持向上、小尺寸、地面中心與回收',()=>{
@@ -55,7 +57,7 @@ test('冰皇冰錐：Worker至正式Runtime保持向上、小尺寸、地面中�
 test('冰皇冰錐：Excel／CSV／JS只從本列選擇新Preset，layout包含全部圖層',()=>{
  const t=require('../tools/config_tables.cjs'),root=path.join(__dirname,'..');
  const rows=t.readXlsxRows(path.join(root,'config/Excel/Skills2.xlsx')),csv=t.csvParse(fs.readFileSync(path.join(root,'config/CSV/Skills2.csv'),'utf8'));
- assert.deepEqual(rows,csv);const row=rows.find(r=>r[8]==='iceKingDomain');assert.equal(row[42],preset.id);
+ assert.deepEqual(rows,csv);const H=rows[0],row=rows.find(r=>r[H.indexOf('超神ID')]==='iceKingDomain');assert.equal(row[H.indexOf('觸發地板特效')],preset.id);   // 依表頭定位（欄位有增加）
  const source=fs.readFileSync(path.join(root,'js/skills2.js'),'utf8');
  assert.deepEqual(t.evalLiteral(t.extractLiteral(t.SCHEMAS.Skills2.rebuild(rows.slice(1),rows[0]).SKILLS2,'SKILLS2').literal),t.evalLiteral(t.extractLiteral(source,'SKILLS2').literal));
  const layout=require('../vfx/layouts/ground-ice-spike.json');assert.deepEqual(layout.groups[0].layerIds,preset.layers.map(l=>l.id));
@@ -86,5 +88,6 @@ test('冰皇領域依技能表的段間隔派送，寒冰衝擊沿用原間隔',
  assert.ok(spikes.length>0);
  assert.ok(spikes.every(f=>f.gap===.24&&f.hits===c.sgUltVal(u,'hits')));
  assert.equal(c.sgIceSpikeSpec(g,st,{pct:100,hits:4,m:8}).gap,.35);
- assert.match(c.describeSkill2Ult('frostnova',c.sgUltIndexOfId('frostnova','iceKingDomain'),1),/段傷害間隔 0\.24 秒/);
+ /* 說明文字已精簡（String 表），不再寫段間隔；改驗段數來自表值 */
+ assert.match(c.describeSkill2Ult('frostnova',c.sgUltIndexOfId('frostnova','iceKingDomain'),1),new RegExp('連續 '+c.sgUltVal(u,'hits')+' 段'));
 });

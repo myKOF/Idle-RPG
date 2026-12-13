@@ -39,7 +39,8 @@ test('TBF-1 NPC 表有 50 個獨立 tower_boss，Excel、CSV 與執行資料依�
     .filter(row => row[col('類型')] === 'tower_boss')
     .map(row => [row[col('NPC識別碼')], row]));
   const runtimeFields = h.filter(name => !['縮放比', '出現權重', '備註', '圖像備註'].includes(name));
-  const cell = value => String(value ?? '').replace(/\r\n/g, '\n');
+  /* 數字欄以數值比對：Excel 的浮點尾數（1.1000000000000001）匯出到 CSV，執行資料寫成 1.1，兩者同值 */
+  const cell = value => { const t = String(value ?? '').replace(/\r\n/g, '\n'); return t !== '' && Number.isFinite(Number(t)) ? String(Number(t)) : t; };
   assert.equal(runtimeRows.size, 50);
   for (const row of towers) {
     const id = row[i('NPC識別碼')];
@@ -64,6 +65,8 @@ test('TBF-2 樓層對應：第 n 關用 tower_boss_n，51／101 層回到第 1 �
 
 test('TBF-3 每關倍率乘在樓層公式上，只影響那一關；元素附傷跟著攻擊走、防禦同時作用於物防與魔防', () => {
   const c = formulaContext();
+  /* 第 7 關那列原本可能已有倍率（使用者調整過，如生命 ×1.12）：先清回 1 當基準 */
+  for (const k of ['hpMult', 'atkMult', 'defMult', 'hitMult', 'dodgeMult']) delete c.BOSS_LIST[6][k];
   const before = { f7: c.bossStatsFor(7), f8: c.bossStatsFor(8), f57: c.bossStatsFor(57) };
   Object.assign(c.BOSS_LIST[6], { hpMult: 2, atkMult: 1.5, defMult: 0.5, hitMult: 1.2, dodgeMult: 0 });
   const after = c.bossStatsFor(7);
@@ -141,7 +144,8 @@ test('TBF-6 單關速度與倍率可獨立調整，僅該列及其後續塔別�
     assert.equal(def.atkRange, 17);
   }
   for (const [floor, before] of [[11, before11], [61, before61], [111, before111]]) {
-    assert.equal(c.bossStatsFor(floor).hp, before.hp * 2.5, 'floor ' + floor);
+    const hp = c.bossStatsFor(floor).hp;   // 乘法順序不同，容許最後一位浮點誤差
+    assert.ok(Math.abs(hp / (before.hp * 2.5) - 1) < 1e-12, 'floor ' + floor + ': ' + hp + ' vs ' + before.hp * 2.5);
   }
 });
 

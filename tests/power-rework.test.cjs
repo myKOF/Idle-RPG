@@ -10,6 +10,8 @@ function activate(c, count) {
   const nodes=c.talentList().filter(e=>!e.def.disabled);
   for(let i=0;i<count;i++) c.G.player.talents.levels[nodes[i].def.id]=1;
 }
+/* 前 10 個節點的威脅合計讀表（使用者調整後為 23；原 20），合計仍落在 +2 級。 */
+function threat10() { const c=engine().ctx; activate(c,10); return c.talentThreatTotal(); }
 function ui(e) {
   const c=e.ctx, elements={};
   c.document={getElementById:id=>elements[id] || null};
@@ -42,10 +44,10 @@ test('首次點亮才增加威脅，升滿不重複增加，降到零與清除�
 test('威脅按表值加總且每滿十點加級，停用節點不計威脅',()=>{
   const c=engine().ctx; activate(c,4); assert.equal(c.talentThreatTotal(),8); assert.equal(c.monsterPowerLevelBonus(),0);
   activate(c,5); assert.equal(c.monsterPowerLevelBonus(),1);
-  activate(c,10); assert.equal(c.talentThreatTotal(),20); assert.equal(c.monsterPowerLevelBonus(),2);
-  c.G.player.talents.levels.t3_potential=10; assert.equal(c.talentThreatTotal(),20);
-  const def=c.talentDef('t1_str'); def.threat=13;
-  assert.equal(c.talentThreatTotal(),31); assert.equal(c.monsterPowerLevelBonus(),3);
+  activate(c,10); const t10=c.talentThreatTotal(); assert.ok(t10>=20&&t10<30); assert.equal(c.monsterPowerLevelBonus(),Math.floor(t10/10));
+  c.G.player.talents.levels.t3_potential=10; assert.equal(c.talentThreatTotal(),t10);
+  const def=c.talentDef('t1_str'), was=def.threat; def.threat=was+11;
+  assert.equal(c.talentThreatTotal(),t10+11); assert.equal(c.monsterPowerLevelBonus(),Math.floor((t10+11)/10));
 });
 test('百關普通／菁英／野外BOSS均為102級及102級戰鬥數值，獎勵仍按百關',()=>{
   const c=engine().ctx; activate(c,10);
@@ -53,7 +55,9 @@ test('百關普通／菁英／野外BOSS均為102級及102級戰鬥數值，獎�
     const actual=c.monsterStatsFor(100,elite,boss);
     const strength=c.monsterStatsFor(102,elite,boss,0), rewards=c.monsterStatsFor(100,elite,boss,0);
     assert.equal(actual.level,102);
-    for(const key of ['hp','atk']) assert.equal(actual[key],strength[key]*(boss?0.75:1),key);
+    /* 野外 BOSS 依實際關卡區間套倍率（5461a07f）：百關與 102 級強度基準可能落在不同區間 */
+    const band=st=>c.FIELD_BOSS_STAGE_MULTIPLIERS.find(r=>st>=r.min&&st<=r.max)||{hp:1,atk:1};
+    for(const key of ['hp','atk']) assert.ok(Math.abs(actual[key]-strength[key]*(boss?band(100)[key]/band(102)[key]:1))<1e-6*actual[key],key);
     for(const key of ['def','mdef','hit','dodge']) assert.equal(actual[key],strength[key],key);
     assert.equal(actual.gold,rewards.gold); assert.equal(actual.xp,rewards.xp);
   }
@@ -122,9 +126,9 @@ test('UI由Worker快照顯示魔物威能百分比、精確tips、圖下紫焰�
   const snapshot=JSON.parse(JSON.stringify(e.panel('talents')));
   elements['talent-root']={innerHTML:''}; c.uiTalentPanelSnapshot=()=>snapshot; c.uiHeaderPanelSnapshot=()=>e.panel('header');
   c.renderTalents(); const h=elements['talent-root'].innerHTML;
-  assert.match(h,/魔物威能 <b>120%/); assert.match(h,/地獄大軍感受到你接收了天堂神力而倍感憤怒/);
+  assert.match(h,new RegExp('魔物威能 <b>'+(100+threat10())+'%')); assert.match(h,/地獄大軍感受到你接收了天堂神力而倍感憤怒/);
   assert.match(h,/魔物威能每增加10%則敵人強度\+1級/); assert.match(h,/tlx-node-threat" aria-label="威脅值 \+2"><span class="tlx-threat-flame"/);
-  c.G.player.talents.levels={}; assert.equal(c.talentThreatTotal(c.talentViewLevels(snapshot)),20,'快照不讀主端G');
+  c.G.player.talents.levels={}; assert.equal(c.talentThreatTotal(c.talentViewLevels(snapshot)),threat10(),'快照不讀主端G');
 
 });
 
@@ -134,7 +138,7 @@ test('主端G為null或不存在時威脅／塔預覽均安全且使用傳入的
   c.uiTalentPanelSnapshot=()=>snapshot;
   c.G=null;
   assert.equal(c.talentThreatTotal(),0); assert.equal(c.monsterPowerLevelBonus(),0);
-  assert.equal(c.talentThreatTotal(c.talentViewLevels(snapshot)),20);
+  assert.equal(c.talentThreatTotal(c.talentViewLevels(snapshot)),threat10());
   assert.equal(c.bossStatsFor(1).level,expected-2);
   assert.match(c.towerDetailHTML(1,0),new RegExp('Lv\\.'+expected));
   const isolated=vm.createContext({console});

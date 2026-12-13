@@ -9,7 +9,8 @@ test('新局熟練2級共2點、只有飛刀火球各1級；兩者均可退0級�
   const e=boot(), c=e.ctx, p=c.G.player;
   assert.deepEqual(plain(p.skillMastery), {level:2,xp:0});
   assert.deepEqual(plain(c.skills2PointView()), {total:2,spent:2,available:0});
-  assert.equal(c.SKILL_MASTERY_MAX_LEVEL,480);
+  /* 熟練上限由使用者調整（7b435af0 起 2000）；至少要能把整個裝載欄升滿。 */
+  assert.ok(c.SKILL_MASTERY_MAX_LEVEL>=480);
   assert.equal(c.skills2UpgradeCount(),0,'開局贈送不算執行升級');
   assert.equal(Object.keys(c.SKILLS2).length,23);
   const maxPerGroup=Object.values(c.SKILLS2).map(g=>(g.tiers.length+(g.ult.length?1:0))*c.SG_TIER_MAX_LV);
@@ -67,11 +68,12 @@ for(const oldLevel of [0,100,478,479,480])test(`格式4熟練${oldLevel}重置�
   p.skillMastery={level:oldLevel,xp:123};
   p.skills2={levels:{thrust:Array(7).fill(10)},ult:{thrust:{pick:0,lv:10}},upgradeCount:85};
   p.loadout=['sg:thrust',null,'sg:knife','sg:fireball'];
+  p.level=400;   /* 裝載欄依等級解鎖（310c6ee4，1 級只有 2 格）；讓 4 格全開，只驗遷移本身 */
   const gold=p.gold;
   const e=boot(state),c=e.ctx,np=c.G.player;
   // 舊制80級扣除免費第一級，原投入79點；GM超額投資亦完整返還。
   const earned=Math.max(oldLevel,79);
-  assert.equal(c.G.saveSchema,12);
+  assert.equal(c.G.saveSchema,c.SAVE_SCHEMA_VERSION);
   assert.deepEqual(plain(np.skillMastery),{level:Math.max(2,oldLevel),xp:123});
   assert.deepEqual(plain(c.skills2PointView()),{total:earned,spent:2,available:earned-2});
   assert.deepEqual(Object.keys(np.skills2.levels).sort(),['fireball','knife']);

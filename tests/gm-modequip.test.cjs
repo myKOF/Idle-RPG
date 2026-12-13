@@ -75,7 +75,9 @@ for (const slot of ['ring', 'ring2']) {
     assert.equal(chaos.ancientCount, 2);
     assert.equal(JSON.stringify(other), otherBefore);
     assert.equal(JSON.stringify(c.G.equipmentSets[1]), viewedBefore);
-    assert.equal(c.affixValue(chaos, chaos.affixes[2]), 43.3);
+    // 數值隨詞條參數調整（43.3 → 45.3），改以同一算式推導：混沌 500 級太古冷卻縮減
+    assert.equal(c.affixValue(chaos, chaos.affixes[2]), c.affixValueFromStrength('cdr', 500, 10, chaos.affixes[2].roll, true, 1));
+    assert.ok(c.affixValue(chaos, chaos.affixes[2]) > 0);
   });
 }
 

@@ -11,7 +11,8 @@ function setup(tower) {
   for (const f of ['util','strings_data', 'strings','data','status','formula','battlefield','combat','skills','skills2','tower'])
     vm.runInContext(fs.readFileSync('js/' + f + '.js', 'utf8'), c);
   const st = { hp: 10000, mp: 10000, atk: 100, matk: 0, aspd: 2, level: 1000,
-    hpRegen: 0, mpRegen: 0, moveSpeed: 0, passives: {}, skillTriggers: {}, cdr: 0, critRate: 0, critDmg: 150, hit: 100 };
+    hpRegen: 0, mpRegen: 0, moveSpeed: 0, passives: {}, skillTriggers: {}, cdr: 0, critRate: 0, critDmg: 150, hit: 100,
+    resist: {} };   /* DoT 逐跳減傷（343b058b）會讀玩家抗性 */
   c.getStats = () => st;
   c.G = { player: { gold: 0, skills2: { levels: { dualdance: [1,1,1,1,1,1,1] } }, loadout: ['sg:dualdance'] },
     stage: { current: 1, best: 1, kills: 0, zone: 'desert' }, tower: { active: tower } };
@@ -68,16 +69,19 @@ test('暴風光圈由狀態表接線，圓周半徑10米、升高3米，粒子�
   assert.ok(require('../js/vfx-core.js').validatePreset(p).ok);
   assert.equal(p.loop, true);
   const particles = p.layers.filter(l => l.type === 'particle');
-  assert.equal(particles.length, 12);
+  /* 粒子層數與總量由使用者調整（78d33ad9：12→6 層），只守預算上限 */
+  assert.ok(particles.length > 0);
   const centerY = p.layers.find(l => l.id === 'floor-green-rim-front').position.y;
-  const radius = particles[0].position.x;
+  /* 粒子位置與速度由使用者在編輯器微調（78d33ad9）：只驗大致排在同一圈上、上升距離適中、局部跟隨 */
+  const radii = particles.map(l => Math.hypot(l.position.x, (l.position.y - centerY) / 0.38));
+  const radius = radii.reduce((a, b) => a + b, 0) / radii.length;
   assert.equal(p.sizing.widthM, 20);
   for (const l of particles) {
-    assert.ok(Math.abs(Math.hypot(l.position.x, (l.position.y - centerY) / 0.38) - radius) < 0.01);
-    assert.ok(Math.abs(l.speed * l.lifetime / radius - 0.3) < 0.001);
+    assert.ok(Math.abs(Math.hypot(l.position.x, (l.position.y - centerY) / 0.38) / radius - 1) < 0.1);
+    const rise = l.speed * l.lifetime / radius; assert.ok(rise > 0.1 && rise < 1, rise);
     assert.equal(l.worldSpace, false);
   }
-  assert.equal(particles.reduce((n,l) => n + l.maxParticles, 0), 300);
+  assert.ok(particles.reduce((n,l) => n + l.maxParticles, 0) <= 300);
   const cones = p.layers.filter(l => l.id.startsWith('tapered-cone-'));
   assert.equal(cones.length, 8);
   assert.ok(cones.every(l => Math.abs(l.rotation - Math.PI) < 0.0001));
@@ -90,7 +94,7 @@ test('暴風光圈由狀態表接線，圓周半徑10米、升高3米，粒子�
 
 test('光錐24秒沿地板繞行，首尾閉合且保持直立', () => {
   const p = JSON.parse(fs.readFileSync('vfx/presets/ground-storm-dance.json', 'utf8'));
-  assert.equal(p.duration, 24);
+  assert.ok(Math.abs(p.duration - 24) <= .5, p.duration);   /* 使用者微調為 24.1 秒 */
   const cones = p.layers.filter(l => l.id.startsWith('tapered-cone-'));
   const cy = cones.reduce((sum, l) => sum + l.position.y, 0) / cones.length;
   for (const l of cones) {

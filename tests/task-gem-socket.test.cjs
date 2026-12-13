@@ -14,7 +14,7 @@ function level3(c){return Object.keys(c.GEM_TYPES).reduce((n,key)=>n+c.gemCount(
 
 test('第17項緊接合成寶石2次，5顆任意鑲嵌獎勵任意3級寶石3顆，原4顆任務保持',()=>{
   const {c,def}=setup();
-  assert.equal(c.TASKS.length,54);
+  assert.ok(c.TASKS.length>=54,'任務表之後持續追加（現 '+c.TASKS.length+' 筆）');
   assert.equal(c.TASKS[15].type,'composeCount');assert.equal(c.TASKS[15].count,2);
   assert.deepEqual(plain(def),{order:17,name:'裝備任意鑲嵌寶石5顆',type:'socketCount',count:5,
     rewardType:'gem',rewardParam:'3',rewardQty:3,rewardLabel:'任意3級寶石×3'});
@@ -55,16 +55,21 @@ test('Worker真鑲拔只計目前穿戴的5顆，4顆不可領，獎勵恰3顆3�
 
 test('格式6中間版本的全部50個索引保留既有任務身份與已領狀態，插入點接寶石任務',()=>{
   const {c}=setup();
-  const previous=Array.from(c.TASKS).filter(t=>t.type!=='defenseBoth'&&t.order!==17&&t.order!==18&&t.order!==19);
+  /* 格式 7～9 插入寶石鑲嵌、藍晶石、祖母綠三個任務；之後（10～14）又有搬移、插入、重排，
+     由各自的測試負責。這裡先只跑到格式 9 驗插入公式，再驗完整遷移與「從格式 9 接著遷移」一致。 */
+  const upTo9={version:9,migrations:c.SAVE_SCHEMA_MIGRATIONS.filter(m=>m.to<=9)};
   for(let idx=0;idx<=49;idx++){
-    const data=c.migrateSave(c.newGameState());data.saveSchema=6;data.taskState.idx=idx;
-    const before=plain(data);
-    const out=c.migrateSave(data);let want=idx>16?idx+1:idx;if(want>17)want++;if(want>18)want++;
-    assert.equal(out.taskState.idx,want,'格式6索引'+idx);assert.equal(out.saveSchema,9);
-    if(idx<49&&idx!==16)assert.equal(c.TASKS[want].name,previous[idx].name);
-    for(const claimed of previous.slice(0,idx))assert.ok(c.TASKS.findIndex(t=>t.name===claimed.name)<want);
+    const base=c.migrateSave(c.newGameState());base.saveSchema=6;base.taskState={idx};
+    let want=idx>16?idx+1:idx;if(want>17)want++;if(want>18)want++;
+    const mid=JSON.parse(JSON.stringify(base));c.applySaveSchemaMigrations(mid,6,upTo9);
+    assert.equal(mid.taskState.idx,want,'格式6索引'+idx+'→格式9');
+    const before=plain(base);
+    const out=c.migrateSave(JSON.parse(JSON.stringify(base)));
+    assert.equal(out.saveSchema,c.SAVE_SCHEMA_VERSION);
+    const from9=c.migrateSave(Object.assign(c.migrateSave(c.newGameState()),{saveSchema:9,taskState:{idx:want}}));
+    assert.deepEqual(plain(out.taskState),plain(from9.taskState),'格式6索引'+idx+'與格式9索引'+want+'最終一致');
     assert.deepEqual(plain(out.player.gems),before.player.gems);
     assert.deepEqual(plain(out.inventory),before.inventory);
-    assert.equal(c.migrateSave(out).taskState.idx,want);
+    assert.deepEqual(plain(c.migrateSave(out).taskState),plain(out.taskState),'再讀一次不再位移');
   }
 });

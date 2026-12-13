@@ -55,7 +55,8 @@ for(const [floor,number,suffix] of materials) test('NPC source and exports bind 
   const rows = cfg.csvParse(fs.readFileSync(path.join(root,'config/CSV/NPC.csv'),'utf8')).filter(r=>r.length>1);
   assert.deepEqual(cfg.readXlsxRows(path.join(root,'config/Excel/NPC.xlsx')),rows);
   const h=rows[0], row=rows.find(r=>r[0]===id);
-  assert.equal(row[h.indexOf('NPC名稱')],'石像鬼');
+  /* 名稱與戰鬥數值由使用者在 NPC 表調整（如第 26 層改名「深淵鬼魔」、第 8 層攻速 3→2），只驗與表一致 */
+  const name=row[h.indexOf('NPC名稱')];assert.ok(name);
   assert.ok(row[h.indexOf('備註')].startsWith('外觀：石像鬼'+number+'｜'));
   const generated=cfg.SCHEMAS.NPC.extract(source).find(r=>r[0]===id);
   for(const key of ['NPC名稱','備註','3D模型','3D站立動作','3D移動動作','3D攻擊1動作','3D攻擊2動作','3D攻擊3動作','3D死亡動作'])
@@ -63,11 +64,11 @@ for(const [floor,number,suffix] of materials) test('NPC source and exports bind 
   assert.equal(row[h.indexOf('3D模型')],'images/models/npc3d/boss8'+suffix+'.glb');
   for(const name of ['站立圖像','移動圖像','攻擊圖像','死亡圖像']) assert.equal(row[h.indexOf(name)],'sprites/boss/boss8_gargoyle'+suffix+'.png');
   const boss=bosses.find(b=>b.id===id);
-  assert.equal(boss.name,'石像鬼');
+  assert.equal(boss.name,name);
   assert.equal(boss.attr,'light');
-  assert.equal(boss.atkSpeed,3);
-  assert.equal(boss.atkRange,32);
-  assert.equal(boss.runSpeed,21);
+  assert.equal(boss.atkSpeed,Number(row[h.indexOf('攻擊速度(次/秒)')]));
+  assert.equal(boss.atkRange,Number(row[h.indexOf('攻擊距離(米)')]));
+  assert.equal(boss.runSpeed,Number(row[h.indexOf('移動速度(米/秒)')]));
   assert.deepEqual(boss.skills,{ex:['e_fireball','e_heal'],rnd:[4,6]});
 });
 
@@ -79,7 +80,7 @@ for(const [baseFloor,,suffix] of materials) test('gargoyle '+baseFloor+' repeats
   for(const floor of [baseFloor,baseFloor+50,baseFloor+100]) {
     const boss=context.makeBoss(floor);
     assert.equal(boss.npcId,'tower_boss_'+baseFloor);
-    assert.equal(boss.name,floor+' 石像鬼');
+    assert.equal(boss.name,floor+' '+bosses[baseFloor-1].name);   // 名稱讀表
     assert.equal(boss.model3d.file,'images/models/npc3d/boss8'+suffix+'.glb');
     assert.deepEqual(boss.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(boss.maxHp,100);

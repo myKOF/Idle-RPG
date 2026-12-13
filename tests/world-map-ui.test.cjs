@@ -184,7 +184,7 @@ test('解鎖及關卡快照更新同步名稱狀態與等級；底圖不接收�
   const god = t.panels.battle.zones.find(row => row.key === 'god_battlefield');
   god.unlocked = true; god.current = 3; god.best = 8;
   t.c.WorldMapUI.refresh();
-  assert.equal(t.ids['world-map-level-god_battlefield'].textContent, '(8/450)');
+  assert.equal(t.ids['world-map-level-god_battlefield'].textContent, '(8/' + t.c.ZONES.god_battlefield.maxStage + ')');   // 上限讀表（使用者調整：450 → 500）
 });
 test('點選場景不切換；前進只送一次既有指令，等快照確認成功再關閉並歸還焦點', async () => {
   const t = setup(); t.c.WorldMapUI.open(); t.button('Icefield').dispatch('click');
@@ -295,13 +295,13 @@ test('神界底圖／三處熱區同人界進度規則，兩端傳送門只切�
   god.unlocked = true; god.best = 123; god.current = 20;
   t.panels.header.stage = { zone: 'god_battlefield', current: 20, best: 123 };
   t.c.WorldMapUI.refresh();
-  assert.equal(t.ids['world-map-level-god_battlefield'].textContent, '(123/450)');
+  assert.equal(t.ids['world-map-level-god_battlefield'].textContent, '(123/' + t.c.ZONES.god_battlefield.maxStage + ')');
   assert.equal(t.ids['world-map-god-marker'].hidden, false);
   assert.equal(t.ids['world-map-marker'].hidden, true);
   assert.equal(t.ids['world-map-god-marker'].style.left, t.button('god_battlefield').style.left);
   t.button('god_chaos').dispatch('click');
   assert.equal(t.ids['world-map-go'].disabled, true);
-  assert.match(t.ids['world-map-scene-status'].textContent, /太古戰場.*450/);
+  assert.match(t.ids['world-map-scene-status'].textContent, new RegExp('太古戰場.*' + t.c.ZONES.god_battlefield.maxStage));
   t.ids['world-map-human-portal'].dispatch('click'); t.advance(2500);
   assert.equal(t.ids['world-map-human'].hidden, false);
   assert.equal(t.ids['world-map-info'].hidden, true);
