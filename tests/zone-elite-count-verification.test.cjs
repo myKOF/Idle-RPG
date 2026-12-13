@@ -34,15 +34,17 @@ test('驗證 1：四張具名地圖與神界三圖菁英關出怪數量範圍（
      2026-08-10（使用者確認）：亡靈山脈 7 → 9、神界三圖 8 → 11。
      2026-08-12（使用者「調整出敵數量」提交）：亡靈山脈 9 → 30。
      ⚠️ 30 隻要棋盤放得下才抽得到——BF_COLS×BF_ROWS 已由使用者調成 10×10（100 格）；
-     若日後把棋盤縮回 4×4，這裡會被 bfCellCount() 夾成 16 而再次變紅。 */
+     若日後把棋盤縮回 4×4，這裡會被 bfCellCount() 夾成 16 而再次變紅。
+     2026-12-13 依使用者提交重新釘值：7348c0e2「調整NPC出怪數量」、2f477143「調整新手升級體驗」
+     （荒漠 1～50 關固定 1 群、冰原 1～3、沼澤 3～8、亡靈山脈與神界戰場 4～9、混沌 4～10、聖域 4～12）。 */
   const zoneExpectations = {
-    desert: { min: 1, max: 3, table: ctx.ZONE_ENCOUNTER.desert.eliteCount[0][2] },
-    Icefield: { min: 1, max: 4, table: ctx.ZONE_ENCOUNTER.Icefield.eliteCount[0][2] },
-    swamp: { min: 1, max: 6, table: ctx.ZONE_ENCOUNTER.swamp.eliteCount[0][2] },
-    undead_mountains: { min: 1, max: 30, table: ctx.ZONE_ENCOUNTER.undead_mountains.eliteCount[0][2] },
-    god_battlefield: { min: 1, max: 11, table: ctx.ZONE_ENCOUNTER.god_battlefield.eliteCount[0][2] },
-    god_chaos: { min: 1, max: 11, table: ctx.ZONE_ENCOUNTER.god_chaos.eliteCount[0][2] },
-    god_sanctuary: { min: 1, max: 11, table: ctx.ZONE_ENCOUNTER.god_sanctuary.eliteCount[0][2] }
+    desert: { min: 1, max: 1, table: ctx.ZONE_ENCOUNTER.desert.eliteCount[0][2] },
+    Icefield: { min: 1, max: 3, table: ctx.ZONE_ENCOUNTER.Icefield.eliteCount[0][2] },
+    swamp: { min: 3, max: 8, table: ctx.ZONE_ENCOUNTER.swamp.eliteCount[0][2] },
+    undead_mountains: { min: 4, max: 9, table: ctx.ZONE_ENCOUNTER.undead_mountains.eliteCount[0][2] },
+    god_battlefield: { min: 4, max: 9, table: ctx.ZONE_ENCOUNTER.god_battlefield.eliteCount[0][2] },
+    god_chaos: { min: 4, max: 10, table: ctx.ZONE_ENCOUNTER.god_chaos.eliteCount[0][2] },
+    god_sanctuary: { min: 4, max: 12, table: ctx.ZONE_ENCOUNTER.god_sanctuary.eliteCount[0][2] }
   };
 
   Object.entries(zoneExpectations).forEach(([zone, exp]) => {
@@ -63,15 +65,17 @@ test('驗證 1：四張具名地圖與神界三圖菁英關出怪數量範圍（
   });
 });
 
-test('驗證 2：荒漠 1~100 關菁英不再固定 1 隻，並確認早期難度可接受', () => {
+test('驗證 2：荒漠 1~50 關菁英固定 1 群、51~100 關 1~2 群，並確認早期難度可接受', () => {
   const ctx = loadCombatContext();
 
-  // 1. 確認不再固定 1 隻
-  const desertEarlyEliteStages = [10, 20, 30, 40, 60, 70, 80, 90];
-  desertEarlyEliteStages.forEach((stage) => {
+  // 1. 2026-11-26 使用者「調整新手升級體驗」：前 50 關固定 1 群，51 關起才可能 2 群
+  [10, 20, 30, 40].forEach((stage) => {
+    assert.equal(ctx.fieldCountTableFor('elite', stage, 'desert'), ctx.ZONE_ENCOUNTER.desert.eliteCount[0][2]);
+  });
+  [60, 70, 80, 90].forEach((stage) => {
     const table = ctx.fieldCountTableFor('elite', stage, 'desert');
-    assert.notDeepEqual(table, [[1, 1]], `荒漠第 ${stage} 關菁英不應再固定 1 隻`);
-    assert.equal(table, ctx.ZONE_ENCOUNTER.desert.eliteCount[0][2]);
+    assert.equal(table, ctx.ZONE_ENCOUNTER.desert.eliteCount[1][2]);
+    assert.notDeepEqual(JSON.parse(JSON.stringify(table)), [[1, 100]], `荒漠第 ${stage} 關菁英不應固定 1 群`);
   });
 
   // 2. 早期難度可接受性測試（模擬荒漠第 10 關菁英戰鬥）
@@ -88,16 +92,17 @@ test('驗證 2：荒漠 1~100 關菁英不再固定 1 隻，並確認早期難�
     assert.ok(m.maxHp > 0 && m.atk > 0, '菁英怪物生命與攻擊應為正數');
   });
 
-  // 統計 100 次生成的敵人數量分佈（與權重表比例 95:95:5 符合）
+  // 統計第 60 關 500 次生成的敵人數量分佈（51~100 關權重 1 群:2 群＝100:100）
+  ctx.G.stage.current = 60;
   const countFreq = { 1: 0, 2: 0, 3: 0 };
   for (let i = 0; i < 500; i++) {
     ctx.spawnFieldMonster();
     const count = ctx.FIELD.monsters.length;
     countFreq[count] = (countFreq[count] || 0) + 1;
   }
-  // 1 隻與 2 隻佔絕大多數 (95:95 約各 48.7%)，3 隻極少 (約 2.5%)
-  assert.ok(countFreq[1] > 0 && countFreq[2] > 0, '1 隻與 2 隻菁英應有合理生成比例');
-  assert.ok(countFreq[1] + countFreq[2] > countFreq[3] * 5, '3 隻菁英出現機率應遠低於 1~2 隻');
+  // 1 群與 2 群約各半，沒有 3 群
+  assert.ok(countFreq[1] > 100 && countFreq[2] > 100, '1 隻與 2 隻菁英應有合理生成比例 ' + JSON.stringify(countFreq));
+  assert.equal(countFreq[3], 0, '51~100 關最多 2 群');
 });
 
 test('驗證 3：小怪分段（荒漠，區間由列名決定）與 BOSS 固定 1 隻不變', () => {
