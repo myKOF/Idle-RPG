@@ -18,11 +18,17 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const { createEngine } = require(path.join(root, 'scripts/sim/engine'));
 
+const CAP = 24;   // 測試用表演上限（見 scenario 內說明）
 function scenario(seconds, visibleMax, enemies) {
   const eng = createEngine({ seed: 20261008 }).boot(null);
   const gm = (l) => eng.cmd('gm.exec', { line: l });
   ['level 700', 'MP_lock', 'sglv chainlightning max', 'sgult chainlightning 1', 'god 1'].forEach(gm);
   eng.state().player.loadout = ['sg:chainlightning'];
+  vm.runInContext('G.tower.highest = 999', eng.ctx);   // 超神依高塔層數解鎖（無限閃電需 24 層）
+  /* 雷電暴風分裂機率由使用者平衡（20% → 10%），且每次施放最多 64 條鏈（防爆量），
+     現行數值下同時存活的鏈到不了預設上限 96。這組測試驗「表演上限」機制：
+     固定 50% 分裂讓鏈堆到 60 條上下，再用較低的測試上限 CAP 觸發靜默鏈。 */
+  eng.ctx.SKILLS2.chainlightning.tiers[6].fx.chance = 50;
   vm.runInContext("gmArenaSpawn(" + enemies + ",'small',1000000)", eng.ctx);
   if (visibleMax !== undefined) vm.runInContext('SG_CHAIN_VISIBLE_MAX = ' + visibleMax, eng.ctx);
   const ctx = eng.ctx;
@@ -49,20 +55,20 @@ function scenario(seconds, visibleMax, enemies) {
            serial: read('SG_CHAIN_SERIAL'), dmg: read('G.player.totalDamage||0') };
 }
 
-test('CHAIN-VIS-1 預設表演上限 96；情境確實把鏈堆到遠超 96', () => {
+test('CHAIN-VIS-1 預設表演上限 96；情境確實把鏈堆到遠超測試上限', () => {
   const r = scenario(12, undefined, 150);
   assert.equal(r.read('SG_CHAIN_VISIBLE_MAX'), 96);
-  assert.ok(r.peak > 140, 'peak=' + r.peak);
+  assert.ok(r.peak > CAP * 2, 'peak=' + r.peak);
 });
 
-test('CHAIN-VIS-2 傷害照算：表演上限 96 與不設上限，敵人血量與鏈的總數逐位元一致', () => {
-  const capped = scenario(12, 96, 150), open = scenario(12, 1e9, 150);
+test('CHAIN-VIS-2 傷害照算：有表演上限與不設上限，敵人血量與鏈的總數逐位元一致', () => {
+  const capped = scenario(12, CAP, 150), open = scenario(12, 1e9, 150);
   assert.equal(capped.hp, open.hp, '表演上限不得影響傷害');
   assert.equal(capped.serial, open.serial, '鏈的總數（繁殖）不得受表演上限影響');
 });
 
 test('CHAIN-VIS-3 表演上限只減少特效事件：飛行與命中事件變少，結束事件跟著少', () => {
-  const capped = scenario(12, 96, 150), open = scenario(12, 1e9, 150);
+  const capped = scenario(12, CAP, 150), open = scenario(12, 1e9, 150);
   assert.ok(capped.counts.travel < open.counts.travel * 0.8, capped.counts.travel + ' vs ' + open.counts.travel);
   assert.ok(capped.counts.hit < open.counts.hit * 0.8, capped.counts.hit + ' vs ' + open.counts.hit);
   assert.ok(capped.counts.end < open.counts.end * 0.8, capped.counts.end + ' vs ' + open.counts.end);
