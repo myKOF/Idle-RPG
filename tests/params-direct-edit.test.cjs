@@ -32,16 +32,19 @@ for(const failure of [false,true])test('real BAT '+(failure?'stops on table expo
     const pending=path.join(root,'config/param-patches/old.json');fs.writeFileSync(pending,'old retired request: do not replay');
     fs.writeFileSync(path.join(root,'tools/param-patches.cjs'),"require('node:fs').writeFileSync('legacy-called','unexpected');process.exit(99);\n");
     fs.writeFileSync(path.join(root,'tools/config_tables.cjs'),"const fs=require('node:fs');fs.appendFileSync('flow.log',process.argv[2]+'\\n');if(process.argv[2]==='--sync'&&process.env.DIRECT_TEST_FAIL==='1')process.exit(7);\n");
+    // fead9d02（12-13 魔軍入侵）在 --apply 之後新增 demon-realm-config 步驟
+    fs.writeFileSync(path.join(root,'tools/demon-realm-config.cjs'),"require('node:fs').appendFileSync('flow.log','demon\\n');\n");
     fs.writeFileSync(path.join(root,'tools/string-table/apply_strings.cjs'),"require('node:fs').appendFileSync('flow.log','strings\\n');\n");
     fs.writeFileSync(path.join(root,'tools/apply_params.cjs'),"const fs=require('node:fs');if(!fs.readFileSync('config/CSV/game_parameters.csv','utf8').includes('施放硬直'))process.exit(9);fs.appendFileSync('flow.log','params\\n');\n");
-    const r=spawnSync('cmd.exe',['/d','/c','call','套用參數.bat'],{cwd:root,input:'\r\n',encoding:'utf8',timeout:20000,windowsHide:true,env:{...process.env,DIRECT_TEST_FAIL:failure?'1':'0'}});
+    /* 以完整路徑呼叫：環境設了 NoDefaultCurrentDirectoryInExePath=1 時，cmd 不會從目前目錄找批次檔 */
+    const r=spawnSync('cmd.exe',['/d','/c','call',path.join(root,'套用參數.bat')],{cwd:root,input:'\r\n',encoding:'utf8',timeout:20000,windowsHide:true,env:{...process.env,DIRECT_TEST_FAIL:failure?'1':'0'}});
     assert.equal(r.error,undefined);assert.equal(r.signal,null);
     assert.equal(fs.existsSync(path.join(root,'legacy-called')),false);
     assert.equal(fs.readFileSync(pending,'utf8'),'old retired request: do not replay');
     assert.equal(fs.existsSync(path.join(root,'config/param-patches/archive')),false);
     const steps=fs.readFileSync(path.join(root,'flow.log'),'utf8');
     if(failure){assert.equal(steps,'--sync\n');assert.equal(fs.existsSync(path.join(root,'config/CSV/game_parameters.csv')),false);}
-    else{assert.equal(r.status,0,r.stdout+r.stderr);assert.equal(steps,'--sync\n--apply\nstrings\nparams\n');assert.doesNotMatch(r.stdout,/\[0\/3\]/);}
+    else{assert.equal(r.status,0,r.stdout+r.stderr);assert.equal(steps,'--sync\n--apply\ndemon\nstrings\nparams\n');assert.doesNotMatch(r.stdout,/\[0\/3\]/);}
   }finally{clean(root);}
 });
 
