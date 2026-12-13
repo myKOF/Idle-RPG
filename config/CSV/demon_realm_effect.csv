@@ -9,10 +9,10 @@ stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依
 enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true
 colorUnlocks,rules,,門色解鎖條件。紅門須通關冰原 150 關，紫門須通關迷霧森林 200 關，黑紫門須通關熔岩山 250 關。每種門色的參數為場景識別碼及須實際通關的關卡。,,,,"{""red"":{""zone"":""Icefield"",""clearedStage"":150},""purple"":{""zone"":""mist_forest"",""clearedStage"":200},""blackPurple"":{""zone"":""lava_mountain"",""clearedStage"":250}}"
 portalCooldownSecRange,rules,,傳送門刷新間隔的整數秒範圍。解鎖後開始倒數，每扇出現後為下一扇另抽一次；達上限時停排，有空位時恢復。,,,,"[8,12]"
-challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,300
+challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,360
 fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1
-spawnRadiusM,rules,,小隊出生中心離玩家的距離（公尺），至少 50 公尺。敵人由外圍跑向玩家。,,,,120
-groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,2
+spawnRadiusM,rules,,小隊出生中心離玩家的距離（公尺），至少 50 公尺。敵人由外圍跑向玩家。,,,,60
+groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,3
 goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
 xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
 portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""human"",77,57],[""human"",48,35],[""human"",23,72],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24],[""god"",91,43],[""god"",66,42],[""god"",13,58]]"

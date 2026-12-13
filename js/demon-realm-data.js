@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = '1125ef74';
+var DEMON_REALM_DATA_VERSION = 'ccd5a86d';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -29,10 +29,10 @@ var DEMON_REALM_CONFIG = {
       8,
       12
     ],
-    "challengeLimitSec": 300,
+    "challengeLimitSec": 360,
     "fieldDamageIntervalSec": 1,
-    "spawnRadiusM": 120,
-    "groupSpreadM": 2,
+    "spawnRadiusM": 60,
+    "groupSpreadM": 3,
     "goldPerWaveMultiplier": 1,
     "xpPerWaveMultiplier": 1,
     "portalLocations": [
