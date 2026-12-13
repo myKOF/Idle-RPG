@@ -182,7 +182,8 @@ test('DOM delayed enemy damage float is discarded after the target disappears', 
     uiRenderingSuspended: () => false,
     isEnemyHitFloat: () => true,
     uiBattlePanelSnapshot: () => snapshot,
-    setTimeout: callback => { callbacks.push(callback); return 0; }
+    // 延後飄字改用遊戲時間計時（UI_GAME_TIMING＝GameClock），暫停時跟著停
+    UI_GAME_TIMING: { setTimeout: callback => { callbacks.push(callback); return 0; } }
   };
   vm.runInNewContext([
     functionBody(ui, 'enemyFloatTargetStillTracked'),
