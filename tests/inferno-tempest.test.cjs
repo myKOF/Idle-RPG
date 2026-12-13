@@ -1,9 +1,11 @@
 'use strict';
+/* 烈焰暴風的數量／倍率讀 Skills2.csv（使用者會在 Excel 調整；曾為每拍 1 名、220%＋…）。 */
+const table=require('./helpers/skill-table.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createEngine}=require('../scripts/sim/engine');
 function setup(lv=1){
  const c=createEngine({seed:42}).boot(null).ctx;
- c.G.player.level=1000;c.G.player.loadout=['sg:firepillar'];
+ c.G.player.level=1000;c.G.tower.highest=999;/* 超神有塔層解鎖門檻 */c.G.player.loadout=['sg:firepillar'];
  c.G.player.skills2.levels.firepillar=Array(7).fill(10);
  c.G.player.skills2.ult={firepillar:{pick:c.sgUltIndexOfId('firepillar','infernoTempest'),lv}};
  c.initFieldPlayer();c.gmArenaSpawn(5,'elite',1000000);
@@ -14,28 +16,31 @@ function setup(lv=1){
  c.sgCastFirepillar(p,c.getStats(),c.SKILLS2.firepillar,Array(7).fill(10),c.FIELD.monsters,c.FIELD.monsters[0],'mv-float',{});
  return {c,p,events,hits,realHit,f:c.SKILL2_RT.grounds[0],ctx:{getEnemies:()=>c.FIELD.monsters}};
 }
-test('烈焰暴風：不倍增龍捲，每道獨立每0.33秒隨機鎖定1名36米內敵人',()=>{
+test('烈焰暴風：不倍增龍捲，每道獨立每0.33秒隨機鎖定表定數量的36米內敵人',()=>{
  const {c,f,events}=setup();assert.equal(c.SKILL2_RT.grounds.length,2);
  assert.notEqual(f.tempest,c.SKILL2_RT.grounds[1].tempest);
- assert.equal(f.tempest.gap,.33);assert.equal(f.tempest.count,1);
+ assert.equal(f.tempest.gap,.33);assert.equal(f.tempest.count,table.fx('firepillar','infernoTempest','count'));
  f.pos={x:1000,y:100};
  assert.equal(f.tempest.range,360);
  const distances=[300,340,360,361,50];
  c.FIELD.monsters.forEach((m,i)=>m.pos={x:1000+distances[i],y:100});c.FIELD.monsters[4]._enterCd=1;
  c.GT=f.tempest.nextAt-.001;c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,0);
  c.GT+=.001;c.sgTickInfernoTempest(f,c.FIELD.monsters);
- assert.equal(c.SKILL2_RT.projectiles.length,1);
- const shots=events.filter(e=>e.variant==='inferno-tempest-ball');assert.equal(shots.length,1);
- assert.equal(new Set(c.SKILL2_RT.projectiles.map(p=>p.target)).size,1);
+ // 36 米內合格的有 3 名（第五隻尚在進場），一拍鎖定 n＝表定 count 名且不重複
+ const n=f.tempest.count;
+ assert.equal(c.SKILL2_RT.projectiles.length,n);
+ const shots=events.filter(e=>e.variant==='inferno-tempest-ball');assert.equal(shots.length,n);
+ assert.equal(new Set(c.SKILL2_RT.projectiles.map(p=>p.target)).size,n);
  shots.forEach(s=>{assert.equal(s.area.sourceX,1000);assert.equal(s.arcM||0,0);assert.equal(s.area.homingFlight,true);assert.deepEqual(Object.keys(s.vfx),['projectile']);});
- c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,1);
- c.GT=f.tempest.nextAt;c.FIELD.monsters.splice(1);c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,2);
- c.GT=f.tempest.nextAt;c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,3);
+ c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,n);
+ // 只剩 1 隻敵人：每拍只能鎖定 1 名
+ c.GT=f.tempest.nextAt;c.FIELD.monsters.splice(1);c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,n+1);
+ c.GT=f.tempest.nextAt;c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,n+2);
  assert.ok(Math.abs(c.GT-.99)<1e-9,'前三顆分別在0.33、0.66、0.99秒發射');
  c.FIELD.monsters[0].pos.x=f.pos.x+360;c.GT=f.tempest.nextAt;
- c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,4,'36米邊界可鎖定');
+ c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,n+3,'36米邊界可鎖定');
  c.FIELD.monsters[0].pos.x=f.pos.x+361;c.GT=f.tempest.nextAt;
- c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,4,'超過36米不可鎖定');
+ c.sgTickInfernoTempest(f,c.FIELD.monsters);assert.equal(c.SKILL2_RT.projectiles.length,n+3,'超過36米不可鎖定');
 });
 test('烈焰暴風：速度提高50%，追蹤移動目標並在命中位置爆炸',()=>{
  const {c,f,events,hits,ctx}=setup();c.FIELD.monsters.splice(1);const target=c.FIELD.monsters[0];
@@ -54,7 +59,8 @@ test('烈焰暴風：速度提高50%，追蹤移動目標並在命中位置爆�
 test('烈焰暴風：只升火球傷害，重生龍捲重新計時，死亡與重置停止傷害',()=>{
  const a=setup(1),b=setup(10);
  const base=a.c.sgGroupBaseStat(a.c.SKILLS2.firepillar,a.c.getStats());
- assert.equal(a.f.tempest.dmgVal,base*2.2);assert.equal(b.f.tempest.dmgVal,base*4);
+ const pct=lv=>table.fx('firepillar','infernoTempest','pct',lv);
+ assert.ok(Math.abs(a.f.tempest.dmgVal-base*pct(1)/100)<1e-9);assert.ok(Math.abs(b.f.tempest.dmgVal-base*pct(10)/100)<1e-9);
  assert.equal(a.f.dmgVal,b.f.dmgVal);assert.equal(a.f.tempest.range,b.f.tempest.range);
  a.c.GT=3;a.c.sgGroundExpire(a.f,a.c.FIELD.monsters,a.ctx);
  const child=a.c.SKILL2_RT.grounds.at(-1);assert.notEqual(child,a.f);assert.equal(child.tempest.nextAt,3.33);assert.notEqual(child.tempest,a.f.tempest);
@@ -128,10 +134,10 @@ test('烈焰暴風：每顆重新隨機抽樣，遠敵可入選且同輪不重�
  const {c,f}=setup();f.pos={x:0,y:0};
  c.FIELD.monsters.forEach((m,i)=>m.pos={x:40+i*40,y:0});
  c.Math.random=()=>0;c.GT=f.tempest.nextAt;c.sgTickInfernoTempest(f,c.FIELD.monsters);
- const first=c.SKILL2_RT.projectiles.map(p=>p.target);
- assert.equal(new Set(first).size,1);
+ const n=f.tempest.count,first=c.SKILL2_RT.projectiles.map(p=>p.target);
+ assert.equal(first.length,n);assert.equal(new Set(first).size,n,'同輪不重複');
  let draws=0;c.Math.random=()=>draws++===0?0:.999;c.GT=f.tempest.nextAt;c.sgTickInfernoTempest(f,c.FIELD.monsters);
- const second=c.SKILL2_RT.projectiles.slice(1).map(p=>p.target);
- assert.equal(new Set(second).size,1);assert.notDeepEqual(first,second);
+ const second=c.SKILL2_RT.projectiles.slice(n).map(p=>p.target);
+ assert.equal(new Set(second).size,n);assert.notDeepEqual(first,second);
  assert.ok([...first,...second].includes(c.FIELD.monsters[4]),'遠敵也能被抽中');
 });
