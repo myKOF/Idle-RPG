@@ -49,7 +49,7 @@ function mount(blocked = false, ready = true, nativeFade = false) {
     ZONES: { desert: { bgm: track, bgm2: track2 }, Icefield: {}, test: { bgm: 'audio/test.mp3' }, secondOnly: { bgm2: track2 } },
     document: { hidden: false, addEventListener: (name, fn) => { events[name] = fn; } },
     window: { Audio, AudioContext: nativeFade ? AudioContext : undefined, addEventListener: (name, fn) => { events[name] = fn; } },
-    GameSettings: { get: key => settings[key], sfxGain: () => 1, subscribe: fn => { changed = fn; } }
+    GameSettings: { get: key => settings[key], sfxGain: () => 1, uiSfxGain: () => 1, subscribe: fn => { changed = fn; } }   // uiSfxGain：介面音效另有音量（game-settings.js）
   };
   vm.createContext(c); vm.runInContext(read('js/ui-sound.js'), c);
   if (ready) c.UISound.setSceneReady(true);
@@ -162,7 +162,9 @@ test('從序章返回其他場景或荒漠中的塔戰時，停止序章並從�
 test('Zones Excel, CSV, runtime BGM and reverse extraction stay in sync with the configured map playlists', () => {
   const rows = csvParse(read('config/CSV/Zones.csv'));
   const xlsx = readXlsxRows(path.join(root, 'config/Excel/Zones.xlsx'), '地圖');
-  assert.deepEqual(xlsx, rows);
+  /* Excel 存的浮點字面可能是 1.1000000000000001，與 CSV 的 1.1 是同一個 double：數字一律以數值比對 */
+  const num = (v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) ? String(Number(v)) : v;
+  assert.deepEqual(xlsx.map(r => r.map(num)), rows.map(r => r.map(num)));
   assert.equal(rows[0][3], 'BGM');
   assert.equal(rows[0][4], 'BGM2');
   const id = rows[0].indexOf('地圖識別碼'), bgm = rows[0].indexOf('BGM'), bgm2 = rows[0].indexOf('BGM2');
