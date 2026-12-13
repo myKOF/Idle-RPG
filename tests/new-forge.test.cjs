@@ -322,7 +322,7 @@ test('入爐拆解：doSalvage 依裝備分解與淘金濾網規則產出並取�
   assert.equal(G.player.scrap - scrapBefore, expScrap, '碎片依 salvageResult 公式');
   const expectedBaseGold = Math.round((3 + it.level) * salv * 10);
   const expectedExtraGold = Math.round(c.monsterStatsFor(G.stage.current, false, false).gold *
-    zoneRewardMultipliers[G.stage.zone] * 0.03);
+    zoneRewardMultipliers[G.stage.zone] * c.PART_TYPES.goldSluice.base / 100);   // 淘金濾網 T1 讀表（使用者調整：3% → 6%）
   assert.equal(G.player.gold - goldBefore, expectedBaseGold + expectedExtraGold, '裝備分解金幣與淘金濾網額外金幣應分開計算');
   assert.equal(G.player.gems.ruby[2], 1, '鑲嵌寶石應取回');
   assert.equal(G.newForge.stats.salvaged, 1);
@@ -378,8 +378,10 @@ test('新增零件效果：知識核心、寶石採集器、幸運之心與熔�
   G.factory.partLevels.scrapForge = 1;
   G.factory.partLevels.furnaceCore = 1;
   const fu = { parts: [{ key: 'scrapForge' }, { key: 'furnaceCore' }, { key: 'furnaceCore' }] };
-  assert.equal(c.newForgePartBonus(fu, 'scrapForge'), 22, '兩顆 T1 熔爐核心應使 20% 效果變為 22%');
-  assert.equal(c.newForgePartBonus(fu, 'furnaceCore'), 10, '熔爐核心本身不應自我放大，且多顆直接疊加');
+  /* 零件 T1 數值讀表（使用者調整：熔爐核心 5% → 7.5%） */
+  const forgeT1 = c.PART_TYPES.scrapForge.base, coreT1 = c.PART_TYPES.furnaceCore.base;
+  assert.ok(Math.abs(c.newForgePartBonus(fu, 'scrapForge') - forgeT1 * (1 + 2 * coreT1 / 100)) < 1e-9, '兩顆 T1 熔爐核心放大碎片熔煉爐效果');
+  assert.equal(c.newForgePartBonus(fu, 'furnaceCore'), 2 * coreT1, '熔爐核心本身不應自我放大，且多顆直接疊加');
 });
 
 test('淘金濾網依當前地圖怪物金幣給額外產出，裝備分解金幣不套地圖倍率', () => {
@@ -775,7 +777,7 @@ test('index.html/ui.js/main.js/factory.js/gm.js 接線（合併版）', () => {
 
   const factory = readExpanded(path.join(root, 'js/factory.js'));
   assert.match(factory, /newForgeTryIntake/);
-  assert.match(factory, /function doSalvage\(it, silent, bonus\)/, '分解應支援零件加成來源參數');
+  assert.match(factory, /function doSalvage\(it, silent, bonus(?:, [^)]*)?\)/, '分解應支援零件加成來源參數');   // 之後又加了 batch、rates 參數
 
   const gm = readExpanded(path.join(root, 'js/gm.js'));
   assert.ok(!/nfmat/.test(gm), 'nfmat 指令應移除');
