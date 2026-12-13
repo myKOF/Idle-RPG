@@ -1,4 +1,79 @@
+@property --demon-realm-map-flash {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+#ui-shell #game-layout #btn-world-map.has-invasion-portal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 85.1px;
+  background: color-mix(in srgb, #da241c calc(var(--demon-realm-map-flash) * 100%), #481514) !important;
+  border-color: color-mix(in srgb, #ff8d6d calc(var(--demon-realm-map-flash) * 100%), #aa493a) !important;
+  color: #fff0de !important;
+  text-shadow: 0 1px 2px #340401 !important;
+  animation: demon-realm-map-pulse 1.25s ease-in-out infinite alternate !important;
+}
+#btn-world-map.has-invasion-portal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px #fb653f, 0 0 11px 3px #ef362bc2;
+  pointer-events: none;
+  opacity: calc(.24 + var(--demon-realm-map-flash) * .76);
+}
+#btn-world-map.has-invasion-portal::after {
+  content: '';
+  order: -1;
+  flex: 0 0 16px;
+  height: 16px;
+  background: url('../images/world-map/demon-realm-alert.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+@keyframes demon-realm-map-pulse {
+  from { --demon-realm-map-flash: 0; }
+  to { --demon-realm-map-flash: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui-shell #game-layout #btn-world-map.has-invasion-portal { animation-duration: 2.7s !important; }
+}
+
+#zone-bar-tools { position: relative; }
+#demon-realm-first-portal-hint {
+  z-index: 24;
+  right: calc(100% + 13px);
+  top: 50%;
+  width: min(268px, calc(100cqi - 120px));
+  min-width: 124px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  border-color: #f9d96c;
+  background: linear-gradient(145deg, #fff1b0, #e6b75d);
+  color: #302011;
+  text-shadow: none;
+}
+#demon-realm-first-portal-hint::after {
+  top: calc(50% - 7px);
+  border-color: #f9d96c;
+  background: #ebc46c;
+}
+
+@property --demon-realm-rim-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .demon-realm-portal {
+  --demon-portal-art: url('../images/world-map/demon-realm-portal.webp?v=1');
+  --demon-portal-light: color-mix(in srgb, var(--demon-portal-color), white 38%);
+  --demon-portal-highlight: color-mix(in srgb, var(--demon-portal-color), white 72%);
   position: absolute;
   z-index: 6;
   display: grid;
@@ -14,16 +89,175 @@
 }
 
 .demon-realm-portal > i {
-  width: clamp(24px, 4cqw, 58px);
-  aspect-ratio: 0.72;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--demon-portal-color), #f0cdff 35%);
-  background: repeating-radial-gradient(ellipse at 45% 55%, #110a18 5%, var(--demon-portal-color) 17%, #12091d 29%);
-  box-shadow: 0 0 14px var(--demon-portal-color), inset 0 0 7px #0e0409;
+  position: relative;
+  width: clamp(76px, 8.6cqw, 132px);
+  aspect-ratio: 0.76;
+  pointer-events: none;
 }
 
-.demon-realm-portal:disabled { cursor: default; opacity: .6; }
-.demon-realm-portal[hidden], #demon-realm-hud[hidden] { display: none; }
+.demon-realm-portal > i::before,
+.demon-realm-portal > i::after {
+  content: '';
+  position: absolute;
+  inset: -26% -22% -14%;
+  background: var(--demon-portal-art) center / contain no-repeat;
+}
+
+.demon-realm-portal > i::before {
+  filter: drop-shadow(0 0 9px var(--demon-portal-color)) blur(4px);
+  opacity: .62;
+  animation: demon-realm-portal-haze 6.8s ease-in-out infinite alternate;
+}
+
+.demon-realm-portal > i::after {
+  background-image: conic-gradient(from var(--demon-realm-rim-angle) at 50% 47%, var(--demon-portal-light), var(--demon-portal-highlight) 12%, var(--demon-portal-color) 29%, var(--demon-portal-light) 43%, var(--demon-portal-highlight) 63%, var(--demon-portal-color) 80%, var(--demon-portal-light)), var(--demon-portal-art);
+  background-blend-mode: multiply;
+  background-size: 100% 100%, contain;
+  mask: var(--demon-portal-art) center / contain no-repeat;
+  animation: demon-realm-portal-rift 4s linear infinite, demon-realm-portal-sway 5.6s ease-in-out infinite alternate;
+}
+
+.demon-realm-vortex {
+  position: absolute;
+  z-index: 1;
+  inset: 5% 22% 8% 19%;
+  overflow: hidden;
+  mask: radial-gradient(ellipse, #000 20%, #000a 44%, transparent 72%);
+  transform: rotate(-7deg);
+}
+.demon-realm-vortex::before {
+  content: '';
+  position: absolute;
+  inset: -15% -65%;
+  background: conic-gradient(from 24deg, transparent, var(--demon-portal-light) 12%, transparent 24%, transparent 43%, var(--demon-portal-color) 52%, transparent 68%, var(--demon-portal-light) 82%, transparent 96%);
+  opacity: .38;
+  animation: demon-realm-portal-draw-in 3.7s ease-in infinite;
+}
+
+.demon-realm-sparks { --spark-travel: 1; position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+
+.demon-realm-sparks > span {
+  position: absolute;
+  left: var(--spark-x);
+  top: var(--spark-y);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--demon-portal-highlight);
+  box-shadow: 0 0 6px 1px var(--demon-portal-color);
+  animation: demon-realm-portal-spark var(--spark-time) var(--spark-delay) ease-out infinite;
+}
+
+.demon-realm-sparks > :nth-child(1) { --spark-x: 24%; --spark-y: 32%; --spark-dx: -22px; --spark-dy: -34px; --spark-time: 2.2s; --spark-delay: -.7s; }
+.demon-realm-sparks > :nth-child(2) { --spark-x: 43%; --spark-y: 9%; --spark-dx: -10px; --spark-dy: -29px; --spark-time: 2.8s; --spark-delay: -2.1s; }
+.demon-realm-sparks > :nth-child(3) { --spark-x: 71%; --spark-y: 25%; --spark-dx: 20px; --spark-dy: -34px; --spark-time: 2.4s; --spark-delay: -1.4s; }
+.demon-realm-sparks > :nth-child(4) { --spark-x: 76%; --spark-y: 53%; --spark-dx: 28px; --spark-dy: -15px; --spark-time: 1.9s; --spark-delay: -.4s; }
+.demon-realm-sparks > :nth-child(5) { --spark-x: 67%; --spark-y: 74%; --spark-dx: 21px; --spark-dy: 14px; --spark-time: 2.7s; --spark-delay: -1.1s; }
+.demon-realm-sparks > :nth-child(6) { --spark-x: 43%; --spark-y: 85%; --spark-dx: -8px; --spark-dy: 18px; --spark-time: 2.1s; --spark-delay: -1.8s; }
+.demon-realm-sparks > :nth-child(7) { --spark-x: 27%; --spark-y: 74%; --spark-dx: -27px; --spark-dy: 8px; --spark-time: 2.5s; --spark-delay: -.2s; }
+.demon-realm-sparks > :nth-child(8) { --spark-x: 21%; --spark-y: 50%; --spark-dx: -28px; --spark-dy: -18px; --spark-time: 2s; --spark-delay: -1.1s; }
+
+.demon-realm-portal > span {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 1px 5px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--demon-portal-color), #fff 25%);
+  border-radius: 3px;
+  background: #120c18d9;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.demon-realm-portal:is(:hover, :focus-visible, [aria-expanded='true']) > i::after {
+  filter: brightness(1.14);
+}
+
+@keyframes demon-realm-portal-haze {
+  from { opacity: .42; transform: translateY(-2%) rotate(-6deg) scale(1.02); }
+  to { opacity: .80; transform: translateY(3%) rotate(7deg) scale(1.16); }
+}
+
+@keyframes demon-realm-portal-rift {
+  from { --demon-realm-rim-angle: 0deg; }
+  to { --demon-realm-rim-angle: 360deg; }
+}
+@keyframes demon-realm-portal-sway {
+  from { transform: scale(.98) rotate(-2deg); }
+  to { transform: scale(1.04) rotate(2deg); }
+}
+@keyframes demon-realm-portal-draw-in {
+  0% { opacity: 0; transform: rotate(-20deg) scale(1.1); }
+  25% { opacity: .38; }
+  100% { opacity: 0; transform: rotate(96deg) scale(.24); }
+}
+
+@keyframes demon-realm-portal-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  22% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--spark-dx) * var(--spark-travel)), calc(var(--spark-dy) * var(--spark-travel))) scale(.35);
+  }
+}
+
+@keyframes demon-realm-portal-soft-haze {
+  from { opacity: .44; transform: translateY(-1%); }
+  to { opacity: .76; transform: translateY(1%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demon-realm-portal > i::before { animation-name: demon-realm-portal-soft-haze; animation-duration: 4.5s; }
+  .demon-realm-portal > i::after { animation: demon-realm-portal-rift 6.2s linear infinite; }
+  .demon-realm-vortex::before { animation-duration: 5s; }
+  .demon-realm-sparks { --spark-travel: .68; }
+  .demon-realm-sparks > span { animation-duration: calc(var(--spark-time) * 1.3); }
+  .demon-realm-sparks > :nth-child(even) { display: none; }
+}
+
+.demon-realm-portal[hidden], #demon-realm-hud[hidden], #demon-realm-effect-hud[hidden], .demon-realm-effects[hidden] { display: none; }
+
+.demon-realm-preview {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 20px));
+  padding: 10px 12px;
+  border: 1px solid var(--bs-brass, #8c7250);
+  border-radius: 4px;
+  background: var(--bs-surface, #211820);
+  color: var(--bs-text, #f4e5db);
+  box-shadow: var(--dialog-shadow, 0 8px 20px #000b);
+  text-align: center;
+}
+
+.demon-realm-preview .demon-realm-effects { overflow-y: auto; }
+.demon-realm-preview p { margin: 6px 0; font-size: 13px; }
+.demon-realm-preview output:not(:empty) { display: block; margin-top: 5px; }
+.demon-realm-preview-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+body.world-map-open #sk-tooltip { z-index: 15005; }
+
+@media (max-width: 640px) {
+  .demon-realm-preview {
+    width: min(calc(310px / var(--ui-scale, 1)), calc(100% - 20px));
+    padding: calc(8px / var(--ui-scale, 1));
+  }
+  .demon-realm-preview :is(p, output, button.btn) { font-size: calc(12px / var(--ui-scale, 1)); }
+  .demon-realm-preview .demon-realm-effects { gap: calc(3px / var(--ui-scale, 1)); }
+  .demon-realm-preview .demon-realm-effect { width: calc(28px / var(--ui-scale, 1)); height: calc(28px / var(--ui-scale, 1)); }
+  .demon-realm-preview-actions { gap: calc(6px / var(--ui-scale, 1)); margin-top: calc(5px / var(--ui-scale, 1)); }
+  .demon-realm-preview-actions .btn { min-height: calc(26px / var(--ui-scale, 1)); }
+  body.world-map-open #sk-tooltip {
+    max-width: calc(230px / var(--ui-scale, 1));
+    padding: calc(7px / var(--ui-scale, 1));
+  }
+  body.world-map-open #sk-tooltip :is(.skt-name, .skt-desc) { font-size: calc(12px / var(--ui-scale, 1)); }
+}
 
 #demon-realm-hud {
   position: absolute;
@@ -36,28 +270,140 @@
   text-align: center;
   color: #ffe9f6;
   text-shadow: 0 2px 4px #000;
+  pointer-events: none;
 }
 
-#demon-realm-hud details[open] {
-  background: #20142aee;
-  border: 1px solid #7a456f;
-  border-radius: 6px;
-  text-align: start;
-  padding: 6px 9px;
+.battle-scene-wrapper:has(#demon-realm-hud:not([hidden])) #quest-bar { visibility: hidden; }
+body:has(#demon-realm-hud:not([hidden])) #quest-guide { visibility: hidden; }
+body:not(.battle-canvas-mode) #demon-realm-hud {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 0 auto 6px;
+}
+#demon-realm-effect-hud { margin: 8px; pointer-events: none; }
+.battle-canvas-mode #demon-realm-effect-hud {
+  position: absolute;
+  inset: auto 8px var(--demon-realm-dock-bottom, 126px);
+  z-index: 13;
+  margin: 0;
+}
+#demon-realm-effect-hud .demon-realm-effects {
+  width: max-content;
+  max-width: 100%;
+  flex-flow: row-reverse wrap-reverse;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 2px;
+}
+.battle-canvas-mode #demon-realm-effect-hud .demon-realm-effects {
+  max-height: min(264px, var(--demon-realm-dock-height, 264px));
+  overflow-y: auto;
+  pointer-events: auto;
+}
+#demon-realm-effect-hud .demon-realm-effect {
+  box-sizing: border-box;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
+#demon-realm-no-effects:not([hidden]) { display: block; font-size: 12px; }
+
+.demon-realm-effects { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+
+.demon-realm-effect {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #aa8063;
+  border-radius: 4px;
+  background: #1e1626;
+  overflow: hidden;
+  cursor: help;
+  pointer-events: auto;
 }
 
-#demon-realm-effects { max-height: 32vh; overflow: auto; margin: 4px 0; padding-inline-start: 23px; }
-#demon-realm-effects li { padding: 3px 0; }
+.demon-realm-effect img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.demon-realm-effect:is(:hover, :focus-visible) { outline: 1px solid #f3ca8a; outline-offset: 1px; }
 
 #demon-realm-result {
-  max-width: calc(100vw - 30px);
-  min-width: min(310px, calc(100vw - 30px));
-  padding: 22px;
-  border: 1px solid #915b8d;
-  border-radius: 8px;
-  background: #25192d;
-  color: #fff2ee;
+  --invasion-result-accent: #f5c693;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(448px, calc(100vw - 28px));
+  height: fit-content;
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border: 6px solid transparent;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at top, #60312d4d, transparent 54%) padding-box,
+    var(--dialog-surface) padding-box, var(--dialog-frame) border-box;
+  box-shadow: var(--dialog-shadow);
+  color: var(--dialog-text);
   text-align: center;
 }
 
-#demon-realm-result::backdrop { background: #0c0615b8; }
+#demon-realm-result::backdrop { background: #09070cb3; }
+#demon-realm-result[data-outcome='win'] { --invasion-result-accent: #efe195; }
+#demon-realm-result[data-outcome='death'] { --invasion-result-accent: #f49b91; }
+.demon-realm-result-seal {
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  margin: 0 auto 8px;
+  border: 1px solid var(--bs-brass);
+  clip-path: var(--bs-cut);
+  background: url('../images/world-map/demon-realm-alert.png') center / 32px no-repeat,
+    radial-gradient(#482426, var(--bs-recess));
+  image-rendering: pixelated;
+}
+#demon-realm-result-title { color: var(--bs-gold); font-size: clamp(21px, 5.4vw, 28px); line-height: 1.2; }
+#demon-realm-outcome { color: var(--invasion-result-accent); font-weight: 700; margin: 8px 0 16px; }
+.demon-realm-result-progress {
+  border-block: 1px solid var(--dialog-line);
+  padding: 10px 0 12px;
+  color: var(--dialog-muted);
+  font-variant-numeric: tabular-nums;
+}
+#demon-realm-completion {
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  margin-top: 8px;
+  border: 1px solid var(--bs-seam);
+  border-radius: 2px;
+  background: var(--bs-recess);
+}
+#demon-realm-completion::-webkit-progress-bar { background: var(--bs-recess); }
+#demon-realm-completion::-webkit-progress-value { background: linear-gradient(90deg, #8b5939, var(--invasion-result-accent)); }
+#demon-realm-completion::-moz-progress-bar { background: linear-gradient(90deg, #8b5939, var(--invasion-result-accent)); }
+.demon-realm-result-rewards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.demon-realm-result-rewards > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 1px solid var(--bs-seam);
+  background: var(--bs-recess);
+  color: #edd098;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.demon-realm-result-rewards img { width: 20px; height: 20px; object-fit: contain; }
+.demon-realm-result-rewards i {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #b2dae7;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #b2dae7, #47688c);
+}
+#demon-realm-xp { color: #c3d8e5; }
+#demon-realm-result-error { color: #f49b91; margin: 8px 0; }
+#demon-realm-result-error:empty { display: none; }
+#demon-realm-confirm { min-width: 126px; min-height: 38px; }

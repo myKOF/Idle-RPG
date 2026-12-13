@@ -790,7 +790,7 @@ function legendaryTickFireSpirit(pEnt, st, dt) {
   var spec = legendaryFx('fireSpiritShield');
   if (!rt.nextFireDrainAt) rt.nextFireDrainAt = GT + 1;
   while (rt.nextFireDrainAt <= GT && pEnt.hp > 0) {
-    var loss = Math.min(Math.max(0, pEnt.hp), st.hp * spec.selfHpDrainPctPerSec / 100);
+    var loss = Math.min(Math.max(0, pEnt.hp - gmHpFloor(pEnt)), st.hp * spec.selfHpDrainPctPerSec / 100);
     if (!(typeof gmHpLockActive === 'function' && gmHpLockActive(pEnt))) {
       pEnt.hp = Math.max(0, pEnt.hp - loss);
       if (loss > 0 && window.recordPlayerDamageHit) {

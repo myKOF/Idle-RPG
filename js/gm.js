@@ -85,6 +85,7 @@
   }
 
   function syncTestFlags(res) {
+    if (res && res.invasionStarted && typeof WorldMapUI !== 'undefined') WorldMapUI.close();
     if (res && res.skillUnlock !== undefined && typeof window !== 'undefined') {
       if (!window.GM_TEST) window.GM_TEST = {};
       window.GM_TEST.skillUnlock = res.skillUnlock;
@@ -129,9 +130,11 @@
     setGMStatus(sourceLabel + '解析為：[' + commands.join('; ') + ']，執行中…', true);
     var index = 0;
     var results = [];
+    var stopOnFailure = commands.some(function (cmd) { return /^invasion(?:\s|$)/i.test(cmd); });
 
     function next() {
-      if (index >= commands.length) {
+      var interrupted = stopOnFailure && results.length && !results[results.length - 1].ok;
+      if (index >= commands.length || interrupted) {
         var allOk = results.every(function (r) { return r.ok; });
         if (typeof AiKeySetting !== 'undefined') {
           if (allOk && source === 'cloud' && typeof AiKeySetting.rememberNaturalCommand === 'function') {
@@ -141,9 +144,11 @@
           }
         }
         var summary = results.map(function (r) { return r.message; }).join(' | ');
-        setGMStatus(sourceLabel + ' 已執行 [' + commands.join('; ') + ']：' + summary, allOk);
+        var attempted = commands.slice(0, index).join('; ');
+        setGMStatus(sourceLabel + ' 已執行 [' + attempted + ']：' + summary +
+          (interrupted && index < commands.length ? '｜後續指令已停止。' : ''), allOk);
         if (typeof blog === 'function') {
-          blog('🤖 [AI GM] ' + originPrompt + ' ➔ ' + commands.join('; '), allOk ? 'good' : 'bad');
+          blog('🤖 [AI GM] ' + originPrompt + ' ➔ ' + attempted, allOk ? 'good' : 'bad');
         }
         return;
       }
@@ -183,7 +188,7 @@
 
     var hasChinese = /[^\x00-\x7F]/.test(rawText);
     var firstWord = rawText.split(/\s+/)[0].toLowerCase();
-    var isKnownEnglishCmd = /^(task|gold|g|scrap|essence|dust|mat|material|gem|rune|runeword|legend|legendary|book|equip|equipment|equipset|equip_set|set|suit|fullset|full_set|gearset|gear_set|part|bag|inv_cap|invcap|inv_size|invsize|inv_expand|bag_expand|expand_inv|stage_clear|stage_jump|stage|set_stage|setstage|stage_set|stageset|zone_jump|zone|kill|multikill|mk|k|reincarnation|reincarnate|turn|level|lv|skillxp|masterylv|skill_point|skillpoint|skillpoints|skill_points|sp|skill2max|skillmax|skills2max|skill_unlock|tower_trial_clear|tower_hell_clear|tower_purgatory_clear|tower_trial_reset|tower_hell_reset|tower_purgatory_reset|tower_jump|god|spawn|spawnelite|test_map|testmap|clear|help|\?|modequip|editequip|equipmod|setequip|itemmod|meq|改裝備)$/i.test(firstWord);
+    var isKnownEnglishCmd = /^(invasion|task|gold|g|scrap|essence|dust|mat|material|gem|rune|runeword|legend|legendary|book|equip|equipment|equipset|equip_set|set|suit|fullset|full_set|gearset|gear_set|part|bag|inv_cap|invcap|inv_size|invsize|inv_expand|bag_expand|expand_inv|stage_clear|stage_jump|stage|set_stage|setstage|stage_set|stageset|zone_jump|zone|kill|multikill|mk|k|reincarnation|reincarnate|turn|level|lv|skillxp|masterylv|skill_point|skillpoint|skillpoints|skill_points|sp|skill2max|skillmax|skills2max|skill_unlock|tower_trial_clear|tower_hell_clear|tower_purgatory_clear|tower_trial_reset|tower_hell_reset|tower_purgatory_reset|tower_jump|god|spawn|spawnelite|test_map|testmap|clear|help|\?|modequip|editequip|equipmod|setequip|itemmod|meq|改裝備)$/i.test(firstWord);
 
     if (hasChinese && !isKnownEnglishCmd) {
       if (typeof AiKeySetting !== 'undefined') {
@@ -193,6 +198,10 @@
             executeCommandSequence(fastCmds, rawText, 'local');
             return;
           }
+        }
+        if (typeof AiKeySetting.isInvasionPrompt === 'function' && AiKeySetting.isInvasionPrompt(rawText)) {
+          setGMStatus('無法辨識魔軍入侵指令。請試用「查看魔軍入侵狀態」或「在人界生成紫門」。', false);
+          return;
         }
         if (typeof AiKeySetting.getCachedNaturalCommand === 'function') {
           var cachedCmds = AiKeySetting.getCachedNaturalCommand(rawText);

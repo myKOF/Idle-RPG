@@ -20,9 +20,9 @@
   <link rel="stylesheet" href="css/chest.css?v=20261130-mythic-ancient-color-v1">
   <link rel="stylesheet" href="css/gems.css?v=20261212-divine-gem-library-v1">
   <link rel="stylesheet" href="css/dialogs.css?v=20261118-ui-palette">
-  <link rel="stylesheet" href="css/achievements.css?v=20261130-session-new-v2">
-  <link rel="stylesheet" href="css/world-map.css?v=20261213-location-marker-v1">
-  <link rel="stylesheet" href="css/demon-realm.css?v=1">
+  <link rel="stylesheet" href="css/achievements.css?v=20261213-toast-nav-v1">
+  <link rel="stylesheet" href="css/world-map.css?v=20261213-demon-portal-anchor-v1">
+  <link rel="stylesheet" href="css/demon-realm.css?v=20261214-invasion-transition-v1">
   <link rel="stylesheet" href="css/divine-forge.css?v=20261212-enchant-categories-v1">
   <link rel="stylesheet" href="css/equipment-chaos.css?v=1.0.7">
   <link rel="stylesheet" href="css/equipment-tooltip.css?v=20261118-tooltip-quality-color">
@@ -645,6 +645,7 @@
             <span id="current-zone-name" class="world-map-current-zone" data-str="566"></span>
             <span id="zone-bar-tools" class="zone-bar-tools">
               <button id="btn-world-map" class="btn sm" type="button" aria-haspopup="dialog" aria-controls="world-map-modal" data-str="2121"></button>
+              <span id="demon-realm-first-portal-hint" class="quest-guide-bubble" role="status" data-str="2686" hidden></span>
             </span>
           </div>
           <div id="stage-bar">
@@ -697,18 +698,13 @@
           </div>
           <div id="battle-fps" class="battle-fps-counter" style="display:none;" aria-hidden="true"></div>
           <div id="battle-frenzy" style="position:absolute;right:12px;top:44px;z-index:12;color:white;font-weight:bold;pointer-events:auto;cursor:help;text-shadow:0 1px 3px #000" data-str-attr="data-tt-title:588;data-tt-desc:589" data-str="590"></div>
+          <aside id="demon-realm-hud" hidden data-str-attr="aria-label:2672">
+            <strong id="demon-realm-progress"></strong>
+          </aside>
           <!-- Canvas 戰鬥模式（js/battle-renderer.js）：PixiJS 畫布動態插入為第一個子節點。
                初始化成功時 body 會掛上 battle-canvas-mode，下方 .battle-scene 隱藏；
                失敗（?canvas=0 / WebGL 不可用）時本容器維持 display:none，原畫面照舊。 -->
           <div id="battle-canvas-host">
-            <aside id="demon-realm-hud" hidden data-str-attr="aria-label:2672">
-              <strong id="demon-realm-progress"></strong>
-              <details>
-                <summary data-str="2681"></summary>
-                <p id="demon-realm-no-effects" data-str="2684"></p>
-                <ul id="demon-realm-effects"></ul>
-              </details>
-            </aside>
             <output id="battle-camera-distance" hidden></output>
             <div id="battle-hud">
               <div id="battle-health-orb" class="battle-resource-orb health-orb" tabindex="0" role="img" data-str-attr="aria-label:593;data-tt-title:593">
@@ -748,6 +744,10 @@
             <div class="float-layer enemy-float-retained" id="mv-float-retained"></div>
           </div>
         </div>
+        <aside id="demon-realm-effect-hud" hidden>
+          <div id="demon-realm-effects" class="demon-realm-effects" role="group" data-str-attr="aria-label:2681"></div>
+          <span id="demon-realm-no-effects" data-str="2684" hidden></span>
+        </aside>
       </div>
         <div class="log-header">
           <div class="log-title" data-str="594"></div>
@@ -1112,10 +1112,23 @@
         <button id="world-map-close" class="btn sm" type="button" data-str-attr="aria-label:2126"><svg class="world-map-close-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </div>
       <div id="world-map-canvas" class="world-map-canvas">
-        <button id="demon-realm-portal" class="demon-realm-portal" type="button" hidden><i aria-hidden="true"></i><span></span></button>
-        <output id="demon-realm-portal-error" role="status"></output>
+        <template id="demon-realm-portal-template">
+          <button class="demon-realm-portal" type="button" aria-controls="demon-realm-preview" aria-expanded="false">
+            <i aria-hidden="true"><span class="demon-realm-vortex"></span><span class="demon-realm-sparks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></i>
+            <span></span>
+          </button>
+        </template>
+        <aside id="demon-realm-preview" class="demon-realm-preview" hidden>
+          <div id="demon-realm-preview-effects" class="demon-realm-effects" role="group" data-str-attr="aria-label:2681"></div>
+          <p id="demon-realm-preview-empty" data-str="2684" hidden></p>
+          <output id="demon-realm-portal-error" role="status"></output>
+          <div class="demon-realm-preview-actions">
+            <button id="demon-realm-preview-cancel" class="btn sm" type="button" data-str="76"></button>
+            <button id="demon-realm-enter" class="btn sm" type="button"></button>
+          </div>
+        </aside>
         <div id="world-map-human">
-          <img id="world-map-image" src="images/world-map/salvien.png?v=1" loading="lazy" decoding="async" draggable="false" data-str-attr="alt:2127">
+          <img id="world-map-image" src="images/world-map/salvien.png?v=1" width="1672" height="941" loading="lazy" decoding="async" draggable="false" data-str-attr="alt:2127">
           <div id="world-map-hotspots"><span id="world-map-marker" class="world-map-marker" role="img" hidden data-str-attr="aria-label:2107"><span class="world-map-marker-motion"><img src="images/world-map/location-cursor.png?v=2" alt="" aria-hidden="true" decoding="async"></span></span></div>
           <button id="world-map-god-portal" class="world-map-god-portal" type="button" hidden>
             <span class="world-map-portal-art" aria-hidden="true">
@@ -1165,7 +1178,7 @@
           <div id="world-map-image-error" class="world-map-image-error" role="status" hidden data-str="2128"></div>
         </div>
         <div id="world-map-god" class="world-map-god" hidden>
-          <img id="world-map-god-image" src="images/world-map/god-realm.png?v=2" loading="lazy" decoding="async" draggable="false" data-str-attr="alt:2226">
+          <img id="world-map-god-image" src="images/world-map/god-realm.png?v=2" width="1678" height="937" loading="lazy" decoding="async" draggable="false" data-str-attr="alt:2226">
           <div id="world-map-god-zones" class="world-map-god-zones"><span id="world-map-god-marker" class="world-map-marker" role="img" hidden data-str-attr="aria-label:2107"><span class="world-map-marker-motion"><img src="images/world-map/location-cursor.png?v=2" alt="" aria-hidden="true" decoding="async"></span></span></div>
           <button id="world-map-human-portal" class="world-map-human-portal" type="button" data-str-attr="aria-label:2225">
             <span class="world-map-return-energy" aria-hidden="true"><span class="world-map-return-current"></span><span class="world-map-return-rings"></span><span class="world-map-return-motes"><i></i><i></i><i></i><i></i></span></span>
@@ -1245,12 +1258,18 @@
     </div>
   </div>
 
-  <dialog id="demon-realm-result" aria-labelledby="demon-realm-result-title">
+  <dialog id="demon-realm-result" aria-labelledby="demon-realm-result-title" aria-describedby="demon-realm-outcome demon-realm-waves">
+    <div class="demon-realm-result-seal" aria-hidden="true"></div>
     <h2 id="demon-realm-result-title" data-str="2675"></h2>
     <p id="demon-realm-outcome"></p>
-    <p id="demon-realm-waves"></p>
-    <p id="demon-realm-gold"></p>
-    <p id="demon-realm-xp"></p>
+    <div class="demon-realm-result-progress">
+      <p id="demon-realm-waves"></p>
+      <progress id="demon-realm-completion" aria-labelledby="demon-realm-waves"></progress>
+    </div>
+    <div class="demon-realm-result-rewards">
+      <div><img src="images/icon_gold.png" alt=""><p id="demon-realm-gold"></p></div>
+      <div><i aria-hidden="true"></i><p id="demon-realm-xp"></p></div>
+    </div>
     <p id="demon-realm-result-error" role="status"></p>
     <button id="demon-realm-confirm" class="btn" type="button" data-str="149" autofocus></button>
   </dialog>
@@ -1314,7 +1333,7 @@
          special_rules / legendary / factory / newforge / forge / gm_exec -->
   <script src="js/game-visibility.js?v=20261210-background-first-frame-v1"></script>
   <script src="js/util.js?v=20261211-chest-overflow-v1"></script>
-  <script src="js/strings_data.js?v=53b7adbb"></script>
+  <script src="js/strings_data.js?v=4b06ab2a"></script>
   <script src="js/strings.js?v=1.0.1"></script>
   <script src="js/game-settings.js?v=20261130-new-game-defaults-v1"></script>
   <script src="js/game-edition.js?v=1.0.0"></script>
@@ -1325,9 +1344,9 @@
   <script src="js/achievement_data.js?v=20261103-equipment-rarity-v3"></script>
   <script src="js/relic_data.js?v=20261114-oni-relic-sync-v1"></script>
   <script src="js/relic.js?v=20261213-demon-realm-v1"></script>
-  <script src="js/chest_data.js?v=20261210-config-balance-v1"></script>
+  <script src="js/chest_data.js?v=20261214-sync-invasion-defense-v1"></script>
   <script src="js/chest.js?v=20261212-forge-quality-history-v1"></script>
-  <script src="js/formula.js?v=20261214-defense-reduction-v1"></script>
+  <script src="js/formula.js?v=20261214-sync-invasion-defense-v1"></script>
   <script src="js/battle-terrain.js?v=1.0.6"></script>
   <script src="js/battlefield.js?v=20261213-demon-realm-v1"></script>
   <script src="js/game-clock.js?v=1.0.1"></script>
@@ -1361,7 +1380,7 @@
   <script src="js/boss-oni-fx.js?v=20261210-merge-demo-boss11-v1"></script>
   <script src="js/boss-lich-fx.js?v=20261213-boss13-lich-v3"></script>
   <script src="js/auto-perf.js?v=20261212-auto-perf-v1"></script>
-  <script src="js/battle-renderer.js?v=20261213-sync-demon-bosses-v1"></script>
+  <script src="js/battle-renderer.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/sfx-synth.js?v=20261116-vacuum-twin"></script>
   <script src="js/sfx.js?v=20261129-audio-channels-v1"></script>
   <script src="js/stats.js?v=20261205-soul-origin-icon-v1"></script>
@@ -1370,14 +1389,14 @@
   <script src="js/runeword.js?v=20261211-legendary-mythic-v1"></script>
   <script src="js/skills.js?v=20261213-demon-realm-v1"></script>
   <!-- 新版主動技能系統（2026-08-13 技能改造第一批）：定義表＋引擎＋純函式說明 -->
-  <script src="js/skills2.js?v=20261213-sync-demon-bosses-v1"></script>
+  <script src="js/skills2.js?v=20261213-knife-nearby-v1"></script>
   <script src="js/elite_data.js?v=1.0.7"></script>
   <script src="js/talents.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 存檔格式版本與上市後的遷移登錄（Worker 也載入同一支）；player.js 的 newGameState 與 save.js 的 migrateSave 會用到 -->
   <script src="js/save-schema.js?v=20261213-quest-notes-v1"></script>
   <script src="js/player.js?v=20261213-demon-realm-v1"></script>
-  <script src="js/system-unlocks.js?v=20261127-world-map-first-clear-v1"></script>
-  <script src="js/combat.js?v=20261213-demon-realm-v1"></script>
+  <script src="js/system-unlocks.js?v=20261214-invasion-transition-v1"></script>
+  <script src="js/combat.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/tower.js?v=20261210-tower-multi-boss-v1"></script>
   <!-- 桌面版存檔資料夾的把手（只有 Electron 的 ApexHost 存在時才生效，網頁版為 null）；save.js 的 idbGetDir 會用到 -->
   <script src="js/desktop-save-dir.js?v=1.0.1"></script>
@@ -1388,20 +1407,20 @@
   <script src="js/mini-monitor.js?v=20261119-desktop-mini-2"></script>
   <script src="js/ui.js?v=20261214-defense-reduction-v1"></script>
   <script src="js/ui-unlock-notices.js?v=20261201-resonance-feedback-v1"></script>
-  <script src="js/demon-realm-data.js?v=296b973c"></script>
-  <script src="js/demon-realm-ui.js?v=1"></script>
-  <script src="js/ui-world-map.js?v=20261213-demon-realm-v1"></script>
+  <script src="js/demon-realm-data.js?v=ccd5a86d"></script>
+  <script src="js/demon-realm-ui.js?v=20261214-invasion-transition-v1"></script>
+  <script src="js/ui-world-map.js?v=20261214-invasion-transition-v1"></script>
   <script src="js/quest-guide.js?v=20261213-quest-notes-v1"></script>
   <script src="js/ui-runeword.js?v=20261212-rune-compose-tip-v1"></script>
   <script src="js/ui-relic.js?v=20261213-demon-realm-v1"></script>
   <script src="js/ui-chest.js?v=20261211-chest-batch-v1"></script>
-  <script src="js/ui-achievements.js?v=20261130-session-new-v1"></script>
+  <script src="js/ui-achievements.js?v=20261213-toast-nav-v1"></script>
   <script src="js/ui-gem-resonance.js?v=20261201-resonance-feedback-v1"></script>
   <script src="js/ui-gem-workshop.js?v=20261127-gem-compose-max-v1"></script>
   <script src="js/ui-newforge-visuals.js?v=1.0.8"></script>
   <script src="js/param_autoreload.js?v=20261210-manual-update-v1"></script>
   <!-- GM 面板。指令執行層在 js/gm_exec.js，由 Worker importScripts 載入 -->
-  <script src="js/gm.js?v=20261119-enter-focus-v1"></script>
+  <script src="js/gm.js?v=20261213-invasion-gm-v1"></script>
   <!-- 戰鬥效能診斷（FPS 計數器下方的多行疊層、perfReport()）。只在內部版本才做事，
        正式遊玩是空殼。必須排在 ui.js（用它的 isInternalVersion）之後、VFX Runtime 建立（main 開機）之前。 -->
   <script src="js/battle-perf.js?v=1.0.3"></script>
@@ -1416,7 +1435,7 @@
   <script src="js/intro-scene.js?v=20261117-fixed-canvas-v1"></script>
   <script src="js/intro-audio.js?v=20261118-finale-fade"></script>
   <script src="js/intro-player.js?v=20261213-demon-realm-v1"></script>
-  <script src="js/bridge.js?v=20261214-defense-reduction-v1"></script>
+  <script src="js/bridge.js?v=20261214-sync-invasion-defense-v1"></script>
   <!-- 真人操作錄製器。必須排在 bridge 之後（它要訂閱 WorkerBridge 的訊息），
        且排在 main 之前（開機在 TabLock 授權後才發生，錄製器得先掛上）。
        只在本機 ?record=1 時才做事，正式遊玩是一個空殼。 -->
@@ -1429,10 +1448,10 @@
        DOMContentLoaded 就把 ui.js 的渲染函式包起來。用法：網址加 ?lag=1 -->
   <script src="js/lagprobe.js?v=20261111-merchant-layout"></script>
   <script src="js/display-settings-ui.js?v=20261210-topbar-toggle-v1"></script>
-  <script src="js/game-menu.js?v=20261202-exit-autosave-v1"></script>
+  <script src="js/game-menu.js?v=20261213-toast-nav-v1"></script>
   <script src="js/start-menu-background.js?v=20261119-background-v1"></script>
   <script src="js/start-menu.js?v=20261210-responsiveness-v1"></script>
-  <script src="js/ai-key-setting.js?v=20261212-gm-divinity-stone-v1"></script>
+  <script src="js/ai-key-setting.js?v=20261213-invasion-portal-names-v1"></script>
   <!-- 桌面版 Steam 成就轉發（網頁版為空操作）；main.js 的 enterGame 會用到 -->
   <script src="js/desktop-steam.js?v=1.0.0"></script>
   <script src="js/main.js?v=20261210-responsiveness-v1"></script>

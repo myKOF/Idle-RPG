@@ -47,6 +47,35 @@ test('清單篩選／延遲快照重繪不丟新標記；未達成的快照卡�
   a.setFilter('all');assert.equal(s.newCards(),1);
 });
 
+test('從達成提示開頁會暫停並捲到指定卡片，延遲快照保留定位且不干擾後續捲動', () => {
+  const s = mount(), a = s.c.AchievementUI;
+  const pauses = [], scrolls = [];
+  s.c.GameClock = { setPaused: value => pauses.push(value) };
+  const originalGet = s.c.document.getElementById;
+  s.c.document.getElementById = id => {
+    if (id === 'achv-card-a10' && s.nodes['achv-list'].innerHTML.includes('id="achv-card-a10"')) {
+      return { scrollIntoView() { scrolls.push(s.nodes['achv-modal'].style.display); } };
+    }
+    return originalGet(id);
+  };
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/game-menu.js'), 'utf8'), s.c);
+  a.setFilter('todo');
+  a.onUnlocked({ id: 'a10' });
+  assert.equal(s.c.GameMenu.openAchievements(null, 'a10'), true);
+  assert.deepEqual(pauses, [true]);
+  assert.deepEqual(scrolls, ['flex']);
+  const html = () => s.nodes['achv-list'].innerHTML;
+  assert.match(html(), /id="achv-card-a0" class="achv-card done"/);
+  assert.match(html(), /id="achv-card-a10" class="achv-card todo achv-target"/);
+  s.snap.list[10].at = 100;
+  a.render();
+  assert.match(html(), /id="achv-card-a10" class="achv-card done achv-target"/);
+  assert.equal(s.newCards(), 1);
+  assert.deepEqual(scrolls, ['flex']);
+  a.setFilter('todo');
+  assert.doesNotMatch(html(), /achv-target|id="achv-card-a10"/);
+});
+
 test('存檔預覽不消耗本局未讀，也不在預覽中顯示其他存檔的新標記',()=>{
   const s=mount(),a=s.c.AchievementUI,save={a0:1,a1:100};
   s.earn('a1');const before=JSON.stringify(save);

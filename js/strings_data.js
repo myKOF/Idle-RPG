@@ -2,7 +2,7 @@
 /* 自動產生，請勿手改。來源：config/Excel/String.xlsx（Excel 是唯一來源）。
    重新產生：node tools/string-table/apply_strings.cjs（套用參數.bat 會自動執行）。
    每列＝[繁體中文, 簡體中文, 英文]；後面的空欄已省略。讀取請用 js/strings.js 的 STR()。 */
-var STRING_DATA_VERSION = '53b7adbb';
+var STRING_DATA_VERSION = '4b06ab2a';
 var STRING_DATA = {
   "1": ["冰霜"],
   "2": ["毒霧"],
@@ -2671,5 +2671,6 @@ var STRING_DATA = {
   "2682": ["經驗值 +{0}"],
   "2683": ["金幣 +{0}"],
   "2684": ["本次無入侵詞綴"],
-  "2685": ["魔軍入侵結束後才可執行此操作。"]
+  "2685": ["魔軍入侵結束後才可執行此操作。"],
+  "2686": ["惡魔大軍入侵了這個世界，魔界傳送門已經開啟，盡速去討伐他們吧。"]
 };

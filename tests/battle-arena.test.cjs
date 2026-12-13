@@ -266,7 +266,8 @@ function loadScene() {
     reconcileBattle: (panel, field) => calls.push(['reconcile', field.towerView ? 'tower' : 'field'])
   };
   vm.createContext(c);
-  vm.runInContext(consts + ['towerFieldView', 'sceneKeyOf', 'irisSet', 'beginSceneTransition', 'tickScene', 'applySceneSwitch', 'syncBattle']
+  vm.runInContext(consts + ['towerFieldView', 'sceneKeyOf', 'irisSet', 'beginSceneTransition', 'tickScene', 'applySceneSwitch',
+    'sampleDemonRealm', 'syncBattle']
     .map((n) => extractFunction(renderer, n)).join('\n'), c);
   return { c, calls, style };
 }
@@ -317,6 +318,40 @@ test('TRANS-3 出塔與連挑都會轉場；轉場中場景又變了（登場中
   assert.ok(calls.some((x) => x[0] === 'decor' && x[1] === true), '回野外地形裝飾重新出現');
   run(c, 1.5);
   assert.equal(c.S.scene.phase, '');
+});
+
+test('入侵與返回同一張野外地圖也走黑圈，結算時保留入侵場景', () => {
+  const { c, calls, style } = loadScene();
+  const field = { ...fieldPanel(), stage: { zone: 'volcano' } };
+  const active = { id: '12', entering: true };
+  const invasion = { ...field, demonRealm: { active } };
+  c.syncBattle(field);
+  assert.equal(c.S.scene.key, 'field:volcano');
+  calls.length = 0;
+  c.syncBattle(invasion);
+  assert.equal(c.S.scene.phase, 'closing');
+  assert.equal(c.S.scene.key, 'field:volcano');
+  assert.equal(c.S.demonRealmVisible, undefined);
+  assert.deepEqual(calls, []);
+  run(c, 1.02);
+  assert.equal(style.width, '0px');
+  assert.equal(c.S.scene.key, 'invasion:12');
+  assert.equal(c.S.demonRealmVisible, true);
+  assert.ok(calls.some(([event, visible]) => event === 'decor' && visible === false));
+  run(c, 1.5);
+
+  c.syncBattle({ ...invasion, demonRealm: { active: { ...active, entering: false }, result: { reason: 'death' } } });
+  assert.equal(c.S.scene.phase, '');
+  assert.equal(c.S.demonRealmVisible, true);
+  c.syncBattle(field);
+  assert.equal(c.S.scene.phase, 'closing');
+  assert.equal(c.S.demonRealmVisible, true);
+  run(c, 1.02);
+  assert.equal(c.S.scene.key, 'field:volcano');
+  assert.equal(c.S.demonRealmVisible, false);
+  assert.ok(calls.some(([event, visible]) => event === 'decor' && visible === true));
+  run(c, 1.5);
+  assert.equal(style.display, 'none');
 });
 
 test('TRANS-4 背景分頁不播轉場，直接換場景（不會卡在全黑）', () => {

@@ -21,6 +21,7 @@ function compile(csv) {
   for (const [id, category, name, description, ...values] of rows) {
     if (!id && !category) continue;
     if (!id || ids.has(id)) throw new Error(`demon_realm_effect: missing or duplicate id ${id}`);
+    if (!description || !description.trim()) throw new Error(`demon_realm_effect: missing description for ${id}`);
     ids.add(id);
     let params;
     try { params = JSON.parse(values[3]); }
@@ -40,7 +41,7 @@ function compile(csv) {
       const list = data.categories[category];
       const index = list && list.length + 1;
       const weights = values.slice(0, 3).map(Number);
-      if (!list || id !== `${category}-${String(index).padStart(2, '0')}` || !name || !description ||
+      if (!list || id !== `${category}-${String(index).padStart(2, '0')}` || !name ||
           weights.length !== colors.length || weights.some(weight => !Number.isFinite(weight) || weight < 0) ||
           !params || typeof params !== 'object' || Array.isArray(params)) {
         throw new Error(`demon_realm_effect: invalid effect ${id}`);
@@ -56,7 +57,7 @@ function compile(csv) {
     'waveCount', 'challengeLimitSec', 'fieldDamageIntervalSec', 'spawnRadiusM']) {
     if (!Number.isFinite(data.rules[key]) || !(data.rules[key] > 0)) throw new Error(`demon_realm_effect: invalid ${key}`);
   }
-  for (const key of ['accelerateBelowEnemyCount', 'stageIncrementPerWave', 'portalCooldownSec', 'groupSpreadM',
+  for (const key of ['accelerateBelowEnemyCount', 'stageIncrementPerWave', 'groupSpreadM',
     'goldPerWaveMultiplier', 'xpPerWaveMultiplier']) {
     if (!Number.isFinite(data.rules[key]) || data.rules[key] < 0) throw new Error(`demon_realm_effect: invalid ${key}`);
   }
@@ -64,15 +65,37 @@ function compile(csv) {
     'accelerateBelowEnemyCount', 'stageIncrementPerWave']) {
     if (!Number.isInteger(data.rules[key])) throw new Error(`demon_realm_effect: ${key} must be an integer`);
   }
+  const { colorUnlocks, portalCooldownSecRange, minimumWaveIntervalSec, waveIntervalSec, spawnRadiusM } = data.rules;
+  if (!colorUnlocks || !colors.every(color => {
+    const unlock = colorUnlocks[color];
+    return unlock && typeof unlock.zone === 'string' && unlock.zone && Number.isSafeInteger(unlock.clearedStage) && unlock.clearedStage > 0;
+  })) {
+    throw new Error('demon_realm_effect: invalid colorUnlocks milestones');
+  }
+  if (!(minimumWaveIntervalSec > 0 && minimumWaveIntervalSec <= waveIntervalSec) || spawnRadiusM < 50) {
+    throw new Error('demon_realm_effect: invalid minimumWaveIntervalSec or spawnRadiusM');
+  }
+  if (!Array.isArray(portalCooldownSecRange) || portalCooldownSecRange.length !== 2 ||
+      !portalCooldownSecRange.every(value => Number.isInteger(value) && value >= 1) || portalCooldownSecRange[0] >= portalCooldownSecRange[1]) {
+    throw new Error('demon_realm_effect: invalid portalCooldownSecRange');
+  }
   if (typeof data.rules.enabled !== 'boolean' || typeof data.rules.enemyLoot !== 'boolean' || !Array.isArray(data.rules.portalLocations) ||
       !data.rules.portalLocations.length || data.rules.portalLocations.some(point => !Array.isArray(point) ||
         !['human', 'god'].includes(point[0]) || point.length !== 3 ||
         point.slice(1).some(value => !Number.isFinite(value) || value < 0 || value > 100))) {
     throw new Error('demon_realm_effect: invalid portal settings');
   }
-  if (!colors.every(color => data.difficulties[color]) || !colors.some(color => data.difficulties[color].weight > 0)) {
+  const { maxActivePortals, portalLocations } = data.rules;
+  if (new Set(portalLocations.map(point => point.join(','))).size !== portalLocations.length ||
+    !Number.isSafeInteger(maxActivePortals) || maxActivePortals < 1 || ['human', 'god'].some(realm =>
+      portalLocations.filter(point => point[0] === realm).length < maxActivePortals)) {
+    throw new Error('demon_realm_effect: maxActivePortals must fit the unique portal locations in each realm');
+  }
+  if (!colors.every(color => data.difficulties[color]) || !(data.difficulties.red.weight > 0)) {
     throw new Error('demon_realm_effect: missing selectable difficulties');
   }
+  const extraElites = data.effects['special-06'].params.extraElites;
+  if (!Number.isSafeInteger(extraElites) || extraElites < 0) throw new Error('demon_realm_effect: invalid special-06 extraElites');
   return data;
 }
 

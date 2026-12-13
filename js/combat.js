@@ -2085,7 +2085,7 @@ function settleEnemyAttackRetaliation(event) {
     if (!event.thornsApplied && result.thorns > 0) {
         var drainThorns = attacker.hp > 0 && !(typeof gmHpLockActive === 'function' && gmHpLockActive(attacker));
         if (!(typeof gmHpLockActive === 'function' && gmHpLockActive(attacker))) {
-            attacker.hp = Math.max(0, attacker.hp - result.thorns);
+            attacker.hp = Math.max(gmHpFloor(attacker), attacker.hp - result.thorns);
         }
         if (drainThorns && event.defCfg && event.defCfg.isPlayer) {
             playerDrainOnDamage(attacker, result.thorns, event.target);
@@ -2318,8 +2318,13 @@ function combatDebugAuditFieldDeaths(snapshot, phase) {
 }
 /* ---- 野外主迴圈 ---- */
 function fieldTick(dt) {
-    if (G.tower.active) return; // 高塔戰鬥期間野外暫停
     if (typeof demonRealmPortalTick === 'function') demonRealmPortalTick();
+    if (G.tower.active) return; // 高塔戰鬥期間野外暫停
+    // 確認入侵結算已恢復野外快照，等揭幕後才恢復舊敵行動及出怪。
+    if (FIELD._demonRealmExitCd > 0) {
+        FIELD._demonRealmExitCd = Math.max(0, FIELD._demonRealmExitCd - dt);
+        return;
+    }
     var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
     if (invasion && !demonRealmUntilNextWave(invasion, dt)) return;
     if (!invasion && typeof demonRealmActive === 'function' && demonRealmActive()) return;

@@ -58,10 +58,62 @@ function loadAiKeyContext() {
   context.globalThis = context;
   vm.createContext(context);
 
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/demon-realm-data.js'), 'utf8'), context);
   const fileContent = fs.readFileSync(path.join(root, 'js/ai-key-setting.js'), 'utf8');
   vm.runInContext(fileContent, context, { filename: 'js/ai-key-setting.js' });
   return context.AiKeySetting;
 }
+
+test('魔軍入侵白話直接辨識各 GM 操作、門色、世界和減益', async () => {
+  const ai = loadAiKeyContext();
+  const cases = [
+    ['查看魔軍入侵狀態', ['invasion status']],
+    ['魔軍入侵', ['invasion status']],
+    ['魔軍傳送門在哪裡？', ['invasion status']],
+    ['查看魔军入侵状态', ['invasion status']],
+    ['紅色', ['invasion status red']],
+    ['紫色', ['invasion status purple']],
+    ['黑紫色', ['invasion status blackpurple']],
+    ['紫黑色傳送門', ['invasion status blackpurple']],
+    ['地獄兵團入侵', ['invasion status red']],
+    ['生成地獄魔將入侵', ['invasion spawn purple current']],
+    ['进入深渊魔王军入侵', ['invasion start blackpurple']],
+    ['魔軍入侵：黑紫色', ['invasion status blackpurple']],
+    ['紅色的魔軍入侵傳送門在哪？', ['invasion status red']],
+    ['生成紅色魔軍入侵', ['invasion spawn red current']],
+    ['魔軍入侵刷新紫色', ['invasion spawn purple current']],
+    ['帮我刷一个黑紫色的魔军入侵传送门', ['invasion spawn blackpurple current']],
+    ['生成紫色', ['invasion spawn purple current']],
+    ['進入紅色魔軍入侵', ['invasion start red']],
+    ['開打魔軍入侵紫色', ['invasion start purple']],
+    ['生成黑紫色魔軍入侵，然後進入黑紫色魔軍入侵', ['invasion spawn blackpurple current', 'invasion start blackpurple']],
+    ['開一扇紅色傳送門', ['invasion spawn red current']],
+    ['在神界生成黑紫色魔軍傳送門', ['invasion spawn blackpurple god']],
+    ['請在人界生成紫門，指定減益為大地崩壞、生命枯萎', ['invasion spawn purple human field-01,stats-01']],
+    ['在人界生成紫門，指定詞綴為field-01、stats-01，然後進入魔軍入侵',
+      ['invasion spawn purple human field-01,stats-01', 'invasion start']],
+    ['在人界生成紅門，指定詞綴為無', ['invasion spawn red human none']],
+    ['進紫門', ['invasion start purple']],
+    ['清掉魔軍入侵這一波所有敵人', ['invasion clear_wave']],
+    ['放棄魔軍入侵挑戰', ['invasion finish death']],
+    ['魔軍入侵直接超時', ['invasion finish timeout']],
+    ['確認魔軍入侵結算', ['invasion confirm']],
+  ];
+  for (const [prompt, commands] of cases) {
+    assert.deepEqual(Array.from(ai.parseFastPath(prompt)), commands, prompt);
+    assert.deepEqual(Array.from(await ai.parseNaturalCommand(prompt)), commands, prompt);
+  }
+});
+
+test('魔軍入侵的否定、條件、無效詞綴及不完整複合句會要求重述', async () => {
+  const ai = loadAiKeyContext();
+  for (const prompt of ['不要生成紫門', '不要生成紅色', '可以生成紫門嗎？', '如果還沒開始就進入魔軍入侵',
+    '在人界生成紫門，指定詞綴為field-99', '生成紫門，指定減益為大地崩壞、大地崩壞',
+    '生成紫門，然後不要進入魔軍入侵', '生成魔軍入侵藍門']) {
+    assert.equal(ai.parseFastPath(prompt), null, prompt);
+    await assert.rejects(ai.parseNaturalCommand(prompt), /無法辨識魔軍入侵/, prompt);
+  }
+});
 
 test('FastPath 本地直譯：複合指令（加全身強化+50神話4太古裝備、加金幣1000億）', () => {
   const ai = loadAiKeyContext();

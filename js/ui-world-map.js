@@ -15,7 +15,7 @@ var WorldMapUI = (function () {
     god_chaos: { x: 66.0, y: 64.5, width: 10.0 },
     god_sanctuary: { x: 80.7, y: 35.0, width: 12.0 }
   };
-  var state = { open: false, realm: 'human', selected: null, hovered: null, pending: null,
+  var state = { open: false, realm: 'human', playerRealm: 'human', godAvailable: false, selected: null, hovered: null, pending: null,
     acknowledged: false, error: '', signature: '', returnFocus: null, bound: false, transition: null };
   var REALM_TRANSITION_MS = 2500;
   var transitionTimers = [], transitionToken = 0;
@@ -103,15 +103,14 @@ var WorldMapUI = (function () {
     state.signature = '';
     refresh();
   }
-  function renderRealm() {
+  function renderRealm(godAvailable) {
     var human = state.realm === 'human';
     el('world-map-human').hidden = !human;
     el('world-map-god').hidden = human;
     el('world-map-modal').setAttribute('data-world-realm', state.realm);
     el('world-map-title').setAttribute('data-str', human ? '2124' : '212');
     el('world-map-title').textContent = human ? STR(2124) : STR(212);
-    var portalVisible = humanWorldCleared();
-    el('world-map-god-portal').hidden = !portalVisible;
+    el('world-map-god-portal').hidden = !godAvailable;
     var busy = !!state.pending || !!state.transition;
     el('world-map-god-portal').disabled = busy;
     el('world-map-human-portal').disabled = busy;
@@ -134,17 +133,28 @@ var WorldMapUI = (function () {
       state.pending = null;
       state.error = STR(2112);
     }
-    var signature = [currentZone(), state.realm, state.selected, state.hovered, state.pending, state.error, state.transition];
+    var zone = currentZone();
+    var playerRealm = ZONES[zone].realm;
+    var godAvailable = humanWorldCleared();
+    var godRelocked = state.godAvailable && !godAvailable;
+    state.godAvailable = godAvailable;
+    if (playerRealm !== state.playerRealm || (godRelocked && playerRealm === 'human' && (state.realm === 'god' || state.transition === 'god'))) {
+      if (state.transition) cancelRealmTransition();
+      state.realm = state.playerRealm = playerRealm;
+      state.selected = state.hovered = null;
+    }
+    var signature = [zone, state.realm, state.selected, state.hovered, state.pending, state.error, state.transition];
     Object.keys(ZONES).forEach(function (key) { signature.push(JSON.stringify(zoneState(key))); });
     var header = peekUiPanelData('header') || {};
     signature.push(header.player && header.player.reincarnations);
-    signature.push(humanWorldCleared());
+    signature.push(godAvailable);
     var invasion = (peekUiPanelData('battle') || {}).demonRealm;
-    signature.push(invasion && invasion.portal && invasion.portal.id);
+    signature.push(JSON.stringify(invasion && invasion.portals));
+    signature.push(invasion && invasion.entryBlock);
     signature = signature.join('|');
     if (signature === state.signature) return;
     state.signature = signature;
-    renderRealm();
+    renderRealm(godAvailable);
     document.querySelectorAll('[data-world-zone]').forEach(function (node) {
       var key = node.getAttribute('data-world-zone'), info = zoneState(key);
       if (!info) return;
@@ -168,6 +178,7 @@ var WorldMapUI = (function () {
   }
   function close() {
     if (!state.open) return;
+    if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.closePortalPreview(false);
     cancelRealmTransition();
     state.open = false;
     state.pending = null;
@@ -184,7 +195,7 @@ var WorldMapUI = (function () {
     state.open = true;
     state.selected = null; state.hovered = null; state.pending = null;
     state.error = ''; state.signature = '';
-    state.realm = ZONES[currentZone()].realm === 'god' ? 'god' : 'human';
+    state.realm = state.playerRealm = ZONES[currentZone()].realm;
     var modal = el('world-map-modal');
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
@@ -351,6 +362,7 @@ var WorldMapUI = (function () {
       if (event.target === this) close();
       else if (event.target === el('world-map-image') || event.target === el('world-map-human') ||
         event.target === el('world-map-god-image') || event.target === el('world-map-god')) {
+        if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.closePortalPreview(false);
         state.selected = null; state.hovered = null; state.signature = ''; refresh();
       }
     });
@@ -363,7 +375,9 @@ var WorldMapUI = (function () {
     document.addEventListener('keydown', function (event) {
       if (!state.open) return;
       if (event.key === 'Escape') {
-        event.preventDefault(); event.stopImmediatePropagation(); close(); return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (typeof DemonRealmUI === 'undefined' || !DemonRealmUI.closePortalPreview(true)) close();
+        return;
       }
       if (event.key !== 'Tab') return;
       var nodes = Array.prototype.filter.call(el('world-map-modal').querySelectorAll('button'), function (node) {

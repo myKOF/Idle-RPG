@@ -33,3 +33,23 @@ const godTarget = path.join(REPO_ROOT, 'images/world-map', godRecord.file);
 if (mode === '--apply') fs.copyFileSync(path.join(godRoot, godRecord.file), godTarget);
 if (!fs.existsSync(godTarget) || hash(godTarget) !== godRecord.sha256) throw new Error('神界地圖素材庫與遊戲匯出不同');
 console.log('神界大地圖：使用者原稿與編修圖SHA256驗證通過，素材庫與遊戲一致。');
+
+const invasionRoot = path.join(sourceRoot, '..', 'demon-realm-portal');
+const invasion = JSON.parse(fs.readFileSync(path.join(invasionRoot, 'source.json'), 'utf8'));
+for (const [entry, file] of [[invasion.reference, 'reference-user.png'], [invasion.original, 'portal-generated.png'], [invasion.game, 'demon-realm-portal.webp']]) {
+  if (entry.file !== file || hash(path.join(invasionRoot, file)) !== entry.sha256) throw new Error(file + ' 與素材來源紀錄不同');
+}
+const invasionTarget = path.join(REPO_ROOT, 'images/world-map', invasion.game.file);
+if (mode === '--apply') fs.copyFileSync(path.join(invasionRoot, invasion.game.file), invasionTarget);
+if (!fs.existsSync(invasionTarget) || hash(invasionTarget) !== invasion.game.sha256) throw new Error('魔軍傳送門素材庫與遊戲匯出不同');
+console.log('魔軍傳送門：參考圖、生成母圖與遊戲匯出 SHA256 驗證通過。');
+
+const alertRoot = path.join(sourceRoot, '..', 'demon-realm-alert');
+const alertRecord = JSON.parse(fs.readFileSync(path.join(alertRoot, 'source.json'), 'utf8'));
+for (const [entry, file] of [[alertRecord.original, 'demon-realm-alert.mote'], [alertRecord.game, 'demon-realm-alert.png']]) {
+  if (entry.file !== file || hash(path.join(alertRoot, file)) !== entry.sha256) throw new Error(file + ' 與素材來源紀錄不同');
+}
+const alertTarget = path.join(REPO_ROOT, 'images/world-map', alertRecord.game.file);
+if (mode === '--apply') fs.copyFileSync(path.join(alertRoot, alertRecord.game.file), alertTarget);
+if (!fs.existsSync(alertTarget) || hash(alertTarget) !== alertRecord.game.sha256) throw new Error('魔軍提示圖示素材庫與遊戲匯出不同');
+console.log('魔軍提示圖示：Mote 來源與遊戲匯出 SHA256 驗證通過。');

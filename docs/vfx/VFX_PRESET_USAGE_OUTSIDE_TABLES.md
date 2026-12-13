@@ -1,5 +1,8 @@
 # 不在配置表、但遊戲中有用到的 Preset
 
+- 世界地圖魔軍傳送門使用 `css/demon-realm.css` 的沿邊光流、捲入門洞的旋流、煙光與散射光粒。原裂隙輪廓取自 `images/world-map/demon-realm-portal.webp`，三種門色沿用入侵表。減少動態模式固定裂隙輪廓，放慢光流、旋流及煙光並保留四顆光粒。
+- 世界地圖按鈕在 Worker 回報有魔軍門時，由 `css/demon-realm.css` 播放整顆按鈕的鮮紅脈動，並在左側顯示原創 `images/world-map/demon-realm-alert.png`。門消失即清除，減少動態模式放慢脈動。
+- 魔軍入侵進場與結算退場共用封魔塔的黑圈。由 `js/battle-renderer.js` 收合、在全黑時切換場景，再揭幕。模擬同步延後入侵首波與退場後的野外戰鬥。
 - 傳奇附魔目標格：`js/ui.js`依已選目標加入`is-targeted`，`css/divine-forge.css`的`forge-enchant-target-glow`以2秒CSS橘框光暈與簡易星形表示已選；名稱置於格旁。命中後`is-matched`停止脈動並改深橘底，移除目標／取回裝備／切換模式隨節點更新清除，減少動態時保留靜態橘框。純UI原創CSS，不使用戰場Preset或新增特效素材。（2026-12-12）
 
 VFX Editor 的 Preset 下拉會在每個 id 後面標出「它被用在哪裡」，這樣挑 preset 時

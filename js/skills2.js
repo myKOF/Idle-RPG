@@ -3499,13 +3499,6 @@ function sgKnifeHit(cfg, target, dmgVal, delayMs, bonusPct, derived, isArea) {
   return res;
 }
 
-/* 下一個彈射目標：先用彈射範圍（表定 m＝20 米）篩掉範圍外的敵人，範圍外一律不跳；
-   範圍內的挑法是「本輪還沒彈過的敵人裡隨機一個」——飛刀的敘述規定了範圍、
-   但沒有寫「最近」，依選敵通則就是規定範圍內等機率隨機
-   （選法的唯一權威在 js/battlefield.js bfRandomOther）。
-   傳奇【處刑者】是唯一的例外：它的敘述明寫「優先在生命值最高的目標間彈射」，
-   屬於特別指定的規則，維持挑範圍內生命值最高者。
-   都彈過之後允許在範圍內回跳；範圍內沒有任何目標時回 null，不得跨距離找人。 */
 /* 命中型冷卻縮減可能在 tickSkillCds 之外把冷卻直接扣到 0。
    這時必須同步通知技能排程器，否則 UI 會顯示「無冷卻」，但 ready queue 仍沒有該技能。 */
 function sgReduceSkillCooldownOnHit(pEnt, cdKey, amount) {
@@ -3516,10 +3509,21 @@ function sgReduceSkillCooldownOnHit(pEnt, cdKey, amount) {
   pEnt.skillCds[cdKey] = after;
   if (!(after > 0) && typeof markSkillReady === 'function') markSkillReady(pEnt, cdKey);
 }
-function sgKnifeNextBounce(cfg, cur, visited, maxGapPx, poolOverride) {
-  var pool = poolOverride || cfg.pool;
+/* 以飛刀施放距離內的交戰區優先；這一段沒有近敵時，仍可命中彈射範圍內的其他敵人。 */
+function sgKnifePreferNearby(pool) {
+  var nearby = pool.filter(skills2ReachTester('knife'));
+  return nearby.length ? nearby : pool;
+}
+function sgKnifeBouncePool(from, pool, rangePx) {
+  var useGap = rangePx > 0 && bfPos(from);
+  return sgKnifePreferNearby(pool.filter(function (e) {
+    return e && e.hp > 0 && e !== from && (!useGap || bfEntityGap(from, e) <= rangePx);
+  }));
+}
+/* 候選中優先挑尚未彈過的敵人，都彈過才允許回跳。處刑者在候選中比較生命值。 */
+function sgKnifeNextBounce(cfg, cur, visited, pool) {
   if (cfg.execPct) {
-    var near = bfNearestOthers(cur, pool, pool.length, maxGapPx);
+    var near = bfNearestOthers(cur, pool, pool.length, 0);
     var best = null;
     for (var i = 0; i < near.length; i++) {
       if (visited.indexOf(near[i]) >= 0) continue;
@@ -3528,9 +3532,9 @@ function sgKnifeNextBounce(cfg, cur, visited, maxGapPx, poolOverride) {
     if (best) return best;
     return near.length ? near[0] : null;
   }
-  var rnd = bfRandomOther(cur, pool, maxGapPx, visited);
+  var rnd = bfRandomOther(cur, pool, 0, visited);
   if (rnd) return rnd;
-  return (typeof bfRandomOther === 'function') ? bfRandomOther(cur, pool, maxGapPx, null) : null;
+  return visited.length ? bfRandomOther(cur, pool, 0, null) : null;
 }
 
 var SG_KNIFE_FLIGHT_SERIAL = 0;
@@ -3658,7 +3662,7 @@ function sgTickKnifeFlight(p,now,ctx) {
       var pos=bfPos(e),range=p.cfg.bounceRangePx;
       return !(range>0)||!point||!pos||Math.hypot(pos.x-point.x,pos.y-point.y)-bfEntityRadius(e)<=range;
     });
-    var next=sgKnifeNextBounce(p.cfg,source,[],0,candidates);
+    var next=sgKnifeNextBounce(p.cfg,source,[],p.soul?candidates:sgKnifePreferNearby(candidates));
     if(killed&&ctx.onDeaths)ctx.onDeaths();
     if(!next) {
       sgStopKnifeFlight(p);
@@ -3686,9 +3690,10 @@ function sgKnifeBounceChain(cfg, cur, dmgVal, startDelay, bounces, chainMax, cha
   var visited=[cur],chained=0;
   function nextHop(origin,remaining,angle) {
     if(!(remaining>0))return;
-    var next=sgKnifeNextBounce(cfg,origin,visited,maxGapPx===undefined?cfg.bounceRangePx:maxGapPx,
-      typeof poolOverride==='function'?poolOverride():poolOverride);
-    if(!next||next===origin||next.hp<=0)return;
+    var pool=typeof poolOverride==='function'?poolOverride():poolOverride;
+    var candidates=sgKnifeBouncePool(origin,pool||cfg.pool,maxGapPx===undefined?cfg.bounceRangePx:maxGapPx);
+    var next=sgKnifeNextBounce(cfg,origin,visited,candidates);
+    if(!next)return;
     visited.push(next);
     sgQueueKnifeFlight(cfg,origin,next,dmgVal,cfg.execPct,derived,vfxVariant||'knife-bounce',function(res,heading,reached){
       var left=remaining-1;
@@ -3706,7 +3711,8 @@ function sgKnifeSplit(cfg, from, delayMs) {
   var dmg=cfg.dmgVal*(Number(cfg.split.pct)||0)/100;
   if(!(dmg>0))return;
   var bounces=Math.max(0,Math.floor(Number(cfg.split.bounces)||0));
-  var near=bfRandomOthers(from,cfg.pool,count,0,null);
+  var candidates=sgKnifeBouncePool(from,cfg.pool,cfg.bounceRangePx);
+  var near=bfRandomOthers(from,candidates,count,0,null);
   if(!near.length)return;
   for(var i=0;i<count;i++)(function(target){
     sgQueueKnifeFlight(cfg,from,target,dmg,cfg.execPct,true,'knife-bounce',function(res,angle,reached){
@@ -3855,8 +3861,7 @@ function sgCastKnife(pEnt, st, g, lvs, pool, primary, floatSel, out) {
      學會第 3 階【彈射飛刀】後改用該階的個數、傷害與範圍。 */
   var baseFx = t[0].fx;
   var bouncePct = lvs[2] > 0 ? sgVal(t[2].fx, 'pct', lvs[2]) : (Number(baseFx.bouncePct) || 0);
-  var bounceRangePx = bouncePct > 0
-    ? bfMeterPx((lvs[2] > 0 ? sgGeometryNumber(t[2].fx, 'm') : Number(baseFx.bounceM)) || 20) : 0;
+  var bounceRangePx = bfMeterPx((lvs[2] > 0 ? sgGeometryNumber(t[2].fx, 'm') : Number(baseFx.bounceM)) || 20);
   var bounceBase = Math.max(1, Math.floor(Number(lvs[2] > 0 ? t[2].fx.count : baseFx.bounce) || 1));
   var cdrSec = lvs[6] > 0 ? sgVal(t[6].fx, 'sec', lvs[6]) : 0;
   var cdKey = SG_PREFIX + 'knife';

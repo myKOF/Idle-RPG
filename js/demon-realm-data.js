@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = '296b973c';
+var DEMON_REALM_DATA_VERSION = 'ccd5a86d';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -11,60 +11,109 @@ var DEMON_REALM_CONFIG = {
     "waveCount": 30,
     "stageIncrementPerWave": 1,
     "enabled": true,
-    "portalCooldownSec": 600,
-    "challengeLimitSec": 300,
+    "colorUnlocks": {
+      "red": {
+        "zone": "Icefield",
+        "clearedStage": 150
+      },
+      "purple": {
+        "zone": "mist_forest",
+        "clearedStage": 200
+      },
+      "blackPurple": {
+        "zone": "lava_mountain",
+        "clearedStage": 250
+      }
+    },
+    "portalCooldownSecRange": [
+      8,
+      12
+    ],
+    "challengeLimitSec": 360,
     "fieldDamageIntervalSec": 1,
-    "spawnRadiusM": 30,
-    "groupSpreadM": 2,
+    "spawnRadiusM": 60,
+    "groupSpreadM": 3,
     "goldPerWaveMultiplier": 1,
     "xpPerWaveMultiplier": 1,
     "portalLocations": [
       [
         "human",
-        35,
+        28,
         35
       ],
       [
         "human",
-        71,
-        49
+        31,
+        62
       ],
       [
         "human",
-        39,
-        73
+        62,
+        75
       ],
       [
         "human",
-        68,
-        18
+        78,
+        27
       ],
       [
-        "god",
+        "human",
+        77,
+        57
+      ],
+      [
+        "human",
         48,
-        30
+        35
+      ],
+      [
+        "human",
+        23,
+        72
       ],
       [
         "god",
-        60,
-        49
+        34,
+        38
       ],
       [
         "god",
-        38,
+        41,
+        56
+      ],
+      [
+        "god",
+        30,
         68
       ],
       [
         "god",
-        77,
-        73
+        83,
+        24
+      ],
+      [
+        "god",
+        91,
+        43
+      ],
+      [
+        "god",
+        66,
+        42
+      ],
+      [
+        "god",
+        13,
+        58
       ]
     ],
+    "maxActivePortals": 5,
+    "minimumWaveIntervalSec": 3,
     "enemyLoot": true
   },
   "difficulties": {
     "red": {
-      "name": "紅色傳送門",
+      "name": "地獄兵團入侵",
       "stageOffset": -20,
       "effectCountMin": 0,
       "effectCountMax": 1,
@@ -76,7 +125,7 @@ var DEMON_REALM_CONFIG = {
       "color": "#cd3436"
     },
     "purple": {
-      "name": "紫色傳送門",
+      "name": "地獄魔將入侵",
       "stageOffset": -8,
       "effectCountMin": 1,
       "effectCountMax": 2,
@@ -88,7 +137,7 @@ var DEMON_REALM_CONFIG = {
       "color": "#9349ea"
     },
     "blackPurple": {
-      "name": "黑紫色傳送門",
+      "name": "深淵魔王軍入侵",
       "stageOffset": 1,
       "effectCountMin": 1,
       "effectCountMax": 3,
@@ -2069,8 +2118,10 @@ var DEMON_REALM_CONFIG = {
     "special-06": {
       "id": "special-06",
       "name": "菁英世界",
-      "description": "所有普通敵人皆替換為菁英怪物。",
-      "params": {},
+      "description": "每群菁英額外出現 2 隻菁英怪物。",
+      "params": {
+        "extraElites": 2
+      },
       "weights": [
         1,
         1,

@@ -902,6 +902,9 @@ function towerBossHpDamage(ent, damage) {
 function gmHpLockActive(ent) {
   return !!(ent && !(ent.maxHp > 0) && typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.hpLock);
 }
+function gmHpFloor(ent) {
+  return ent && !(ent.maxHp > 0) && typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.god ? 1 : 0;
+}
 function gmMpLockActive(ent) {
   return !!(ent && typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.mpLock);
 }
@@ -956,7 +959,7 @@ function applyEnemyHpDamage(ent, damage, drainHits, opts) {
     if (gmHpLockActive(ent) || ent._sgRevival) amount = 0;
     /* GM 鎖血（僅本機 GM 指令 god → js/gm_exec.js）：我方生命最低鎖 1。
        只對玩家戰鬥實體生效——實體判別沿用 tickStatuses 慣例（敵人才有 maxHp）。 */
-    var gmFloor = (typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.god && !(ent.maxHp > 0)) ? 1 : 0;
+    var gmFloor = gmHpFloor(ent);
     /* 新版技能【魔法盾】（大地守護 T5）：持續傷害等「不經 resolveHit 的直接扣血」
        同樣是「你的生命減少」。玩家實體以「沒有 maxHp」辨識（沿用 tickStatuses 慣例）。 */
     if (amount > 0 && !(ent.maxHp > 0) && typeof skills2ManaShieldAbsorb === 'function') {
@@ -1282,7 +1285,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   var hpBeforeHit = defender.hp;
   defender.hp -= dmg;
   // GM 鎖血（僅本機 GM 指令 god）：我方生命最低鎖 1，不進入下方致死分支；HP_lock 直接不扣血
-  if (dCfg.isPlayer && typeof GM_TEST !== 'undefined' && GM_TEST && GM_TEST.god && defender.hp < 1) defender.hp = 1;
+  if (dCfg.isPlayer && gmHpFloor(defender) && defender.hp < 1) defender.hp = 1;
   var actualHpLoss = Math.max(0, hpBeforeHit - Math.max(0, defender.hp));
   out.dmg = dmg + out.absorbed; // 統計上含護盾吸收量
   if (defenderWasAlive && !dCfg.isPlayer && out.dmg > 0 && typeof bfAlertEnemy === 'function') bfAlertEnemy(defender);
@@ -1324,7 +1327,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
         out.thorns = 0;
       } else {
         var hpBeforeThorns = attacker.hp;
-        attacker.hp = Math.max(0, attacker.hp - out.thorns);
+        attacker.hp = Math.max(gmHpFloor(attacker), attacker.hp - out.thorns);
         if (aCfg.isPlayer && typeof sgWarGodBodyOnDamaged === 'function') sgWarGodBodyOnDamaged(hpBeforeThorns - attacker.hp, attacker);
       }
       // 反震也是「敵人受傷」：血飲術反噬同樣通知（防守方為玩家＝攻擊者為敵人）

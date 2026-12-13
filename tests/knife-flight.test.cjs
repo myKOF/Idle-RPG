@@ -59,6 +59,7 @@ test('迴旋飛刀在20敵混合距離場景只向施放距離內起飛，後續
   const shots=h.c.SKILL2_RT.projectiles.filter(p=>p.knifeFlight);
   assert.equal(shots.length,2);assert.ok(shots.every(p=>near.includes(p.target)));
  }
+ near[1].hp=0;
  let bounced=false;
  for(let tick=1;tick<100;tick++){
   h.tick(tick*.1);
@@ -66,6 +67,58 @@ test('迴旋飛刀在20敵混合距離場景只向施放距離內起飛，後續
  }
  assert.ok(bounced,'起飛距離不得縮短原有彈射範圍');
 });
+
+test('彈射可在近敵間回跳，近敵存在時不逐段選向遠方', () => {
+ const h=setup(),a=h.enemy(30,1000,'A'),b=h.enemy(50,1000,'B'),far=h.enemy(225,1000,'far');
+ h.cfg.pool=[a,b,far];h.c.Math.random=()=>0;
+ assert.ok(h.c.bfEntityGap(a,far)<=h.cfg.bounceRangePx);
+ assert.ok(h.c.bfEntityGap(b,far)<=h.cfg.bounceRangePx);
+ h.c.sgKnifeBounceChain(h.cfg,a,100,0,2,0,0,false);
+ for(let i=0;i<2;i++) h.tick(h.c.SKILL2_RT.projectiles[0].endAt);
+ assert.deepEqual(h.hits.map(hit=>hit.target.name),['B','A']);
+ const flights=h.events.filter(e=>e.area?.knifeFlight);
+ assert.deepEqual(flights.map(e=>e.area.x),[b.pos.x,a.pos.x]);
+ assert.deepEqual(flights.map(e=>e.targets.at(-1)),['B','A']);
+});
+
+test('途中失去目標時優先轉向近敵，事件跟同一把刀一起換線', () => {
+ const h=setup(),from=h.enemy(180,1000,'from'),lost=h.enemy(230,1000,'lost');
+ const near=h.enemy(55,1000,'near'),far=h.enemy(375,1000,'far');
+ h.cfg.pool=[from,lost];h.c.Math.random=()=>0;
+ h.c.sgQueueKnifeFlight(h.cfg,from,lost,100,0,false,'knife-bounce');
+ const flight=h.c.SKILL2_RT.projectiles[0];
+ h.cfg.pool=[from,near,far];h.tick(.2);
+ const redirect=h.events.at(-1);
+ assert.equal(flight.target,near);
+ assert.equal(redirect.area.knifeId,h.events[0].area.knifeId);
+ assert.equal(redirect.area.sourceX,200);
+ assert.equal(redirect.area.x,near.pos.x);
+ assert.deepEqual(Array.from(redirect.targets),['near']);
+ assert.equal(h.hits.length,0);
+ h.tick(flight.endAt);
+ assert.equal(h.hits[0].target,near);
+ assert.equal(far.hp,1000);
+});
+
+test('分裂刃由實際擊殺點起飛，近敵優先且沒有合法目標時不射向遠處', () => {
+ const h=setup(),dying=h.enemy(40,100,'dying'),near=h.enemy(-50,1000,'near');
+ const outer=h.enemy(210,1000,'outer'),far=h.enemy(520,1000,'far');
+ h.cfg.pool=[dying,near,outer,far];h.cfg.split={count:2,pct:50,bounces:0};h.c.Math.random=()=>0;
+ h.c.sgQueueKnifeFlight(h.cfg,null,dying,100,0,false,'knife');
+ h.tick(h.c.SKILL2_RT.projectiles[0].endAt);
+ const split=h.c.SKILL2_RT.projectiles.filter(p=>p.derived);
+ assert.deepEqual(Array.from(split,p=>p.target.name),['near','near']);
+ const flights=h.events.filter(e=>e.variant==='knife-bounce'&&e.area?.knifeFlight);
+ assert.equal(flights.length,2);
+ assert.ok(flights.every(e=>e.area.sourceX===dying.pos.x&&e.area.x===near.pos.x&&e.targets.at(-1)==='near'));
+ h.tick(split[0].endAt);
+ assert.deepEqual(h.hits.map(hit=>hit.target.name),['dying','near','near']);
+ h.cfg.pool=[dying,far];
+ h.c.sgKnifeSplit(h.cfg,dying,0);
+ assert.equal(h.events.filter(e=>e.variant==='knife-bounce').length,2);
+ assert.equal(h.cfg.out._pendingProjectiles,0);
+});
+
 test('畫面周圍20敵加上場外20敵，反覆施放都不抽場外敵人起飛',()=>{
  const h=setup();h.c.G.player.skills2.levels.knife=[1,1,1,1,1,0,0];h.c.FIELD.player=h.p;
  const near=Array.from({length:20},(_,i)=>{const e=h.enemy(40*Math.cos(i*Math.PI/10),1e9,'near-'+i);e.pos.y=40*Math.sin(i*Math.PI/10);return e;});
@@ -103,7 +156,8 @@ test('目標活著但已離場也會重鎖，連續失效不耗彈射預算，�
  assert.equal(h.hits.length,2);assert.equal(h.c.SKILL2_RT.projectiles.length,0);assert.equal(h.cfg.out._pendingProjectiles,0);
 });
 test('重鎖當拍仍掃過暴雨梨花路徑，轉向後不重複命中已掃過敵人',()=>{
- const h=setup(),a=h.enemy(300,1000,'A'),mid=h.enemy(50,1000,'mid'),b=h.enemy(150,1000,'B');
+ const h=setup(),a=h.enemy(300,1000,'A'),mid=h.enemy(50,1000,'mid'),b=h.enemy(40,1000,'B');
+ b.pos.y=42;
  h.cfg.pathPct=20;h.cfg.execPct=1;h.cfg.pool=[a,mid,b];
  h.c.sgQueueKnifeFlight(h.cfg,null,a,100,0,false,'knife');a.hp=0;
  h.tick(1);assert.equal(h.hits.filter(x=>x.target===mid).length,1);
