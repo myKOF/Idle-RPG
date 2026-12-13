@@ -18,6 +18,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 超神倍率讀 Skills2.csv（使用者會在 Excel 調整）。地爆天星 Lv.1 間隔＝gap＋gapPer（曾為 57 秒）。 */
+const table = require('./helpers/skill-table.cjs');
+const STARFALL_GAP = (() => {   // 間隔欄格式「基礎,每級」
+  const [base, per] = String(table.row('fireball', 'starfallCataclysm')['每段或每跳間隔（秒）']).split(',').map(Number);
+  return base + (per || 0) * 1;
+})();
 
 function loadContext() {
   const logs = [];
@@ -209,8 +215,8 @@ test('【火池】：火球爆炸後在爆點留下一團火池場域', () => {
   assert.equal(pool[0].gap, 0.5, '每 0.5 秒作用一次');
   assert.equal(pool[0].hits, 8, '持續 4 秒 ÷ 0.5 秒 ＝ 8 段');
   assert.equal(pool[0].hitElem, 'fire');
-  // 每段傷害＝火球本體的 50%（本體 Lv.1 ＝ 魔攻 500 × 165%）
-  assert.equal(Math.round(pool[0].dmgVal), Math.round(500 * 1.65 * 0.5));
+  // 每段傷害＝火球本體的 50%（本體 Lv.1 ＝ 魔攻 500 × 第一階 pct%）
+  assert.equal(Math.round(pool[0].dmgVal), Math.round(500 * table.fx('fireball', 1, 'pct', 1) / 100 * 0.5));
 });
 
 test('【烈焰之心】：對燃燒中的敵人增傷，未燃燒的不吃', () => {
@@ -302,7 +308,7 @@ test('【地爆天星】：每隔一段時間依敵種扣掉最大生命的固�
   c.chance = () => false;
   maxLevels(c, 'fireball');
   equip(c, 'fireball');
-  setUlt(c, 'fireball', 'starfallCataclysm', 1);   // Lv.1：間隔 57 秒
+  setUlt(c, 'fireball', 'starfallCataclysm', 1);   // Lv.1：間隔 STARFALL_GAP 秒
   const p = playerEnt();
   const normal = enemy(1000, 100, 0, '普通');
   const elite = enemy(1000, 140, 0, '菁英', 'elite');
@@ -317,9 +323,10 @@ test('【地爆天星】：每隔一段時間依敵種扣掉最大生命的固�
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   const byName = {};
   derived.forEach((h) => { byName[h.ent.name] = (byName[h.ent.name] || 0) + h.amount; });
-  assert.equal(byName['普通'], 900, '普通敵人 -90% 最大生命');
-  assert.equal(byName['菁英'], 400, '菁英 -40%');
-  assert.equal(byName['BOSS'], 200, 'BOSS -20%');
+  const sf = (k) => 1000 * table.fx('fireball', 'starfallCataclysm', k) / 100;   // 各階級削血比例讀表
+  assert.equal(byName['普通'], sf('normal'), '普通敵人 -normal% 最大生命');
+  assert.equal(byName['菁英'], sf('elite'), '菁英 -elite%');
+  assert.equal(byName['BOSS'], sf('boss'), 'BOSS -boss%');
 
   // 節拍推進：下一次要再等一個間隔
   const before = derived.length;
@@ -336,7 +343,7 @@ test('【地爆天星】：倒數投影成狀態，落地後重新起算', () =>
   c.chance = () => false;
   maxLevels(c, 'fireball');
   equip(c, 'fireball');
-  setUlt(c, 'fireball', 'starfallCataclysm', 1);   // Lv.1：間隔 57 秒
+  setUlt(c, 'fireball', 'starfallCataclysm', 1);   // Lv.1：間隔 STARFALL_GAP 秒
   const p = playerEnt();
   const enemies = [enemy(1000, 100, 0)];
 
@@ -344,12 +351,12 @@ test('【地爆天星】：倒數投影成狀態，落地後重新起算', () =>
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   const buff = p.buffs && p.buffs.sgStarfall;
   assert.ok(buff, '排程時就要把倒數投影成狀態');
-  assert.equal(Math.round(buff.until - c.GT), 57, '狀態的剩餘時間＝距離下一次落下還有多久');
+  assert.equal(Math.round(buff.until - c.GT), STARFALL_GAP, '狀態的剩餘時間＝距離下一次落下還有多久');
 
-  c.GT = 57.05;
+  c.GT = STARFALL_GAP + 0.05;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.ok(derived.length > 0, '落地才扣血');
-  assert.equal(Math.round(p.buffs.sgStarfall.until - c.GT), 57, '落地後重新起算倒數');
+  assert.equal(Math.round(p.buffs.sgStarfall.until - c.GT), STARFALL_GAP, '落地後重新起算倒數');
 });
 
 test('【地爆天星】：倒數狀態是 RT 的投影，重置與卸下都要一起收掉', () => {
@@ -399,13 +406,13 @@ test('【地爆天星】：落下前 5 秒黑影擴大到全場，殞石體積 3
   const drops = () => specs.filter((s) => s.variant === 'meteor-starfall');
 
   c.GT = 0;
-  c.tickSkill2(0.1, tickCtx(c, p, enemies));   // at = 57
+  c.tickSkill2(0.1, tickCtx(c, p, enemies));   // at = STARFALL_GAP
 
   // 預警：落下前 SG_STARFALL_WARN_SEC 秒才出現，早一點都不行
-  c.GT = 57 - c.SG_STARFALL_WARN_SEC - 0.2;
+  c.GT = STARFALL_GAP - c.SG_STARFALL_WARN_SEC - 0.2;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.equal(shadows().length, 0, '還沒到預警時間就不該有黑影');
-  c.GT = 57 - c.SG_STARFALL_WARN_SEC + 0.1;
+  c.GT = STARFALL_GAP - c.SG_STARFALL_WARN_SEC + 0.1;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.equal(shadows().length, 1, '落下前 5 秒出現黑影');
   assert.equal(shadows()[0].fxKind, 'aura');
@@ -415,10 +422,10 @@ test('【地爆天星】：落下前 5 秒黑影擴大到全場，殞石體積 3
   // 下墜：一般殞石的兩倍時間（＝速度一半），體積 3 倍
   const fallSec = c.sgMeteorFallTiming().fallMs / 1000 * c.SG_STARFALL_FALL_MULT;
   assert.equal(c.SG_STARFALL_FALL_MULT, 2, '下墜速度是一般殞石的一半');
-  c.GT = 57 - fallSec - 0.2;
+  c.GT = STARFALL_GAP - fallSec - 0.2;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.equal(drops().length, 0, '還沒到下墜時間就不該有殞石');
-  c.GT = 57 - fallSec + 0.05;
+  c.GT = STARFALL_GAP - fallSec + 0.05;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.equal(drops().length, 1, '開始下墜');
   assert.equal(drops()[0].sizeMult, c.SG_STARFALL_SIZE_MULT, '體積 3 倍');
@@ -427,7 +434,7 @@ test('【地爆天星】：落下前 5 秒黑影擴大到全場，殞石體積 3
   assert.equal(derived.length, 0, '殞石還在天上就不能扣血');
 
   // 落地
-  c.GT = 57.05;
+  c.GT = STARFALL_GAP + 0.05;
   c.tickSkill2(0.1, tickCtx(c, p, enemies));
   assert.ok(derived.length > 0, '落地才扣血');
   assert.equal(specs.filter((s) => s.variant === 'starfall-impact').length, 1, '落地送受擊反饋');
@@ -450,17 +457,20 @@ test('【火鳳遼原】：殞石 +1 顆、每顆伴隨數顆火球落下，且�
   stubHits(c2);
   c2.chance = () => false;   // sgRollCount 的小數部分不補
   maxLevels(c2, 'fireball');
-  setUlt(c2, 'fireball', 'phoenixPrairie', 1);   // Lv.1：殞石 +1、伴生 3.3 顆、傷害 +33%
+  setUlt(c2, 'fireball', 'phoenixPrairie', 1);   // Lv.1：殞石 +count、伴生 balls 顆、傷害 +pct%（皆讀表）
+  const PH = (k) => table.fx('fireball', 'phoenixPrairie', k, 1);
+  const T7 = table.fx('fireball', 7, 'count');
   const p2 = playerEnt();
   const m2 = enemy(1e9, 100, 0);
   c2.castSkill2(p2, [m2], 'fireball', 'mv-float');
-  assert.equal(c2.SKILL2_RT.meteors.length, 4, '殞石 3 → 4 顆');
-  assert.equal(Math.round(c2.SKILL2_RT.meteors[0].dmgVal / baseDmg * 100), 133, '傷害 +33%');
+  const meteorsN = T7 + Math.floor(PH('count'));
+  assert.equal(c2.SKILL2_RT.meteors.length, meteorsN, '殞石顆數＋count');
+  assert.ok(Math.abs(c2.SKILL2_RT.meteors[0].dmgVal / baseDmg - (1 + PH('pct') / 100)) < 1e-9, '傷害 +pct%');
 
   // 每顆殞石落地時再排入伴生火球（同樣走落地佇列）
   c2.GT = 10;
   c2.tickSkill2(0, tickCtx(c2, p2, [m2]));
-  assert.equal(c2.SKILL2_RT.meteors.length, 12, '4 顆殞石各伴隨 3 顆火球');
+  assert.equal(c2.SKILL2_RT.meteors.length, meteorsN * Math.floor(PH('balls')), '每顆殞石各伴隨 balls 顆火球（小數不補）');
   const ball = c2.SKILL2_RT.meteors[0];
   assert.ok(ball.dmgVal < baseDmg, '伴生火球取第 1 階火球的傷害，遠低於殞石');
   assert.equal(ball.variant, 'fire-explosion');
@@ -597,7 +607,7 @@ test('【火龍共鳴】：場上每存在 1 道火龍捲就替所有火龍捲�
    4) 火龍捲的三個超神進化
    =========================================================================== */
 
-test('【烈焰暴風】：保留火龍捲數量，每道附加每0.33秒一發火球', () => {
+test('【烈焰暴風】：保留火龍捲數量，每道每0.33秒附加表定數量的火球', () => {
   const c = loadContext();
   stubHits(c);
   c.chance = () => false;
@@ -612,7 +622,7 @@ test('【烈焰暴風】：保留火龍捲數量，每道附加每0.33秒一發�
   setUlt(c2, 'firepillar', 'infernoTempest', 1);
   c2.castSkill2(playerEnt(), [enemy(1e9, 100, 0)], 'firepillar', 'mv-float');
   assert.equal(c2.SKILL2_RT.grounds.length, 2);
-  c2.SKILL2_RT.grounds.forEach(f=>{assert.equal(f.tempest.gap,.33);assert.equal(f.tempest.count,1);});
+  c2.SKILL2_RT.grounds.forEach(f=>{assert.equal(f.tempest.gap,.33);assert.equal(f.tempest.count,table.fx('firepillar','infernoTempest','count'));});
 });
 
 test('【永劫火獄】：火龍捲在附近游走，並在移動軌跡上留下火池', () => {
@@ -629,9 +639,9 @@ test('【永劫火獄】：火龍捲在附近游走，並在移動軌跡上留�
   assert.ok(f.speed > 0, '游走要有速度');
   assert.ok(f.trail, '帶著軌跡火池的規格');
   assert.equal(f.trail.gap, 0.5);
-  assert.equal(f.trail.sec, 6);
-  // Lv.1：每 0.5 秒 220% 火焰傷害
-  assert.equal(Math.round(f.trail.dmgVal / f.dmgVal * 100), 220);
+  assert.equal(f.trail.sec, table.fx('firepillar', 'eternalInferno', 'sec'));
+  // Lv.1：每 0.5 秒 pct＋pctPer % 火焰傷害（讀表）
+  assert.ok(Math.abs(f.trail.dmgVal / f.dmgVal * 100 - table.fx('firepillar', 'eternalInferno', 'pct', 1)) < 1e-9);
 
   const start = { x: f.pos.x, y: f.pos.y };
   c.GT += f.gap; c.tickSkill2(f.gap, tickCtx(c, p, [m]));
@@ -654,7 +664,7 @@ test('【火龍之吞噬】：單一固定火漩渦，獨立節拍與持續聚�
   assert.equal(f.kind,'devour');assert.equal(f.hits,22);
   assert.equal(f.gap,.35);assert.equal(f.expiresAt,8);
   assert.equal(f.radius,c.bfMeterPx(15));
-  assert.equal(f.devour.fx.pullM,35);
+  assert.equal(f.devour.fx.pullM,c.SKILLS2.firepillar.ult.find(u=>u.id==='dragonDevour').fx.pullM);   // 聚怪距離讀幾何欄（曾為 35）
   const home = c.bfPlayerPos();
   assert.equal(Math.round(f.pos.x), Math.round(home.x), '落點改為聚攏在自己身邊');
   assert.equal(Math.round(f.pos.y), Math.round(home.y));
