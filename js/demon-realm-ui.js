@@ -5,6 +5,8 @@ var DemonRealmUI = (function () {
     var currentPortal = null;
     var currentResult = null;
     var busy = false;
+    var entryBlock = '';
+    var entryError = '';
     var effectIcons = {
         field: 'mire', hazard: 'firepillar', enemy: 'bloodrage',
         stats: 'defense', player: 'bloodblade', special: 'other',
@@ -69,34 +71,49 @@ var DemonRealmUI = (function () {
     }
 
     function command(action, id) {
-        return sendUiCommand(action, { id: id }, { panels: ['battle', 'header'] }).then(function (response) {
+        return sendUiCommand(action, { id: id }, { panels: ['battle', 'header'], silentResultError: true }).then(function (response) {
             var error = uiCommandResultError(response, action);
             if (error) throw Error(error);
         });
+    }
+
+    function updatePortalEntry() {
+        el('demon-realm-enter').disabled = busy || !!entryBlock;
+        el('demon-realm-preview-cancel').disabled = busy;
+        var status = el('demon-realm-portal-error');
+        var message = busy ? STR(2106) : entryBlock || entryError;
+        if (status.textContent !== message) status.textContent = message;
     }
 
     function initPortal(closeMap) {
         var preview = el('demon-realm-preview');
         var enter = el('demon-realm-enter');
         el('demon-realm-portal').addEventListener('click', function () {
+            WorldMapUI.refresh();
             if (!currentPortal || busy) return;
             if (closePortalPreview(false)) return;
             var difficulty = DEMON_REALM_CONFIG.difficulties[currentPortal.difficulty];
             el('demon-realm-preview-title').textContent = difficulty.name;
-            el('demon-realm-portal-error').textContent = '';
+            entryError = '';
             enter.textContent = STR(2673, difficulty.name);
             renderEffects(el('demon-realm-preview-effects'), el('demon-realm-preview-empty'), currentPortal.effects || []);
+            updatePortalEntry();
             preview.hidden = false;
             this.setAttribute('aria-expanded', 'true');
         });
         el('demon-realm-preview-cancel').addEventListener('click', function () { closePortalPreview(true); });
         enter.addEventListener('click', function () {
-            if (!currentPortal || busy || preview.hidden) return;
-            busy = enter.disabled = true;
-            el('demon-realm-portal-error').textContent = '';
+            WorldMapUI.refresh();
+            if (!currentPortal || busy || entryBlock || preview.hidden) return;
+            busy = true;
+            entryError = '';
+            updatePortalEntry();
             command('invasion.start', currentPortal.id).then(closeMap).catch(function () {
-                el('demon-realm-portal-error').textContent = STR(2680);
-            }).finally(function () { busy = enter.disabled = false; });
+                entryError = STR(2680);
+            }).finally(function () {
+                busy = false;
+                updatePortalEntry();
+            });
         });
         document.addEventListener('pointerdown', function (event) {
             var anchor = UI.tooltipAnchor;
@@ -120,11 +137,15 @@ var DemonRealmUI = (function () {
         if (!button) return;
         var portal = data && data.portal && data.portal.realm === realm ? data.portal : null;
         var changed = JSON.stringify(portal) !== JSON.stringify(currentPortal);
+        var nextBlock = portal && data.entryBlock || '';
+        if (changed || entryBlock !== nextBlock) entryError = '';
+        entryBlock = nextBlock;
         currentPortal = portal;
         var difficulty = currentPortal && DEMON_REALM_CONFIG.difficulties[currentPortal.difficulty];
         button.hidden = !difficulty;
         if (changed || blocked || !difficulty) closePortalPreview(false);
         if (!difficulty) return;
+        updatePortalEntry();
         button.disabled = blocked;
         button.style.left = currentPortal.x + '%';
         button.style.top = currentPortal.y + '%';

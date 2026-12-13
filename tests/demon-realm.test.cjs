@@ -116,6 +116,47 @@ test('retired water and void portal positions move to a land slot without reroll
     }
 });
 
+test('the portal advertises the revival wait and only consumes the entry after the player stands up', () => {
+    const { context: c } = game();
+    c.demonRealmPortalTick();
+    const portal = c.G.demonRealm.portal;
+    c.FIELD.player.hp = 0;
+    c.onPlayerFieldDeath();
+
+    const entry = () => c.runCommand('invasion.start', { id: portal.id }, false).result;
+    const projected = () => c.buildPanel('battle', {}).demonRealm.entryBlock;
+    const wait = Math.ceil(c.FIELD.dieCd + c.FIELD.reviveCd + c.REVIVE_RISE_SEC);
+    assert.equal(projected(), c.STR(447, wait));
+    assert.equal(entry(), projected());
+    assert.equal(c.G.demonRealm.portal, portal);
+    assert.equal(c.demonRealmRun(), null);
+    c.demonRealmPortalTick();
+    c.UI.dirty.battle = false;
+    c.demonRealmPortalTick();
+    assert.equal(c.UI.dirty.battle, false);
+    c.FIELD.reviveCd -= 1;
+    c.demonRealmPortalTick();
+    assert.equal(c.UI.dirty.battle, true);
+    assert.equal(projected(), c.STR(447, wait - 1));
+
+    c.FIELD.dieCd = 0;
+    c.FIELD.reviveCd = 0;
+    c.initFieldPlayer();
+    c.FIELD.riseCd = 0.5;
+    assert.equal(projected(), c.STR(447, 1));
+    assert.equal(entry(), projected());
+    assert.equal(c.G.demonRealm.portal, portal);
+
+    c.FIELD.riseCd = 0;
+    assert.equal(projected(), null);
+    assert.equal(entry(), null);
+    assert.equal(c.G.demonRealm.portal, null);
+    const run = c.demonRealmRun();
+    assert.equal(run.id, portal.id);
+    assert.notEqual(entry(), null);
+    assert.equal(c.demonRealmRun(), run);
+});
+
 test('the authoritative Worker spawns four directions, does not advance field progress, and rewards only once', () => {
     const { context: c } = game();
     c.G.stage.best = 30;

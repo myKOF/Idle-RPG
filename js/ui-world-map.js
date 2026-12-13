@@ -141,6 +141,7 @@ var WorldMapUI = (function () {
     signature.push(humanWorldCleared());
     var invasion = (peekUiPanelData('battle') || {}).demonRealm;
     signature.push(JSON.stringify(invasion && invasion.portal));
+    signature.push(invasion && invasion.entryBlock);
     signature = signature.join('|');
     if (signature === state.signature) return;
     state.signature = signature;

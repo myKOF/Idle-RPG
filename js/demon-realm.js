@@ -2,6 +2,7 @@
 if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']'; }; } // STR 安全網：單檔載入時的備援，真正的實作在 js/strings.js
 
 var DEMON_REALM_RUN = null;
+var DEMON_REALM_ENTRY_BLOCK = null;
 
 function demonRealmRun() {
     return DEMON_REALM_RUN && typeof G !== 'undefined' && DEMON_REALM_RUN.owner === G ? DEMON_REALM_RUN : null;
@@ -79,7 +80,16 @@ function demonRealmPortalTick() {
     if (!cfg.rules.enabled || !G || !G.stage || !isZoneUnlocked(ZONE_LIST[0])) return;
     if (DEMON_REALM_RUN && DEMON_REALM_RUN.owner !== G) DEMON_REALM_RUN = null;
     var state = demonRealmState();
-    if (state.portal || state.result || demonRealmRun() || G.tower.active || Date.now() < state.nextPortalAt) return;
+    if (state.portal) {
+        var entryBlock = demonRealmEntryBlock();
+        if (entryBlock !== DEMON_REALM_ENTRY_BLOCK) {
+            DEMON_REALM_ENTRY_BLOCK = entryBlock;
+            UI.dirty.battle = true;
+        }
+        return;
+    }
+    DEMON_REALM_ENTRY_BLOCK = null;
+    if (state.result || demonRealmRun() || G.tower.active || Date.now() < state.nextPortalAt) return;
     var candidates = cfg.rules.portalLocations.filter(function (point) {
         return point[0] === 'human' || ZONE_LIST.some(function (key) {
             return ZONES[key].realm === point[0] && isZoneUnlocked(key);
@@ -113,14 +123,27 @@ function demonRealmBaseline() {
     return highest;
 }
 
+function demonRealmEntryBlock() {
+    if (demonRealmActive() || G.tower.active || (typeof TOWER !== 'undefined' && TOWER.auto) || FIELD._gmArena || FIELD._testMap) {
+        return STR(2680);
+    }
+    var player = FIELD.player;
+    var revival = player && player._sgRevival;
+    var rise = FIELD.reviveCd > 0 ? REVIVE_RISE_SEC : FIELD.riseCd || 0;
+    var remaining = (FIELD.dieCd || 0) + (FIELD.reviveCd || 0) + rise;
+    if (revival) remaining = Math.max(remaining, revival.endAt - GT);
+    if (remaining > 0 || revival || (player && player.hp <= 0)) {
+        return STR(447, Math.max(1, Math.ceil(remaining || 0)));
+    }
+    return null;
+}
+
 function demonRealmStart(id) {
     var state = demonRealmState();
     var portal = state.portal;
-    if (!DEMON_REALM_CONFIG.rules.enabled || !portal || portal.id !== id || demonRealmActive() ||
-        G.tower.active || (typeof TOWER !== 'undefined' && TOWER.auto) || FIELD._gmArena || FIELD._testMap ||
-        (FIELD.player && (FIELD.player.hp <= 0 || FIELD.player._sgRevival)) || FIELD.reviveCd > 0 || FIELD.riseCd > 0) {
-        return STR(2680);
-    }
+    if (!DEMON_REALM_CONFIG.rules.enabled || !portal || portal.id !== id) return STR(2680);
+    var blocked = demonRealmEntryBlock();
+    if (blocked) return blocked;
     var rules = DEMON_REALM_CONFIG.rules;
     var difficulty = DEMON_REALM_CONFIG.difficulties[portal.difficulty];
     if (!difficulty) return STR(2680);
@@ -340,8 +363,9 @@ function demonRealmView() {
     if (!G.demonRealm) return null;
     var state = demonRealmState();
     var run = demonRealmRun();
+    var portal = DEMON_REALM_CONFIG.rules.enabled ? state.portal || null : null;
     return {
-        portal: DEMON_REALM_CONFIG.rules.enabled ? state.portal || null : null, result: state.result || null,
+        portal: portal, entryBlock: portal ? demonRealmEntryBlock() : null, result: state.result || null,
         active: run ? { difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,
             waveCount: DEMON_REALM_CONFIG.rules.waveCount, timeLeft: Math.max(0, run.deadline - run.elapsed),
             elapsed: run.elapsed, hazards: run.zones } : null
