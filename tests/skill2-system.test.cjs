@@ -170,7 +170,7 @@ test('cleave 迴旋斬改為近戰範圍內不限人數，強化斬同步放大�
   assert.equal(c.skills2CastRangePx('cleave', [1, 10, 0, 0, 0, 0, 0]), c.bfMeterPx(8 * 1.3));
 });
 
-test('迴身四方斬五道完整刀環逐波擴張，每道只命中一次', () => {
+test('迴身四方斬各道完整刀環逐波擴張，每道只命中一次', () => {
   const c = loadContext();
   const calls = stubHits(c);
   c.chance = () => false;
@@ -189,8 +189,10 @@ test('迴身四方斬五道完整刀環逐波擴張，每道只命中一次', ()
 
   c.castSkill2(p, targets, 'cleave', 'mv-float');
   assert.equal(calls.length, 0, '四方斬應先建立向外飛行的傷害判定');
+  /* 波數＝基礎 1＋第四階 floor(times)（小數不補）＋第七階 times，皆讀表（曾為 5 波）。 */
+  const WAVES = 1 + Math.floor(table.fx('cleave', 4, 'times', 1)) + table.fx('cleave', 7, 'times', 1);
   const starts = c.SKILL2_RT.projectiles.filter(x=>x.gid==='cleave').map(x=>x.beginAt);
-  assert.deepEqual(Array.from(starts, x=>Math.round(x*1000)), [0,300,600,900,1200]);
+  assert.deepEqual(Array.from(starts, x=>Math.round(x*1000)), Array.from({ length: WAVES }, (_, i) => i * 300));
   c.GT = 0.05;
   c.tickSkill2(0.05, { pEnt: p, getEnemies: () => targets, floatSel: 'mv-float', onDeaths() {} });
   assert.equal(calls.length, 1, '第二波尚未起飛，僅第一波命中中心附近的基準目標');
@@ -199,9 +201,9 @@ test('迴身四方斬五道完整刀環逐波擴張，每道只命中一次', ()
     c.tickSkill2(0.05, { pEnt: p, getEnemies: () => targets, floatSel: 'mv-float', onDeaths() {} });
   }
 
-  assert.equal(calls.length, targets.length * 5, '基礎一波、連斬一波與七階三波相加');
+  assert.equal(calls.length, targets.length * WAVES, '基礎一波、連斬與七階波數相加');
   for (const target of targets) {
-    assert.equal(calls.filter((hit) => hit === target).length, 5,
+    assert.equal(calls.filter((hit) => hit === target).length, WAVES,
       target.name + ' 每一道只命中一次');
   }
 });
@@ -234,6 +236,8 @@ test('SKILLS2：23 個群組、每組 7 階、欄位齊全且說明模板的參�
       assert.ok(t.goldBase > 0 && t.goldGrow >= 1, gid + ' 第 ' + (i + 1) + ' 階升級費用不合法');
       // 說明模板引用的 {鍵} 必須都在 fx 裡（顯示時代入計算值）
       String(t.desc || '').replace(/\{(\w+)\}/g, (m, key) => {
+        /* {rangeLength}／{rangeWidth} 由 describeSkill2Tier 讀群組 range 代入，不在 fx 內。 */
+        if (key === 'rangeLength' || key === 'rangeWidth') { assert.ok(g.range, gid + ' 引用範圍尺寸但群組沒有 range'); return m; }
         assert.ok(t.fx[key] !== undefined, gid + ' 第 ' + (i + 1) + ' 階說明模板引用了不存在的參數 {' + key + '}');
         return m;
       });
@@ -274,15 +278,18 @@ test('突刺 1～7 階規格：數值、次數、距離與方向符合公開技�
   const t = c.SKILLS2.thrust.tiers;
   assert.equal(c.SKILLS2.thrust.range, '12*3', '突刺初始範圍應由 range 欄位指定');
   assert.deepEqual(plain(c.sgRange(c.SKILLS2.thrust.range)), { length: 12, width: 3 });
+  /* 數值讀 Skills2 效果參數（使用者會調整）；幾何欄（速度、距離、半徑）併入同一個 fx。 */
+  const fxOf = (tier) => JSON.parse(table.row('thrust', tier)['效果參數(JSON)']);
   assert.deepEqual(plain(t.map((tier) => tier.fx)), [
-    { pct: 150, pctPer: 15, count: 2, speed: table.number('thrust',1,'飛行子彈速度（米／秒）') },
-    { chance: 25, chancePer: 2.5, count: 2 },
-    { pct: 20, pctPer: 3 },
-    { count: 3, range: 20, rangePer: 2 },
-    { pct: 20, pctPer: 2, count: 4 },
-    { m: 5, mPer: 0.5 },
-    { pct: 20, pctPer: 2, count: 2, directions: 4 }
+    { ...fxOf(1), speed: table.number('thrust',1,'飛行子彈速度（米／秒）') },
+    fxOf(2),
+    fxOf(3),
+    { ...fxOf(4), range: 20, rangePer: 2 },
+    fxOf(5),
+    { ...fxOf(6), m: 5, mPer: 0.5 },
+    fxOf(7)
   ]);
+  assert.equal(t[3].fx.count, 3, '第四階三道平行突刺'); assert.equal(t[6].fx.directions, 4, '第七階四方向');
   assert.doesNotMatch(t[0].desc, /米×寬|\{m\}|\{width\}/, '初始範圍不應寫入遊戲說明');
   assert.match(t[3].desc, /\{count\} 道平行貫穿突刺/);
   assert.match(t[5].desc, /貫穿路徑上所有敵人/);
@@ -322,25 +329,34 @@ test('解鎖門檻：轉生數優先比較，未解鎖的階視為 Lv.0（含第
   assert.equal(c.sgTierUnlockedBy({ reinc: 1, lv: 200 }, 200, 1), true);
   assert.equal(c.sgTierUnlockedBy(null, 0, 0), true, '留白＝無門檻');
 
-  // 火狩第 1 階＝0 轉 100 級：99 級時整組視為 Lv.0，技能不可施放
-  c.G.player.level = 99;
+  /* 門檻讀各階 unlock（使用者會調整）：挑第 1 階就有 0 轉等級門檻的群組驗「整組視為 Lv.0」，
+     再挑中段才有門檻的群組驗「只解到門檻前一階」。 */
+  const gate = (gid, i) => c.SKILLS2[gid].tiers[i].unlock;
+  const lockedGid = Object.keys(c.SKILLS2).find(gid => !c.skills2IsPassive(gid) && gate(gid, 0).reinc === 0 && gate(gid, 0).lv > 1);
+  const g0 = gate(lockedGid, 0);
+  c.G.player.level = g0.lv - 1;
   c.G.player.reincarnations = 0;
-  c.G.player.skills2.levels.firehunt = [5, 3, 0, 0, 0, 0, 0];
-  assert.deepEqual(plain(c.skills2Levels('firehunt')), [0, 0, 0, 0, 0, 0, 0]);
-  assert.equal(c.skills2Castable('firehunt'), false, '未解鎖的技能不能施放');
+  c.G.player.skills2.levels[lockedGid] = [5, 3, 0, 0, 0, 0, 0];
+  assert.deepEqual(plain(c.skills2Levels(lockedGid)), [0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(c.skills2Castable(lockedGid), false, '未解鎖的技能不能施放');
 
   // 達標後原樣回來：未解鎖只是「視為 Lv.0」，不會動到存檔
-  c.G.player.level = 150;
-  assert.deepEqual(plain(c.skills2Levels('firehunt')), [5, 3, 0, 0, 0, 0, 0]);
-  assert.equal(c.skills2Castable('firehunt'), true);
-  // 第 2 階要 0 轉 150 級、第 3 階要 0 轉 200 級：只解到第 2 階
-  c.G.player.skills2.levels.firehunt = [5, 3, 2, 0, 0, 0, 0];
-  assert.deepEqual(plain(c.skills2Levels('firehunt')), [5, 3, 0, 0, 0, 0, 0]);
+  c.G.player.level = Math.max(g0.lv, gate(lockedGid, 1).lv);
+  assert.deepEqual(plain(c.skills2Levels(lockedGid)), [5, 3, 0, 0, 0, 0, 0]);
+  assert.equal(c.skills2Castable(lockedGid), true);
+
+  // 火狩：第 k 階起才有更高的 0 轉等級門檻，未達時只解到第 k 階前
+  const k = c.SKILLS2.firehunt.tiers.findIndex(t => t.unlock.reinc === 0 && t.unlock.lv > gate('firehunt', 0).lv);
+  assert.ok(k > 0, '火狩中段階有等級門檻');
+  const full = [5, 3, 2, 2, 2, 2, 2], upTo = n => full.map((v, i) => i < n ? v : 0);
+  c.G.player.skills2.levels.firehunt = full.slice();
+  c.G.player.level = gate('firehunt', k).lv - 1;
+  assert.deepEqual(plain(c.skills2Levels('firehunt')), upTo(k));
 
   // 轉生後等級歸 1，但 0 轉的門檻全部算通過
   c.G.player.level = 1;
   c.G.player.reincarnations = 1;
-  assert.deepEqual(plain(c.skills2Levels('firehunt')), [5, 3, 2, 0, 0, 0, 0]);
+  assert.deepEqual(plain(c.skills2Levels('firehunt')), full);
 });
 
 test('解鎖門檻：未達標時不可投資，訊息指出需要的進度', () => {
@@ -349,15 +365,17 @@ test('解鎖門檻：未達標時不可投資，訊息指出需要的進度', ()
   c.G.player.level = 10;
   c.G.player.reincarnations = 0;
 
-  // 火狩第 1 階＝0 轉 100 級
-  assert.match(c.skills2Learn('firehunt', 0), /100 級/);
-  // 突刺第 1 階＝0 轉 1 級：一開局就能投資
-  assert.equal(c.skills2Learn('thrust', 0), null);
-  // 突刺第 3 階＝0 轉 50 級：前一階補到 Lv.1 之後，仍卡在等級門檻
-  assert.equal(c.skills2Learn('thrust', 1), null);
-  assert.match(c.skills2Learn('thrust', 2), /50 級/);
-  c.G.player.level = 50;
-  assert.equal(c.skills2Learn('thrust', 2), null);
+  /* 門檻讀各階 unlock：第 1 階就有等級門檻的群組直接被擋；突刺第 k 階起才卡等級。 */
+  const lockedGid = Object.keys(c.SKILLS2).find(gid => !c.skills2IsPassive(gid) && c.SKILLS2[gid].tiers[0].unlock.reinc === 0 && c.SKILLS2[gid].tiers[0].unlock.lv > 10);
+  assert.match(c.skills2Learn(lockedGid, 0), new RegExp(c.SKILLS2[lockedGid].tiers[0].unlock.lv + ' 級'));
+  const k = c.SKILLS2.thrust.tiers.findIndex(t => t.unlock.lv > 10);
+  // 門檻前各階：前一階補到 Lv.1 之後即可投資
+  for (let i = 0; i < k; i++) assert.equal(c.skills2Learn('thrust', i), null, '突刺第 ' + (i + 1) + ' 階');
+  // 第 k 階：仍卡在等級門檻
+  const need = c.SKILLS2.thrust.tiers[k].unlock.lv;
+  assert.match(c.skills2Learn('thrust', k), new RegExp(need + ' 級'));
+  c.G.player.level = need;
+  assert.equal(c.skills2Learn('thrust', k), null);
 });
 
 /* ---- 3) 升級／降級指令 ---- */
@@ -568,7 +586,7 @@ test('四方突刺：四個方向連續 4 次（2＋2），斜向線外敵人不
   assert.ok(calls.length > beforeRepeat, '每個飛行物應在 0.5 秒後追加命中一次');
 });
 
-test('迴身四方斬：額外三道與連斬累加，傷害採乘法計算', () => {
+test('迴身四方斬：額外刀波與連斬累加，傷害採乘法計算', () => {
   const c = loadContext();
   const cfgs = [];
   const hits = new Map();
@@ -587,27 +605,31 @@ test('迴身四方斬：額外三道與連斬累加，傷害採乘法計算', ()
   const left = enemy(1e9, 0, -40);
   c.castSkill2(p, [front, back, right, left], 'cleave', 'mv-float');
 
-  assert.equal(c.SKILLS2.cleave.tiers[6].fx.times, 3);
-  assert.equal(c.SKILLS2.cleave.tiers[6].fx.pct, 50);
+  /* 第七階次數／傷害讀表（使用者會調整；曾為 3 次、50%）。 */
+  const T7 = JSON.parse(table.row('cleave', 7)['效果參數(JSON)']);
+  assert.equal(c.SKILLS2.cleave.tiers[6].fx.times, T7.times);
+  assert.equal(c.SKILLS2.cleave.tiers[6].fx.pct, T7.pct);
   assert.equal(c.SKILLS2.cleave.tiers[6].name, '迴身四方斬');
+  const WAVES = 1 + Math.floor(table.fx('cleave', 4, 'times', 1)) + T7.times;
+  const ATK = 1000 * (table.fx('cleave', 1, 'pct', 1) + table.fx('cleave', 3, 'pct', 1)) / 100 * (1 + table.fx('cleave', 7, 'pct', 1) / 100);
   assert.equal(cfgs.length, 0, '震碎斬飛行物應在施放時先不命中');
-  c.GT = 2;
-  c.tickSkill2(1.5, { pEnt: p, getEnemies: () => [front, back, right, left], floatSel: 'mv-float', onDeaths() {} });
-  assert.equal(cfgs.length, 20, '五道刀波各命中四名敵人');
+  /* 逐格推進：單次跨 1.5 秒時已到期的後續刀波來不及掃過目標，實機每格約 0.05 秒。 */
+  for (let step = 1; step <= 40; step++) { c.GT = step * 0.05; c.tickSkill2(0.05, { pEnt: p, getEnemies: () => [front, back, right, left], floatSel: 'mv-float', onDeaths() {} }); }
+  assert.equal(cfgs.length, 4 * WAVES, '每道刀波各命中四名敵人');
   for (const target of [front, back, right, left]) {
-    assert.equal(hits.get(target), 5, '每個目標都應命中五次');
+    assert.equal(hits.get(target), WAVES, '每個目標每道刀波命中一次');
   }
-  assert.ok(cfgs.every((cfg) => Math.abs(cfg.atk - 3844) < 1e-6),
-    '基礎 220% 加強化 28%，再乘七階 1.55 倍為 384.4%');
+  assert.ok(cfgs.every((cfg) => Math.abs(cfg.atk - ATK) < 1e-6),
+    '（第一階＋第三階強化）再乘（1＋第七階%），實際 ' + cfgs[0].atk + '，預期 ' + ATK);
 
   c.GT = 2.0;
   c.tickSkill2(0.5, { pEnt: p, getEnemies: () => [front, back, right, left], floatSel: 'mv-float', onDeaths() {} });
-  assert.equal(cfgs.length, 20, '刀波結束後不可再次補打');
+  assert.equal(cfgs.length, 4 * WAVES, '刀波結束後不可再次補打');
 
   const csv = fs.readFileSync(path.join(root, 'config/CSV/Skills2.csv'), 'utf8');
   // 階數與階段名稱之間還有「解鎖轉生/等級」欄，用 regex 跳過它
   const row = csv.split(/\r?\n/).find((line) => /^cleave,迴旋斬,迴身四方斬,/.test(line));
-  assert.ok(row && row.includes('""times"":3'), 'Skills2 CSV 應同步迴身四方斬 3 次');
+  assert.ok(row && row.includes('""times"":' + T7.times), 'Skills2 CSV 應同步迴身四方斬次數');
 });
 
 test('飛刀·神速飛刀：爆擊使群組冷卻縮短', () => {
@@ -619,6 +641,8 @@ test('飛刀·神速飛刀：爆擊使群組冷卻縮短', () => {
   const a = enemy(1e9, 40, 0);
   const b = enemy(1e9, 80, 0);
   c.castSkill2(p, [a, b], 'knife', 'mv-float');
+  /* 飛刀改為排入飛行、抵達才結算（6c86105f 起），先推進時間讓飛刀命中。 */
+  for (let i = 1; i <= 40; i++) { c.GT = i * 0.05; c.tickSkill2(0.05, { pEnt: p, getEnemies: () => [a, b], floatSel: 'mv-float', onDeaths() {} }); }
   const base = c.skills2Cooldown('knife', c.skills2Levels('knife'), p);
   assert.ok(p.skillCds['sg:knife'] < base, '每次爆擊應縮短冷卻（實際 ' + p.skillCds['sg:knife'] + ' < 基礎 ' + base + '）');
 });
@@ -639,6 +663,7 @@ test('飛刀彈射：允許回跳到其他目標，但禁止自我彈射', () =>
   c.G.player.skills2.levels.knife = [1, 1, 1, 1, 0, 1, 0];
 
   c.castSkill2(p, [a, b], 'knife', 'mv-float');
+  for (let i = 1; i <= 40; i++) { c.GT = i * 0.05; c.tickSkill2(0.05, { pEnt: p, getEnemies: () => [a, b], floatSel: 'mv-float', onDeaths() {} }); }   /* 飛刀抵達才彈射 */
   const chain = vfx.filter((spec) => spec.variant === 'knife-bounce');
   assert.ok(chain.some((spec) => spec.targets[0] === 'A' && spec.targets[1] === 'B'),
     '應允許 A 彈向 B');
@@ -691,7 +716,7 @@ test('毒霧感染：傳染數量由 count 參數控制', () => {
   const near3 = enemy(1e9, 70, 0);
   c.castSkill2(p, [source], 'bloodblade', 'mv-float');
   // 釘住表定值（表是唯一權威——Skills2.xlsx 調整後此處需同步）
-  assert.equal(c.SKILLS2.bloodblade.tiers[4].fx.count, 2, '毒霧感染應有 count 參數（表定 2）');
+  assert.equal(c.SKILLS2.bloodblade.tiers[4].fx.count, table.fx('bloodblade', 5, 'count'), '毒霧感染應有 count 參數（與表同值）');
 
   const spreadEvents = [];
   c.sgEmitVfx = (gid, targets, floatSel, spec) => {
@@ -744,8 +769,15 @@ test('零日感染：流血與中毒傷害提高，結束後傳染兩種狀態�
   c.castSkill2(p, [source], 'bloodblade', 'mv-float');
   const bleed = source.dots.find((d) => d.sid === 'sgBleed');
   const poison = source.dots.find((d) => d.sid === 'sgPoison');
-  assert.equal(Math.round(bleed.dps * bleed.interval), 929, '零日感染應使流血每跳傷害提高 44%');
-  assert.equal(Math.round(poison.dps * poison.interval), 867, '零日感染應使中毒每跳傷害提高 44%');
+  /* 對照組：未學第七階時的每跳傷害；第七階倍率讀表（曾為 +44%）。 */
+  const ctl = loadContext(); stubHits(ctl); ctl.chance = () => false;
+  ctl.G.player.skills2.levels.bloodblade = [1, 1, 1, 1, 1, 1, 0];
+  const ctlSrc = enemy(1e9, 40, 0); ctl.GT = 0; ctl.castSkill2(playerEnt(), [ctlSrc], 'bloodblade', 'mv-float');
+  const tick = (dots, sid) => { const d = dots.find((x) => x.sid === sid); return d.dps * d.interval; };
+  const mul = 1 + table.fx('bloodblade', 7, 'pct', 1) / 100;
+  assert.ok(Math.abs(tick(source.dots, 'sgBleed') - tick(ctlSrc.dots, 'sgBleed') * mul) < 1e-6, '零日感染應使流血每跳傷害提高 pct%');
+  assert.ok(Math.abs(tick(source.dots, 'sgPoison') - tick(ctlSrc.dots, 'sgPoison') * mul) < 1e-6, '零日感染應使中毒每跳傷害提高 pct%');
+  assert.ok(bleed && poison);
 
   c.chance = (pct) => pct === c.sgVal(c.SKILLS2.bloodblade.tiers[6].fx, 'chance', 1);
   c.tickSkill2(1.0, { pEnt: p, getEnemies: () => [source, near, far], floatSel: 'mv-float', onDeaths() {} });
@@ -767,9 +799,9 @@ test('死亡屍爆：流血敵人死亡時對附近敵人造成傷害並傳染�
   const near1 = enemy(1e9, 60, 0);
   const near2 = enemy(1e9, 80, 0);
   c.skills2OnEnemyDeath(dead, [near1, near2]);
-  assert.equal(calls.length, 2, '屍爆應命中附近 2 個敵人');
-  assert.ok(near1.dots.some((d) => d.sid === 'sgPoison'), '屍爆應傳染中毒給第 1 個敵人');
-  assert.ok(near2.dots.some((d) => d.sid === 'sgPoison'), '屍爆應傳染中毒給第 2 個敵人');
+  const N = Math.min(2, table.fx('bloodblade', 6, 'count', 1));   /* 屍爆目標數讀表（曾為 2） */
+  assert.equal(calls.length, N, '屍爆應命中附近 count 個敵人');
+  assert.equal([near1, near2].filter((e) => e.dots.some((d) => d.sid === 'sgPoison')).length, N, '屍爆應傳染中毒給被炸到的敵人');
 });
 
 test('死亡屍爆：「附近」範圍由第 6 階「搜敵範圍」欄控制，留白＝不限範圍', () => {
@@ -816,9 +848,14 @@ test('血刃斬傳染範圍：毒霧感染與死亡屍爆表定 40 米，零日�
 test('雙刀亂舞設定：狂暴之舞、鐵血之舞、嗜血狂化數值與說明同步', () => {
   const c = loadContext();
   const tiers = c.SKILLS2.dualdance.tiers;
-  assert.deepEqual(plain(tiers[3].fx), { cr: 100, crPer: 10, add: 1, addPer: 0.1, sec: 6 });
-  assert.deepEqual(plain(tiers[4].fx), { pct: 100, pctPer: 10, enemyPct: 50, enemyPctPer: 5, sec: 3, gap: 0.35, m: 5 });
-  assert.deepEqual(plain(tiers[5].fx), { pct: 0.25, pctPer: 0.025, sec: 6 });
+  /* 數值讀 Skills2 效果參數（使用者會調整）；表內每個鍵都要原樣進到 fx，幾何欄另外併入。 */
+  for (const i of [3, 4, 5]) {
+    const fx = JSON.parse(table.row('dualdance', i + 1)['效果參數(JSON)']);
+    for (const [k, v] of Object.entries(fx)) assert.equal(tiers[i].fx[k], v, 'dualdance 第 ' + (i + 1) + ' 階 ' + k);
+  }
+  for (const k of ['cr', 'add', 'sec']) assert.ok(tiers[3].fx[k] > 0, '狂暴之舞 ' + k);
+  for (const k of ['pct', 'enemyPct', 'sec', 'gap', 'm']) assert.ok(tiers[4].fx[k] > 0, '鐵血之舞 ' + k);
+  for (const k of ['pct', 'sec']) assert.ok(tiers[5].fx[k] > 0, '嗜血狂化 ' + k);
   assert.match(tiers[3].desc, /暴擊率.*連擊數/);
   assert.doesNotMatch(tiers[3].desc, /暴擊傷害/);
   assert.match(tiers[4].desc, /物理傷害.*\{enemyPct\}%/);
@@ -840,6 +877,7 @@ test('狂暴之舞：暴擊率與連擊數持續 6 秒，不再提供暴擊傷�
   assert.equal(p.buffs.sgCritDmgUp, undefined);
   assert.ok(Math.abs(c.skill2FrenzyComboBonus() - 1.1) < 1e-9);
   c.COMBO_HITS_COEF.trigger = 100;   // 觸發率固定 100%，只驗證狂暴之舞的連擊數加成
+  c.chance = (pct) => pct >= 100;     // 觸發判定走 chance()；小數部分（10%）不補
   assert.equal(c.rollComboHits({ comboHits: 0 }), 1, '連擊數 +1 應產生 1 次追加攻擊');
 
   c.GT = 6;
@@ -862,8 +900,10 @@ test('鐵血之舞：自身物理流血與 5 米內敵方承受比例，節拍�
   const nearBleed = near.dots.find((d) => d.sid === 'sgIronBleed');
   assert.ok(ownBleed && nearBleed, '自身與範圍內敵人都應流血');
   assert.equal(ownBleed.interval, 0.35);
-  assert.ok(Math.abs(ownBleed.dps * ownBleed.interval - 1100) < 1e-9, '自身每跳應為物理攻擊的110%');
-  assert.ok(Math.abs(nearBleed.dps * nearBleed.interval - 605) < 1e-9, '敵人每跳為自身基準1100的55%');
+  /* 物攻 1000：自身每跳＝pct%、敵人每跳＝自身 × enemyPct%（Lv.1，讀表；曾為 110%／55%）。 */
+  const own = 1000 * table.fx('dualdance', 5, 'pct', 1) / 100;
+  assert.ok(Math.abs(ownBleed.dps * ownBleed.interval - own) < 1e-9, '自身每跳應為物理攻擊的 pct%');
+  assert.ok(Math.abs(nearBleed.dps * nearBleed.interval - own * table.fx('dualdance', 5, 'enemyPct', 1) / 100) < 1e-9, '敵人每跳為自身基準的 enemyPct%');
   assert.equal(far.dots.length, 0, '範圍外敵人不應流血');
 });
 
@@ -898,7 +938,7 @@ test('嗜血狂化：6 秒內依生命／護盾損失提高技能傷害，無護
 
 /* ---- 7) 暴風之舞 ---- */
 
-test('暴風之舞：施放進入化身；期間自動施放、普攻旗標鎖定；到期清除', () => {
+test('暴風之舞：施放進入化身；期間自動施放（每揮扣施法法力）、普攻旗標鎖定；到期清除', () => {
   const c = loadContext();
   const calls = stubHits(c);
   c.chance = () => false;
@@ -914,7 +954,9 @@ test('暴風之舞：施放進入化身；期間自動施放、普攻旗標鎖�
   c.GT = 1.0; // 前進 1 秒 → 應觸發多次自動施放（每 0.35 秒一次）
   c.tickSkill2(0.1, { pEnt: p, getEnemies: () => [m], floatSel: 'mv-float', onDeaths() {} });
   assert.ok(calls.length > beforeCalls, '化身期間應自動施放');
-  assert.equal(p.mp, beforeMp, '自動施放不扣法力');
+  /* 14ff556b 起「每 N 秒自動施放」改為每揮扣一次施法法力。 */
+  const swingCost = c.sgAutoCastManaCost('dualdance'), spent = beforeMp - p.mp;
+  assert.ok(swingCost > 0 && spent > 0 && Math.abs(spent / swingCost - Math.round(spent / swingCost)) < 1e-9, '自動施放每揮扣一次施法法力：' + spent + '／' + swingCost);
   c.GT = 100; // 化身到期
   c.tickSkill2(0.1, { pEnt: p, getEnemies: () => [m], floatSel: 'mv-float', onDeaths() {} });
   assert.ok(!c.skill2StormActive(), '到期應清除化身');
