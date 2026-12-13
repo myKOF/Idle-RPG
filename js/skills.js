@@ -313,6 +313,7 @@ function pickAndCastSkill(pEnt, target, floatSel, opts) {
   var readyQueue = pEnt._skillReadyQueue || [];
   for (var qi = 0; qi < readyQueue.length; qi++) {
     var id = readyQueue[qi];
+    if (typeof demonRealmSkillSealed === 'function' && id && demonRealmSkillSealed(id.slice(3))) continue;
     if (opts && opts.defensiveOnly) {
       var defensiveGroup = typeof id === 'string' && id.indexOf('sg:') === 0;
       if (!(defensiveGroup && typeof skills2DefensivePrecast === 'function' && skills2DefensivePrecast(id.slice(3)))) continue;

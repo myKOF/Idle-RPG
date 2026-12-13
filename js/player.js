@@ -216,7 +216,7 @@ function angelAfterglowTick() {
 function getStats() {
   angelAfterglowTick();
   if (!_statsCache) _statsCache = computeStats();
-  return _statsCache;
+  return typeof demonRealmStatReductions === 'function' ? demonRealmStatReductions(_statsCache) : _statsCache;
 }
 
 /* 屬性面板顯示用：檢視中裝備套的屬性預覽。

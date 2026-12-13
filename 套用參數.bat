@@ -20,6 +20,8 @@ for %%F in ("%~dp0config\Excel\*.xlsx") do call :sync_remaining_xlsx "%%~fF" "%%
 if errorlevel 1 goto xlsxfail
 node tools/config_tables.cjs --apply --write
 if errorlevel 1 goto cfgapplyfail
+node tools/demon-realm-config.cjs
+if errorlevel 1 goto cfgapplyfail
 echo.
 echo [2b/3] String table: String.csv -^> js\strings_data.js ...
 node tools/string-table/apply_strings.cjs

@@ -115,6 +115,7 @@ var WorldMapUI = (function () {
     var busy = !!state.pending || !!state.transition;
     el('world-map-god-portal').disabled = busy;
     el('world-map-human-portal').disabled = busy;
+    if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.renderPortal(state.realm, busy || !!state.selected);
     var point = locations[currentZone()];
     ['world-map-marker', 'world-map-god-marker'].forEach(function (id) {
       var marker = el(id);
@@ -138,6 +139,8 @@ var WorldMapUI = (function () {
     var header = peekUiPanelData('header') || {};
     signature.push(header.player && header.player.reincarnations);
     signature.push(humanWorldCleared());
+    var invasion = (peekUiPanelData('battle') || {}).demonRealm;
+    signature.push(invasion && invasion.portal && invasion.portal.id);
     signature = signature.join('|');
     if (signature === state.signature) return;
     state.signature = signature;
@@ -328,6 +331,7 @@ var WorldMapUI = (function () {
     el('btn-world-map').addEventListener('click', open);
     el('world-map-close').addEventListener('click', close);
     el('world-map-go').addEventListener('click', go);
+    if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.initPortal(close);
     el('world-map-god-portal').addEventListener('click', function () {
       if (humanWorldCleared() && !state.pending) {
         setRealm('god');

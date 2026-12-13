@@ -129,7 +129,8 @@
 // v93：player.adjustAttribute 批次加減或重置單項屬性，header.player 帶各詞條的已投點數。
 // v94：大量 chest.open ACK 使用 rewardPack（樣板、索引、箱序、數量），Bridge 仍提供 v88 的 rewards 陣列。
 // v96：inv精簡裝備新增forgeEnchantEligible，資格用Worker完整裝備計算，明細仍按需索取。
-var WORKER_PROTOCOL_VERSION = 96;
+// v97：魔軍入侵以 battle.demonRealm 投影傳送門、挑戰與待領取結算。
+var WORKER_PROTOCOL_VERSION = 97;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {
@@ -349,6 +350,8 @@ var COMMANDS = {
      再送 delta 會有競態，玩家連點時尤其容易算錯。 */
   'stage.goMax':           { fn: 'stageGoMax',       args: {},                                    dirty: ['battle', 'header'] },
   'stage.switchZone':      { fn: 'switchZone',       args: { zoneKey: 'str' },                    dirty: ['battle', 'header'] },
+  'invasion.start':        { fn: 'demonRealmStart',   args: { id: 'str' },                         dirty: ['battle', 'header'] },
+  'invasion.confirm':      { fn: 'demonRealmConfirm', args: { id: 'str' },                         dirty: ['battle', 'header'] },
   'stage.setAutoAdvance':  { fn: null,               args: { on: 'bool' },                        dirty: ['battle'] },
   'combat.setPaused':      { fn: 'setCombatPaused',  args: { paused: 'bool' },                    dirty: ['battle'] },
   'combat.togglePaused':   { fn: 'toggleCombatPaused', args: {},                                  dirty: ['battle'] },

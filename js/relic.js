@@ -82,6 +82,7 @@ function relicEntry(id, store) {
 function relicLevel(id, store) { return relicEntry(id, store).lv; }
 /* 效果數值：這個效果鍵的遺物目前等級的「數值強度」，沒有解鎖＝0。 */
 function relicValue(effect, store) {
+  if (store === undefined && typeof demonRealmEffect === 'function' && demonRealmEffect('stats-19')) return 0;
   var relic = RELIC_BY_EFFECT[effect];
   if (!relic) return 0;
   var lv = relicLevel(relic.id, store);

@@ -594,6 +594,7 @@ function legendaryEnsureDolls(pEnt, st) {
   if (rt.dollsStarted || !legendaryHas(st, 'ghostLamp')) return;
   rt.dollsStarted = true;
   var spec = legendaryFx('ghostLamp').summons;
+  if (typeof demonRealmPlayerSummon === 'function') demonRealmPlayerSummon(pEnt, spec.count);
   for (var i = 0; i < spec.count; i++) {
     rt.dolls.push({
       _legendaryDoll: true,

@@ -11,7 +11,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
    模擬層檔案一律原封不動載入，不得在此改寫其行為——那 17 支同時是 116 支
    既有測試的受測對象。 */
 
-  importScripts('protocol.js?v=20261212-enchant-inventory-ui-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261211-shared-combat-v1');
+  importScripts('protocol.js?v=20261213-demon-realm-v1', '../game-clock.js?v=1.0.1', 'shim.js?v=20261211-shared-combat-v1');
 // 離線結算等分批工作亦共用暫停時鐘；訊息與loop仍能回應存檔及PING。
 if (typeof GameClock !== 'undefined') {
   globalThis.setTimeout = GameClock.setTimeout;
@@ -20,17 +20,19 @@ if (typeof GameClock !== 'undefined') {
 /* String 表：資料檔版本由主執行緒（bridge.js）以網址 sv= 傳入，改文字不必動本檔。 */
 var _stringDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]sv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
 importScripts(
-  '../util.js?v=20261211-chest-overflow-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261213-boss14-v3', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261210-relic-batch-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261212-forge-quality-history-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261211-legendary-mythic-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261210-tower-multi-boss-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
+  '../util.js?v=20261211-chest-overflow-v1', '../strings_data.js?v=' + _stringDataVersion, '../strings.js?v=1.0.1', '../game-edition.js?v=1.0.0', '../data.js?v=20261213-boss14-v3', '../runeword_data.js?v=20261130-drop-table', '../gem_resonance_data.js?v=20261028-develop-merge-a8acfe', '../achievement_data.js?v=20261103-equipment-rarity-v3', '../relic_data.js?v=20261114-oni-relic-sync-v1', '../relic.js?v=20261213-demon-realm-v1', '../chest_data.js?v=20261210-config-balance-v1', '../chest.js?v=20261212-forge-quality-history-v1', '../status.js?v=20261211-shared-combat-v1', '../formula.js?v=20261213-demon-realm-v1', '../battle-terrain.js?v=20261030-unlock-god-zone-merge', '../battlefield.js?v=20261213-demon-realm-v1', '../stats.js?v=20261205-soul-origin-icon-v1',
   '../item.js?v=20261212-divine-gem-library-v1', '../gem_resonance.js?v=20261126-unlock-tip-format-v1','../runeword.js?v=20261211-legendary-mythic-v1',
-  '../skills.js?v=20261127-skill-zero-level-v1', '../skills2.js?v=20261211-combat-peak-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
-  '../save-schema.js?v=20261211-task-attribute-points-v1', '../player.js?v=20261211-chest-batch-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
-  '../combat.js?v=20261211-combat-peak-v1', '../elite.js?v=20261211-combat-peak-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261211-combat-peak-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
+  '../skills.js?v=20261213-demon-realm-v1', '../skills2.js?v=20261213-demon-realm-v1', '../elite_data.js?v=20261028-develop-merge-a8acfe', '../talents.js?v=20261210-tower-multi-boss-v1',
+  '../save-schema.js?v=20261211-task-attribute-points-v1', '../player.js?v=20261213-demon-realm-v1', '../system-unlocks.js?v=20261127-world-map-first-clear-v1', '../special_rules.js?v=20261030-unlock-progress',
+  '../combat.js?v=20261213-demon-realm-v1', '../elite.js?v=20261211-combat-peak-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261213-demon-realm-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
   '../factory.js?v=20261211-legendary-mythic-v1', '../newforge.js?v=20261212-forge-quality-history-v1', '../forge.js?v=20261212-forge-quality-history-v1', '../save.js?v=20261211-legendary-mythic-v1',
   '../tasks.js?v=20261211-task-attribute-points-v1', '../achievements.js?v=20261120-integrated-v1'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
    它自己會擋非本機 hostname；Worker 的 location 是本檔的 URL，判定結果與主執行緒一致。 */
 importScripts('../gm_exec.js?v=20261212-forge-quality-history-v1');
+var _demonDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]dv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
+importScripts('../demon-realm-data.js?v=' + _demonDataVersion, '../demon-realm.js?v=1', '../demon-realm-effects.js?v=1');
 
 /* ---- 決定論測試模式（只在本機、只在網址帶 ?seed=N 時啟用）----
    存在的唯一理由：讓瀏覽器實機跑出來的結果，能和 headless 模擬器
@@ -867,6 +869,7 @@ function buildPanel(name, params) {
           ? skills2RebirthAvailableCharges((G.tower && G.tower.active && typeof TOWER !== 'undefined' && TOWER && TOWER.player)
             || (typeof FIELD !== 'undefined' && FIELD && FIELD.player)) : null,
         field: (typeof FIELD !== 'undefined') ? FIELD : null,
+        demonRealm: typeof demonRealmView === 'function' ? demonRealmView() : null,
         tower: (typeof TOWER !== 'undefined') ? TOWER : null,
         stage: G.stage, zoneProgress: G.zoneProgress,
         /* ---- 我現在站的這一關，掉得出哪些品質 ----
@@ -1775,6 +1778,10 @@ function runCommand(name, args, forWire) {
   if (invalid) return { ok: false, error: invalid };
   if (G && G.tower && G.tower.active && bossFightBlocksCommand(name)) {
     return { ok: false, error: STR(164) };
+  }
+  if (typeof demonRealmActive === 'function' && demonRealmActive() &&
+      (bossFightBlocksCommand(name) || /^(stage\.|tower\.|gm\.|player\.(reincarnate|rebirth))/.test(name))) {
+    return { ok: false, error: STR(2685) };
   }
   if (COMMAND_IMPL[name]) {
     try {

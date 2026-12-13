@@ -55,7 +55,8 @@ function bfPlayerSpeedFactor(pEnt) {
   var f = typeof skill2PlayerMoveFactor === 'function' ? Number(skill2PlayerMoveFactor(pEnt)) : 1;
   if (!isFinite(f) || !(f > 0)) f = 1;
   var slow = typeof playerMoveSlowFactor === 'function' ? Number(playerMoveSlowFactor(pEnt)) : 1;
-  return f * ((isFinite(slow) && slow >= 0) ? slow : 1);
+  var invasion = typeof demonRealmEffect === 'function' && demonRealmEffect('stats-10');
+  return f * ((isFinite(slow) && slow >= 0) ? slow : 1) * (invasion ? demonRealmFraction(invasion.reductionPct) : 1);
 }
 /* 敵人跑速是獨立的值，不由我方換算——兩邊要能分開調。
    這是「沒有個別設定」時的預設；NPC 表有填移動速度的敵人用自己的 ent.runSpeed（bfEnemyRunSpeed）。 */
@@ -136,7 +137,7 @@ var BF_TERRAIN_ACTIVE = false;
 /* 每個 tick 開頭呼叫一次（bfTickPlayer／bfTickApproach）：同步場景、門檻，並記下這個 tick 有沒有地形。 */
 function bfTerrainSync() {
   var on = typeof BattleTerrain !== 'undefined' && typeof G !== 'undefined' && !!G && !!G.stage && !(G.tower && G.tower.active) &&
-    !(typeof FIELD !== 'undefined' && FIELD && FIELD._testMap);   // GM 測試場景是全空的地板，沒有障礙
+    !(typeof FIELD !== 'undefined' && FIELD && (FIELD._testMap || FIELD._demonRealm));
   if (on) {
     BattleTerrain.setScene(G.stage.zone || '', G.stage.current);
     BattleTerrain.setMinWidth(bfNum('BF_OBSTACLE_MIN_M', 12) * BF_SYSTEM_UNITS_PER_METER);
@@ -371,6 +372,7 @@ function bfTickApproach(enemies, dt) {
   var justInRange = [];
   for (i = 0; i < live.length; i++) {
     var ent = live[i];
+    if (ent._demonAltar) continue;
     var p = bfPos(ent);
     if (!p) continue;
     if (bfTickKnockback(ent)) continue;

@@ -5142,6 +5142,7 @@ function renderEnemyFrenzy(battleSnapshot, view) {
 }
 
 function renderBattle() {
+  if (typeof DemonRealmUI !== 'undefined') DemonRealmUI.render((peekUiPanelData('battle') || {}).demonRealm);
   var headerSnapshot = uiHeaderPanelSnapshot() || {};
   var battleSnapshot = uiBattlePanelSnapshot() || {};
   var view = viewState() || {};

@@ -569,8 +569,9 @@ function pickSummonMonsterType(zn, owner) {
 }
 /* 召喚師：在 owner 身邊生出 n 隻小兵（同一群、不計過關配額、不掉寶、經驗極少）。 */
 function spawnEliteSummons(owner, n) {
-    var s = G.stage.current;
-    var zn = currentZoneDef();
+    var demonic = typeof demonRealmRun === 'function' && demonRealmRun();
+    var s = demonic ? demonRealmWaveStage(demonic, owner._demonWave || demonic.wave) : G.stage.current;
+    var zn = demonic ? ZONES[demonRealmZone(s)] : currentZoneDef();
     var base = monsterStatsFor(s, false, false);
     var home = owner.pos || bfPlayerPos();
     var made = [];
@@ -585,14 +586,16 @@ function spawnEliteSummons(owner, n) {
         e._summoner = owner;   // 召喚者死亡時，這些怪的最大生命會縮水（js/elite.js eliteOnAllyDeath）
         e._stage = -1;      // 召喚物不計入過關配額
         e._noDrop = true;
+        if (demonic) e._demonWave = owner._demonWave;
         made.push(e);
     }
     return addFieldEnemies(made);
 }
 /* 分裂：owner 死亡處留下 n 隻較弱的分身。 */
 function spawnEliteSplits(owner, def) {
-    var s = G.stage.current;
-    var zn = currentZoneDef();
+    var demonic = typeof demonRealmRun === 'function' && demonRealmRun();
+    var s = demonic ? demonRealmWaveStage(demonic, owner._demonWave || demonic.wave) : G.stage.current;
+    var zn = demonic ? ZONES[demonRealmZone(s)] : currentZoneDef();
     var base = monsterStatsFor(s, false, false);
     var home = owner.pos || bfPlayerPos();
     var made = [];
@@ -607,6 +610,7 @@ function spawnEliteSplits(owner, def) {
         e._gRole = 'split';
         e._stage = -1;
         e._noDrop = true;
+        if (demonic) e._demonWave = owner._demonWave;
         made.push(e);
     }
     return addFieldEnemies(made);
@@ -1029,10 +1033,14 @@ function applyEffect(ent, key, dur) {
     if (key !== 'invuln' && effectActive(ent, 'invuln')) return false; // 無敵：免疫負面效果（暈眩/減速等）
     if (isBossControlImmune(ent) && isAttackFrequencyControlKey(key)) return false;
     if (typeof legendaryControlDuration === 'function') dur = legendaryControlDuration(ent, key, dur);
-    ccRegister(ent, statusControlCats(key), dur);
+    var categories = statusControlCats(key);
+    var demonControl = categories && categories.length && typeof demonRealmPlayerControl === 'function';
+    if (demonControl) dur = demonRealmPlayerControl(ent, dur, false);
+    ccRegister(ent, categories, dur);
     // 無敵來源各自從施加時倒數，重疊只保留較晚到期，不相加或縮短。
     ent.effects[key] = key === 'invuln' ? Math.max(ent.effects[key] || 0, GT + dur) : GT + dur;
     invalidateCombatTarget(ent);
+    if (demonControl) demonRealmPlayerControl(ent, dur, true);
     return dur;
 }
 function effectActive(ent, key) { return ((ent && ent.effects && ent.effects[key]) || 0) > GT; }
@@ -1162,8 +1170,13 @@ function applyShield(ent, pctOfMaxHp, dur, sid, stats, stackCfg) {
     var step = stackStep(stackCfg, prev, pctOfMaxHp);
     var pct = step.value * (1 + ((stats && stats.shieldEff) || 0) / 100);
     var target = Math.min(maxHp * (pct / 100), maxHp * (SHIELD_SKILL_CAP_PCT / 100));
+    if (typeof demonRealmShieldAmount === 'function' && target > before) {
+        target = before + demonRealmShieldAmount(ent, target - before);
+        if (target <= before) return false;
+    }
     ent.shield = Math.max(before, target);
     refreshShieldMaxAfterGain(ent, before);
+    if (typeof demonRealmShieldGain === 'function') demonRealmShieldGain(ent, ent.shield - before);
     if (!ent.buffs) ent.buffs = {};
     ent.buffs.shield = { val: Math.max(0, ent.shield), until: GT + dur, dur: dur, sid: sid || 'shield',
         unit: step.unit, stacks: step.stacks };
@@ -1375,8 +1388,10 @@ function playerDrainOnDamage(target, damage, player, hits, triggerPct) {
     if (!(count > 0)) return;
     /* 技能的擊中回復觸發系數：吸血與吸魔各擲一次（未帶系數＝必定觸發，普攻與持續傷害走這條） */
     var gated = typeof triggerPct === 'number' && triggerPct < 100;
-    if (hpVal > 0 && (!gated || chance(triggerPct))) healPlayer(player, lifestealHealAmount(hpVal) * count, st, { noShield: true });
-    if (mpVal > 0 && (!gated || chance(triggerPct))) gainPlayerMana(player, manaStealAmount(mpVal) * count, st);
+    var drain = typeof demonRealmEffect === 'function' && demonRealmEffect('stats-08');
+    var factor = drain ? demonRealmFraction(drain.reductionPct) : 1;
+    if (hpVal > 0 && (!gated || chance(triggerPct))) healPlayer(player, lifestealHealAmount(hpVal) * count * factor, st, { noShield: true, drain: true });
+    if (mpVal > 0 && (!gated || chance(triggerPct))) gainPlayerMana(player, manaStealAmount(mpVal) * count * factor, st);
 }
 
 /* 玩家持續傷害的輸出加成（2026-10-25）：玩家施放的 DoT 在每一跳結算時吃爆擊率／爆擊傷害、
@@ -1804,7 +1819,7 @@ function monsterAtkCfg(m, mult) {
         for (var i = 0; i < ELEMENTS.length; i++) scaled[ELEMENTS[i]] = (ea[ELEMENTS[i]] || 0) * mult;
         ea = scaled;
     }
-    return {
+    var config = {
         /* 新版技能超神【超重力場】的【僵化】（js/skills2.js）：敵人造成的傷害下降。
            掛在攻擊力這一格＝敵人的普攻與技能一體變弱，與【風切】的命中折減同一個位置。 */
         atk: m.atk * mult * (1 - buffVal(m, 'atkDown') / 100) *
@@ -1821,6 +1836,7 @@ function monsterAtkCfg(m, mult) {
         isElite: !!m.elite, isBoss: !!m.isBoss, // 攻擊者敵種：供玩家的敵種傷害抗性選值
         attr: ((typeof skill2ForcedAttr === 'function') ? skill2ForcedAttr(m) : '') || m.attr || null // 攻擊者屬性標籤（含石化轉地）
     };
+    return typeof demonRealmEnemyAttack === 'function' ? demonRealmEnemyAttack(m, config) : config;
 }
 function monsterDefCfg(m) {
     var facts = combatTargetFacts(m);
@@ -2243,6 +2259,7 @@ function doMonsterAttack(mEnt, pEnt, floatSel, mult, skillName) {
 
 // 執行一次野外敵人攻擊。新波生成時也會走這個入口，讓首次攻擊不必等下一個 tick。
 function fieldMonsterAttack(m, p) {
+    if (m && m._demonAltar) return false;
     if (!m || m.hp <= 0 || ccActionLocked(m)) return false;
     // 菁英詞條施法／衝鋒中：站著不普攻（js/elite.js eliteLocked）
     if (typeof eliteLocked === 'function' && eliteLocked(m)) return false;
@@ -2302,6 +2319,11 @@ function combatDebugAuditFieldDeaths(snapshot, phase) {
 /* ---- 野外主迴圈 ---- */
 function fieldTick(dt) {
     if (G.tower.active) return; // 高塔戰鬥期間野外暫停
+    if (typeof demonRealmPortalTick === 'function') demonRealmPortalTick();
+    var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
+    if (invasion && !demonRealmUntilNextWave(invasion, dt)) return;
+    if (!invasion && typeof demonRealmActive === 'function' && demonRealmActive()) return;
+    var invasionNight = invasion && invasion.nightUntil > invasion.elapsed;
     tickEnemyFrenzy(fieldEnemyList(), GT);
     var st = getStats();
     if (!FIELD.player) initFieldPlayer();
@@ -2410,7 +2432,7 @@ function fieldTick(dt) {
         // GM 測試場景：被動怪醒來／重生；我方只聽點擊指令（點地面走、點怪走過去打），不自動索敵
         testMapTick();
         if (!p._sgRevival) testMapMovePlayer(p, playerMoveDt);
-    } else if (!p._sgRevival && targetSwitchReady && typeof bfTickPlayer === 'function') {
+    } else if (!invasionNight && !p._sgRevival && targetSwitchReady && typeof bfTickPlayer === 'function') {
         bfTickPlayer(fieldEnemyList(), playerMoveDt, p._lockTarget, p);
     }
     /* 逼近與推擠：敵人朝我方走、走到接觸距離就停，同伴之間互相推開。
@@ -2452,7 +2474,7 @@ function fieldTick(dt) {
        新波在本輪繼續往下走，讓敵人能在生成當下完成首次攻擊。
        GM 演武場暫停自然出怪：場上敵人數量完全由 spawn 指令控制。 */
     var spawnedEnemies = null;
-    if (!FIELD.mapComplete && !hasLiveFieldBoss() && !FIELD._gmArena) {
+    if (!invasion && !FIELD.mapComplete && !hasLiveFieldBoss() && !FIELD._gmArena) {
         FIELD.spawnCd = (typeof FIELD.spawnCd === 'number') ? FIELD.spawnCd - dt : 0;
         if (FIELD.spawnCd <= 0) {
             var added = spawnFieldMonster(true);
@@ -2460,10 +2482,10 @@ function fieldTick(dt) {
             if (added && added.length) spawnedEnemies = added;
         }
     }
-    tickFieldEncounters(); // 預置遠方地點，整群死亡後補群；與近身波次計時器無關
+    if (!invasion) tickFieldEncounters(); // 預置遠方地點，整群死亡後補群；與近身波次計時器無關
     // 自身防禦在敵人生成時便可起手；不等進場、射程或敵方首擊。
     var defensiveTargets = fieldEnemyList().filter(function (m) { return m && m.hp > 0; });
-    if (p.hp > 0 && defensiveTargets.length && !playerActionControlBlocked(p, true) &&
+    if (!invasionNight && p.hp > 0 && defensiveTargets.length && !playerActionControlBlocked(p, true) &&
         (typeof skillCastInProgress !== 'function' || !skillCastInProgress(p))) {
         pickAndCastSkill(p, defensiveTargets, 'mv-float', { defensiveOnly: true });
     }
@@ -2512,7 +2534,7 @@ function fieldTick(dt) {
     //（45 新技能共用排程器已上移至「出怪」空場檢查之前，避免波次間隙排程停擺）
     /* 復甦演出期間：普攻與技能一起停。
        倒地時普攻與技能共用同一個行動閘門。 */
-    if (!playerActionControlBlocked(p, true) &&
+    if (!invasionNight && !playerActionControlBlocked(p, true) &&
         (typeof skillCastInProgress !== 'function' || !skillCastInProgress(p))) {
         // GM 測試場景：只打點擊指定的目標（沒有目標就不出手）
         var testTarget = FIELD._testMap ? testMapAttackTarget() : null;
@@ -2644,9 +2666,12 @@ function completeFieldWave(st) {
 
 function onFieldKill(m) {
     if (!m || m._rewarded) return;
+    var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
+    if (invasion && demonRealmReviveEnemy(invasion, m)) return;
     // 菁英詞條：不死鳥重生（回 true＝沒真的死，不結算）；自爆與分裂在死後留下東西 → js/elite.js
     // （小兵與召喚物也要通知：復仇看的是「同伴死了幾隻」，召喚師看的是「牠召喚的怪」）
     if ((m.affixes || m._gid !== undefined || m._summoner) && typeof eliteOnDeath === 'function' && eliteOnDeath(m)) return;
+    if (invasion) demonRealmEnemyDeath(invasion, m);
     // 死亡屍爆等（js/skills2.js）：須在清理死亡實體前結算
     if (typeof skills2OnEnemyDeath === 'function') skills2OnEnemyDeath(m, combatFieldEnemies());
     m.hp = 0;
@@ -2671,6 +2696,21 @@ function onFieldKill(m) {
     // 吸魂（神鑄特效；非技能效果：溢出不轉護盾）
     if ((st.passives.soulEater || 0) > 0) {
         healPlayer(FIELD.player, st.hp * st.passives.soulEater / 100, st, { noShield: true });
+    }
+    if (invasion) {
+        if (DEMON_REALM_CONFIG.rules.enemyLoot && m._demonStage && !m._demonAltar) {
+            var invasionDrops = rollFieldDrops(m, m._demonStage, demonRealmZone(m._demonStage));
+            if (invasionDrops.length) {
+                demonRealmPlayerLoot(invasionDrops.length);
+                blog(invasionDrops.join('、'), 'good', 'loot');
+            }
+        }
+        if (typeof skills2OnEnemyKill === 'function' && skills2OnEnemyKill(FIELD.player, m, 'mv-float')) {
+            m._demonDeathChecked = false;
+            reviveFieldEnemy(m);
+        }
+        UI.dirty.battle = true;
+        return;
     }
     var goldGain = Math.round(m.gold * (1 + st.goldBonus / 100));
     var xpGain = Math.round(m.xp * (1 + st.xpBonus / 100));
@@ -2767,10 +2807,15 @@ function fieldDeathRetreatStage(currentStage) {
 
 function onPlayerFieldDeath() {
     if (FIELD.player && FIELD.player.hp > 0) return;
+    var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
     // 不屈鬥魂先於復活類效果攔截致命傷；觸發後不進死亡統計或重置戰場。
     if (typeof skills2TryLastStand === 'function' && FIELD.player &&
         skills2TryLastStand(FIELD.player, combatFieldEnemies(), 'mv-float')) {
         UI.dirty.battle = true;
+        return;
+    }
+    if (invasion && invasion.effects['special-01']) {
+        demonRealmFinish(invasion, 'death');
         return;
     }
     /* 新版技能【天地共生】（大地守護 T7，js/skills2.js）：五秒復甦攔截。
@@ -2790,6 +2835,10 @@ function onPlayerFieldDeath() {
     /* 符文真言【輪迴】（js/runeword.js）：技能類的救命手段都用完了才輪到它——最後一道防線。 */
     if (typeof rwTryRevive === 'function' && FIELD.player && rwTryRevive(FIELD.player)) {
         UI.dirty.battle = true;
+        return;
+    }
+    if (invasion) {
+        demonRealmFinish(invasion, 'death');
         return;
     }
     if (typeof eliteReset === 'function') eliteReset();   // 死前排好的菁英預警與場域不能在復活後炸人
@@ -2813,16 +2862,17 @@ function onPlayerFieldDeath() {
 }
 
 /* ---- 掉落 ---- */
-function rollFieldDrops(m) {
+function rollFieldDrops(m, stage, zone) {
     if (m && m._noDrop) return [];   // 召喚物與分裂體不掉寶（防刷）
     var st = getStats();
-    var s = G.stage.current;
+    var s = stage == null ? G.stage.current : stage;
+    var zoneKey = zone == null ? G.stage.zone : zone;
     var lootBonus = st.loot + effectiveDropRateEffect(buffVal(FIELD.player, 'lootUp')); // 尋寶直覺增益已減半
     var drops = [];
     if (window.recordLootDrop) window.recordLootDrop('field');
     // 菁英掉落：裝備與材料都在一般基礎上乘 ELITE_DROP_MULT（→ formula.js §5，與離線收益共用）。
-    var zoneDrop = fieldMaterialConfigFor(G.stage.zone, s);
-    var rates = fieldDropRatesFor(s, m.level - (Number(m._powerLevelBonus) || 0), G.stage.zone);
+    var zoneDrop = fieldMaterialConfigFor(zoneKey, s);
+    var rates = fieldDropRatesFor(s, m.level - (Number(m._powerLevelBonus) || 0), zoneKey);
     // 敵種掉落倍率：BOSS ＞ 菁英 ＞ 普通（BOSS 倍率 → data.js FIELD_BOSS_DROP_MULT）
     var eliteDropMult = fieldEnemyDropMult(m.elite, m.isBoss);
     var dropMult = (1 + lootBonus / 100) * eliteDropMult;
@@ -2838,7 +2888,7 @@ function rollFieldDrops(m) {
     }
     // ===== 材料掉落：場景倍率由地圖表提供；>100% 依必掉+餘數規則
     //       基礎機率與寶石等級公式 → formula.js §5 =====
-    var rw = currentZoneDef().rewardMult;
+    var rw = (zone == null ? currentZoneDef() : ZONES[zoneKey]).rewardMult;
     // 寶石：依地圖／關卡區間查表，各階級獨立判定
     var gemRates = Array.isArray(zoneDrop.gemRates) ? zoneDrop.gemRates : [];
     for (var glv = 0; glv < gemRates.length; glv++) {
@@ -2855,7 +2905,7 @@ function rollFieldDrops(m) {
     }
     // 符文（符文真言的素材）：每個階數的掉落率讀 Zone_Stage_Drops（符文掉落率），擲骰在 js/runeword.js
     if (typeof rwRollFieldRuneDrops === 'function') {
-        rwRollFieldRuneDrops(G.stage.zone, s, lootBonus, rw, eliteDropMult, drops);
+        rwRollFieldRuneDrops(zoneKey, s, lootBonus, rw, eliteDropMult, drops);
     }
     // 太古精華：基礎機率由地圖／關卡掉落表提供，不受掉寶率與場景倍率影響。
     var ancientEssenceRate = Number(zoneDrop.ancientEssenceRate || 0) * eliteDropMult;

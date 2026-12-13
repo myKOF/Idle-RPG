@@ -1,0 +1,63 @@
+.demon-realm-portal {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+  color: #fff4df;
+  border: 0;
+  background: none;
+  text-shadow: 0 1px 3px #000, 0 1px 6px #000;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.demon-realm-portal > i {
+  width: clamp(24px, 4cqw, 58px);
+  aspect-ratio: 0.72;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--demon-portal-color), #f0cdff 35%);
+  background: repeating-radial-gradient(ellipse at 45% 55%, #110a18 5%, var(--demon-portal-color) 17%, #12091d 29%);
+  box-shadow: 0 0 14px var(--demon-portal-color), inset 0 0 7px #0e0409;
+}
+
+.demon-realm-portal:disabled { cursor: default; opacity: .6; }
+.demon-realm-portal[hidden], #demon-realm-hud[hidden] { display: none; }
+
+#demon-realm-hud {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  transform: translateX(-50%);
+  z-index: 13;
+  width: max-content;
+  max-width: min(470px, 85%);
+  text-align: center;
+  color: #ffe9f6;
+  text-shadow: 0 2px 4px #000;
+}
+
+#demon-realm-hud details[open] {
+  background: #20142aee;
+  border: 1px solid #7a456f;
+  border-radius: 6px;
+  text-align: start;
+  padding: 6px 9px;
+}
+
+#demon-realm-effects { max-height: 32vh; overflow: auto; margin: 4px 0; padding-inline-start: 23px; }
+#demon-realm-effects li { padding: 3px 0; }
+
+#demon-realm-result {
+  max-width: calc(100vw - 30px);
+  min-width: min(310px, calc(100vw - 30px));
+  padding: 22px;
+  border: 1px solid #915b8d;
+  border-radius: 8px;
+  background: #25192d;
+  color: #fff2ee;
+  text-align: center;
+}
+
+#demon-realm-result::backdrop { background: #0c0615b8; }

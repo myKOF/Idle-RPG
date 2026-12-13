@@ -491,7 +491,7 @@ function skills2Levels(gid) {
       if ((src ? src[i] : undefined) !== e.copy[i] || u !== e.unlock[i] ||
           (u && (u.reinc !== e.needR[i] || u.lv !== e.needLv[i] || u.tower !== e.needTower[i]))) { same = false; break; }
     }
-    if (same) return e.out.slice();
+    if (same) return typeof demonRealmSkillLevels === 'function' ? demonRealmSkillLevels(e.out.slice(), gid) : e.out.slice();
   }
   var out = sgEffectiveLevels(raw, gid);
   var copy = [], unlock = [], needR = [], needLv = [], needTower = [];
@@ -505,7 +505,7 @@ function skills2Levels(gid) {
   }
   SG_LEVELS_CACHE[gid] = { g: g, tiers: tiers, n: n, src: src, level: level, reinc: reinc,
     towerHighest: towerHighest, skillUnlock: isSkillUnlock, demo: isDemo, copy: copy, unlock: unlock, needR: needR, needLv: needLv, needTower: needTower, out: out.slice() };
-  return out;
+  return typeof demonRealmSkillLevels === 'function' ? demonRealmSkillLevels(out, gid) : out;
 }
 function clearSkills2LevelsCache() {
   SG_LEVELS_CACHE = Object.create(null);
@@ -592,6 +592,7 @@ function sgEffectiveUlt(raw, gid, lvs, prog) {
 }
 /* Worker 端讀取（讀 G）。 */
 function skills2Ult(gid) {
+  if (typeof demonRealmEffect === 'function' && demonRealmEffect('stats-20')) return null;
   var raw = (typeof G !== 'undefined' && G && G.player && G.player.skills2) ? G.player.skills2.ult : null;
   return sgEffectiveUlt(raw, gid, skills2Levels(gid));
 }
@@ -608,7 +609,8 @@ function skills2TierManaCost(gid, tierIdx, ultId, prog) {
   var row = ultId ? (g.ult || []).filter(function (u) { return u.id === ultId; })[0] : g.tiers[tierIdx];
   // 普通階、終極進化、反擊及UI預覽共用Demo乘區；符文乘區仍由施放端套用。
   var demoCostMult = typeof demoMult === 'function' ? demoMult(DEMO_SKILL_MANA_MULT) : 1;
-  return Math.max(0, Number(row && row.cost) || 0) * skills2ManaMultiplier(prog) * demoCostMult;
+  var invasion = !prog && typeof demonRealmRate === 'function' ? demonRealmRate('stats-28', 'manaCostIncreasePct') : 1;
+  return Math.max(0, Number(row && row.cost) || 0) * skills2ManaMultiplier(prog) * demoCostMult * invasion;
 }
 function skills2ManaCost(gid, lvs, ultRaw, prog) {
   var g = SKILLS2[gid];
@@ -616,6 +618,7 @@ function skills2ManaCost(gid, lvs, ultRaw, prog) {
   if (!lvs) {
     lvs = skills2Levels(gid);
     ultRaw = typeof G !== 'undefined' && G.player && G.player.skills2 ? G.player.skills2.ult : null;
+    if (typeof demonRealmEffect === 'function' && demonRealmEffect('stats-20')) ultRaw = null;
   }
   var u = sgEffectiveUlt(ultRaw, gid, lvs, prog);
   if (u) return skills2TierManaCost(gid, 0, u.id, prog);
@@ -1714,6 +1717,7 @@ function skills2Cooldown(gid, lvs, pEnt) {
     : base;
   // 符文真言的冷卻乘區（js/runeword.js）：乘算、突破冷卻縮減上限；仍受最低施放間隔約束
   if (typeof rwCooldownFactor === 'function') cd *= rwCooldownFactor();
+  if (typeof demonRealmRate === 'function') cd *= demonRealmRate('stats-11', 'cooldownIncreasePct');
   return (typeof skillCooldownWithMinimum === 'function')
     ? skillCooldownWithMinimum(cd) : Math.max(0.4, cd);
 }
@@ -1980,6 +1984,7 @@ function sgRageZealotBonus() {
    兩條護盾入口都必須擋（js/formula.js 的 grantShield 直接給予、healPlayer 的溢出轉護盾）
    ——只擋其中一條的話，另一條會把這個代價整個繞過去。 */
 function skills2ShieldBlocked() {
+  if (typeof demonRealmEffect === 'function' && demonRealmEffect('stats-27')) return true;
   return !!(skill2RageActive() && sgUlt('bloodrage', 'warGodRoll'));
 }
 
@@ -2320,7 +2325,7 @@ function sgAtkCfg(pEnt, st, dmgVal, target, bonusTotalPct, gid, elemOverride, is
     critRate: st.critRate + (typeof buffVal === 'function' ? buffVal(pEnt, 'sgCritUp') : 0),
     // 嗜血狂怒【狂暴】：爆擊傷害乘算（與狂暴之舞的加算增益疊乘）
     critDmg: (st.critDmg + (typeof buffVal === 'function' ? buffVal(pEnt, 'sgCritDmgUp') : 0)) * skill2RageCritDmgFactor(),
-    hit: Math.max(100, st.hit),
+    hit: typeof demonRealmEffect === 'function' && demonRealmEffect('stats-13') ? st.hit : Math.max(100, st.hit),
     pen: magic
       ? ((typeof effectiveMPen === 'function') ? effectiveMPen(st, pEnt) : 0)
       : ((typeof effectivePPen === 'function') ? effectivePPen(st, pEnt) : 0),
@@ -2374,7 +2379,8 @@ function sgStepSkill(gid) {
   if (!info) {
     var levels = skills2Levels(gid);
     info = scope.skills[gid] = { levels: levels, total: sgTotalLevel(levels), statKey: 'skill2:' + gid,
-      ult: sgEffectiveUlt(scope.player.skills2 && scope.player.skills2.ult, gid, levels) };
+      ult: typeof demonRealmEffect === 'function' && demonRealmEffect('stats-20') ? null :
+        sgEffectiveUlt(scope.player.skills2 && scope.player.skills2.ult, gid, levels) };
   }
   return info;
 }
@@ -2473,6 +2479,7 @@ function sgHitOne(pEnt, st, target, dmgVal, gid, floatSel, out, delayMs, bonusTo
   if (guaranteedHit) { atkCfg.hit = 100; defCfg.dodge = 0; defCfg.absDodge = 0; }
   var res = resolveHit(pEnt, target, atkCfg, defCfg);
   if (!res.miss) {
+    if (typeof demonRealmSkillTarget === 'function' && !res.invuln) demonRealmSkillTarget(pEnt, out, target);
     out.dmg += res.dmg;
     if (res.crit) out.crit = true;
     sgDamageFloat(target, floatSel, res.dmg, delayMs, res);
@@ -2996,6 +3003,10 @@ function castSkill2(pEnt, target, gid, floatSel, opts) {
     if (typeof legendaryOnSkillCast === 'function') legendaryOnSkillCast(pEnt, gid);
   }
 
+  if (!freeCast && typeof demonRealmOnCast === 'function') {
+    demonRealmOnCast(pEnt, gid, g.elem, manaCost, skills2Ult(gid));
+    if (pEnt.hp <= 0) return { killed: false, dmg: 0, crit: false };
+  }
   var out = { killed: false, dmg: 0, crit: false };
   switch (gid) {
     case 'thrust': sgCastThrust(pEnt, st, g, lvs, pool, primary, floatSel, out); break;

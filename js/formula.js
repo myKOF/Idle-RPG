@@ -202,6 +202,16 @@ function affixElemDmgUp(key) {
 function computeStats(equipmentOverride) {
   // equipmentOverride：計算指定裝備套的屬性（屬性面板預覽「檢視中」那套用）；省略＝穿著中 G.equipment。
   var equipment = equipmentOverride || G.equipment;
+  var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
+  var seals = invasion ? invasion.effects : {};
+  if (invasion && (invasion.equipSeals || seals['stats-17'])) {
+    equipment = Object.assign({}, equipment);
+    (invasion.equipSeals || []).forEach(function (slot) { delete equipment[slot]; });
+    if (seals['stats-17']) SLOT_LIST.forEach(function (slot) {
+      var item = equipment[slot];
+      if (item && item.imprint) equipment[slot] = Object.assign({}, item, { imprint: null });
+    });
+  }
   var p = G.player;
   var lv = attributeDerivationLevel(p.level, reincarnationCount());
   var prim = basePrimaryFor(lv);
@@ -274,10 +284,10 @@ function computeStats(equipmentOverride) {
     if (!it) return;
     var twoHand = (typeof isTwoHandItem === 'function') && isTwoHandItem(it);
     if (slot === 'weapon2' && twoHand && !asuraOn) return;   // 修羅亂舞沒生效＝副手的雙手武器不生效
-    if (it.sockets) {
+    if (!seals['stats-15'] && it.sockets) {
       it.sockets.forEach(function (g, index) { if (g && (g.fused || GEM_TYPES[g.type])) socketed.push({ gem: g, mult: divineSocketMultiplier(it, index) }); });
     }
-    var um = upgradeMult(it); // 強化倍率：每 +1 詞條數值 +5%
+    var um = seals['stats-21'] ? 1 : upgradeMult(it);
     it.affixes.forEach(function (a) {
       if (typeof affixIsAllLocked === 'function' && affixIsAllLocked(a.key)) return;
       // 詞條值由強度值當場算出（affixValue → §6）；修羅亂舞只放大雙手武器的詞條，不含特效／附魔／寶石
@@ -288,7 +298,7 @@ function computeStats(equipmentOverride) {
       addAffixLike(extra.key, affixValue(it, extra) * um * (twoHand ? asuraAffixMult : 1));
     }
     // 符文與符文真言（js/runeword.js）：屬性條目併入同一組桶；機制（fx／procs）由聚合器彙整
-    if (rwAgg) rwAddItem(rwAgg, it).forEach(function (e) { addAffixLike(e.key, e.val); });
+    if (rwAgg && !seals['stats-16']) rwAddItem(rwAgg, it).forEach(function (e) { addAffixLike(e.key, e.val); });
     itemPassives(it).forEach(function (passive) {
       if (passiveOwners[passive.key] !== slot) return;
       passives[passive.key] = passiveValue(it, passive);
@@ -317,7 +327,7 @@ function computeStats(equipmentOverride) {
     });
   });
 
-  var talent = (typeof talentStatBonuses === 'function') ? talentStatBonuses() : {};
+  var talent = (!seals['stats-18'] && typeof talentStatBonuses === 'function') ? talentStatBonuses() : {};
 
   // 鑲嵌寶石加成（受「寶石鑲嵌效率」屬性放大；融合寶石逐屬性計入）
   // 10 轉「寶石共鳴」天賦與詞條等來源的寶石鑲嵌效率直接相加。
@@ -345,7 +355,7 @@ function computeStats(equipmentOverride) {
     }
   });
   // 寶石共鳴：孔內寶石自身能力＋孔等級帶來的相鄰加成（js/gem_resonance.js），與裝備鑲嵌同樣受鑲嵌效率放大。
-  if (typeof resonanceEntries === 'function') {
+  if (!seals['stats-15'] && typeof resonanceEntries === 'function') {
     resonanceEntries(p.resonance).forEach(function (e) {
       if (GEM_TYPES[e.type]) applyGemStat(e.type, gemStatValue(e.type, e.level) * e.mult);
     });
@@ -358,6 +368,10 @@ function computeStats(equipmentOverride) {
   A.agi *= 1 + (talent.agiPct || 0) / 100;
   A.int *= 1 + (talent.intPct || 0) / 100;
   A.vit *= 1 + (talent.vitPct || 0) / 100;
+  if (seals['stats-22']) {
+    var primaryFactor = demonRealmFraction(demonRealmParams('stats-22').reductionPct);
+    A.str *= primaryFactor; A.agi *= primaryFactor; A.int *= primaryFactor; A.vit *= primaryFactor;
+  }
   // 天賦「物防/魔防鍛體、重甲/魔鎧共鳴」＝獨立乘區（連乘），於派生段套用，不併入裝備物防%/魔防%桶。
   A.critRate += talent.critRate || 0;
   A.critDmg += talent.critDmg || 0;
@@ -375,6 +389,7 @@ function computeStats(equipmentOverride) {
   // 轉生最終倍率：生命／法力／四維各自一欄（參數表「1-轉生對照表」a／b／c）
   var reincHpMult = reincarnationHpMultiplier(), reincMpMult = reincarnationMpMultiplier();
   var reincStatMult = reincarnationStatMultiplier();
+  if (seals['stats-29']) reincHpMult = reincMpMult = reincStatMult = 1;
   var rawStr = Math.round(A.str), rawAgi = Math.round(A.agi);
   var rawInt = Math.round(A.int), rawVit = Math.round(A.vit);
   var st = { level: p.level, reincarnationHpMultiplier: reincHpMult, reincarnationMpMultiplier: reincMpMult,
@@ -402,7 +417,7 @@ function computeStats(equipmentOverride) {
   st.mp = Math.round(rawMp * reincMpMult);
   st.mpRegen = DERIVED_COEF.mpRegenBase + st.int * PRIMARY_STAT_EFFECTS.intMpRegen + st.vit * PRIMARY_STAT_EFFECTS.vitMpRegen + A.mpRegen;
   // 進攻／防禦定值的轉生指數強化：flatMult × 定值 × reincBase^轉生次數（0 轉時 = flatMult×定值）
-  var reincN = reincarnationCount();
+  var reincN = seals['stats-29'] ? 0 : reincarnationCount();
   st.reincFlatBonus = {
     atk: DERIVED_COEF.atkFlatMult * A.atkFlat * Math.pow(DERIVED_COEF.atkReincBase, reincN),
     matk: DERIVED_COEF.matkFlatMult * A.matkFlat * Math.pow(DERIVED_COEF.matkReincBase, reincN),
@@ -498,7 +513,7 @@ function computeStats(equipmentOverride) {
   }
   /* 遺物「晨鐘」：回到遊戲後限時經驗值與掉寶率 +10%（js/relic.js；到期由 relicTick 作廢屬性快取）。
      直接加在最終值上，不吃掉寶效果的折算倍率（DROP_RATE_EFFECT_MULT）。 */
-  if (typeof relicReturnBuffPct === 'function') {
+  if (!seals['stats-19'] && typeof relicReturnBuffPct === 'function') {
     var relicBuff = relicReturnBuffPct();
     if (relicBuff) { st.loot += relicBuff; st.xpBonus += relicBuff; }
   }
@@ -674,6 +689,7 @@ function slowFactor(ent) {
   var f = effectActive(ent, 'slow') ? SLOW_ASPD_FACTOR : 1;
   if (typeof skill2SlowAspdFactor === 'function') f *= skill2SlowAspdFactor(ent);
   else if (typeof skill2MireAspdFactor === 'function') f *= skill2MireAspdFactor(ent);
+  if (typeof demonRealmControlSlow === 'function') f *= demonRealmControlSlow(ent);
   return f;
 }
 
@@ -683,6 +699,7 @@ function playerMoveSlowFactor(ent) {
   if (!ent) return 1;
   var f = typeof effectActive === 'function' && effectActive(ent, 'slow') ? SLOW_ASPD_FACTOR : 1;
   if (typeof skill2SlowMoveFactor === 'function') f *= skill2SlowMoveFactor(ent);
+  if (typeof demonRealmControlSlow === 'function') f *= demonRealmControlSlow(ent);
   return f;
 }
 
@@ -914,6 +931,14 @@ function applyEnemyHpDamage(ent, damage, drainHits, opts) {
   HIT_DIRECT++;
   var wasAlive = ent && ent.hp > 0;
   var amount = Math.max(0, Number(damage) || 0);
+  var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
+  if (invasion && ent) {
+    if (ent._demonWave) {
+      var weak = demonRealmEffect('stats-03');
+      if (weak) amount *= demonRealmFraction(weak.reductionPct);
+      amount = demonRealmGuardian(invasion, ent, amount);
+    } else if (ent === FIELD.player) amount *= demonRealmRate('stats-05', 'damageTakenIncreasePct');
+  }
   if (!(opts && opts.fixedPct) && ent && ent.maxHp > 0 && typeof skill2AbyssDamageTakenMultiplier === 'function') {
     amount *= skill2AbyssDamageTakenMultiplier(ent);
   }
@@ -956,6 +981,7 @@ function applyEnemyHpDamage(ent, damage, drainHits, opts) {
       skills2OnEnemyDamaged(ent, amount);
     }
     if (amount > 0 && ent.affixes && typeof eliteOnDamaged === 'function') eliteOnDamaged(ent, amount, null);
+    if (invasion && ent._demonWave) demonRealmEnemyHitDamage(ent, Math.max(0, hpBeforeDirect - ent.hp), opts);
   }
   return amount;
 }
@@ -999,6 +1025,7 @@ function skillElementPart(aCfg, res, key, amount) {
 
 function resolveHit(attacker, defender, aCfg, dCfg) {
   if (aCfg && aCfg.isPlayer) HIT_CALLS++;
+  var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
   var defenderWasAlive = defender.hp > 0;
   var out = { dmg: 0, crit: false, miss: false, blocked: false, killed: false, thorns: 0, heal: 0, shield: 0, absorbed: 0, manaShield: 0, procs: [] };
   // 命中率 = clamp(攻擊者命中 - 防守者閃避, 下限, 上限)；玩家命中已含基礎值。
@@ -1009,9 +1036,17 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   /* 絕對閃避（超神進化【幻影八方陣】）：與命中率無關的獨立擲骰，先於命中判定。
      一般閃避是「命中率 − 閃避」且夾在 5%~100%，因此再高的閃避也擋不掉 5% 的保底命中；
      「絕對閃避」的語意就是繞過那個保底，所以必須放在這一行之前，不能併進 dodge。 */
-  if (dCfg.absDodge > 0 && chance(dCfg.absDodge)) { out.miss = true; return out; }
+  if (dCfg.absDodge > 0 && chance(dCfg.absDodge)) {
+    out.miss = true;
+    if (invasion && defender === FIELD.player && attacker._demonWave) demonRealmEnemyHit(invasion, attacker, out, false);
+    return out;
+  }
   var hitChance = clamp(attackerHit - defenderDodge, 5, 100);
-  if (!chance(hitChance)) { out.miss = true; return out; }
+  if (!chance(hitChance)) {
+    out.miss = true;
+    if (invasion && defender === FIELD.player && attacker._demonWave) demonRealmEnemyHit(invasion, attacker, out, false);
+    return out;
+  }
   if (dCfg.invuln) { out.invuln = true; return out; }
   // Recovery procs are based on the attacker's current HP, never on dealt damage.
   var attackerCurrentHp = Math.max(0, Number(attacker && attacker.hp) || 0);
@@ -1020,9 +1055,11 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   // 穿透看（受攻擊者 − 攻擊者）的等級差；防禦比例減傷只依有效防禦與參數 a。
   var attackerLevel = aCfg.level || 1;
   var defenderLevel = dCfg.level || 1;
+  var elementalPen = invasion && aCfg.isPlayer && (aCfg.skillElem || aCfg.skillElemMix) && demonRealmEffect('stats-25');
+  var penetration = elementalPen ? demonRealmFraction(elementalPen.reductionPct) : 1;
   var dmg = 0;
   if (aCfg.dmgType !== 'magic') {
-    var pIgnore = penIgnoreRatio(aCfg.pen, attackerLevel, defenderLevel);
+    var pIgnore = penIgnoreRatio(penetration === 1 ? aCfg.pen : (aCfg.pen || 0) * penetration, attackerLevel, defenderLevel);
     var pDef = (dCfg.def || 0) * (1 - (aCfg.sunder || 0) / 100) * penDefMultiplier(pIgnore);
     var pDmg = dCfg.isPlayer
       ? playerDamageAfterDefense(aCfg.atk, pDef, attackerLevel, defenderLevel)
@@ -1032,7 +1069,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   }
   if (aCfg.dmgType === 'magic' || aCfg.dmgType === 'both') {
     var mPen = (aCfg.dmgType === 'both') ? (aCfg.mPen || 0) : (aCfg.pen || 0);
-    var mIgnore = penIgnoreRatio(mPen, attackerLevel, defenderLevel);
+    var mIgnore = penIgnoreRatio(penetration === 1 ? mPen : (mPen || 0) * penetration, attackerLevel, defenderLevel);
     var baseMAtk = (aCfg.dmgType === 'both') ? (aCfg.matk || 0) : (aCfg.atk || 0);
     var mDef = (dCfg.mdef || 0) * (1 - (aCfg.sunder || 0) / 100) * penDefMultiplier(mIgnore);
     var mDmg = dCfg.isPlayer
@@ -1047,13 +1084,14 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
      之後照常吃浮動、暴擊、對敵種/對屬性敵人/總傷加成。 */
   var skillElemParts = null;       // {屬性鍵: 該系傷害值}；供元素特效與後續縮放使用
   var skillElemBase = 0;           // 屬性化後、浮動與暴擊前的合計值（縮放基準）
+  var reflectElements = invasion && aCfg.isPlayer && defender._demonWave && demonRealmEffect('enemy-07');
   // 單一元素不需為每一擊建立只有一個鍵的權重表。
   var singleElem = !aCfg.skillElemMix && aCfg.skillElem;
   var skillMix = singleElem ? null : skillElemMixOf(aCfg);
   if ((singleElem || skillMix) && dmg > 0) {
     var sRes = dCfg.resist || {};
     // 只有元素特效會讀取各系小計。關閉時仍逐系套用抗性與增傷，但免建表及二次縮放。
-    if (ELEM_PROC_ENABLED) skillElemParts = {};
+    if (ELEM_PROC_ENABLED || reflectElements) skillElemParts = {};
     if (singleElem) {
       skillElemBase = skillElementPart(aCfg, sRes, singleElem, dmg);
       if (skillElemParts) skillElemParts[singleElem] = skillElemBase;
@@ -1110,7 +1148,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
       if (aCfg.elemDmgUp && aCfg.elemDmgUp[ek]) ev *= 1 + aCfg.elemDmgUp[ek] / 100;
       var edmg = ev * elemMagicMit * elementalResistanceMultiplier(res, ek, aCfg.level || 1);
       dmg += edmg;
-      if (ELEM_PROC_ENABLED) {
+      if (ELEM_PROC_ENABLED || reflectElements) {
         if (!elemTotals) elemTotals = {};
         elemTotals[ek] = (elemTotals[ek] || 0) + edmg;
       }
@@ -1135,6 +1173,7 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   }
   // 真實傷害（無視防禦與抗性）= 攻擊力 × 真傷%
   if (aCfg.trueDmgPct) dmg += aCfg.atk * aCfg.trueDmgPct / 100;
+  var damageBeforeMultipliers = dmg;
   // 對敵種傷害：加成總合已含 3/6/8 轉天賦的「額外」乘算（總合 ×(1+天賦%)，computeStats）。
   var typeDmg = dCfg.isBoss ? (aCfg.bossDmg || 0)
     : (dCfg.isElite ? (aCfg.eliteDmg || 0) : (aCfg.normalDmg || 0));
@@ -1191,7 +1230,13 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   // 對屬性敵人抗性（8 轉天賦）：攻擊者帶屬性標籤時，依對應抗性值套用敵種抗性同曲線的減傷。
   var attrRedTotal = (dCfg.resVsElem && aCfg.attr) ? (dCfg.resVsElem[aCfg.attr] || 0) : 0;
   if (attrRedTotal > 0) dmg *= 1 - enemyTypeDamageReduction(attrRedTotal, aCfg.level || 1);
+  if (invasion && aCfg.isPlayer && defender._demonWave) {
+    var weak = demonRealmEffect('stats-03');
+    if (weak) dmg *= demonRealmFraction(weak.reductionPct);
+  }
+  if (invasion && defender === FIELD.player) dmg *= demonRealmRate('stats-05', 'damageTakenIncreasePct');
   dmg = Math.max(DAMAGE_MIN, Math.round(dmg));   // 最低傷害由參數表決定
+  if (invasion && defender._demonWave) dmg = demonRealmGuardian(invasion, defender, dmg);
   // 菁英詞條（js/elite.js）：減傷／無敵／鏈結分擔等「菁英受到傷害」的最終修正；非菁英或未載入時零成本
   if (!dCfg.isPlayer && defender.affixes && typeof eliteIncomingDamage === 'function') {
     dmg = eliteIncomingDamage(defender, dmg, attacker);
@@ -1205,13 +1250,15 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
   var gmDamage = aCfg.isPlayer && !dCfg.isPlayer ? gmDamageOverrideAmount(defender) : null;
   // 護盾吸收
   if (gmDamage === null && defender.shield && defender.shield > 0) {
-    out.absorbed = Math.min(defender.shield, dmg);
+    var shieldRate = invasion && defender === FIELD.player && attacker._demonWave ? demonRealmEffect('enemy-19') : null;
+    var shieldScale = shieldRate ? Math.max(0.01, shieldRate.shieldDamagePct / 100) : 1;
+    out.absorbed = Math.min(defender.shield, dmg * shieldScale);
     defender.shield = Math.max(0, defender.shield - out.absorbed);
     if (defender.shield <= 0) {
       defender.shieldMax = 0;
       defender.shieldMaxVersion = SHIELD_MAX_VERSION;
     }
-    dmg -= out.absorbed;
+    dmg -= out.absorbed / shieldScale;
   }
   dmg = gmDamage === null ? towerBossHpDamage(defender, dmg) : gmDamage;
   /* 新版技能【魔法盾】（大地守護 T5，js/skills2.js）：護盾吸收之後、扣生命之前，
@@ -1288,6 +1335,13 @@ function resolveHit(attacker, defender, aCfg, dCfg) {
       if (dCfg.isPlayer && typeof skills2OnEnemyDamaged === 'function') {
         skills2OnEnemyDamaged(attacker, out.thorns);
       }
+    }
+  }
+  if (invasion) {
+    if (defender === FIELD.player && attacker._demonWave) demonRealmEnemyHit(invasion, attacker, out, shieldMaxBeforeHit > 0);
+    if (aCfg.isPlayer && defender._demonWave && out.dmg > 0) {
+      demonRealmEnemyHitDamage(defender, actualHpLoss + out.absorbed, aCfg, elemTotals, damageBeforeMultipliers);
+      if (out.crit) demonRealmPlayerCrit(invasion);
     }
   }
   return out;
@@ -1371,6 +1425,7 @@ function refreshShieldMaxAfterGain(ent, beforeShield) {
 }
 function healPlayer(pEnt, amount, st, opts) {
   if (pEnt && pEnt._sgRevival) return; // 復甦血量由進度唯一控制
+  if (typeof demonRealmHealing === 'function') amount = demonRealmHealing(pEnt, amount, st, opts);
   if (amount <= 0) return;
   var space = st.hp - pEnt.hp;
   if (amount <= space) { pEnt.hp += amount; return; }
@@ -1388,9 +1443,12 @@ function healPlayer(pEnt, amount, st, opts) {
   if (typeof skills2ShieldBlocked === 'function' && skills2ShieldBlocked()) return;
   var cap = st.hp * (SHIELD_HEAL_CAP_PCT / 100) * (1 + (st.shieldEff || 0) / 100);
   var beforeShield = Math.max(0, pEnt.shield || 0);
-  var nextShield = Math.min(cap, beforeShield + over * (SHIELD_OVERFLOW_PCT / 100));
+  var shieldGain = over * (SHIELD_OVERFLOW_PCT / 100);
+  if (typeof demonRealmShieldAmount === 'function') shieldGain = demonRealmShieldAmount(pEnt, shieldGain);
+  var nextShield = Math.min(cap, beforeShield + shieldGain);
   pEnt.shield = Math.max(beforeShield, nextShield);
   refreshShieldMaxAfterGain(pEnt, beforeShield);
+  if (typeof demonRealmShieldGain === 'function') demonRealmShieldGain(pEnt, pEnt.shield - beforeShield);
 }
 
 /* ---- 法力入帳的唯一收斂點（比照 healPlayer）----
@@ -1416,11 +1474,13 @@ function grantShield(pEnt, amount, st) {
   if (!pEnt || !(amount > 0) || !st) return 0;
   /* 新版技能超神【戰神屠錄】（嗜血狂怒，js/skills2.js）：狂怒期間完全無法獲得護盾。 */
   if (typeof skills2ShieldBlocked === 'function' && skills2ShieldBlocked()) return 0;
+  if (typeof demonRealmShieldAmount === 'function') amount = demonRealmShieldAmount(pEnt, amount);
   var before = Math.max(0, pEnt.shield || 0);
   var cap = st.hp * (SHIELD_SKILL_CAP_PCT / 100);
   var next = Math.min(Math.max(before, cap), before + amount * (1 + (st.shieldEff || 0) / 100));
   pEnt.shield = next;
   refreshShieldMaxAfterGain(pEnt, before);
+  if (typeof demonRealmShieldGain === 'function') demonRealmShieldGain(pEnt, pEnt.shield - before);
   return Math.max(0, pEnt.shield - before);
 }
 
