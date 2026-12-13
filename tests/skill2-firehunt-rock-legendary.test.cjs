@@ -18,6 +18,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+const table = require('./helpers/skill-table.cjs');   // 超神／階段倍率讀 Skills2.csv（使用者會在 Excel 調整）
 
 function loadContext(extra) {
   const logs = [];
@@ -263,7 +264,7 @@ test('【烈陽星環】：＋1 團、體積隨時間長大、環繞更快、傷
   assert.equal(base.orbs.length, 6, '基準：2 道 × 3 團母體');
   assert.equal(solar.orbs.length, 8, '每一道多 1 團母體，無出生伴生');
   assert.equal(Math.round(solar.rings[0].spin / base.rings[0].spin * 100), 130, '環繞速度 +30%');
-  assert.equal(Math.round(solar.dmgVal / base.dmgVal * 100), 160, 'Lv.1 傷害 +60%（50 ＋ 每級 10）');
+  assert.ok(Math.abs(solar.dmgVal / base.dmgVal - (1 + table.fx('firehunt', 'solarRing', 'pct', 1) / 100)) < 1e-9, 'Lv.1 傷害依表增加');
   assert.equal(base.bodyGrowTo, 1, '沒選就不成長');
   assert.equal(solar.bodyGrowTo, 1.6, '4 秒內最多 +60%');
   assert.equal(solar.bodyGrowSec, 4);
@@ -336,8 +337,8 @@ test('【火神降臨】：常駐火焰領域每 0.5 秒打一次，且普攻附
   assert.equal(c.SKILL2_RT.projectiles.length, 3, '三顆都進飛行物佇列');
   const orb = c.SKILL2_RT.projectiles[0];
   assert.equal(Math.round(orb.speed), c.bfMeterPx(24), '飛行速度 24 米／秒');
-  /* 使用者決策 2026-08-26：星環是**貫穿型**，飛固定的 40 米，不是打到目標就停。 */
-  assert.equal(Math.round(orb.length), c.bfMeterPx(40), '飛行距離固定 40 米');
+  /* 使用者決策 2026-08-26：星環是**貫穿型**，飛固定的表定距離（flyM），不是打到目標就停。 */
+  assert.equal(Math.round(orb.length), c.bfMeterPx(c.SKILLS2.firehunt.ult.find(u => u.id === 'fireGodDescend').fx.flyM), '飛行距離固定為表定 flyM');
   assert.equal(orb.targetOnly, false, '貫穿：不是只結算主目標的單體投射物');
   assert.equal(orb.rehit, false, '同一顆星環對同一個敵人只算一次');
   /* 威力取「第 6 階時的火狩」＝第 4 階【三重火狩】的改寫值（120 ＋ 每級 12，Lv.10 ＝ 240%），
@@ -346,7 +347,8 @@ test('【火神降臨】：常駐火焰領域每 0.5 秒打一次，且普攻附
   // 飛到之後才結算
   c.GT += 5;
   c.tickSkill2(0.1, tickCtx(c, p, [near, far]));
-  assert.ok(calls.length >= 3, '抵達後才結算三顆的傷害');
+  /* 星環同波成環旋轉前進（FIREGOD-FORMATION-20260922），中心線上的敵人不一定每顆都碰到 */
+  assert.ok(calls.length >= 1 && calls.length <= 3, '抵達後才結算星環的傷害');
 
   // 沒選這個超神進化就完全不作用
   const c2 = loadContext();
@@ -440,8 +442,10 @@ test('【巨岩增幅】：岩甲增幅的可疊層數 +10 層（上限跟著提
   const base = cap([]);
   const boosted = cap(['rockAmpBoost']);
   assert.ok(base > 0);
-  const per = base / 30;                    // 表定 30 層
-  assert.equal(Math.round(boosted / per), 40, '30 → 40 層');
+  const max = table.fx('rockarmor', 6, 'max');   // 第六階表定上限（曾為 30）
+  const add = loadContext().PASSIVE_POOL.rockAmpBoost.fx.rockAmpStacksAdd.maxStacks;
+  const per = base / max;
+  assert.equal(Math.round(boosted / per), max + add, '上限＋巨岩增幅層數');
 });
 
 test('【大地之心】：護盾被打光的那一下給無敵，且 60 秒內只觸發一次', () => {
@@ -512,17 +516,22 @@ test('【金剛不壞】：岩甲期間的減傷、生命上限、護盾與尖�
   assert.equal(c.skill2RockMaxHpFactor(), 1, '沒施放時沒有生命上限加成');
   c.castSkill2(p, [m], 'rockarmor', 'mv-float');
 
-  // 生命上限：Lv.1 ＝ 50 ＋ 每級 5 → +55%
-  assert.equal(Math.round(c.skill2RockMaxHpFactor() * 100), 155);
+  // 生命上限：Lv.1 表定 hp＋hpPer
+  const hpUp = table.fx('rockarmor', 'adamantBody', 'hp', 1);
+  assert.ok(Math.abs(c.skill2RockMaxHpFactor() - (1 + hpUp / 100)) < 1e-9);
   /* 使用者決策 2026-08-25：當前生命跟著上限等比例一起漲，生命百分比維持不變。 */
-  assert.equal(Math.round(p.hp), 1550, '滿血施放：1000/1000 → 1550/1550');
-  // 護盾＝放大後的生命上限 × 放大後的護盾比例（1550 × 155%），不是 1000 × 155%
-  assert.equal(Math.round(p.shield), Math.round(1000 * 1.55 * 1.55), '第一次施放就吃到放大後的生命上限');
-  // 護盾比例同樣 ×1.55（表定 100% → 155%）
-  assert.equal(Math.round(c.buffVal(p, 'sgRockArmor')), 155);
-  // 減傷：Lv.1 ＝ 90 ＋ 每級 0.9 → 90.9%
+  const hpF = 1 + hpUp / 100;
+  assert.equal(Math.round(p.hp), Math.round(1000 * hpF), '滿血施放：生命與上限等比例放大');
+  // 對照組（未選超神）取基礎護盾比例；超神把比例同樣 × 生命倍率
+  const ctl = loadContext(); stubHits(ctl); stubVfx(ctl); maxLevels(ctl, 'rockarmor'); equip(ctl, 'rockarmor');
+  const pc = playerEnt(); ctl.castSkill2(pc, [enemy(1e9, 60, 0)], 'rockarmor', 'mv-float');
+  const ratio0 = ctl.buffVal(pc, 'sgRockArmor');
+  assert.ok(Math.abs(c.buffVal(p, 'sgRockArmor') - ratio0 * hpF) < 1e-6, '護盾比例 × 生命倍率');
+  // 護盾＝放大後的生命上限 × 放大後的護盾比例，不是原上限
+  assert.ok(Math.abs(p.shield - 1000 * hpF * ratio0 * hpF / 100) < 1e-6, '第一次施放就吃到放大後的生命上限');
+  // 減傷：Lv.1 表定 red＋redPer，接上受擊乘區
   const mult = c.skill2DamageTakenMultiplier(p);
-  assert.ok(mult < 0.1, '減傷要真的接上受擊乘區');
+  assert.ok(Math.abs(mult - (1 - table.fx('rockarmor', 'adamantBody', 'red', 1) / 100)) < 1e-9, '減傷要真的接上受擊乘區');
   // 尖刺 +100%
   calls.length = 0;
   c.skills2OnPlayerDamaged(m, p, 10, false, { absorbed: 10 }, 'mv-float');
@@ -538,8 +547,9 @@ test('【金剛不壞】：岩甲期間的減傷、生命上限、護盾與尖�
   calls2.length = 0;
   c2.skills2OnPlayerDamaged(m2, p2, 10, false, { absorbed: 10 }, 'mv-float');
   /* 尖刺傷害＝最大生命 × 階級% × (1 + 尖刺加成%)，因此同時吃到兩個乘區：
-     尖刺效果 +100%（×2）與生命上限 +55%（×1.55）→ 合計 ×3.1。 */
-  assert.equal(Math.round(withUlt / calls2[0].atk * 100), 310, '尖刺 +100% × 生命上限 +55%');
+     尖刺效果 +spike%（讀表）與生命上限倍率。 */
+  const spike = 1 + table.fx('rockarmor', 'adamantBody', 'spike', 1) / 100;
+  assert.ok(Math.abs(withUlt / calls2[0].atk - spike * hpF) < 1e-9, '尖刺加成 × 生命上限倍率');
 
   // 岩甲到期：生命上限倍率跟著收回去，當前生命按同一個比例縮回（不白賺相對生命）
   c.GT = 999;
@@ -560,7 +570,8 @@ test('【金剛不壞】半血施放與到期都維持生命百分比，且不�
   const m = enemy(1e9, 60, 0);
   p.hp = 500;                                   // 半血
   c.castSkill2(p, [m], 'rockarmor', 'mv-float');
-  assert.equal(Math.round(p.hp), 775, '半血施放：500/1000 → 775/1550（仍是 50%）');
+  const hpF = 1 + table.fx('rockarmor', 'adamantBody', 'hp', 1) / 100;
+  assert.equal(Math.round(p.hp), Math.round(500 * hpF), '半血施放：上限放大後仍是 50%');
   c.GT = 999;
   c.tickSkill2(0.1, tickCtx(c, p, [m]));
   assert.equal(Math.round(p.hp), 500, '到期縮回 500/1000（仍是 50%）');
@@ -601,7 +612,7 @@ test('【超重力場】：施放時使範圍內的敵人僵化，且岩甲期�
   assert.equal(Math.round(c.skill2EnemyDamageFactor(near) * 100), 35, '造成的傷害 -65%');
 
   // 土系增傷走 legendaryElementDamageUp 這個唯一收斂點
-  assert.equal(c.legendaryElementDamageUp(c.BASE_STATS, p).earth, 330, 'Lv.1 ＝ 300 ＋ 每級 30');
+  assert.equal(c.legendaryElementDamageUp(c.BASE_STATS, p).earth, table.fx('rockarmor', 'gravityField', 'pct', 1), 'Lv.1 表定 pct＋pctPer');
   c.GT = 999;
   assert.equal(c.legendaryElementDamageUp(c.BASE_STATS, p).earth, undefined, '岩甲結束就沒有增傷');
 });
@@ -732,7 +743,7 @@ test('【火神降臨】的領域是玩家身上的狀態（帶半徑），星�
   assert.equal(specs.filter((s) => s.variant === 'fireball-small').length, 0, '不再畫成小火球');
 });
 
-test('【火神降臨】的星環會貫穿：沿途每個敵人都吃一次，射程外的也打得到', () => {
+test('【火神降臨】的星環會貫穿：沿途敵人都吃得到，比主目標遠的也打得到', () => {
   const c = loadContext();
   const calls = stubHits(c); stubVfx(c);
   maxLevels(c, 'firehunt');
@@ -740,27 +751,31 @@ test('【火神降臨】的星環會貫穿：沿途每個敵人都吃一次，�
   equip(c, 'firehunt');
   c.chance = () => false;                 // 固定 3 顆，不補那 0.3 顆
   const p = playerEnt();
-  /* 三隻排成一直線：近的當普攻目標，中段與遠段都在 40 米（400px）的飛行路徑上。
+  /* 三隻排成一直線：近的當普攻目標，中段與遠段都在表定 flyM 的飛行路徑上。
      遠的那一隻刻意放在「比普攻目標更遠」的位置——貫穿的重點就是它也要吃得到。
-     ⚠️ 全部放在 6 米（60px）之外：火神降臨的常駐領域每 0.5 秒也會打一次，
-     擺在領域裡的話這裡數到的命中會混進領域的傷害。 */
-  const near = enemy(1e9, 100, 0);
-  const mid = enemy(1e9, 250, 0);
-  const far = enemy(1e9, 380, 0);
-  const behind = enemy(1e9, 900, 0);      // 超過 40 米，打不到
+     ⚠️ 全部放在常駐領域（表定 m 米）之外：領域每 0.5 秒也會打一次，
+     擺在領域裡的話這裡數到的命中會混進領域的傷害（領域曾為 6 米，現讀表）。 */
+  const gfx = c.SKILLS2.firehunt.ult.find(u => u.id === 'fireGodDescend').fx;
+  const R = c.bfMeterPx(gfx.m), L = c.bfMeterPx(gfx.flyM);
+  const near = enemy(1e9, R + 40, 0);
+  const mid = enemy(1e9, (R + L) / 2, 0);
+  const far = enemy(1e9, L - 20, 0);
+  const behind = enemy(1e9, L + 500, 0);      // 超過飛行距離，打不到
   const all = [near, mid, far, behind];
 
   c.SKILL2_RT.projectiles.length = 0;
   c.skills2OnBasicAttack(p, near, 'mv-float', c.BASE_STATS);
   assert.equal(c.SKILL2_RT.projectiles.length, 3);
   calls.length = 0;
-  // 飛完 40 米（24 米／秒 → 約 1.67 秒），加上三顆的起飛錯開
-  advance(c, p, all, 2.5);
+  // 飛完 flyM（以表定速度），加上三顆的起飛錯開
+  advance(c, p, all, gfx.flyM / gfx.speed + 1);
 
   const hitOf = (e) => calls.filter((k) => k.ent === e).length;
-  assert.equal(hitOf(near), 3, '主目標被三顆各打一次');
-  assert.equal(hitOf(mid), 3, '路徑中段的敵人也被三顆各打一次');
-  assert.equal(hitOf(far), 3, '比主目標更遠、但仍在 40 米內的敵人照樣吃到');
+  /* 星環同波等距成環、旋轉著前進（Codex FIREGOD-FORMATION-20260922，使用者確認的編隊）：
+     中心線上的敵人只會被掃過它的那幾顆打到；每顆對同一敵人最多一次。 */
+  for (const [e, label] of [[near, '主目標'], [mid, '路徑中段'], [far, '比主目標更遠但仍在射程內']]) {
+    assert.ok(hitOf(e) >= 1 && hitOf(e) <= 3, label + '被貫穿的星環打到，每顆最多一次：' + hitOf(e));
+  }
   assert.equal(hitOf(behind), 0, '超過飛行距離的打不到');
 });
 
@@ -829,7 +844,9 @@ test('五個新掛點都接上了戰鬥主流程（不是只寫了函式沒人�
   assert.match(formula, /skill2RockMaxHpFactor === 'function'\) \? skill2RockMaxHpFactor\(\)/);
   // ④ 輕飛甲的移速：掛在我方移動的兩個推進點（空場推進與追擊）
   assert.match(battlefield, /function bfPlayerSpeedFactor\(pEnt\)/);
-  assert.equal((battlefield.match(/bfPlayerSpeed\(\) \* bfPlayerSpeedFactor\(pEnt\)/g) || []).length, 2,
+  // 推進點數量會隨移動邏輯增加：要求每一個 bfPlayerSpeed() 推進點都乘上 bfPlayerSpeedFactor
+  assert.equal((battlefield.match(/bfPlayerSpeed\(\) \* bfPlayerSpeedFactor\(pEnt\)/g) || []).length,
+    (battlefield.match(/bfPlayerSpeed\(\) \*/g) || []).length,
     '我方移動有兩個推進點（空場與追擊），兩個都要吃乘區');
   // ⑤ 超重力場的土系增傷：掛在屬性傷害提升的唯一收斂點
   assert.match(legendary, /skill2RockEarthDamageUpPct === 'function'/);
