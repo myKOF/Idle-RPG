@@ -227,7 +227,8 @@ test('【深淵火獄】：每秒向最多三名不同敵人拋出融火之心�
   const blasts = c.SKILL2_RT.grounds.filter((f) => f.kind === 'mirefireball');
   assert.equal(blasts.length, 3);
   assert.ok(blasts.every((f) => f.radius === c.bfMeterPx(6)));
-  assert.ok(blasts.every((f) => f.dmgVal === c.sgGroupBaseStat(c.SKILLS2.mire, c.getStats()) * 3.3));
+  const abyss = c.SKILLS2.mire.ult.find((u) => u.id === 'abyssInferno').fx;   // 傷害讀表（使用者調整：300+30×級 → 150+15×級）
+  assert.ok(blasts.every((f) => f.dmgVal === c.sgGroupBaseStat(c.SKILLS2.mire, c.getStats()) * c.sgVal(abyss, 'pct', 1) / 100));
   advance(c, p, enemies, 1);
   assert.ok(vfx.some((s) => s.variant === 'dragon-devour-impact' && s.vfx?.attack === 'burst-dragon-devour'));
   assert.equal(c.skill2ForcedAttr(enemies[0]), '', '新版不再附加火屬性烙印');
@@ -236,7 +237,7 @@ test('【深淵火獄】：每秒向最多三名不同敵人拋出融火之心�
   assert.ok(!vfx.some((s) => s.vfx?.field === 'fire-tornado-inferno'), '不應播放火龍捲');
 });
 
-test('【深淵火獄】：落地才依六米範圍結算，升級每級增傷 30%', () => {
+test('【深淵火獄】：落地才依六米範圍結算，升級每級依表增傷', () => {
   for (const lv of [1, 10]) {
     const c = loadContext();
     stubVfx(c);
@@ -250,7 +251,9 @@ test('【深淵火獄】：落地才依六米範圍結算，升級每級增傷 3
     const ball = c.SKILL2_RT.grounds.find((f) => f.kind === 'mirefireball');
     assert.ok(ball);
     const base = c.sgGroupBaseStat(c.SKILLS2.mire, c.getStats());
-    assert.equal(ball.dmgVal, base * (300 + 30 * lv) / 100);
+    const fx = c.SKILLS2.mire.ult.find((u) => u.id === 'abyssInferno').fx;
+    assert.ok(fx.pctPer > 0);
+    assert.equal(ball.dmgVal, base * (fx.pct + fx.pctPer * lv) / 100);
     const inside = enemy(1e9, ball.pos.x + c.bfMeterPx(5), ball.pos.y);
     const outside = enemy(1e9, ball.pos.x + c.bfMeterPx(20), ball.pos.y);
     target.pos.x = ball.pos.x + c.bfMeterPx(20);
@@ -415,10 +418,11 @@ test('【不滅意志】：只延長【天地共生】給的那段減傷', () =>
   c.skills2TryRebirth(p);
   c.GT += 5 + c.SG_REBIRTH_DIE_SEC;c.sgTickEarthguardRevival(p);
   const before = p.buffs.sgRebirthGuard.until;
+  const invulnBefore = p.effects.invuln;   // 復活流程本身可能給一段無敵；擊殺不得延長它
   c.skills2OnEnemyKill(p, enemy(100, 10, 0));
   assert.equal(Math.round((p.buffs.sgRebirthGuard.until - before) * 10), 5, '每擊殺 +0.5 秒');
   assert.equal(p.buffs.sgRebirthGuard.val, 50, '只延長時間，不疊加強度');
-  assert.equal(p.effects.invuln, 3, '其他來源無敵不延長');
+  assert.equal(p.effects.invuln, invulnBefore, '其他來源無敵不延長');
   c.GT = p.buffs.sgRebirthGuard.until;
   c.skills2OnEnemyKill(p, enemy(100, 10, 0));
   assert.equal(p.buffs.sgRebirthGuard.until, c.GT, '到期後擊殺不重新啟動減傷');
