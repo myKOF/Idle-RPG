@@ -594,10 +594,9 @@ function playerDefenseReduction(attack, def) {
   return offense > 0 ? 1 - playerDamageAfterDefense(offense, def) / offense : 0;
 }
 
-// 面板以同級普通敵人的原始攻擊力估算，額外怪物等級明確為零，不讀取執行期加成。
-function sameLevelDefenseReduction(def, level) {
-  var enemy = monsterStatsFor(Math.max(1, Number(level) || 1), false, false, 0);
-  return playerDefenseReduction(enemy.atk, def);
+// 面板防禦減傷率直接使用固定常數 a 的比例減傷 def / (def + a)，不再依敵人等級或同級怪攻擊力估算。
+function sameLevelDefenseReduction(def) {
+  return defReduction(def);
 }
 
 // 元素附傷減免：只套用對應元素抗性，不重複套用魔法抗性

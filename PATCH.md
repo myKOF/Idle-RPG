@@ -1,5 +1,12 @@
 # PATCH.md
 
+## 修正防禦減傷率顯示改採固定常數比例公式（Antigravity 2026-12-14）
+
+- **修正屬性面板與核心摘要防禦減傷率（[`js/formula.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/formula.js)、[`js/data.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/data.js)、[`js/ui.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/ui.js)）**：
+  - 防禦屬性 Tooltip、核心摘要（堅韌與物魔承傷估算）及 `sameLevelDefenseReduction` 改為直接使用 `defReduction(def) = def / (def + a)`（`a = DEF_REDUCTION_CONST = 5000000` 固定常數，不再依同級普通敵人攻擊力或敵人等級估算），修正防禦高於同級怪攻擊力時顯示失真為 `99.96%+` 的問題（例如防禦 4.55M 現正確顯示 `47.6439%`）。
+  - 同步更新主端與 Worker 快取版本號（[`index.html`](file:///d:/MyGame/Idle-RPG/antigravity/index.html)、[`js/worker/sim.worker.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/worker/sim.worker.js)、[`js/bridge.js`](file:///d:/MyGame/Idle-RPG/antigravity/js/bridge.js)）、防禦減傷回歸測試（[`tests/defense-reduction.test.cjs`](file:///d:/MyGame/Idle-RPG/antigravity/tests/defense-reduction.test.cjs)、[`tests/defense-tooltip.test.cjs`](file:///d:/MyGame/Idle-RPG/antigravity/tests/defense-tooltip.test.cjs)）與公式文件（[`game_formula.md`](file:///d:/MyGame/Idle-RPG/antigravity/game_formula.md)、[`LV_upgrade_system.md`](file:///d:/MyGame/Idle-RPG/antigravity/LV_upgrade_system.md)）。
+
+
 ## 玩法介紹片前 40 秒樣片升級為滿幀不卡頓＋48 菁英超神狂潮＋四欄裝備進化（v5，Antigravity 2026-12-07）
 
 - **徹底根治背景離屏錄影卡頓（[`promo_video/record_preview_40s_electron.js`](file:///d:/MyGame/Idle-RPG/antigravity/promo_video/record_preview_40s_electron.js)）**：
