@@ -18,6 +18,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+/* 數值期望讀 Skills2.csv：倍率由使用者在 Excel 調整，寫死只會隨平衡失效。 */
+const table = require('./helpers/skill-table.cjs');
 const M = 10; // 1 米 ＝ 10 個戰場單位（bfMeterPx）
 
 function loadContext(extraFiles) {
@@ -198,7 +200,7 @@ test('超神進化：二十三個群組（全部）各三個選項，欄位齊�
   assert.equal(c.SG_ULT_SLOT, c.SG_TIER_COUNT, '第 8 格的索引＝各階數（0-based 接在最後一階之後）');
 });
 
-test('傳奇進化五十特效：各自只出現在指定武器類型，且關聯到新版技能群組', () => {
+test('傳奇進化五十特效：關聯到新版技能群組，且自 2026-10-27 起不限武器部位', () => {
   const c = loadContext();
   const NEW_ONES = {
     piercingFocus: ['凝鋒穿刺', 'dagger1h', 'thrust'],
@@ -265,7 +267,7 @@ test('傳奇進化五十特效：各自只出現在指定武器類型，且關�
     // 使用者規格：名稱介於 2~4 個中文字
     assert.ok(name.length >= 2 && name.length <= 4, name + ' 名稱長度必須是 2~4 字');
     assert.equal(def.legendary, true);
-    assert.deepEqual(Array.from(def.weaponTypes), [weapon]);
+    // weapon 欄保留原設計的歸屬武器，僅供閱讀：使用者 2026-10-27 決定所有傳奇不限部位（b9480abf）
     assert.equal(def.relatedSkill, gid, key + ' 應關聯到新版技能群組 ' + gid);
     assert.ok(c.SKILLS2[def.relatedSkill], key + ' 的關聯群組不存在');
     assert.ok(def.fx && Object.keys(def.fx).length > 0, key + ' 缺 fx 規格');
@@ -276,33 +278,10 @@ test('傳奇進化五十特效：各自只出現在指定武器類型，且關�
      兩個效果同名等於裝備詞條無法分辨（設計上的【神速】改名為【神速斬】即為此）。 */
   const allNames = Object.keys(c.PASSIVE_POOL).map((k) => c.PASSIVE_POOL[k].name);
   assert.equal(new Set(allNames).size, allNames.length, '傳奇特效池出現同名詞條');
-  // 只在指定部位出現：抽詞條時不得漏到其他武器
-  const dagger = { weaponType: 'dagger1h' };
-  const sword = { weaponType: 'sword1h' };
-  const magic = { weaponType: 'magicSword1h' };
-  const staff = { weaponType: 'staff2h' };
-  assert.ok(c.passiveAllowedForItem('piercingFocus', dagger));
-  assert.ok(!c.passiveAllowedForItem('piercingFocus', staff));
-  assert.ok(!c.passiveAllowedForItem('chainSpin', dagger));
-  assert.ok(c.passiveAllowedForItem('knifeChain', dagger));
-  assert.ok(!c.passiveAllowedForItem('knifeChain', sword));
-  assert.ok(!c.passiveAllowedForItem('knifeChain', magic));
-  assert.ok(c.passiveAllowedForItem('galeWindwalker', magic));
-  assert.ok(!c.passiveAllowedForItem('galeWindwalker', dagger));
-  const great = { weaponType: 'greatsword2h' };
-  const magic2h = { weaponType: 'magicSword2h' };
-  assert.ok(c.passiveAllowedForItem('bloodCleaver', magic2h));
-  assert.ok(!c.passiveAllowedForItem('bloodCleaver', magic), '雙手魔劍的效果不得漏到單手魔劍');
-  assert.ok(c.passiveAllowedForItem('danceTwinBlades', great));
-  assert.ok(!c.passiveAllowedForItem('danceTwinBlades', magic2h));
-  assert.ok(!c.passiveAllowedForItem('galeWindwalker', magic2h));
-  // 魔法系兩群組：魔杖（單手）與雙手杖不得互串
-  const wand = { weaponType: 'wand1h' };
-  const staff2h = { weaponType: 'staff2h' };
-  assert.ok(c.passiveAllowedForItem('fireballPool', wand));
-  assert.ok(!c.passiveAllowedForItem('fireballPool', staff2h));
-  assert.ok(c.passiveAllowedForItem('firepillarResonance', staff2h));
-  assert.ok(!c.passiveAllowedForItem('firepillarResonance', wand));
+  // 不限部位：任何武器都抽得到（僅排除舊版停用與符文真言專屬）
+  for (const weaponType of ['dagger1h', 'sword1h', 'magicSword1h', 'staff2h', 'greatsword2h', 'magicSword2h', 'wand1h', 'shield']) {
+    for (const key of Object.keys(NEW_ONES)) assert.ok(c.passiveAllowedForItem(key, { weaponType }), key + ' 應可出現在 ' + weaponType);
+  }
 });
 
 /* ---- 2) 解鎖與指令 ---- */
@@ -411,9 +390,10 @@ test('【一擊必殺】：八方連刺改為前方 1 道、傷害 N 倍，且�
   assert.ok(calls.length > 0, '應有命中');
   assert.equal(front.hp, 0, '普通敵人被立即殺死');
   assert.ok(elite.hp > 0, '精英不吃立即殺死');
-  // 傷害倍率：Lv.10 ＝ 4 + 0.4×10 ＝ 8 倍（第 1／3／7 階的傷害%先相加，再乘倍率）
-  const base = 1000 * (1.5 + 0.15 * 10 + 0.2 + 0.03 * 10 + 0.2 + 0.02 * 10);
-  assert.ok(Math.abs(calls[0].atk - base * 8) < 1e-6, '整段傷害改為 8 倍');
+  // 傷害倍率：Lv.10 的 mult（第 1／3／7 階的傷害%先相加，再乘倍率）
+  const base = 1000 * [1, 3, 7].reduce((s, t) => s + table.fx('thrust', t, 'pct', 10), 0) / 100;
+  const mult = table.fx('thrust', 'oneStrikeKill', 'mult', 10);
+  assert.ok(Math.abs(calls[0].atk - base * mult) < 1e-6, '整段傷害改為表定倍率');
 });
 
 test('【幻影八方陣】：命中擴散到周圍範圍內的敵人，並給予絕對閃避增益', () => {
@@ -497,8 +477,10 @@ test('【虛空碎裂斬】：迴身四方斬的次數與傷害都再提高（�
   c2.SKILL2_RT.projectiles.length = 0;
   c2.castSkill2(p2, [e2], 'cleave', 'mv-float');
   run(c2, p2, [e2], 3);
-  // Lv.10 的虛空碎裂斬先使原有百分比 +100%，再套用迴身四方斬的 2 倍乘區。
-  assert.ok(Math.abs(calls2[0].atk - ((before / 2 + 1000) * 2)) < 1e-6,
+  // Lv.10 的虛空碎裂斬先把表定 pct 併入原有百分比，再套用迴身四方斬（第 7 階 pct）的乘區。
+  const quad = 1 + table.fx('cleave', 7, 'pct', 10) / 100;
+  const voidAdd = 1000 * table.fx('cleave', 'voidShatter', 'pct', 10) / 100;
+  assert.ok(Math.abs(calls2[0].atk - ((before / quad + voidAdd) * quad)) < 1e-6,
     '虛空碎裂斬的加成應先併入原有傷害，再乘迴身四方斬倍率');
   assert.ok(calls2.length > beforeHits, '攻擊次數也要變多');
 });
@@ -517,8 +499,9 @@ test('【逐風者】：命中機率追加一道真空斬，且不建立龍捲�
   run(c, p, [e], 4);
   const windHits = calls.filter((x) => x.elem === 'wind');
   assert.ok(windHits.length > 0, '成功判定機率後追加風系傷害');
-  assert.ok(windHits.every((x) => x.atk === 4000), 'Lv.10 每道真空斬為400%物攻');
-  assert.ok(specs.some((s) => s.variant === 'wind-chaser-slash'), '追加一道真空斬特效');
+  const windAtk = 1000 * table.fx('cleave', 'windChaser', 'pct', 10) / 100;
+  assert.ok(windHits.every((x) => Math.abs(x.atk - windAtk) < 1e-6), 'Lv.10 每道真空斬為表定 pct 物攻');
+  assert.ok(specs.some((s) => s.variant === 'wind-chaser-spin'), '追加真空迴旋特效（改制為鎖定敵人的多段迴旋）');
   assert.ok(!specs.some((s) => s.variant === 'wind-tornado'), '不播放龍捲風');
   // 沒選逐風者時不得出現任何風系段（迴旋斬本體是無屬性物理）
   const c2 = loadContext();
@@ -533,7 +516,8 @@ test('【逐風者】：命中機率追加一道真空斬，且不建立龍捲�
   assert.ok(!calls2.some((x) => x.elem === 'wind'), '沒選逐風者就不該有風系段');
 });
 
-test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施放間隔 -0.5 秒', () => {
+test('【天霸風神斬】：範圍加成、變成被動，且依等級縮短自動施放間隔（數值讀表）', () => {
+  const interval = table.fx('cleave', 'stormGodSlash', 'sec', 10);
   const c = loadContext();
   stubHits(c); stubVfx(c);
   forceRolls(c, 0.999);
@@ -541,9 +525,7 @@ test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施
   setUlt(c, 'cleave', 'stormGodSlash', 10);
   const ult = c.skills2Ult('cleave');
   assert.equal(ult.def.fx.range, 30, '天霸風神斬範圍倍率應為 30%');
-  assert.equal(ult.def.fx.sec, 8, '天霸風神斬基礎間隔應為 8 秒');
-  assert.equal(ult.def.fx.secPer, -0.5, '天霸風神斬每級間隔應減少 0.5 秒');
-  assert.equal(c.sgUltVal(ult, 'sec'), 3, 'Lv.10 應為 8 − 0.5×10 ＝ 3 秒');
+  assert.ok(Math.abs(c.sgUltVal(ult, 'sec') - interval) < 1e-9, 'Lv.10 間隔＝表定 sec＋secPer×10');
   assert.equal(c.skills2CastRangePx('cleave', c.skills2Levels('cleave')), c.bfMeterPx(27.2),
     '满級震碎斬 17 米乘範圍加成 1.6，施放距離為 27.2 米');
   assert.equal(c.skills2ActsPassive('cleave'), true, '選了天霸風神斬就視為被動群組');
@@ -551,10 +533,9 @@ test('【天霸風神斬】：範圍 +30%、變成被動，且每級將自動施
 
   const p = playerEnt(); c.FIELD = { player: p };
   const e = enemy(1e12, 2 * M, 0);
-  // Lv.10 ＝ 8 − 0.5×10 ＝ 每 3 秒一次
-  run(c, p, [e], 2.5);
+  run(c, p, [e], interval * 0.8);
   assert.equal(e.hp, 1e12, '間隔還沒到就不該出手');
-  run(c, p, [e], 1.0);
+  run(c, p, [e], interval * 0.5);
   assert.ok(e.hp < 1e12, '間隔到了自動施放一次');
 
   // 沒裝配在技能列就不生效（與其他主動型被動同一條代價）
@@ -619,7 +600,7 @@ test('突刺的五個傳奇特效：長寬與傷害改寫、命中疊突刺易�
   const e2 = enemy(1e12, 3 * M, 0);
   c.castSkill2(p, [e2], 'thrust', 'mv-float');
   assert.ok(e2.buffs.sgThrustVuln, '命中應疊上千瘡百孔');
-  assert.ok(Math.abs(e2.buffs.sgThrustVuln.unit - 2) < 1e-9, '單層 +2%');
+  assert.ok(Math.abs(e2.buffs.sgThrustVuln.unit - c.PASSIVE_POOL.thousandWounds.fx.thrustVuln.pct) < 1e-9, '單層＝表定 pct');
   assert.ok(e2.buffs.sgThrustVuln.stacks >= 2, '一次施放多段命中要能疊多層');
   const aCfg = c.skill2VulnACfg({ totalDmgPct: 0 }, e2, 'thrust');
   assert.ok(aCfg.totalDmgPct > 0, '易傷要進 totalDmgPct');
@@ -798,9 +779,9 @@ test('飛刀的五個傳奇特效：彈射數、擊殺分裂、優先高血量�
   }
   const knifeSpec = (list) => list.find((s) => s.fxKind === 'projectile' && s.variant === 'knife');
 
-  // 基準：3 把飛刀（第 1 階 count），每把彈射 1 次
+  // 基準：第 1 階 count 把飛刀，每把彈射 1 次
   const base = cast([enemy(1e12, 3 * M, 0), enemy(1e12, 3 * M, 1 * M)]);
-  assert.equal(base.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, 3, '第 1 階 count＝3 把飛刀，每把一個特效目標');
+  assert.equal(base.specs.filter(s=>s.fxKind==='projectile'&&s.variant==='knife').length, table.fx('knife', 1, 'count'), '第 1 階 count 把飛刀，每把一個特效目標');
   const baseHits = base.calls.length;
 
   // 影刃：射出的飛刀數量 +2 把 → 命中次數必定增加
