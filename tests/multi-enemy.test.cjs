@@ -64,7 +64,9 @@ test('每波數量依權重表擲骰：權重 0 不會被抽中，且不超過�
 
 test('小怪／菁英／BOSS 各用自己的權重表（菁英不會跟著小怪出一大群）', () => {
   const context = loadFormulaContext();
-  const mob = encTable(context, 'mobCount', 'desert', 151);
+  // 小怪取表上最後一段（後期）：荒漠關卡數由 Zones 表決定，寫死關卡會落到表外
+  const lateStage = context.ZONE_ENCOUNTER.desert.mobCount.at(-1)[0];
+  const mob = encTable(context, 'mobCount', 'desert', lateStage);
   const elite = encTable(context, 'eliteCount', 'desert', 10);
   const boss = encTable(context, 'bossCount', 'desert', 50);
   // 三張表必須是各自獨立的來源
@@ -341,6 +343,8 @@ test('多敵人逐一擊殺時各自結算經驗與掉落，殺滿本關配額�
   context.getStats = () => ({ hp: 100, goldBonus: 0, xpBonus: 0, moveSpeed: 0, passives: {} });
   context.healPlayer = () => {};
   context.gainXp = (amount) => xp.push(amount);
+  // 擊殺經驗改走 player.js 的 gainEnemyXp（玩家經驗＋技能熟練度一起入帳）；這裡只記玩家經驗
+  context.gainEnemyXp = (amount) => { xp.push(amount); return amount; };
   context.rollFieldDrops = (enemy) => ['掉落' + enemy.name];
   const first = { name: '甲', hp: 0, maxHp: 10, gold: 10, xp: 20, elite: false };
   const second = { name: '乙', hp: 10, maxHp: 10, gold: 30, xp: 40, elite: false };
@@ -461,10 +465,11 @@ test('後續地圖尚未解鎖時，亡靈山脈 400 關通關後留在 400 關�
 
 test('真正最後一張地圖通關後仍標記完成並停止出怪', () => {
   const context = loadCombatContext();
+  const last = context.zoneMaxStage('god_sanctuary');   // 最後一關讀 Zones 表（曾是 600，現為 700）
   context.G = {
     player: { gold: 0, reincarnations: 11 },
-    stage: { current: 600, best: 600, kills: 0, autoAdvance: true, zone: 'god_sanctuary' },
-    zoneProgress: { god_sanctuary: { current: 600, best: 600, cleared: 599 } },
+    stage: { current: last, best: last, kills: 0, autoAdvance: true, zone: 'god_sanctuary' },
+    zoneProgress: { god_sanctuary: { current: last, best: last, cleared: last - 1 } },
     tower: { active: false }
   };
   context.FIELD.player = context.newPlayerEntity({ hp: 100, mp: 0, aspd: 1 });
@@ -475,8 +480,8 @@ test('真正最後一張地圖通關後仍標記完成並停止出怪', () => {
   assert.equal(context.hasConfiguredHigherZone('god_sanctuary'), false);
   context.completeFieldWave(context.getStats());
 
-  assert.equal(context.G.stage.current, 600);
-  assert.equal(context.G.zoneProgress.god_sanctuary.cleared, 600);
+  assert.equal(context.G.stage.current, last);
+  assert.equal(context.G.zoneProgress.god_sanctuary.cleared, last);
   assert.equal(context.FIELD.mapComplete, true);
   assert.equal(context.FIELD.spawnCd, Infinity, '整張地圖打完就停止出怪');
 });
@@ -525,6 +530,7 @@ test('擊殺後先等待換目標間隔，再重新選取並追擊下一隻怪',
   });
   context.healPlayer = () => {};
   context.gainXp = () => {};
+  context.gainEnemyXp = () => 0;
   context.rollFieldDrops = () => [];
   context.markFieldEnemyFloatTargets = () => {};
   context.fieldStageQuota = () => 999;
