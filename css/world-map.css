@@ -90,12 +90,43 @@ body.world-map-open { overflow: hidden; }
 .world-map-hotspot .world-map-level { position: absolute; top: calc(50% + .85cqw); left: 50%; transform: translateX(-50%); }
 .is-locked .world-map-hover-name { color: #9a9a9a; }
 .world-map-hotspot.is-locked { cursor: default; }
-.world-map-marker { position: absolute; pointer-events: none; transform: translate(-50%, -100%); width: clamp(16px, calc(2.56 * var(--ui-vw, 1vw)), 33.6px); height: clamp(16px, calc(2.56 * var(--ui-vw, 1vw)), 33.6px); filter: drop-shadow(0 2px 3px #000); }
+.world-map-marker {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  /* 窄視窗會等比縮小遊戲畫布，補足箭頭實際顯示尺寸。 */
+  width: clamp(42px, calc(16px / var(--ui-scale, 1)), 84px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 3px #000);
+}
 .world-map-marker-motion { display: block; width: 100%; height: 100%; animation: world-map-bob 2.4s ease-in-out infinite; }
-.world-map-marker img { display: block; width: 100%; height: 100%; object-fit: contain; transform: rotate(180deg); filter: drop-shadow(0 0 1px rgba(210,255,180,.8)) drop-shadow(0 0 3px rgba(140,220,120,.4)); }
-.world-map-marker::after { content: ''; position: absolute; left: 4%; bottom: -12%; width: 92%; height: 25%; box-sizing: border-box; border: 1px solid rgba(185,239,145,.8); border-radius: 50%; background: radial-gradient(ellipse, rgba(175,222,135,.36), rgba(114,172,99,.16) 50%, transparent 75%); box-shadow: 0 0 7px rgba(159,215,127,.48); opacity: .7; animation: world-map-halo 2.4s ease-in-out infinite; }
+.world-map-marker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: rotate(180deg);
+  filter: brightness(1.6) saturate(1.25) hue-rotate(67deg)
+    drop-shadow(0 0 1.25px #eaffff) drop-shadow(0 0 5px #4fe8df);
+}
+.world-map-marker::after {
+  content: '';
+  position: absolute;
+  left: -9%;
+  bottom: -12%;
+  width: 118%;
+  height: 25%;
+  box-sizing: border-box;
+  border: 1.5px solid #c9fff9;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #8ffff0a6, #32d9cc55 50%, transparent 75%);
+  box-shadow: 0 0 9px #49efe1, inset 0 0 4px #49efe1;
+  opacity: .86;
+  animation: world-map-halo 2.4s ease-in-out infinite;
+}
 @keyframes world-map-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes world-map-halo { 0%, 100% { opacity: .4; } 50% { opacity: .95; } }
+@keyframes world-map-halo { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 .world-map-info { position: absolute; z-index: 3; width: min(270px, calc(100% - 16px)); box-sizing: border-box; transform: translateX(-50%); padding: 13px 15px; background: var(--bs-surface); border: 1px solid var(--bs-brass); border-radius: 4px; box-shadow: var(--dialog-shadow); color: var(--bs-text); pointer-events: auto; }
 /* 神界入口為SVG／CSS介面裝飾：浮雲承托懸空門框，金白旋流與柔光在橢圓門內交疊。 */
 .world-map-god-portal { position: absolute; left: 16%; top: 22%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0; padding: 3px 8px; border: 0; background: none; box-shadow: none; color: #fff0bc; cursor: pointer; isolation: isolate; }
