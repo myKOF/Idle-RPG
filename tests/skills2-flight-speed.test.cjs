@@ -47,7 +47,7 @@ test('flight speed uses the merged column, rejects duplicate JSON and incomplete
  row[fi]=originalFx;
  const block=a.schema.rebuild(rows.slice(1),header).SKILLS2;
  const groups=a.evalLiteral(a.extractLiteral(block,'SKILLS2').literal);
- assert.equal(groups.icearrow.tiers[0].fx.speed,72);assert.equal(groups.icearrow.tiers[0].fx.speedPer,2);assert.equal(groups.icearrow.tiers[0].fx.pct,250);
+ assert.equal(groups.icearrow.tiers[0].fx.speed,72);assert.equal(groups.icearrow.tiers[0].fx.speedPer,2);assert.equal(groups.icearrow.tiers[0].fx.pct,JSON.parse(originalFx).pct); // 傷害讀表（使用者調整 250 → 150）
  assert.equal(groups.thunderorb.tiers[0].fx.speed,6);assert.equal(groups.windblade.tiers[0].fx.speed,18);
  row[i]='0';assert.throws(()=>a.schema.rebuild(rows.slice(1),header),/必須大於零/);
  row[i]='Infinity';assert.throws(()=>a.schema.rebuild(rows.slice(1),header),/格式錯誤/);
@@ -57,17 +57,20 @@ test('flight speed uses the merged column, rejects duplicate JSON and incomplete
 test('edited flight speed drives projectile visuals and hit display delay together',()=>{
  const file=path.join(__dirname,'skill2-ice.test.cjs'),src=fs.readFileSync(file,'utf8');
  const context={require:createRequire(file),__dirname,console};vm.createContext(context);
- vm.runInContext(src.slice(0,src.indexOf("test("))+'\nthis.helpers={loadContext,stubHits,stubVfx,setLevels,equip,playerEnt,enemy};',context);
+ vm.runInContext(src.slice(0,src.indexOf("test("))+'\nthis.helpers={loadContext,stubHits,stubVfx,setLevels,equip,playerEnt,enemy,tickCtx};',context);
  const h=context.helpers;
  for(const speed of [58.5,72]){
   const c=h.loadContext(),calls=h.stubHits(c),specs=h.stubVfx(c);c.SKILLS2.icearrow.tiers[0].fx.speed=speed;
-  const delays=[],hit=c.sgIcearrowHit;c.sgIcearrowHit=function(...args){delays.push(args[8]);return hit.apply(this,args);};
   h.setLevels(c,'icearrow',[1,0,0,0,0,0,0]);h.equip(c,'icearrow');const p=h.playerEnt();c.FIELD.player=p;
   const target=h.enemy(1e9,50,0,'target');c.castSkill2(p,[target],'icearrow','mv-float');
   const shot=specs.find(s=>s.variant==='ice-arrow');assert.ok(shot);assert.equal(c.sgIcearrowSpeed(),speed*10);
   assert.equal(shot.travelMs[0],Math.round(50/(speed*10)*1000));
-  assert.equal(c.sgIcearrowTravelMs(target),shot.travelMs[0]);assert.ok(calls.length>0);
-  assert.equal(delays[0],shot.travelMs[0]);
+  assert.equal(c.sgIcearrowTravelMs(target),shot.travelMs[0]);
+  /* 冰箭改為彈體推進、路徑碰撞時結算（sgIcearrowProjectileHit），命中時間應與顯示飛行時間一致 */
+  assert.equal(calls.length,0,'出手當下尚未命中');
+  let t=0;const dt=0.005;while(!calls.length&&t<2){c.GT+=dt;t+=dt;c.tickSkill2(dt,h.tickCtx(c,p,[target]));}
+  assert.ok(calls.length>0,'彈體飛到目標時命中');
+  assert.ok(Math.abs(t*1000-shot.travelMs[0])<=dt*1000+1,'命中時間 '+Math.round(t*1000)+'ms 應等於飛行時間 '+shot.travelMs[0]+'ms');
  }
 });
 test('migrated speed defaults preserve legacy travel and respond to edits',()=>{
