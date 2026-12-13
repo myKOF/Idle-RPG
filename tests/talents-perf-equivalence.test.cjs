@@ -66,8 +66,11 @@ test('某一轉最後一級啟用25%加成：快取與逐節點計算相同', ()
   const b = compare('1 轉剛好全滿');
 
   const sum = (o) => Object.keys(o).reduce((s, k) => s + o[k], 0);
-  assert.equal(sum(b) - sum(a), 10.5, '最後一級增加0.5，整轉40再增加25%');
-  assert.equal(b.strPct,6.25);assert.equal(b.agiPct,6.25);
+  /* 每級數值讀表（使用者調整：1 轉每級 0.5 → 2）；全滿倍率 TALENT_COMPLETE_EFFECT_MULTIPLIER */
+  const M = ctx.TALENT_COMPLETE_EFFECT_MULTIPLIER, total = tree1.reduce((n, d) => n + d.per * MAX, 0);
+  const near = (x, y) => Math.abs(x - y) < 1e-9;
+  assert.ok(near(sum(b) - sum(a), total * M - (total - tree1[0].per)), '最後一級補上該級數值，整轉再乘全滿倍率');
+  assert.ok(near(b.strPct, tree1[0].per * MAX * M));assert.ok(near(b.agiPct, tree1[1].per * MAX * M));
 });
 
 test('全部滿級：與改造前逐欄相同', () => {
@@ -108,23 +111,26 @@ test('getStats 不因這次重構而改變（天賦有點數時）', () => {
 test('正式Worker最後一級即時提高其他威能的實際屬性，讀檔保留、降級撤除', () => {
   const e=createEngine({seed:1018}).boot(), c=e.ctx;
   c.G.player.level=917;c.G.player.reincarnations=2;
-  c.G.player.reincarnationTalentPoints=500;
+  /* 2026-11-30（a02881d1）起升級改扣金幣＋魔魂本源，不再用轉生天賦點 */
+  c.G.player.gold=1e30;c.G.player.soulOrigin=1e9;
+  const def1=c.talentDef('t1_str'),M=c.TALENT_COMPLETE_EFFECT_MULTIPLIER,MAX=c.TALENT_MAX_LEVEL;
+  const gold0=c.G.player.gold,soul0=c.G.player.soulOrigin;
   for(const def of c.TALENT_TREES[1])c.G.player.talents.levels[def.id]=10;
   c.G.player.talents.levels.t1_mres=9;
   c.markStatsDirty();
   const before=c.getStats().str, threat=c.talentThreatTotal();
   e.cmd('talent.upgrade',{id:'t1_mres'});
   assert.equal(c.talentLevel('t1_mres'),10);
-  assert.equal(c.talentStatBonuses().strPct,6.25);
+  assert.ok(Math.abs(c.talentStatBonuses().strPct-def1.per*MAX*M)<1e-9);
   const full=c.getStats().str;
   assert.ok(full>before,'升級魔抗亦須立即啟用力量威能的滿轉加成');
   assert.equal(c.talentThreatTotal(),threat);
-  assert.equal(c.G.player.reincarnationTalentPoints,490);
+  assert.equal(c.G.player.gold,gold0-c.talentUpgradeCost('t1_mres',10));
+  assert.equal(c.G.player.soulOrigin,soul0-c.talentSoulCost(10));
   const loaded=createEngine({seed:1018}).boot(JSON.parse(e.saveJson())).ctx;
   assert.equal(loaded.getStats().str,full);
-  assert.equal(loaded.G.player.reincarnationTalentPoints,490);
+  assert.equal(loaded.talentLevel('t1_mres'),10);
   e.cmd('talent.downgrade',{id:'t1_mres'});
-  assert.equal(c.talentStatBonuses().strPct,5);
+  assert.equal(c.talentStatBonuses().strPct,def1.per*MAX);
   assert.equal(c.getStats().str,before);
-  assert.equal(c.G.player.reincarnationTalentPoints,500);
 });
