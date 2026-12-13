@@ -48,7 +48,7 @@ function simulation() {
 
 test('ICEARROW-TURN: first fan turn starts at each straight-flight endpoint and heading',()=>{
  const h=simulation(),c=h.c;h.setLevels(c,'icearrow',[1,1,1,1,1,1,1]);h.equip(c,'icearrow');h.forceRolls(c,0);
- const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1000;c.FIELD.player=p;
+ const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1e9;c.FIELD.player=p;
  const prey=h.enemy(1e9,200,0,'prey'),es=[prey],specs=h.stubVfx(c);h.stubHits(c);
  assert.ok(c.castSkill2(p,es,'icearrow','mv-float'));
  const fields=c.SKILL2_RT.grounds.filter(f=>f.kind==='icearrow'&&f.wave===0);
@@ -78,7 +78,7 @@ test('ICEARROW-DEATH-NOVA: absolute zero kills cannot cast learned but unequippe
  h.setLevels(c,'frostnova',[10,10,10,10,10,10,10]);
  c.G.player.skills2.ult={icearrow:{pick:0,lv:1},frostnova:{pick:0,lv:1}};
  h.equip(c,'icearrow');h.forceRolls(c,0);
- const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1000;c.FIELD.player=p;
+ const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1e9;c.FIELD.player=p;
  const doomed=h.enemy(50,50,0,'doomed'),survivor=h.enemy(1e9,80,0,'survivor'),es=[doomed,survivor];
  c.applyStatus(doomed,'sgFrost',{val:20,dur:5});
  const hits=h.stubHits(c),specs=h.stubVfx(c),deaths=new Set();
@@ -110,7 +110,7 @@ test('ICEARROW-DEATH-NOVA: co-equipped nova follows actual absolute zero kills a
  const h=simulation(),c=h.c;
  h.setLevels(c,'frostnova',[1,1,1,1,1,1,1]);h.setLevels(c,'icearrow',[10,10,10,10,10,10,10]);
  h.equip(c,'frostnova');c.G.player.loadout.push(c.SG_PREFIX+'icearrow');c.G.player.skills2.ult={icearrow:{pick:0,lv:1}};h.forceRolls(c,0);
- const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1000;c.FIELD.player=p;
+ const p=h.playerEnt();p.pos={x:0,y:0};p.mp=1e9;c.FIELD.player=p;
  const dead=h.enemy(50,50,0,'dead'),near=h.enemy(1e9,80,0,'near'),far=h.enemy(1e9,1000,0,'far'),es=[dead,near,far];
  c.applyStatus(dead,'sgFrost',{val:20,dur:5});
  const hits=h.stubHits(c),specs=h.stubVfx(c);
@@ -123,7 +123,8 @@ test('ICEARROW-DEATH-NOVA: co-equipped nova follows actual absolute zero kills a
  for(let i=0;i<10;i++){c.GT+=.05;c.tickSkill2(.05,{...h.tickCtx(c,p,es),onDeaths});}
  assert.ok(dispatched,'帶寒霜的怪被極寒冰爆擊殺才進入新星掛勾');
  const nova=specs.find(s=>s.variant==='frost-nova');assert.ok(nova,'裝配冰霜新星時合法追加保留');
- assert.equal(nova.area.x,0);assert.equal(nova.area.y,0);
+ /* 死亡新星以死亡敵人為圓心（32ba3e7a），不是我方。 */
+ assert.equal(nova.area.x,dead.pos.x);assert.equal(nova.area.y,dead.pos.y);
  assert.ok(novaHits.some(hit=>hit.ent===near));assert.ok(!novaHits.some(hit=>hit.ent===far));
  const hitCount=hits.length,eventCount=specs.length;c.G.player.loadout=[];
  c.skills2OnEnemyDeath(dead,[near,far]);assert.equal(hits.length,hitCount);assert.equal(specs.length,eventCount);
@@ -137,7 +138,7 @@ test('ICEARROW-T7-VFX: icearrow freeze cannot dispatch the learned frostnova evo
  assert.ok(c.sgFrozenOn(target));assert.ok(c.sgIsStunned(target),'實際控場仍在');
  assert.ok(!specs.some(s=>s.variant==='frost-freeze'||Object.values(s.vfx||{}).includes('ground-blizzard')),'凍結不能播放另一棵技能的暴風雪');
  // 真正施放冰霜新星時仍應產生暴風雪，不把合法效果一起移除。
- h.equip(c,'frostnova');const p=h.playerEnt();p.mp=1000;c.FIELD.player=p;h.stubHits(c);
+ h.equip(c,'frostnova');const p=h.playerEnt();p.mp=1e9;c.FIELD.player=p;h.stubHits(c);
  c.castSkill2(p,[target],'frostnova','mv-float');h.run(c,p,[target],.5);
  assert.ok(c.SKILL2_RT.grounds.some(f=>f.kind==='blizzard'));
  assert.ok(specs.some(s=>s.variant==='blizzard'&&s.vfx.ground==='ground-blizzard'));
@@ -150,7 +151,7 @@ test('ICEARROW-T7-VFX: real T7 and all evolutions keep arrows and freeze events 
   h.setLevels(c,'frostnova',[10,10,10,10,10,10,10]);
   c.G.player.skills2.ult={frostnova:{pick:0,lv:1}};
   if(id)c.G.player.skills2.ult.icearrow={pick:c.sgUltIndexOfId('icearrow',id),lv:1};
-  const p=h.playerEnt();p.mp=1000;c.FIELD.player=p;const es=[h.enemy(1e9,50,0,'A'),h.enemy(1e9,90,20,'B')];
+  const p=h.playerEnt();p.mp=1e9;c.FIELD.player=p;const es=[h.enemy(1e9,50,0,'A'),h.enemy(1e9,90,20,'B')];
   h.stubHits(c);const specs=h.stubVfx(c);
   c.castSkill2(p,es,'icearrow','mv-float');h.run(c,p,es,1.5);
   const homing=specs.filter(s=>s.variant==='ice-arrow-homing');assert.ok(homing.length,id);
@@ -284,13 +285,20 @@ test('simulation and renderer integrate the same continuous turning arc',()=>{
  const prev={...arrow.t};rt.update(1/60);assert.ok(arrow.t.rotation>prev.rotation,'turn continues between snapshots');rt.destroy();
 });
 
-test('T7 ice burst uses approved crystal effect and holds its expanded shape for half a second',()=>{
+test('T7 ice burst uses approved crystal effect and holds its expanded shape through the preset plateau',()=>{
  const burst=require('../vfx/presets/burst-icearrow-crystal.json');
  assert.match(fs.readFileSync(require.resolve('../js/skills2.js'),'utf8'),/attack: 'burst-icearrow-crystal'/);
  const nodes=[],backend={createNode(spec){const n={spec};nodes.push(n);return n;},updateNode(n,t){n.t={...t};},destroyNode(n){n.t=null;}};
  const rt=Runtime.create({core:Core,resolver:{resolve:id=>id},fxBackend:backend,zoneBackend:backend,ctx:{playerPos:()=>({x:0,y:0}),posOf:()=>({x:90,y:70})}});rt.registerPresets([burst]);
  assert.equal(rt.tryPlay({fxKind:'burst',variant:'ice-blast',area:{x:90,y:70,r:60},vfx:{attack:burst.id}}),true);
- rt.update(.14);const n=nodes.find(n=>n.spec.assetUrl==='codex-authored/icearrow/icicle.png'&&n.t?.visible);assert.ok(n);const initial={...n.t};
- rt.update(.48);assert.equal(n.t.scaleX,initial.scaleX);assert.equal(n.t.scaleY,initial.scaleY);assert.equal(n.t.alpha,initial.alpha);
- rt.update(.2);assert.ok(n.t.alpha<initial.alpha,'only fades after hold');rt.update(1);assert.ok(!nodes.some(n=>n.t?.visible),'all burst nodes are reclaimed');rt.destroy();
+ /* 停留時段讀 Preset 曲線（使用者 e2e002d7 改為壽命 0.5 秒、12%～62% 停留）：取所有冰錐共同的平台區間。 */
+ const crystals=burst.layers.filter(l=>l.assetId==='codex-authored/icearrow/icicle.png'),d=crystals[0].duration;
+ const plateau=(curve,edge)=>curve.filter(k=>k[1]===1).map(k=>k[0])[edge==='start'?0:curve.filter(k=>k[1]===1).length-1];
+ const holdStart=Math.max(...crystals.map(l=>(l.delay||0)+d*Math.max(plateau(l.scaleXOverLife,'start'),plateau(l.scaleYOverLife,'start'),plateau(l.alphaOverLife,'start'))));
+ const holdEnd=Math.min(...crystals.map(l=>(l.delay||0)+d*Math.min(plateau(l.scaleXOverLife,'end'),plateau(l.scaleYOverLife,'end'),plateau(l.alphaOverLife,'end'))));
+ assert.ok(crystals.every(l=>l.duration===d)&&holdEnd-holdStart>.15,'冰錐要有明顯的停留時段');
+ const t1=holdStart+.01,t2=holdEnd-.01;
+ rt.update(t1);const n=nodes.find(n=>n.spec.assetUrl==='codex-authored/icearrow/icicle.png'&&n.t?.visible);assert.ok(n);const initial={...n.t};
+ rt.update(t2-t1);assert.equal(n.t.scaleX,initial.scaleX);assert.equal(n.t.scaleY,initial.scaleY);assert.equal(n.t.alpha,initial.alpha);
+ rt.update(.06);assert.ok(n.t.alpha<initial.alpha,'only fades after hold');rt.update(1);assert.ok(!nodes.some(n=>n.t?.visible),'all burst nodes are reclaimed');rt.destroy();
 });
