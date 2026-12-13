@@ -435,9 +435,65 @@
     '普通': 'common', '普通裝備': 'common', 'common': 'common'
   };
 
+  function isInvasionPrompt(text) {
+    return /魔[軍军](?:入侵|[傳传]送[門门])|(?:黑紫|紫|[紅红])色?(?:[傳传]送)?[門门]/.test(String(text || ''));
+  }
+
+  function parseInvasionEffects(text) {
+    if (/^(?:無|不要|不加|不帶)(?:任何)?(?:減益|詞綴)?$/.test(text)) return 'none';
+    var effects = typeof DEMON_REALM_CONFIG !== 'undefined' ? DEMON_REALM_CONFIG.effects : {};
+    var knownIds = Object.keys(effects);
+    var ids = text.split(/[、,+]|[與和及]/).map(function (value) {
+      var id = value.toLowerCase();
+      if (/^(?:field|hazard|enemy|stats|player|special)-\d{2}$/.test(id)) {
+        return !knownIds.length || Object.hasOwn(effects, id) ? id : null;
+      }
+      return knownIds.find(function (key) { return effects[key].name === value; });
+    });
+    return ids.every(Boolean) && new Set(ids).size === ids.length ? ids.join(',') : null;
+  }
+
+  function parseFastInvasion(raw) {
+    var glyphs = {
+      军:'軍', 传:'傳', 门:'門', 现:'現', 状:'狀', 态:'態', 红:'紅', 随:'隨', 机:'機', 词:'詞', 缀:'綴',
+      开:'開', 进:'進', 击:'擊', 战:'戰', 认:'認', 领:'領', 奖:'獎', 励:'勵', 时:'時', 产:'產', 败:'敗',
+      询:'詢', 显:'顯', 请:'請', 减:'減', 设:'設', 图:'圖', 点:'點', 这:'這', 当:'當', 结:'結', 让:'讓'
+    };
+    var converted = String(raw).normalize('NFKC').replace(/[\u4e00-\u9fff]/g, function (c) { return glyphs[c] || c; });
+    var text = normalizeFastClause(converted).replace(/\s+/g, '').replace(/^再/, '');
+    var target = '(?:魔軍入侵(?:的?傳送門|門|挑戰)?|魔軍傳送門|(?:黑紫|紫|紅)色?(?:傳送門|門))';
+    var colors = { 黑紫: 'blackpurple', 紫: 'purple', 紅: 'red', 隨機: 'random' };
+    var realms = { 人界: 'human', 神界: 'god' };
+    var query = new RegExp('^(?:(?:查詢|查看|顯示|看看|看一下)(?:現在|目前|當前)?' + target +
+      '(?:的?(?:狀態|進度|減益|詞綴|位置|冷卻))?|(?:有沒有|有無|是否有)' + target + '|(?:現在|目前|當前)?' + target +
+      '(?:的?(?:狀態|進度|減益|詞綴|冷卻|在哪(?:裡|兒)?|第?幾波|還剩幾秒|還要多久刷新)))\\??$');
+    if (query.test(text)) return 'invasion status';
+
+    var chosen = text.match(/^(.*?)(?:[,、]?(?:並)?)(?:指定|設定|固定)(?:減益|詞綴)(?:為|是|:)?(.+)$/);
+    var spawnText = chosen ? chosen[1] : text;
+    var spawn = spawnText.match(/^(?:在(人界|神界)(?:地圖)?上?)?(?:(?:生成|刷出|刷新|刷|召喚|建立|產生)(?:一(?:扇|個|座|道))?|開(?:啟)?一(?:扇|個|座|道))(?:魔軍(?:入侵的?)?)?(?:(黑紫|紫|紅|隨機)色?)?(?:魔軍(?:入侵的?)?)?(?:傳送門|門)(?:在(人界|神界))?$/);
+    if (spawn) {
+      if (spawn[1] && spawn[3] && spawn[1] !== spawn[3]) return null;
+      var ids = chosen ? parseInvasionEffects(chosen[2]) : null;
+      if (chosen && !ids) return null;
+      return 'invasion spawn ' + (colors[spawn[2]] || 'random') + ' ' + (realms[spawn[1] || spawn[3]] || 'current') + (ids ? ' ' + ids : '');
+    }
+    if (chosen) return null;
+    var enter = text.match(/^(?:進入|進|開始|挑戰)(?:魔軍入侵(?:挑戰|傳送門|門)?|魔軍傳送門|(黑紫|紫|紅)色?(?:傳送門|門))$/);
+    if (enter) return 'invasion start' + (enter[1] ? ' ' + colors[enter[1]] : '');
+    if (/^(?:清空|清掉|清除|擊殺)魔軍入侵(?:的)?(?:(?:當前|目前|這一?|本)(?:波|波次)(?:的?(?:所有|全部)?敵人)?|(?:所有|全部)敵人)$/.test(text) ||
+        /^魔軍入侵(?:清空|清掉|清除)(?:當前|目前|這一?|本)(?:波|波次)$/.test(text)) return 'invasion clear_wave';
+    if (/^(?:放棄|退出)魔軍入侵(?:挑戰)?$/.test(text)) return 'invasion finish death';
+    var finish = text.match(/^(?:讓|把|將)?魔軍入侵(?:挑戰)?(?:直接|立即)?(?:設為|判定為|以)?(戰敗|失敗|超時|逾時)(?:結束|結算)?$/);
+    if (finish) return 'invasion finish ' + (/時$/.test(finish[1]) ? 'timeout' : 'death');
+    if (/^(?:(?:確認|領取|領)魔軍入侵(?:的)?(?:結算|獎勵)|魔軍入侵確認結算)$/.test(text)) return 'invasion confirm';
+    return null;
+  }
+
   function parseSingleFastClause(rawClause) {
     var s = normalizeFastClause(rawClause);
     if (!s) return null;
+    if (isInvasionPrompt(s)) return parseFastInvasion(s);
     var modification = parseFastEquipMod(s);
     if (modification) return modification;
     // 任務操作完整匹配：重置領取進度，不清除養成統計或發放獎勵。
@@ -620,6 +676,11 @@
     if (!userPrompt) return null;
     var trimmed = normalizeFastClause(userPrompt);
     if (!trimmed) return null;
+    var invasionPrompt = isInvasionPrompt(trimmed);
+    if (invasionPrompt) {
+      var invasion = parseFastInvasion(trimmed);
+      if (invasion) return [invasion];
+    }
     if (allowsAffixOverflow(userPrompt)) {
       trimmed = trimmed.replace(/(?:且|並且|並)?\s*(?:[（(]\s*)?(?:允許)?突破詞條(?:數量)?上限(?:\s*[）)])?/g, '').trim();
     }
@@ -628,7 +689,9 @@
     if (resources) return resources;
 
     // 將白話文句按分隔符分割成子句
-    var parts = trimmed.split(/(?:[，,、;；\n。]+|然後|並且|而且|再把|再加|接著)/);
+    var parts = invasionPrompt
+      ? trimmed.split(/(?:[;；\n。]+|[，,]?(?:然[後后]|接[著着]|並且|再(?=進|开始|開始))|[，,](?=\s*(?:請|请|幫我|帮我|再)?\s*(?:生成|刷出|刷新|進入|进入|開始|开始|確認|确认|查看|領取|领取|清掉)))/)
+      : trimmed.split(/(?:[，,、;；\n。]+|然後|並且|而且|再把|再加|接著)/);
     var clauses = parts.map(function (p) { return p.trim(); }).filter(Boolean);
     if (!clauses.length) return null;
 
@@ -659,6 +722,9 @@
     var fastResult = parseFastPath(userPrompt);
     if (fastResult && fastResult.length) {
       return Promise.resolve(fastResult);
+    }
+    if (isInvasionPrompt(userPrompt)) {
+      return Promise.reject(new Error('無法辨識魔軍入侵指令。請試用「查看魔軍入侵狀態」或「在人界生成紫門」。'));
     }
     var cachedResult = getCachedNaturalCommand(userPrompt);
     if (cachedResult) return Promise.resolve(cachedResult);
@@ -1003,6 +1069,7 @@
     maskKey: maskKey,
     testApiKey: testApiKey,
     parseFastPath: parseFastPath,
+    isInvasionPrompt: isInvasionPrompt,
     parseNaturalCommand: parseNaturalCommand,
     cancelNaturalCommand: cancelNaturalCommand,
     getCachedNaturalCommand: getCachedNaturalCommand,

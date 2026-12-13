@@ -75,6 +75,27 @@ function demonRealmRollEffects(difficulty, random) {
     return result;
 }
 
+function demonRealmPortalPoints(realm) {
+    var godUnlocked = ZONE_LIST.some(function (key) { return ZONES[key].realm === 'god' && isZoneUnlocked(key); });
+    return DEMON_REALM_CONFIG.rules.portalLocations.filter(function (point) {
+        return (!realm || point[0] === realm) && (point[0] === 'human' || godUnlocked);
+    });
+}
+
+function demonRealmSpawnPortal(state, point, color, effects) {
+    var difficulties = DEMON_REALM_CONFIG.difficulties;
+    if (!color) {
+        var colors = Object.keys(difficulties);
+        color = demonRealmWeighted(colors, colors.map(function (key) { return difficulties[key].weight; }), Math.random);
+    }
+    state.serial = (Number(state.serial) || 0) + 1;
+    state.portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
+        effects: effects || demonRealmRollEffects(color, Math.random) };
+    if (typeof saveGame === 'function') saveGame();
+    UI.dirty.battle = true;
+    return state.portal;
+}
+
 function demonRealmPortalTick() {
     var cfg = DEMON_REALM_CONFIG;
     if (!cfg.rules.enabled || !G || !G.stage || !isZoneUnlocked(ZONE_LIST[0])) return;
@@ -90,20 +111,10 @@ function demonRealmPortalTick() {
     }
     DEMON_REALM_ENTRY_BLOCK = null;
     if (state.result || demonRealmRun() || G.tower.active || Date.now() < state.nextPortalAt) return;
-    var candidates = cfg.rules.portalLocations.filter(function (point) {
-        return point[0] === 'human' || ZONE_LIST.some(function (key) {
-            return ZONES[key].realm === point[0] && isZoneUnlocked(key);
-        });
-    });
+    var candidates = demonRealmPortalPoints();
     if (!candidates.length) return;
     var point = candidates[Math.floor(Math.random() * candidates.length)];
-    var colors = Object.keys(cfg.difficulties);
-    var color = demonRealmWeighted(colors, colors.map(function (key) { return cfg.difficulties[key].weight; }), Math.random);
-    state.serial = (Number(state.serial) || 0) + 1;
-    state.portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
-        effects: demonRealmRollEffects(color, Math.random) };
-    if (typeof saveGame === 'function') saveGame();
-    UI.dirty.battle = true;
+    demonRealmSpawnPortal(state, point);
 }
 
 function demonRealmActive() {

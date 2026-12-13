@@ -30,9 +30,9 @@ importScripts(
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
    它自己會擋非本機 hostname；Worker 的 location 是本檔的 URL，判定結果與主執行緒一致。 */
-importScripts('../gm_exec.js?v=20261212-forge-quality-history-v1');
+importScripts('../gm_exec.js?v=20261213-invasion-gm-v1');
 var _demonDataVersion = ((typeof self !== 'undefined' && self.location && /[?&]dv=(\w+)/.exec(self.location.search || '')) || [])[1] || '0';
-importScripts('../demon-realm-data.js?v=' + _demonDataVersion, '../demon-realm.js?v=4', '../demon-realm-effects.js?v=1');
+importScripts('../demon-realm-data.js?v=' + _demonDataVersion, '../demon-realm.js?v=5', '../demon-realm-effects.js?v=1');
 
 /* ---- 決定論測試模式（只在本機、只在網址帶 ?seed=N 時啟用）----
    存在的唯一理由：讓瀏覽器實機跑出來的結果，能和 headless 模擬器
@@ -1780,7 +1780,8 @@ function runCommand(name, args, forWire) {
     return { ok: false, error: STR(164) };
   }
   if (typeof demonRealmActive === 'function' && demonRealmActive() &&
-      (bossFightBlocksCommand(name) || /^(stage\.|tower\.|gm\.|player\.(reincarnate|rebirth))/.test(name))) {
+      (bossFightBlocksCommand(name) || /^(stage\.|tower\.|player\.(reincarnate|rebirth))/.test(name) ||
+        (name === 'gm.exec' && !/^\s*invasion(?:\s|$)/i.test(args.line)))) {
     return { ok: false, error: STR(2685) };
   }
   if (COMMAND_IMPL[name]) {

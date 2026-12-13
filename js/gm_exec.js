@@ -1475,6 +1475,106 @@
     return { ok: true, message: '【' + g.name + '】全階層已升至滿級（Lv.' + maxLv + '）' };
   }
 
+  function gmInvasionColor(value) {
+    var key = String(value || '').toLowerCase();
+    return key === 'blackpurple' ? 'blackPurple' : key;
+  }
+
+  function gmInvasionEffectsText(ids) {
+    return ids.map(function (id) {
+      var effect = DEMON_REALM_CONFIG.effects[id];
+      return effect ? effect.name + ' (' + id + ')' : id;
+    }).join('、') || '無';
+  }
+
+  function gmInvasionPortalText(portal) {
+    var realm = portal.realm === 'god' ? '神界' : '人界';
+    return realm + ' ' + DEMON_REALM_CONFIG.difficulties[portal.difficulty].name + ' #' + portal.id +
+      '（' + portal.x + '%, ' + portal.y + '%）｜減益：' + gmInvasionEffectsText(portal.effects || []);
+  }
+
+  function gmSpawnInvasionPortal(args) {
+    var config = DEMON_REALM_CONFIG;
+    var color = gmInvasionColor(args[0] || 'random');
+    var realm = String(args[1] || 'current').toLowerCase();
+    if (args.length > 3 || (color !== 'random' && !Object.hasOwn(config.difficulties, color)) ||
+        !['current', 'human', 'god'].includes(realm)) {
+      return { ok: false, message: '格式：invasion spawn [red|purple|blackpurple|random] [human|god|current] [減益ID,減益ID|none]' };
+    }
+    var effects = args[2] && args[2].toLowerCase() !== 'none' ? args[2].toLowerCase().split(',') : [];
+    if (effects.some(function (id) { return !Object.hasOwn(config.effects, id); }) || new Set(effects).size !== effects.length) {
+      return { ok: false, message: '減益 ID 不存在或重複，請使用 demon_realm_effect 表的識別碼，以逗號分隔。' };
+    }
+    if (!config.rules.enabled || !G.stage || !isZoneUnlocked(ZONE_LIST[0])) {
+      return { ok: false, message: '魔軍入侵或世界地圖尚未開放。' };
+    }
+    if (G.tower.active || demonRealmActive()) return { ok: false, message: '請先結束目前的挑戰並確認結算。' };
+    if (realm === 'current') realm = ZONES[G.stage.zone].realm;
+    var points = demonRealmPortalPoints(realm);
+    if (!points.length) return { ok: false, message: '該界尚未開放，或沒有配置傳送門候選點。' };
+    var state = demonRealmState();
+    var point = points[Math.floor(Math.random() * points.length)];
+    var portal = demonRealmSpawnPortal(state, point, color === 'random' ? null : color, args[2] ? effects : null);
+    return { ok: true, message: '已刷新魔軍入侵傳送門：' + gmInvasionPortalText(portal) };
+  }
+
+  function gmInvasion(args) {
+    var usage = '格式：invasion status｜spawn [門色] [世界] [減益]｜start [門色]｜clear_wave｜finish death|timeout｜confirm';
+    if (typeof demonRealmView !== 'function' || typeof FIELD === 'undefined') return { ok: false, message: '魔軍入侵 Worker 尚未載入。' };
+    var action = String(args.shift() || 'status').toLowerCase();
+    if (action === 'spawn') return gmSpawnInvasionPortal(args);
+
+    var view = demonRealmView() || {};
+    var portal = view.portal;
+    var result = view.result;
+    if (action === 'status' && !args.length) {
+      if (result) {
+        var outcome = { win: '通關', death: '戰敗', timeout: '超時' };
+        return { ok: true, message: '待結算：' + outcome[result.reason] + '，完成 ' + result.waves + '/' + result.waveCount +
+          ' 波，金幣 ' + result.gold + '、經驗 ' + result.xp + '。' };
+      }
+      if (view.active) {
+        var active = view.active;
+        return { ok: true, message: '入侵進行中：第 ' + active.wave + '/' + active.waveCount + ' 波，剩餘 ' +
+          Math.ceil(active.timeLeft) + ' 秒｜減益：' + gmInvasionEffectsText(active.effects) };
+      }
+      if (portal) return { ok: true, message: gmInvasionPortalText(portal) + (view.entryBlock ? '｜' + view.entryBlock : '') };
+      var nextPortalAt = (G.demonRealm && G.demonRealm.nextPortalAt) || 0;
+      var seconds = Math.max(0, Math.ceil((nextPortalAt - Date.now()) / 1000));
+      return { ok: true, message: seconds ? '目前沒有傳送門，剩餘 ' + seconds + ' 秒刷新。' : '目前沒有傳送門。' };
+    }
+    if (action === 'start' && args.length <= 1) {
+      var expected = gmInvasionColor(args[0]);
+      if (expected && !Object.hasOwn(DEMON_REALM_CONFIG.difficulties, expected)) return { ok: false, message: usage };
+      if (!portal) return { ok: false, message: '目前沒有可進入的魔軍傳送門。' };
+      if (expected && portal.difficulty !== expected) return { ok: false, message: '現有傳送門的顏色與指定門色不符。' };
+      var startError = demonRealmStart(portal.id);
+      return startError ? { ok: false, message: startError } : { ok: true, message: '已進入魔軍入侵。', invasionStarted: true };
+    }
+    if (action === 'confirm' && !args.length) {
+      if (!result) return { ok: false, message: '目前沒有待確認的魔軍入侵結算。' };
+      var confirmError = demonRealmConfirm(result.id);
+      return confirmError ? { ok: false, message: confirmError } : { ok: true, message: '已確認魔軍入侵結算。' };
+    }
+
+    var reason = String(args[0] || '').toLowerCase();
+    var clearWave = action === 'clear_wave' && !args.length;
+    var finish = action === 'finish' && args.length === 1 && ['death', 'timeout'].includes(reason);
+    if (!clearWave && !finish) return { ok: false, message: usage };
+    var run = demonRealmRun();
+    if (!run || run.stopped) return { ok: false, message: '目前沒有進行中的魔軍入侵。' };
+    if (finish) {
+      demonRealmFinish(run, reason);
+      return { ok: true, message: '已結束魔軍入侵，請確認結算。' };
+    }
+    var enemies = liveFieldEnemies();
+    if (!enemies.length) return { ok: false, message: '目前場上沒有入侵敵人。' };
+    enemies.forEach(function (enemy) { enemy.hp = 0; });
+    onFieldDeaths();
+    UI.dirty.battle = true;
+    return { ok: true, message: '已對場上 ' + enemies.length + ' 隻入侵敵人執行擊殺判定。' };
+  }
+
   function executeGMCommand(raw, selOverride) {
     if (!isGMHost()) return { ok: false, message: 'GM 指令僅能在本機開發環境使用。' };
     var text = String(raw || '').trim();
@@ -1499,6 +1599,8 @@
     var args = text.split(/\s+/);
     var command = args.shift().toLowerCase();
     var amount, level, rarity, count, type, key, result, slot, node;
+
+    if (command === 'invasion') return gmInvasion(args);
 
     if (command === 'skill2max' || command === 'skillmax' || command === 'skills2max') {
       return gmMaxSkill2(args[0]);

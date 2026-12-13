@@ -157,6 +157,74 @@ test('the portal advertises the revival wait and only consumes the entry after t
     assert.equal(c.demonRealmRun(), run);
 });
 
+test('localhost GM can inspect, refresh, enter, clear a wave, finish, and confirm an invasion through the Worker', () => {
+    const { context: c } = game();
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    const has = (line, expected) => assert.match(gm(line).message, expected);
+    has('invasion status', /目前沒有傳送門/);
+    assert.equal(gm('invasion spawn purple god').ok, false);
+    assert.equal(gm('invasion spawn purple human field-99').ok, false);
+    assert.equal(gm('invasion spawn purple human field-01,field-01').ok, false);
+    assert.equal(c.G.demonRealm, undefined);
+    assert.equal(gm('invasion spawn red human none').ok, true);
+    const first = c.demonRealmView().portal;
+    assert.equal(first.difficulty, 'red');
+    assert.equal(first.effects.length, 0);
+
+    c.G.demonRealm.nextPortalAt = Date.now() + 600000;
+    assert.equal(gm('invasion spawn purple human field-01,stats-01').ok, true);
+    const portal = c.demonRealmView().portal;
+    assert.notEqual(portal.id, first.id);
+    assert.equal(portal.difficulty, 'purple');
+    assert.deepEqual(Array.from(portal.effects), ['field-01', 'stats-01']);
+    assert.ok(c.DEMON_REALM_CONFIG.rules.portalLocations.some(point =>
+        point[0] === 'human' && point[1] === portal.x && point[2] === portal.y));
+    has('invasion status', /人界.*紫色傳送門.*大地崩壞.*field-01/);
+    assert.equal(gm('invasion start red').ok, false);
+    c.FIELD.riseCd = 1;
+    has('invasion start purple', /還有1秒復活/);
+    assert.equal(c.demonRealmView().portal.id, portal.id);
+    c.FIELD.riseCd = 0;
+    assert.equal(gm('invasion start purple').invasionStarted, true);
+    const previousField = c.demonRealmRun().field;
+    assert.equal(c.runCommand('gm.exec', { line: 'gold 100' }, true).ok, false);
+    assert.equal(gm('invasion spawn red human none').ok, false);
+
+    c.fieldTick(0.1);
+    has('invasion status', /1\/30 波/);
+    const count = c.liveFieldEnemies().length;
+    assert.ok(count > 0);
+    has('invasion clear_wave', new RegExp(String(count)));
+    assert.equal(c.liveFieldEnemies().length, 0);
+    c.fieldTick(0.1);
+    assert.equal(c.demonRealmView().active.wave, 2);
+    assert.equal(gm('invasion finish win').ok, false);
+    assert.equal(gm('invasion finish timeout').ok, true);
+    const result = c.demonRealmView().result;
+    assert.equal(result.reason, 'timeout');
+    assert.equal(result.waves, 1);
+    has('invasion status', /待結算：超時，完成 1\/30 波/);
+    const before = c.G.player.gold;
+    assert.equal(gm('invasion confirm').ok, true);
+    assert.equal(c.G.player.gold, before + result.gold);
+    assert.equal(c.FIELD, previousField);
+    assert.equal(gm('invasion confirm').ok, false);
+    assert.equal(c.G.player.gold, before + result.gold);
+});
+
+test('invasion GM remains localhost-only and can end a test as a failure', () => {
+    const { context: c } = game();
+    const gm = line => c.runCommand('gm.exec', { line }, true).result;
+    c.location.hostname = 'game.example.com';
+    assert.equal(gm('invasion spawn blackpurple human none').ok, false);
+    assert.equal(c.G.demonRealm, undefined);
+    c.location.hostname = 'localhost';
+    assert.equal(gm('invasion spawn blackpurple human none').ok, true);
+    assert.equal(gm('invasion start blackpurple').ok, true);
+    assert.equal(gm('invasion finish death').ok, true);
+    assert.equal(c.demonRealmView().result.reason, 'death');
+});
+
 test('the authoritative Worker spawns four directions, does not advance field progress, and rewards only once', () => {
     const { context: c } = game();
     c.G.stage.best = 30;
