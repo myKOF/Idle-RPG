@@ -85,7 +85,8 @@ test('點擊排序後首張遺物卡購買原庫存遺物，沒有誤買原本�
   vm.runInContext(source.slice(source.indexOf('function uiCommandResultError('),source.indexOf('function requestUiPanels('))+
     source.slice(source.indexOf('function sendGemUiCommand('),source.indexOf('function runTalentUiAction(')),ctx);
   vm.runInContext('function clickMerchant(e) { '+source.slice(source.indexOf('// 寶石商店：單顆購買'),source.indexOf('// 符文鑲嵌（符文鑲嵌頁'))+' }',ctx);
-  ctx.MERCHANT_CATEGORY_TABLE[0]=[['gem',5],['equipment',3],['rune',2],['relic',1]];
+  /* 遺物 2026-11-29 起不佔保底格、只照類別權重抽：權重拉高才保證這批一定有遺物（寶石／裝備／符文仍各有保底格） */
+  ctx.MERCHANT_CATEGORY_TABLE[0]=[['gem',5],['equipment',3],['rune',2],['relic',1000]];
   ctx.MERCHANT_RELIC_TIER_TABLE[0]=[[1,1]];
   ctx.addMerchantInvitations(1);assert.equal(engine.cmd('merchant.open').result,null);
   const items=ctx.gemShop().items,g=engine.state();g.player.gold=1e12;
@@ -174,7 +175,8 @@ test('商人入口提示底部顯示黃色目前邀請券數量，零張／耗�
     UI:{tooltipAnchor:anchor},viewState:()=>({towerActive:active}),
     document:{documentElement:{contains:()=>true}},setHtmlIfChanged:(node,html)=>{node.innerHTML=html;}});
   const body=name=>{const start=source.indexOf('function '+name+'(');return source.slice(start,source.indexOf('\n}',start)+2);};
-  vm.runInContext(['updateMerchantEntry','statTooltipHTML','getAnchorRemainText','refreshOpenStatTooltip','refreshOpenResourceTooltip'].map(body).join('\n'),ctx);
+  // getAnchorRemainText 後來改經 uiBuffBadgeRemain／uiCountdownRemain 算剩餘時間（buff 徽章用），一併取正式函式
+  vm.runInContext(['updateMerchantEntry','statTooltipHTML','uiCountdownRemain','uiBuffBadgeRemain','getAnchorRemainText','refreshOpenStatTooltip','refreshOpenResourceTooltip'].map(body).join('\n'),ctx);
   for(const [tickets,towerActive]of [[12345,false],[12344,false],[0,false],[5,true]]){
     active=towerActive;
     ctx.updateMerchantEntry({consumables:{mystery_invitation:tickets}});
@@ -244,13 +246,15 @@ test('饋贈以指定說明及金幣完整數字提示，等級變動更新費�
   const button = nodes['shop-upgrade'];
   assert.equal(button.textContent, '饋贈');
   assert.equal(button.attrs['data-tt-title'], '饋贈');
-  assert.equal(button.attrs['data-tt-desc'], ctx.STR(2573, ctx.merchantGoldPriceHTML(1000055, true)));
+  // 費用公式由參數表決定（2026-12-10 調整過），期望值讀正式公式
+  const cost = (lv) => ctx.fmtFull(ctx.gemShopUpgradeCost(lv));   // 顯示格式同正式 merchantGoldPriceHTML
+  assert.equal(button.attrs['data-tt-desc'], ctx.STR(2573, ctx.merchantGoldPriceHTML(ctx.gemShopUpgradeCost(1), true)));
   assert.match(button.attrs['data-tt-desc'], /^贈與<img .*博取商人的好感，由此提升商店等級$/);
   assert.match(button.attrs['data-tt-desc'], /<img src="images\/icon_gold.png"/);
-  assert.match(button.attrs['data-tt-desc'], />1,000,055<\/span>/);
+  assert.ok(button.attrs['data-tt-desc'].includes('>' + cost(1) + '</span>'));
   assert.match(button.attrs['data-tt-desc'], /<\/span><br>博取商人的好感/);
   render([], 1e12, 1, 2);
-  assert.match(button.attrs['data-tt-desc'], />1,000,302<\/span>/);
+  assert.ok(button.attrs['data-tt-desc'].includes('>' + cost(2) + '</span>'));
   render([], 1e12, 1, ctx.GEM_SHOP_MAX_LEVEL);
   assert.equal(button.textContent, ctx.STR(2504));
   assert.equal(button.attrs['data-tt-desc'], ctx.STR(2504));
@@ -272,7 +276,7 @@ test('商人倒計時以投影截止時間顯示，包含整分鐘與到期邊�
   now+=2;ctx.renderMerchantCountdown(merchant);assert.equal(node.textContent,ctx.STR(2571,'00:00'));
 });
 
-test('點擊商品收到正式滿包拒絕時在原按鈕上浮提示，不扣款；空出位置可正常購買', async () => {
+test('背包滿仍可購買商人裝備（入熔爐）且不浮字；等待回覆不重送，缺金走一般錯誤回報', async () => {
   const { engine, ctx } = renderer();
   const source=fs.readFileSync(path.join(root,'js/ui.js'),'utf8');
   vm.runInContext(source.slice(source.indexOf('function uiCommandResultError('),source.indexOf('function requestUiPanels('))+
@@ -290,17 +294,18 @@ test('點擊商品收到正式滿包拒絕時在原按鈕上浮提示，不扣�
     return Promise.resolve(engine.cmd(name,args).result);
   };
   const click=async()=>{ctx.clickMerchant({target:{closest:()=>button}});await new Promise(setImmediate);};
-  const gold=g.player.gold;await click();
-  assert.equal(failures[0],ctx.STR(2442));assert.equal(floats.length,1);assert.equal(floats[0].target,button);
-  assert.equal(floats[0].text,'背包已滿');assert.equal(hidden,1);assert.equal(g.player.gold,gold);assert.equal(items[index].sold,false);
+  /* 2026-12-08（0cca226b）起商人裝備比照掉落進熔爐，背包滿不再擋購買；
+     STR(2442) 按鈕浮字的分流另由下一條測試直接驗 showMerchantPurchaseError。 */
+  const gold=g.player.gold;
   ctx.isUiCommandPending=key=>key==='node:gem-shop';await click();
-  assert.equal(failures.length,1);assert.equal(floats.length,1);
+  assert.equal(items[index].sold,false,'等待回覆時不重送');assert.equal(g.player.gold,gold);
   ctx.isUiCommandPending=()=>false;
-  g.inventory.pop();await click();
-  assert.equal(floats.length,1);assert.equal(items[index].sold,true);assert.equal(g.inventory.length,cap);
+  await click();
+  assert.equal(failures.length,0);assert.equal(floats.length,0);assert.equal(hidden,0);
+  assert.equal(items[index].sold,true,'背包滿仍可購買裝備');assert.equal(g.inventory.length,cap,'裝備不進背包');
   assert.equal(g.player.gold,gold-ctx.merchantItemPrice(items[index]));
-  items[index].sold=false;g.inventory=[];g.player.gold=0;await click();
-  assert.equal(floats.length,1);assert.equal(failures.length,2);assert.notEqual(failures[1],ctx.STR(2442));
+  items[index].sold=false;g.player.gold=0;await click();
+  assert.equal(failures.length,1);assert.notEqual(failures[0],ctx.STR(2442));assert.equal(floats.length,0,'一般錯誤不在按鈕浮字');
 });
 
 test('滿包回覆晚到且按鈕已隱藏或移除時不在其他頁浮字，連線錯誤仍正常回報', async () => {
