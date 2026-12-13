@@ -74,29 +74,30 @@ test('legacy save loading backfills affixes and sockets for two-handed weapons a
   const migrated = c.migrateSave(rawSave);
 
   // Mythic (rarity 6) base affixes = 6, 2H bonus = +1 -> 7 affixes target
-  // Mythic (rarity 6) base sockets = 5, 2H mult = floor(5 * 1.75) = 8 sockets target
+  // 雙手鑲孔目標 = floor(神話鑲孔 × 1.75)；神話鑲孔由使用者平衡（2026-12：5 → 2），補孔只加不減
+  const T = Math.floor(c.RARITIES[6].sockets * c.TWO_HAND_SOCKET_MULT), holes = (had) => Math.max(had, T);
   const eqWpn = migrated.equipment.weapon;
   assert.equal(eqWpn.weaponType, 'greatsword2h');
   assert.equal(eqWpn.affixes.length, 7);
-  assert.equal(eqWpn.sockets.length, 8);
+  assert.equal(eqWpn.sockets.length, holes(5));
 
   // Check all 3 equipment sets
   assert.equal(migrated.equipmentSets[0].weapon.affixes.length, 7);
-  assert.equal(migrated.equipmentSets[0].weapon.sockets.length, 8);
+  assert.equal(migrated.equipmentSets[0].weapon.sockets.length, holes(5));
   assert.equal(migrated.equipmentSets[1].weapon.affixes.length, 7);
-  assert.equal(migrated.equipmentSets[1].weapon.sockets.length, 8);
+  assert.equal(migrated.equipmentSets[1].weapon.sockets.length, holes(2));
   assert.equal(migrated.equipmentSets[2].weapon.affixes.length, 7);
-  assert.equal(migrated.equipmentSets[2].weapon.sockets.length, 8);
+  assert.equal(migrated.equipmentSets[2].weapon.sockets.length, holes(5));
 
   // Check inventory item
   assert.equal(migrated.inventory[0].affixes.length, 7);
-  assert.equal(migrated.inventory[0].sockets.length, 8);
+  assert.equal(migrated.inventory[0].sockets.length, holes(5));
 
   // Check newForge queues
   assert.equal(migrated.newForge.queue[0].affixes.length, 7);
-  assert.equal(migrated.newForge.queue[0].sockets.length, 8);
+  assert.equal(migrated.newForge.queue[0].sockets.length, holes(3));
   assert.equal(migrated.newForge.furnaces[0].queue[0].affixes.length, 7);
-  assert.equal(migrated.newForge.furnaces[0].queue[0].sockets.length, 8);
+  assert.equal(migrated.newForge.furnaces[0].queue[0].sockets.length, holes(5));
 
   // Verify mythic two-handed weapon enchant capacity allows a 3rd enchant
   assert.equal(c.enchantCapFor(eqWpn), 3);
@@ -136,9 +137,10 @@ test('two-handed weapon save migration is idempotent on repeated loads', () => {
   const keys2 = load2.equipment.weapon.affixes.map(a => a.key);
 
   assert.equal(affCount1, 7);
-  assert.equal(sockCount1, 8);
+  const T = Math.max(1, Math.floor(c.RARITIES[6].sockets * c.TWO_HAND_SOCKET_MULT));   // 原有 1 孔，只加不減
+  assert.equal(sockCount1, T);
   assert.equal(affCount2, 7);
-  assert.equal(sockCount2, 8);
+  assert.equal(sockCount2, T);
   assert.deepEqual(keys1, keys2);
 });
 
