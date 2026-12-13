@@ -44,26 +44,30 @@ function setup(lv = 10) {
 const bleed = e => e.dots.find(d => d.sid === 'sgIronBleed');
 const jump = e => bleed(e).dps * bleed(e).interval;
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
+/* 鐵血之舞倍率讀 Skills2 表（使用者會調整；曾為自身 100+10×Lv%、敵方 50+5×Lv%）。
+   OWN＝物攻 atk 時自身每跳；FOE＝敵人每跳＝自身 × 敵方比例。 */
+const T5 = JSON.parse(table.row('dualdance', 5)['效果參數(JSON)']);
+const PCT = lv => table.fx('dualdance', 5, 'pct', lv), EPCT = lv => table.fx('dualdance', 5, 'enemyPct', lv);
+const OWN = (lv, atk = 100) => atk * PCT(lv) / 100, FOE = (lv, atk = 100) => OWN(lv, atk) * EPCT(lv) / 100;
 
 test('鐵血：來源、升級步幅與滿級說明同步，備註算例不進入說明', () => {
   const { c } = setup();
-  assert.deepEqual(JSON.parse(table.row('dualdance', 5)['效果參數(JSON)']),
-    { pct: 100, pctPer: 10, enemyPct: 50, enemyPctPer: 5, sec: 3 });
-  assert.equal(c.sgVal(c.SKILLS2.dualdance.tiers[4].fx, 'pct', 10), 200);
-  assert.equal(c.sgVal(c.SKILLS2.dualdance.tiers[4].fx, 'enemyPct', 10), 100);
+  for (const [k, v] of Object.entries(T5)) assert.equal(c.SKILLS2.dualdance.tiers[4].fx[k], v, '表內 ' + k + ' 原樣進入 fx');
+  assert.equal(c.sgVal(c.SKILLS2.dualdance.tiers[4].fx, 'pct', 10), PCT(10));
+  assert.equal(c.sgVal(c.SKILLS2.dualdance.tiers[4].fx, 'enemyPct', 10), EPCT(10));
   assert.equal(c.describeSkill2Tier('dualdance', 4, 10),
-    '施放雙刀亂舞時使你流血：每 0.35 秒造成 200% 物理傷害並持續 3 秒，附近的敵人也會受到你 100% 的流血效果。');
-  assert.doesNotMatch(c.describeSkill2Tier('dualdance', 4, 10), /最大生命|200%\*|備註/);
+    `施放雙刀亂舞時使你流血：每 0.35 秒造成 ${PCT(10)}% 物理傷害並持續 ${T5.sec} 秒，附近的敵人也會受到你 ${EPCT(10)}% 的流血效果。`);
+  assert.doesNotMatch(c.describeSkill2Tier('dualdance', 4, 10), /最大生命|%\*|備註/);
   assert.equal(c.STATUS.sgIronBleed.dmgSource, 'skill');
   assert.equal(c.STATUS.sgIronBleed.dmg, 100);
   for (let lv = 1; lv < 10; lv++) {
     const fx = c.SKILLS2.dualdance.tiers[4].fx;
-    assert.equal(c.sgVal(fx, 'pct', lv + 1) - c.sgVal(fx, 'pct', lv), 10);
-    assert.equal(c.sgVal(fx, 'enemyPct', lv + 1) - c.sgVal(fx, 'enemyPct', lv), 5);
+    assert.ok(Math.abs(c.sgVal(fx, 'pct', lv + 1) - c.sgVal(fx, 'pct', lv) - T5.pctPer) < 1e-9);
+    assert.ok(Math.abs(c.sgVal(fx, 'enemyPct', lv + 1) - c.sgVal(fx, 'enemyPct', lv) - T5.enemyPctPer) < 1e-9);
   }
 });
 
-for (const [lv, own, foe] of [[1, 110, 60.5], [5, 150, 112.5], [10, 200, 200]]) {
+for (const [lv, own, foe] of [1, 5, 10].map(lv => [lv, OWN(lv), FOE(lv)])) {
   test(`鐵血Lv.${lv}：敵方比例乘自身物攻流血基準`, () => {
     const h = setup(lv), e = h.enemy(); h.cast([e]);
     close(jump(h.p), own); close(jump(e), foe);
@@ -83,10 +87,10 @@ test('鐵血：血量、魔攻、敵方防禦與BOSS最大生命減幅不改基�
   const normal = h.enemy(10000), boss = h.enemy(1e12); boss.isBoss = true;
   h.c.bossPctHpFactor = () => .001;
   h.cast([normal, boss]);
-  close(jump(normal), 200); close(jump(boss), 200);
+  close(jump(normal), FOE(10)); close(jump(boss), FOE(10));
   h.st.hp = 1e9; h.st.matk = 1; h.st.atk = 250;
   h.cast([normal, boss]);
-  close(jump(h.p), 500); close(jump(normal), 500); close(jump(boss), 500);
+  close(jump(h.p), OWN(10, 250)); close(jump(normal), FOE(10, 250)); close(jump(boss), FOE(10, 250));
 });
 
 test('鐵血：狂戰士減損與敵傷分別套用，減損至零仍可傷敵', () => {
@@ -94,27 +98,29 @@ test('鐵血：狂戰士減損與敵傷分別套用，減損至零仍可傷敵',
     const h = setup(), e = h.enemy();
     h.c.sgLegend = () => ({ danceIronAmp: { pct: 25, reducePct: cut } });
     h.cast([e]);
-    close(jump(h.p), cut === 25 ? 150 : 0);
-    close(jump(e), 250);
+    close(jump(h.p), OWN(10) * (1 - cut / 100));
+    close(jump(e), FOE(10) * 1.25);
   }
 });
 
-test('鐵血：正式施放入口在滿級套用雙方200%物理流血', () => {
+test('鐵血：正式施放入口在滿級套用雙方表定物理流血', () => {
   const h = setup(), e = h.enemy();
   h.levels.fill(10, 0, 4);
   assert.ok(h.c.castSkill2(h.p, [e], 'dualdance', 'mv-float'));
-  close(jump(h.p), 200); close(jump(e), 200);
+  close(jump(h.p), OWN(10)); close(jump(e), FOE(10));
   assert.ok(h.p.mp < 10000);
 });
 
 test('鐵血：範圍、未習得、重施刷新與自身直扣生命保留', () => {
   const h = setup(), near = h.enemy(10000, 30), far = h.enemy(10000, 200), dead = h.enemy(0);
+  /* 每跳防禦／抗性減免（343b058b）由 dot-mitigation.test.cjs 守；這裡只驗流血基值與直扣生命。 */
+  h.c.dotMitigationCtx = () => ({ ok: false });
   h.cast([near, far, dead]);
   assert.ok(bleed(near)); assert.equal(bleed(far), undefined); assert.equal(bleed(dead), undefined);
   h.c.GT = .34; h.c.tickStatuses(h.p, .34);
   assert.equal(h.p.hp, 10000);
   h.c.GT = .35; h.c.tickStatuses(h.p, .01);
-  close(h.p.hp, 9800); assert.equal(h.p.shield, 5000);
+  close(h.p.hp, 10000 - OWN(10)); assert.equal(h.p.shield, 5000);
   h.c.GT = 1; h.cast([near]);
   assert.equal(h.p.dots.length, 1); assert.equal(near.dots.length, 1);
   assert.equal(bleed(h.p).until, 4);
@@ -123,10 +129,12 @@ test('鐵血：範圍、未習得、重施刷新與自身直扣生命保留', ()
 });
 
 test('鐵血：正式DOT逐跳結算、到期移除、狀態特效與主體特效來源保持', () => {
-  const h = setup(), e = h.enemy(); h.cast([e]);
+  const h = setup(), e = h.enemy();
+  h.c.dotMitigationCtx = () => ({ ok: false });   /* 減免另由 dot-mitigation.test.cjs 守 */
+  h.cast([e]);
   assert.ok(h.events.length > 0);
   assert.ok(h.events.every(s => s.vfx.attack === table.vfx('dualdance', 1, '攻擊特效')));
-  h.c.GT = .35; h.c.tickStatuses(e, .35); close(e.hp, 9800);
+  h.c.GT = .35; h.c.tickStatuses(e, .35); close(e.hp, 10000 - FOE(10));
   const before = h.p.hp;
   h.c.GT = 3; h.c.tickStatuses(h.p, 0);
   assert.equal(h.p.dots.length, 0); assert.equal(h.p.hp, before);
@@ -146,9 +154,9 @@ test('鐵血：原生Worker載入同一配置並轉送施放視覺事件，狀�
     effects: {}, buffs: {}, dots: [], resist: {}, pos: { x: 30, y: 0 } };
   c.bfPlayerPos = () => ({ x: 0, y: 0 });
   assert.ok(c.castSkill2(p, [e], 'dualdance', 'mv-float'));
-  close(jump(p), 200); close(jump(e), 200);
+  close(jump(p), OWN(10)); close(jump(e), FOE(10));
   const ownUI = c.statusEntries(p).find(s => s.sid === 'sgIronBleed');
-  close(ownUI.dps * .35, 200);
+  close(ownUI.dps * .35, OWN(10));
   assert.equal(ownUI.remain, 3);
   const vfx = c.shimDrainUrgentVisualEvents().filter(s => s.kind === 'vfx' && s.variant === 'dual-slash');
   assert.ok(vfx.length >= 2);
