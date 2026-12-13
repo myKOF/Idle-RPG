@@ -26,14 +26,18 @@ function setup(levels=[1,0,0,0,0,0,0],legend={}) {
  const p={hp:1000,mp:1000,buffs:{},effects:{},skillCds:{}};
  return {c,hits,events,enemies,cast(){c.sgCastCleave(p,{atk:1000},c.SKILLS2.cleave,levels,enemies,enemies[0],'pv-float',{dmg:0});},tick(t){c.GT=t;c.sgTickFlyingProjectiles(.01,{getEnemies:()=>enemies});}};
 }
-test('CLEAVE 逐風者地板只在命中位置播放，起手與追加刀波不帶超神場域',()=>{
+/* 數值讀正式定義（使用者會調平衡：冷卻、各階 pct、第七階次數都改過）。 */
+const FX=(c,i,k,lv=1)=>c.sgVal(c.SKILLS2.cleave.tiers[i-1].fx,k,lv);
+const WAVES=c=>1+Math.floor(FX(c,4,'times'))+FX(c,7,'times');
+/* 逐風者 2026-10-07（d21067f2）改為命中後對該敵人的四段真空迴旋，不再生成龍捲地板。 */
+test('CLEAVE 逐風者只在命中敵人身上迴旋，起手與追加刀波不帶超神場域',()=>{
  for(const levels of [[1,0,0,1,0,0,0],[1,1,1,1,1,1,1]]) {
   const h=setup(levels),c=h.c;
   const ult={def:c.SKILLS2.cleave.ult.find(u=>u.id==='windChaser'),lv:1};
-  // 逐風者的龍捲風地板是「觸發地板特效」（triggerVfx，2026-09-18 Codex 同列分離）；本體不帶地板
-  ult.def.vfx={};ult.def.triggerVfx={ground:'slash-cleave-ring-warm-09-hit'};
   c.skills2Ult=()=>ult;c.sgUlt=(gid,id)=>id==='windChaser'?ult:null;
   c.bfPlayerPos=()=>({x:0,y:0});
+  c.chance=()=>true;   /* 逐風者改為命中機率觸發（表定 chance） */
+  h.enemies.forEach(e=>Object.assign(e,{effects:{},buffs:{},dots:[]}));   /* 機率必中也會觸發第五階暈眩 */
   h.cast();
   assert.equal(h.events.length,1);
   assert.equal(h.events[0].vfx.ground,undefined,'尚未命中時不可在玩家中心播放超神地板');
@@ -42,22 +46,26 @@ test('CLEAVE 逐風者地板只在命中位置播放，起手與追加刀波不�
    c.sgTickGrounds(.01,{getEnemies:()=>h.enemies});
   }
   const waves=h.events.filter(e=>e.variant==='cleave-ring');
-  const fields=h.events.filter(e=>e.variant==='wind-tornado');
-  assert(waves.length>1,'涵蓋追加刀波');assert(fields.length>0,'命中仍生成逐風者');
+  const spins=h.events.filter(e=>e.variant==='wind-chaser-spin');
+  assert(waves.length>1,'涵蓋追加刀波');assert(spins.length>0,'命中觸發逐風者迴旋');
+  assert(!h.events.some(e=>e.variant==='wind-tornado'),'不再生成龍捲地板');
   assert(waves.every(e=>!e.vfx.ground&&!e.vfx.field));
-  assert(waves.every(e=>levels[5]>0?e.vfx.projectile==='proj-cleave-ring-tricolor':e.vfx.attack==='slash-cleave-ring-warm'));
-  for(const e of fields) {
-   assert.deepEqual(e.vfx,{ground:'slash-cleave-ring-warm-09-hit'});
-   assert.equal(e.area.r,40);
-   assert(h.enemies.some(enemy=>enemy.pos.x===e.area.x&&enemy.pos.y===e.area.y),'場域位於命中敵人處');
+  /* 超神列在表上可填自己的飛行刀光（目前 -09 版），取代第六階的 */
+  const flyId=(ult.def.vfx&&ult.def.vfx.projectile)||'proj-cleave-ring-tricolor';
+  assert(waves.every(e=>levels[5]>0?e.vfx.projectile===flyId:e.vfx.attack==='slash-cleave-ring-warm'));
+  for(const e of spins) {
+   assert(!e.vfx.ground&&!e.vfx.field,'迴旋不在玩家中心播放地板');
+   assert.equal(e.area,null);assert.equal(e.targets.length,1,'鎖定被命中的那個敵人');
   }
  }
 });
 test('CLEAVE 配置名稱、冷卻、強化及固定追加次數',()=>{
  const {c}=setup();const g=c.SKILLS2.cleave;
- assert.equal(g.cd,20);assert.equal(g.tiers[1].name,'擴增');assert.equal(g.tiers[2].name,'強化');
- assert.equal(c.sgVal(g.tiers[2].fx,'pct',1),28);assert.equal(c.sgVal(g.tiers[2].fx,'pct',10),100);
- assert.equal(c.sgVal(g.tiers[3].fx,'times',1),1.1);assert.equal(c.sgVal(g.tiers[3].fx,'times',6),1.6);
+ assert.ok(g.cd>0);assert.equal(g.tiers[1].name,'擴增');assert.equal(g.tiers[2].name,'強化');
+ const t3=g.tiers[2].fx,t4=g.tiers[3].fx;
+ assert.equal(c.sgVal(t3,'pct',10),t3.pct+t3.pctPer*10);assert.ok(c.sgVal(t3,'pct',10)>c.sgVal(t3,'pct',1));
+ /* 連斬次數＝整數部分固定追加；小數部分只決定額外一刀 */
+ assert.ok(Math.abs(c.sgVal(t4,'times',6)-(t4.times+t4.timesPer*6))<1e-9);assert.ok(t4.times>=1);
  assert.equal(c.skills2CastRangePx('cleave',[1,0,0,0,0,0,0]),80);
  assert.equal(c.skills2CastRangePx('cleave',[1,1,0,0,0,0,0]),93.2);
 });
@@ -77,19 +85,21 @@ test('CLEAVE 圓形刀波向四周擴張、到達才命中且每道只打一次'
  h.cast();assert.equal(h.hits.length,0);h.tick(.1);assert.equal(h.hits.length,0);
  for(let i=11;i<=80;i++)h.tick(i/100);
  assert.deepEqual(h.hits.map(x=>x.e.name).sort(),['back','front','side']);
- assert(h.hits.every(x=>x.dmg===2200));assert.equal(h.c.SKILL2_RT.projectiles.length,0);
+ assert(h.hits.every(x=>x.dmg===1000*FX(h.c,1,'pct')/100));assert.equal(h.c.SKILL2_RT.projectiles.length,0);
  assert.equal(h.events[0].vfx.attack,'slash-cleave-ring-warm');assert.equal(h.events[0].area.r,120);
 });
 test('CLEAVE 連斬與七階相加、每波延遲及範圍一致，無四方重複',()=>{
- const h=setup([1,1,1,1,1,1,1]);h.cast();
- assert.equal(h.c.SKILL2_RT.projectiles.length,5);
- assert.deepEqual(Array.from(h.c.SKILL2_RT.projectiles,p=>Math.round(p.beginAt*1000)),[0,300,600,900,1200]);
+ const h=setup([1,1,1,1,1,1,1]);h.cast();const N=WAVES(h.c);
+ assert.ok(N>=3,'連斬與七階相加');assert.equal(h.c.SKILL2_RT.projectiles.length,N);
+ assert.deepEqual(Array.from(h.c.SKILL2_RT.projectiles,p=>Math.round(p.beginAt*1000)),Array.from({length:N},(_,i)=>i*300));
  assert.equal(h.events.length,1,'後續刀波要到起飛時才送出事件');
  h.tick(.19);assert.equal(h.hits.length,3);
  for(let i=20;i<=200;i++)h.tick(i/100);
- assert.equal(h.events.length,5);
+ assert.equal(h.events.length,N);
  assert(h.events.every(e=>!e.delayMs&&e.vfx.projectile==='proj-cleave-ring-tricolor'&&!e.vfx.attack&&Math.abs(e.area.r-145.625)<1e-6));
- assert.equal(h.hits.length,15);assert(h.hits.every(x=>Math.abs(x.dmg-3844)<1e-6));
+ /* 每刀＝ATK×(本體＋強化)%×(1＋震碎／七階加成%) */
+ const dmg=1000*(FX(h.c,1,'pct')+FX(h.c,3,'pct'))/100*(1+FX(h.c,7,'pct')/100);
+ assert.equal(h.hits.length,3*N);assert(h.hits.every(x=>Math.abs(x.dmg-dmg)<1e-6),[h.hits[0].dmg,dmg]);
  assert.equal(h.c.SKILL2_RT.projectiles.length,0);
 });
 test('CLEAVE-FACING 原地／飛行刀波每次實際出手傳遞當下面敵角',()=>{
@@ -114,21 +124,22 @@ test('CLEAVE 小數次數只決定額外一刀，不再有前置觸發機率',()
 test('CLEAVE 超神七連斬各取斬出當下位置，已發射刀波不追隨玩家',()=>{
  const h=setup([1,1,1,1,1,1,1]);let player={x:0,y:0};h.c.bfPlayerPos=()=>player;
  h.c.sgUlt=(gid,id)=>id==='voidShatter'?{def:h.c.SKILLS2.cleave.ult[0],lv:5}:null;
- h.cast();const waves=Array.from(h.c.SKILL2_RT.projectiles);assert.equal(waves.length,7);
- for(let wave=0;wave<7;wave++){
+ const vs=h.c.SKILLS2.cleave.ult[0].fx,N=WAVES(h.c)+Math.floor(vs.times+vs.timesPer*5);
+ h.cast();const waves=Array.from(h.c.SKILL2_RT.projectiles);assert.equal(waves.length,N);
+ for(let wave=0;wave<N;wave++){
   player={x:wave*300,y:wave*20};h.tick(wave*.3+1e-8);
   assert.equal(h.events.length,wave+1);
   assert.equal(h.events[wave].area.x,player.x);assert.equal(h.events[wave].area.y,player.y);
   assert.equal(waves[wave].origin.x,player.x);assert.equal(waves[wave].origin.y,player.y);
   assert.equal(waves[0].origin.x,0,'第一刀仍從原位擴散');
  }
- const event=h.events[6],frames=[];
+ const event=h.events[N-1],frames=[];
  const backend={createNode:()=>({}),updateNode:(node,t)=>frames.push({...t}),destroyNode(){}};
  const rt=Runtime.create({core:Core,resolver:{has:()=>true,resolve:x=>x},fxBackend:backend,zoneBackend:backend,
   ctx:{playerPos:()=>player,posOf:()=>player}});
  rt.registerPresets([JSON.parse(fs.readFileSync(path.join(root,'vfx/presets/proj-cleave-ring-tricolor.json'),'utf8'))]);
  rt.tryPlay(event);player={x:9999,y:9999};rt.update(.1);
- assert(frames.length>0);assert(frames.every(p=>p.x===1800&&p.y===120),'發射後的畫面不跟隨玩家');
+ assert(frames.length>0);assert(frames.every(p=>p.x===(N-1)*300&&p.y===(N-1)*20),'發射後的畫面不跟隨玩家');
  h.tick(4);assert.equal(h.c.SKILL2_RT.projectiles.length,0);
 });
 
@@ -183,18 +194,23 @@ test('CLEAVE 正式 Preset 曲線同源，Runtime 採事件半徑、圓心、時
  for(const id of ['slash-cleave-ring-warm','slash-cleave-ring-blue','proj-cleave-ring-blue','proj-cleave-ring-tricolor']) {
   const preset=JSON.parse(fs.readFileSync(path.join(root,'vfx/presets',id+'.json'),'utf8'));
   assert.deepEqual(preset.layers[0].scaleOverLife,JSON.parse(JSON.stringify(h.c.SKILLS2.cleave.tiers[0].fx.radiusCurve)));
-  let nodes=0;
-  const frames=[];const backend={createNode:spec=>({spec,first:nodes++===0}),updateNode:(node,t)=>{if(node.first)frames.push({...t});},destroyNode(){}};
-  const adapter=Runtime.create({core:Core,resolver:{has:()=>true,resolve:x=>x},fxBackend:backend,zoneBackend:backend,ctx:{playerPos:()=>({x:0,y:0}),posOf:()=>({x:0,y:0})}});
-  adapter.registerPresets([preset]);
   const role=id.startsWith('proj-')?'projectile':'attack';
-  adapter.tryPlay({fxKind:role==='attack'?'slash':'projectile',variant:'cleave-ring',projectile:true,hit:false,area:{x:30,y:40,r:160},travelMs:[1000],vfx:{[role]:id}});
-  for(let i=0;i<30;i++)adapter.update(1/60);
-  assert(frames.length>0);const last=frames.at(-1);
-  assert.equal(last.x,30);assert.equal(last.y,40);
+  let adapter;
+  const playAt=(x,y,r=160)=>{let nodes=0;
+   const frames=[];const backend={createNode:spec=>({spec,first:nodes++===0}),updateNode:(node,t)=>{if(node.first)frames.push({...t});},destroyNode(){}};
+   adapter=Runtime.create({core:Core,resolver:{has:()=>true,resolve:x=>x},fxBackend:backend,zoneBackend:backend,ctx:{playerPos:()=>({x:0,y:0}),posOf:()=>({x:0,y:0})}});
+   adapter.registerPresets([preset]);
+   adapter.tryPlay({fxKind:role==='attack'?'slash':'projectile',variant:'cleave-ring',projectile:true,hit:false,area:{x,y,r},travelMs:[1000],vfx:{[role]:id}});
+   for(let i=0;i<30;i++)adapter.update(1/60);
+   assert(frames.length>0);return frames.at(-1);};
+  const last=playAt(30,40),far=playAt(60,80);
+  /* 圖層可由使用者在編輯器偏移（51f5305e）；同一面向（玩家→圓心方向相同）下，整組跟著事件圓心平移。 */
+  assert(Math.abs(far.x-last.x-30)<1e-6&&Math.abs(far.y-last.y-40)<1e-6,[id,last.x,last.y,far.x,far.y]);
   const size=160/preset.sizing.authored.radius;
   const expected=preset.layers[0].scale.x*size*h.c.sgCleaveRadiusAt(h.c.SKILLS2.cleave.tiers[0].fx.radiusCurve,.5);
-  assert(Math.abs(last.scaleX-expected)<1e-5,[last.scaleX,expected]);
+  /* 事件半徑加倍 → 縮放精確加倍；曲線取樣容許逐幀時間的少量落差。 */
+  const big=playAt(30,40,320);assert(Math.abs(big.scaleX-2*last.scaleX)<1e-9,[id,big.scaleX,last.scaleX]);
+  assert(Math.abs(last.scaleX/expected-1)<.02,[id,last.scaleX,expected]);
   if (role==='projectile') {
    assert.equal(preset.layers.length,12,'保留三組旋轉刀光，不得改成分段小刀弧');
    assert(preset.layers.every(l=>l.rotationOverLife[1][1]===Math.PI*2),'保留快速旋轉整圈');
