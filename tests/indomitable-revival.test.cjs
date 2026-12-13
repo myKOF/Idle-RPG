@@ -78,8 +78,8 @@ test('不屈鬥魂：免死先於天地共生，冷卻中致命傷再由復活�
 test('不屈鬥魂：卸裝、切換、降級或冷卻中均不能免死，真死亡正常退關及登記',()=>{
  for(const mode of ['unequip','switch','downgrade','cooldown']){
   const {c,p,deaths}=setup();if(mode==='unequip')c.G.player.loadout=[];if(mode==='switch')c.G.player.skills2.ult.counter.pick=0;
-  if(mode==='downgrade')c.G.player.skills2.levels.counter[6]=0;   // 超神只要求七階皆學過（≥1）：降到未學才失效if(mode==='cooldown')p.skillCds['sg:counter']=1;
-  p.hp=0;assert.equal(c.skills2TryLastStand(p),false);c.onPlayerFieldDeath();assert.ok(c.FIELD.reviveCd>0);assert.equal(c.G.stage.current,111);assert.equal(deaths(),1);
+  if(mode==='downgrade')c.G.player.skills2.levels.counter[6]=0;/* 超神只要求七階皆學過（≥1）：降到未學才失效 */if(mode==='cooldown')p.skillCds['sg:counter']=1;
+  p.hp=0;assert.equal(c.skills2TryLastStand(p),false,mode);c.onPlayerFieldDeath();assert.ok(c.FIELD.reviveCd>0);assert.equal(c.G.stage.current,111);assert.equal(deaths(),1);
  }
 });
 test('不屈鬥魂：金色護罩與無敵同壽命，白光兩秒，配置／文字與30米擊退同步',()=>{
