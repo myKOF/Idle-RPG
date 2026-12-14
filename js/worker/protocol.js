@@ -130,7 +130,8 @@
 // v94：大量 chest.open ACK 使用 rewardPack（樣板、索引、箱序、數量），Bridge 仍提供 v88 的 rewards 陣列。
 // v96：inv精簡裝備新增forgeEnchantEligible，資格用Worker完整裝備計算，明細仍按需索取。
 // v97：魔軍入侵以 battle.demonRealm 投影傳送門、挑戰與待領取結算。
-var WORKER_PROTOCOL_VERSION = 97;
+// v98：魔軍入侵投影首波與當前關卡、離場狀態及包含熟練度和物品的結算。
+var WORKER_PROTOCOL_VERSION = 98;
 
 /* ---- 訊息型別：主執行緒 → Worker ---- */
 var MSG_IN = {

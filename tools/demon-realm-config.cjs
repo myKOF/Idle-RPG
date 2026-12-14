@@ -10,6 +10,8 @@ const source = path.join(root, 'config', 'CSV', 'demon_realm_effect.csv');
 const output = path.join(root, 'js', 'demon-realm-data.js');
 const categories = { field: 20, hazard: 20, enemy: 20, stats: 30, player: 30, special: 20 };
 const colors = ['red', 'purple', 'blackPurple'];
+const legacyDamageKeys = ['hpPct', 'damageHpPct', 'breakHpPct', 'reflectPct', 'spentManaPct',
+  'shieldGainPct', 'effectiveHealPct', 'effectiveLeechPct', 'rawDamagePct', 'hpPctPerArea'];
 
 function compile(csv) {
   const [header, ...rows] = csvParse(csv);
@@ -45,6 +47,13 @@ function compile(csv) {
           weights.length !== colors.length || weights.some(weight => !Number.isFinite(weight) || weight < 0) ||
           !params || typeof params !== 'object' || Array.isArray(params)) {
         throw new Error(`demon_realm_effect: invalid effect ${id}`);
+      }
+      if (category !== 'field' && legacyDamageKeys.some(key => Object.hasOwn(params, key))) {
+        throw new Error(`demon_realm_effect: ${id} must use npcDamagePct for damage`);
+      }
+      if ((Object.hasOwn(params, 'npcDamagePct') || (category === 'hazard' && !params.choices)) &&
+          !(Number.isFinite(params.npcDamagePct) && params.npcDamagePct >= 0)) {
+        throw new Error(`demon_realm_effect: invalid ${id} npcDamagePct`);
       }
       list.push(id);
       data.effects[id] = { id, name, description, params, weights };

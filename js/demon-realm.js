@@ -199,6 +199,10 @@ function demonRealmBaseline() {
     return highest;
 }
 
+function demonRealmEntryStage(difficulty, baseline) {
+    return Math.max(1, baseline + difficulty.stageOffset);
+}
+
 function demonRealmEntryBlock() {
     if (demonRealmActive() || G.tower.active || (typeof TOWER !== 'undefined' && TOWER.auto) || FIELD._gmArena || FIELD._testMap) {
         return STR(2680);
@@ -229,13 +233,13 @@ function demonRealmStart(id) {
         if (Object.hasOwn(DEMON_REALM_CONFIG.effects, effectId)) effects[effectId] = true;
     });
     var originalPos = bfPlayerPos();
-    var stage = Math.max(1, demonRealmBaseline() + difficulty.stageOffset);
+    var stage = demonRealmEntryStage(difficulty, demonRealmBaseline());
     var limit = effects['special-14'] ? Math.min(rules.challengeLimitSec, DEMON_REALM_CONFIG.effects['special-14'].params.limitSec) : rules.challengeLimitSec;
     var run = {
         owner: G, id: portal.id, difficulty: portal.difficulty, effects: effects, baseStage: stage,
         field: FIELD, x: originalPos.x, y: originalPos.y, introCd: TOWER_INTRO_SEC, elapsed: 0, deadline: limit,
         wave: 0, nextWaveAt: 0, waveRewards: [], cleared: 0, gold: 0, xp: 0, clocks: {}, zones: [],
-        nextFieldDamage: rules.fieldDamageIntervalSec, counters: {}, stopped: false
+        nextFieldDamage: rules.fieldDamageIntervalSec, counters: {}, loot: new Map(), stopped: false
     };
     DEMON_REALM_RUN = run;
     state.portals.splice(index, 1);
@@ -263,6 +267,17 @@ function demonRealmZone(stage) {
 
 function demonRealmWaveStage(run, wave) {
     return run.baseStage + (wave - 1) * DEMON_REALM_CONFIG.rules.stageIncrementPerWave;
+}
+
+function demonRealmCurrentStage(run) {
+    return demonRealmWaveStage(run, Math.max(1, run.wave));
+}
+
+function demonRealmTrackLoot(run, drop) {
+    var key = JSON.stringify(drop);
+    var item = run.loot.get(key);
+    if (item) item.count++;
+    else run.loot.set(key, Object.assign({ count: 1 }, drop));
 }
 
 function demonRealmNewEnemy(stage, zone, rank, group, count) {
@@ -412,9 +427,11 @@ function demonRealmFinish(run, reason) {
         FIELD.player.hp = 0;
         resetSkillRT();
     }
+    var xp = Math.round(run.xp);
     demonRealmState().result = {
         id: run.id, reason: reason, waves: run.cleared, waveCount: DEMON_REALM_CONFIG.rules.waveCount,
-        gold: Math.round(run.gold), xp: Math.round(run.xp)
+        gold: Math.round(run.gold), xp: xp, masteryXp: enemySkillMasteryXp(xp),
+        loot: Array.from(run.loot.values())
     };
     if (typeof saveGame === 'function') saveGame();
     UI.dirty.battle = true;
@@ -455,6 +472,7 @@ function demonRealmConfirm(id) {
         if (typeof achAddGold === 'function') achAddGold(result.gold);
     }
     if (result.xp > 0) gainXp(result.xp);
+    if (result.masteryXp > 0) gainSkillMasteryXp(result.masteryXp);
     if (typeof saveGame === 'function') saveGame();
     UI.dirty.battle = true;
     UI.dirty.header = true;
@@ -467,9 +485,15 @@ function demonRealmView() {
     var run = demonRealmRun();
     var realm = demonRealmCurrentRealm();
     var portals = state.portals.filter(function (portal) { return portal.realm === realm && demonRealmDifficultyUnlocked(portal.difficulty); });
+    var baseline = portals.length ? demonRealmBaseline() : 0;
     return {
-        portals: portals, entryBlock: portals.length ? demonRealmEntryBlock() : null, result: state.result || null,
+        portals: portals.map(function (portal) {
+            return Object.assign({}, portal, { stage: demonRealmEntryStage(DEMON_REALM_CONFIG.difficulties[portal.difficulty], baseline) });
+        }),
+        entryBlock: portals.length ? demonRealmEntryBlock() : null, result: state.result || null,
+        exiting: FIELD._demonRealmExitCd > 0,
         active: run ? { id: run.id, entering: run.introCd > 0, difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,
+            stage: demonRealmCurrentStage(run),
             waveCount: DEMON_REALM_CONFIG.rules.waveCount, timeLeft: Math.max(0, run.deadline - run.elapsed),
             elapsed: run.elapsed, hazards: run.zones } : null
     };

@@ -288,12 +288,16 @@ function settlePlayerXp(options) {
    xp＝已含經驗加成的玩家經驗；熟練度經驗＝xp × SKILL_MASTERY_XP_RATE%。
    demo 版兩者各乘 DEMO_ENEMY_XP_MULT／DEMO_MASTERY_XP_MULT（各自乘在原值上，熟練度不吃玩家經驗倍率）。
    回傳實際入帳的玩家經驗（給獎勵文字顯示）。 */
+function enemySkillMasteryXp(base) {
+  return Math.round(base * SKILL_MASTERY_XP_RATE / 100 * demoMult(DEMO_MASTERY_XP_MULT));
+}
+
 function gainEnemyXp(xp) {
   var base = Math.max(0, Number(xp) || 0);
   var playerXp = Math.round(base * demoMult(DEMO_ENEMY_XP_MULT));
   gainXp(playerXp);
   if (typeof gainSkillMasteryXp === 'function') {
-    gainSkillMasteryXp(Math.round(base * SKILL_MASTERY_XP_RATE / 100 * demoMult(DEMO_MASTERY_XP_MULT)));
+    gainSkillMasteryXp(enemySkillMasteryXp(base));
   }
   return playerXp;
 }
