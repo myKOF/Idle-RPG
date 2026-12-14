@@ -150,16 +150,26 @@ function rmrf(dir) { fs.rmSync(dir, { recursive: true, force: true }); }
    不走 electron-builder 的 node_modules 收集：它會去追 steamworks.js 宣告的 @types/node 相依，
    而且會把 linux／mac 的原生檔一起帶上。electron/steam.cjs 找不到 node_modules 時改讀這裡。 */
 var STEAMWORKS_FILES = ['index.js', 'package.json', 'LICENSE', 'dist/win64/steamworksjs.win32-x64-msvc.node', 'dist/win64/steam_api64.dll'];
+/* koffi（Steam 排行榜，見 electron/steam-leaderboards.cjs）：同樣只放 Windows x64 執行需要的檔案。
+   koffi 找原生檔的順序裡有「src/koffi/../../build/koffi/win32_x64/koffi.node」，所以預編譯檔
+   （npm 裝在 @koromix/koffi-win32-x64）放到 vendor/koffi/build/koffi/win32_x64/。 */
+var KOFFI_FILES = [
+  ['koffi', 'index.cjs'], ['koffi', 'package.json'], ['koffi', 'LICENSE.txt'],
+  ['koffi', 'src/koffi/index.cjs'], ['koffi', 'src/koffi/src/static.cjs'],
+  ['@koromix/koffi-win32-x64', 'win32_x64/koffi.node', 'build/koffi/win32_x64/koffi.node']
+];
+function copyVendor(fromRoot, rel, dstRoot, dstRel) {
+  var from = path.join(REPO, 'node_modules', fromRoot, rel);
+  if (!fs.existsSync(from)) throw new Error('找不到 ' + from + '（先 npm install）');
+  var to = path.join(dstRoot, dstRel || rel);
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
 function stageSteamworks() {
-  var src = path.join(REPO, 'node_modules', 'steamworks.js');
   var dst = path.join(STAGE, 'electron', 'vendor', 'steamworks.js');
-  STEAMWORKS_FILES.forEach(function (rel) {
-    var from = path.join(src, rel);
-    if (!fs.existsSync(from)) throw new Error('找不到 ' + from + '（先 npm install）');
-    var to = path.join(dst, rel);
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(from, to);
-  });
+  STEAMWORKS_FILES.forEach(function (rel) { copyVendor('steamworks.js', rel, dst); });
+  var koffiDst = path.join(STAGE, 'electron', 'vendor', 'koffi');
+  KOFFI_FILES.forEach(function (f) { copyVendor(f[0], f[1], koffiDst, f[2]); });
 }
 
 function stage(list) {
@@ -234,6 +244,7 @@ function reencodeVideos() {
    暫存區的檔案是原始碼的硬連結，直接寫會改到原始碼——一定要先 unlink 再寫。 */
 function detachSteam() {
   rmrf(path.join(STAGE, 'electron', 'vendor', 'steamworks.js'));
+  rmrf(path.join(STAGE, 'electron', 'vendor', 'koffi'));
   var cfg = path.join(STAGE, 'electron', 'steam-config.json');
   fs.unlinkSync(cfg);
   fs.writeFileSync(cfg, JSON.stringify({
@@ -362,7 +373,7 @@ function main() {
   }
   if (INSTALLER) {
     detachSteam();
-    console.log('安裝包版：不接 Steam（已移除 steamworks.js、AppID 歸 0）');
+    console.log('安裝包版：不接 Steam（已移除 steamworks.js、koffi，AppID 歸 0）');
   }
   console.log('暫存：' + list.ship.length + ' 個檔案（硬連結 ' + st.linked + '、複製 ' + st.copied + '）→ ' + path.relative(REPO, STAGE));
   var modelTextures = null;

@@ -397,6 +397,56 @@ Steam 用 `electron/steam-config.json` 的 `demoAppId`（Steam 上的 Demo／Pla
 - **從原始碼執行時**：由 `electron/main.cjs` 的 BrowserWindow `icon` 帶上同一個圖示。
 - **Steam 後台**：Steamworks 的應用程式圖示是另外上傳的，尺寸規格不同。
 
+### 4.9 Steam 排行榜（2026-12-14，前期框架完成；介面與後台建榜待上架後）
+
+**現況**：資料流、上傳、讀取 API 都已接好並有單元測試；遊戲內的排行榜介面尚未製作，Steamworks 後台也還沒建立排行榜（要等正式 AppID）。
+在那之前，上傳會因為「找不到排行榜」而略過（只記一次日誌），遊戲不受影響。
+
+| 檔案 | 內容 |
+|---|---|
+| `js/leaderboards.js` | **排行榜定義與算分**（主執行緒與 Worker 共載）：`LEADERBOARDS`（API 名稱、排序）、`leaderboardScores(state)` 純函式 |
+| `js/worker/sim.worker.js` | `requestPersist`：對目前這局算分，夾帶在 `persist` 訊息的 `payload.lb` |
+| `js/bridge.js` | 存檔**寫入成功後**才把 `payload.lb` 轉給 `DesktopLeaderboards.onPersist` |
+| `js/desktop-leaderboards.js` | 主執行緒轉發：分數變高才送、兩次至少隔 5 分鐘（期間合併取最高）、開機補發（`js/main.js` 的 `enterGame`）、`entries()` 讀榜 |
+| `electron/preload.cjs`／`main.cjs` | `ApexHost.steam.uploadLeaderboardScores(scores)`、`leaderboardEntries(name, query)`；IPC `steam:leaderboard-upload`／`steam:leaderboard-entries` |
+| `electron/steam.cjs` | init 成功後建立排行榜；建立失敗只關排行榜，成就與 Overlay 照常；`status().leaderboards` 可看狀態 |
+| `electron/steam-leaderboards.cjs` | **原生層**（koffi 呼叫 steam_api64.dll 的 flat API）＋**邏輯層**（handle 快取、KeepBest 去重、輪詢、逾時、排隊） |
+| `tools/desktop/build_desktop.cjs` | 打包帶 `electron/vendor/koffi/`（只有 Windows x64 執行檔）；安裝包版連同 steamworks.js 一起拿掉 |
+| `tests/desktop-leaderboards.test.cjs` | 算分、邏輯層（假 native）、真 dll 的結構大小、steam.cjs 容錯、主執行緒節流、接線（16 項） |
+
+**決策**：
+- **steamworks.js 沒有排行榜 API**（npm 最新 0.4.0，2024-08 後未更新）。不 fork 它（要裝 Rust 工具鏈、之後自己維護原生模組），
+  改用 **koffi**（MIT、預編譯、免編譯器）直接呼叫 steamworks.js **已經載入並 init 過**的同一份 `steam_api64.dll`（只寫檔名載入，Windows 交回同一個模組）。
+- **非同步結果用 `ISteamUtils::IsAPICallCompleted／GetAPICallResult` 輪詢**，不碰 steamworks.js 的 callback 迴圈。
+- **介面版本兩種都試**：steamworks.js 帶的 dll 是 UserStats v012／Utils v010／Friends v017；SDK 1.65 是 v013／v011／v018，排行榜函式在這幾版之間沒變。
+  結構排列照 SDK 標頭（Windows pack 8），大小在測試裡對真的 dll 核對：Find 16、Downloaded 24、Uploaded 32、Entry 32 bytes。
+- **分數由 Worker 在自動存檔時算**，不在主執行緒解析存檔 JSON；只有寫入成功的進度才上榜。`payload.lb` 是可選欄位，舊版兩端互相忽略，**協議不升版**（見 `docs/WORKER_PROTOCOL.md` 的 persist 列）。
+- **上傳一律 KeepBest、只送「只增不減」的進度值**；名稱只接受 `LB_` 開頭大寫英數（主行程再驗一次），分數為 int32 正整數。
+- **後台建立排行榜，程式不自動建立**（用 FindLeaderboard，不用 FindOrCreateLeaderboard）：排序、顯示類型、名稱翻譯都在後台管理，程式打錯名稱不會在 Steam 上生出垃圾榜。
+- **內測模式不接 Steam**（任務 D 既有規則），GM 調出來的進度不會上榜。
+
+**第一批排行榜（提案，待確認；增刪只改 `js/leaderboards.js` 的 `LEADERBOARDS` 並在後台同步）**：
+
+| API 名稱 | 分數 | 排序 |
+|---|---|---|
+| `LB_STAGES_CLEARED` | 野外各地圖「實際已通關最高關」加總（與 `zoneClearedStage` 同規則，夾地圖上限，表裡沒有的地圖不算） | 由高到低 |
+| `LB_TOWER_FLOOR` | 封魔塔最高樓層 `G.tower.highest` | 由高到低 |
+| `LB_REINCARNATIONS` | 轉生次數 `G.player.reincarnations` | 由高到低 |
+
+**上架後要做的事**：
+1. Steamworks → 統計與成就 → 排行榜：依上表逐一建立（名稱完全相同、排序方式一致、顯示類型「數值」、社群名稱可填中文），發佈變更。demo 版若也要排行榜，在 demo 的 AppID 下另建一份。
+2. 用正式 AppID 開一次桌面版，主行程日誌應出現「排行榜上傳 LB_…=…」，不應再有「找不到排行榜」。
+3. 製作遊戲內排行榜介面：讀取用 `DesktopLeaderboards.entries('LB_TOWER_FLOOR', { request: 'global'|'aroundUser'|'friends', start, end })`，
+   回傳 `{ ok, total, entries:[{ rank, score, steamId, name, me }] }`；網頁版回傳 null（介面要能隱藏）。介面文字照規定先登記 String 表。
+   玩家名稱第一次可能是 `[unknown]`（Steam 還在下載非好友的資料），介面重查一次即可。
+
+**實機驗證（待做，需要 Steam 用戶端登入）**：`node tools/steam/leaderboard_probe.cjs`（預設 480／Spacewar 的 "Feet Traveled"，只讀前 5 名與自己附近；
+加 `--upload=<分數>` 才會寫入，會記在你的 Steam 帳號上）。走的是遊戲同一條路（steamworks.js init → koffi → 同一份 dll），只繞過 `LB_` 名稱檢查。
+拿到正式 AppID、後台建好榜之後：`node tools/steam/leaderboard_probe.cjs --appid=<AppID> --board=LB_TOWER_FLOOR`。
+
+已驗證（不需要 Steam）：koffi 在 Electron 44 下，從 `node_modules` 與打包用的 `vendor/koffi` 版面都載得起來，對真的 dll 綁定成功、結構大小相符；
+沒有 SteamAPI_Init 時介面指標為 null，呼叫會丟錯並由邏輯層接住，不會讓行程當掉。
+
 ## 5. 明確不做
 
 - `electron-updater` 或任何自行下載更新的機制（Steam 規範禁止，與原規範一致）。

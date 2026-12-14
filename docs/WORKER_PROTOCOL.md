@@ -186,7 +186,7 @@ v35 新增可選 `battle.field.player._sgRevival = {startAt, endAt}`（GT 秒）
 | `visual` | `{ events }` | 技能施放飄字、重要 VFX 與角色動作（`act`，v36）；同一個模擬步驟內合併後低延遲送出，不等待下一個一般 tick |
 | `panel` | `{ name, data }` | 面板完整資料 |
 | `full` | `{ snapshot }` | 完整狀態（開檔、讀檔、GM 指令、重開遊戲後） |
-| `persist` | `{ token, kind, payload: { json, meta } }` | 請主執行緒落地存檔，`kind` 見 `PERSIST_KINDS`。**v2 起附 `meta`**（由 Worker 以 `saveRecMeta()` 產生），主執行緒不得改用自己那份過期的 `G` 推算 |
+| `persist` | `{ token, kind, payload: { json, meta, lb? } }` | 請主執行緒落地存檔，`kind` 見 `PERSIST_KINDS`。**v2 起附 `meta`**（由 Worker 以 `saveRecMeta()` 產生），主執行緒不得改用自己那份過期的 `G` 推算。**`lb`（2026-12-14，可選、不升版）**：目前這局的 Steam 排行榜分數 `{ LB_xxx: 整數 }`（`js/leaderboards.js`），重開新局的 fresh 狀態不帶；主執行緒在寫入成功後才轉給 `DesktopLeaderboards.onPersist`，缺欄位時忽略 |
 | `ack` | `{ id, ok, result, error }` | 指令結果 |
 | `error` | `{ where, message, stack }` | Worker 內未捕捉錯誤 |
 | `pong` | `{ t }` | |

@@ -616,6 +616,9 @@ function setupSaveIpc() {
   ipcMain.handle('saves:remove', guard(function (name) { return SaveFiles.remove(SAVES_DIR, name); }));
   ipcMain.handle('steam:status', guard(function () { return Steam.status(); }));
   ipcMain.handle('steam:activate-achievements', guard(function (names) { return Steam.activateAchievements(names); }));
+  /* 排行榜（docs/steam 4.9）：名稱與分數在 steam-leaderboards.cjs 再驗一次（LB_ 名稱、int32 正整數） */
+  ipcMain.handle('steam:leaderboard-upload', guard(function (scores) { return Steam.uploadLeaderboardScores(scores); }));
+  ipcMain.handle('steam:leaderboard-entries', guard(function (name, query) { return Steam.leaderboardEntries(name, query); }));
   ipcMain.handle('saves:open-folder', guard(function () {
     fs.mkdirSync(SAVES_DIR, { recursive: true });
     return shell.openPath(SAVES_DIR).then(function (err) { if (err) throw new Error(err); return true; });

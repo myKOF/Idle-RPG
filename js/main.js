@@ -133,6 +133,8 @@ function enterGame(save, maxRunId) {
   setInterval(uiTickGuarded, 200);
   // 桌面版：把存檔裡已達成的成就補送給 Steam（網頁版是空操作，見 js/desktop-steam.js）
   if (typeof DesktopSteam !== 'undefined') DesktopSteam.syncFromSave(save);
+  // 桌面版：存檔裡的進度補送 Steam 排行榜（js/desktop-leaderboards.js）
+  if (typeof DesktopLeaderboards !== 'undefined') DesktopLeaderboards.syncFromSave(save);
   return true;
 }
 
