@@ -56,6 +56,35 @@ function loadKoffi() {
     return require('./vendor/koffi');
   }
 }
+/* steamworks.js 的原生模組（index.js 沒有匯出它）。只用來接管 runCallbacks，見 gateCallbacks */
+function loadBinding() {
+  var index;
+  try {
+    index = require.resolve('steamworks.js');
+  } catch (e) {
+    index = require.resolve('./vendor/steamworks.js');
+  }
+  return require(path.join(path.dirname(index), 'dist', 'win64', 'steamworksjs.win32-x64-msvc.node'));
+}
+
+/* steamworks.js 的 init() 是在呼叫當下才從原生模組取出 runCallbacks 交給 setInterval（每秒 30 次），
+   所以在 init 之前把原生模組上的 runCallbacks 換成「holds() 為真時跳過」的版本。
+   為什麼要跳過：runCallbacks 會把所有完成的 API call 結果取走，排行榜就拿不到（見 steam-leaderboards.cjs 檔頭）。 */
+function gateCallbacks(binding, holds) {
+  var orig = binding && binding.runCallbacks;
+  if (typeof orig !== 'function') return false;
+  if (orig.apexGated) return true;   // 同一行程只包一次
+  var gated = function () {
+    var hold = false;
+    try { hold = !!holds(); } catch (e) {}
+    if (hold) return undefined;
+    return orig.apply(this, arguments);
+  };
+  gated.apexGated = true;
+  binding.runCallbacks = gated;
+  return binding.runCallbacks === gated;
+}
+
 function defaultLeaderboards(log) {
   return SteamLeaderboards.create({ native: SteamLeaderboards.bindNative(loadKoffi(), 'steam_api64.dll'), log: log });
 }
@@ -85,7 +114,7 @@ function resolveAppId(opts) {
 /* 建立 Steam 狀態物件。loadLib 可注入（測試用假的 steamworks.js） */
 function create(opts) {
   var log = opts.log || function () {};
-  var state = { enabled: false, appId: 0, source: 'none', reason: null, overlay: false, restart: false };
+  var state = { enabled: false, appId: 0, source: 'none', reason: null, overlay: false, restart: false, callbackGate: false };
   var client = null;
   var lib = null;
   var leaderboards = SteamLeaderboards.create({ reason: '未連線 Steam' });
@@ -117,6 +146,17 @@ function create(opts) {
     } catch (e) {
       log('[steam] restartAppIfNecessary 失敗（繼續啟動）：', e && e.message);
     }
+  }
+
+  /* 一定要在 init 之前（理由見 gateCallbacks）。接管失敗不影響 Steam，只是排行榜讀寫可能偶爾拿不到結果 */
+  var loadBindingFn = opts.loadBinding || (opts.loadLib ? null : loadBinding);
+  if (loadBindingFn) {
+    try {
+      state.callbackGate = gateCallbacks(loadBindingFn(), function () { return leaderboards.holdsCallbacks(); });
+    } catch (e) {
+      log('[steam] 無法接管 runCallbacks：', e && e.message);
+    }
+    if (!state.callbackGate) log('[steam] 未接管 runCallbacks：排行榜讀寫可能偶爾失敗');
   }
 
   try {
@@ -154,7 +194,7 @@ function create(opts) {
       status: function () {
         return {
           enabled: state.enabled, appId: state.appId, source: state.source, reason: state.reason, overlay: state.overlay,
-          leaderboards: leaderboards.status()
+          callbackGate: state.callbackGate, leaderboards: leaderboards.status()
         };
       },
       /* 排行榜：{ LB_xxx: 分數 } → 以 KeepBest 上傳；讀取見 steam-leaderboards.cjs entries() */
@@ -189,4 +229,6 @@ function create(opts) {
   }
 }
 
-module.exports = { create: create, readConfig: readConfig, resolveAppId: resolveAppId, apiNameFor: apiNameFor };
+module.exports = {
+  create: create, readConfig: readConfig, resolveAppId: resolveAppId, apiNameFor: apiNameFor, gateCallbacks: gateCallbacks
+};

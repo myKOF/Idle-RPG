@@ -9,9 +9,12 @@
    Windows 會交回行程裡已經載入、已經 SteamAPI_Init 過的那一份；若另外載入一份，裡面的全域狀態是空的。
 
    ---- 非同步結果怎麼拿 ----
-   Steam 的 Find／Upload／Download 都回傳 SteamAPICall_t，結果稍後才到。steamworks.js 已經在跑 SteamAPI 的
-   callback 迴圈（manual dispatch），我們不另外派送 callback，而是用 ISteamUtils 的
-   IsAPICallCompleted／GetAPICallResult 輪詢自己的那幾個 call——兩者互不干擾。
+   Steam 的 Find／Upload／Download 都回傳 SteamAPICall_t，結果稍後才到。我們用 ISteamUtils 的
+   IsAPICallCompleted／GetAPICallResult 輪詢自己的那幾個 call。
+   但 steamworks.js 每秒 30 次的 runCallbacks（manual dispatch）會把「所有」完成的 call 結果取走，
+   誰先拿到算誰的——2026-12-14 用 480 實測：輪詢慢一點就拿到 InvalidHandle（結果已被取走），讀榜失敗。
+   所以：有 call 在等時 holdsCallbacks() 回 true，electron/steam.cjs 據此暫停 steamworks.js 的 runCallbacks，
+   由這裡的輪詢自己 RunFrame 推進；拿到結果就放行。暫停最多 HOLD_MAX_MS，Steam 的其他回呼只是晚一點派送，不會遺失。
 
    ---- 分兩層 ----
    bindNative(koffi, dll)：只負責把 C 函式包成 JS 函式，沒有邏輯（要真的 Steam 才能跑，靠 480 實機驗證）。
@@ -85,6 +88,8 @@ function bindNative(koffi, dll) {
   var personaName = fn('SteamAPI_ISteamFriends_GetFriendPersonaName', 'str', ['void *', 'uint64']);
   var requestInfo = fn('SteamAPI_ISteamFriends_RequestUserInformation', 'bool', ['void *', 'uint64', 'bool']);
   var getSteamId = fn('SteamAPI_ISteamUser_GetSteamID', 'uint64', ['void *']);
+  var getPipe = fn('SteamAPI_GetHSteamPipe', 'int32', []);
+  var manualRunFrame = fn('SteamAPI_ManualDispatch_RunFrame', 'void', ['int32']);
 
   /* 介面指標在 SteamAPI_Init 之後才有；每次取（便宜），Steam 中途斷線時拿到 null 就丟錯 */
   function us() { var p = accUserStats(); if (!p) throw new Error('ISteamUserStats 不可用'); return p; }
@@ -96,6 +101,8 @@ function bindNative(koffi, dll) {
     upload: function (lb, score) { return uploadLb(us(), lb, UPLOAD_KEEP_BEST, score, null, 0); },
     download: function (lb, request, start, end) { return downloadLb(us(), lb, request, start, end); },
     entryCount: function (lb) { return entryCount(us(), lb); },
+    /* 暫停 steamworks.js 的 runCallbacks 期間，由輪詢自己推進 Steam（只收資料、不派送 callback） */
+    runFrame: getPipe && manualRunFrame ? function () { manualRunFrame(getPipe()); } : null,
     /* 回傳 null＝還沒好；{ failed:true }＝Steam 回報失敗；{ failed:false, data }＝結構內容 */
     poll: function (call, kind) {
       var spec = results[kind];
@@ -134,8 +141,9 @@ function create(opts) {
   var native = opts.native || null;
   var log = opts.log || noop;
   var now = opts.now || Date.now;
-  var POLL_MS = opts.pollMs || 100;
+  var POLL_MS = opts.pollMs || 50;
   var TIMEOUT_MS = opts.timeoutMs || 15000;
+  var HOLD_MAX_MS = opts.holdMaxMs || 3000;   // 暫停 steamworks.js 回呼的上限：網路慢時不能讓 Overlay 等回呼一直卡著
   var MISSING_RETRY_MS = opts.missingRetryMs || 10 * 60 * 1000;
 
   var reason = native ? null : (opts.reason || '排行榜未啟用');
@@ -155,6 +163,7 @@ function create(opts) {
 
   function tick() {
     var t = now();
+    if (native.runFrame) { try { native.runFrame(); } catch (e) {} }
     pending = pending.filter(function (p) {
       var r = null;
       try { r = native.poll(p.call, p.kind); } catch (e) { r = { failed: true, error: e && e.message }; }
@@ -169,7 +178,7 @@ function create(opts) {
   function awaitCall(call, kind) {
     if (isZero(call)) return Promise.resolve({ failed: true, invalid: true });   // k_uAPICallInvalid
     return new Promise(function (resolve) {
-      pending.push({ call: call, kind: kind, resolve: resolve, deadline: now() + TIMEOUT_MS });
+      pending.push({ call: call, kind: kind, resolve: resolve, since: now(), deadline: now() + TIMEOUT_MS });
       if (!timer) {
         timer = setInterval(tick, POLL_MS);
         if (timer && timer.unref) timer.unref();
@@ -281,12 +290,20 @@ function create(opts) {
     });
   }
 
+  /* 有 call 在等、且還沒等超過 HOLD_MAX_MS → 請 steam.cjs 暫停 steamworks.js 的 runCallbacks（見檔頭）。
+     超過上限就放行：那個 call 多半會拿到 InvalidHandle 而算失敗，下次再試 */
+  function holdsCallbacks() {
+    if (!pending.length) return false;
+    var t = now();
+    return pending.some(function (p) { return t - p.since < HOLD_MAX_MS; });
+  }
+
   function status() {
     var missing = Object.keys(handles).filter(function (k) { return handles[k].missing; });
     return { enabled: !!native, reason: reason, uploads: counters.uploads, failed: counters.failed, missing: missing, best: Object.assign({}, best) };
   }
 
-  return { upload: upload, entries: entries, status: status };
+  return { upload: upload, entries: entries, status: status, holdsCallbacks: holdsCallbacks };
 }
 
 module.exports = {

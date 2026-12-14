@@ -409,15 +409,18 @@ Steam 用 `electron/steam-config.json` 的 `demoAppId`（Steam 上的 Demo／Pla
 | `js/bridge.js` | 存檔**寫入成功後**才把 `payload.lb` 轉給 `DesktopLeaderboards.onPersist` |
 | `js/desktop-leaderboards.js` | 主執行緒轉發：分數變高才送、兩次至少隔 5 分鐘（期間合併取最高）、開機補發（`js/main.js` 的 `enterGame`）、`entries()` 讀榜 |
 | `electron/preload.cjs`／`main.cjs` | `ApexHost.steam.uploadLeaderboardScores(scores)`、`leaderboardEntries(name, query)`；IPC `steam:leaderboard-upload`／`steam:leaderboard-entries` |
-| `electron/steam.cjs` | init 成功後建立排行榜；建立失敗只關排行榜，成就與 Overlay 照常；`status().leaderboards` 可看狀態 |
+| `electron/steam.cjs` | init **之前**接管 steamworks.js 的 `runCallbacks`（`gateCallbacks`）；init 成功後建立排行榜；建立失敗只關排行榜，成就與 Overlay 照常；`status().callbackGate`／`status().leaderboards` 可看狀態 |
 | `electron/steam-leaderboards.cjs` | **原生層**（koffi 呼叫 steam_api64.dll 的 flat API）＋**邏輯層**（handle 快取、KeepBest 去重、輪詢、逾時、排隊） |
 | `tools/desktop/build_desktop.cjs` | 打包帶 `electron/vendor/koffi/`（只有 Windows x64 執行檔）；安裝包版連同 steamworks.js 一起拿掉 |
-| `tests/desktop-leaderboards.test.cjs` | 算分、邏輯層（假 native）、真 dll 的結構大小、steam.cjs 容錯、主執行緒節流、接線（16 項） |
+| `tests/desktop-leaderboards.test.cjs` | 算分、邏輯層（假 native）、真 dll 的結構大小、steam.cjs 容錯、主執行緒節流、接線、接管 runCallbacks（18 項） |
 
 **決策**：
 - **steamworks.js 沒有排行榜 API**（npm 最新 0.4.0，2024-08 後未更新）。不 fork 它（要裝 Rust 工具鏈、之後自己維護原生模組），
   改用 **koffi**（MIT、預編譯、免編譯器）直接呼叫 steamworks.js **已經載入並 init 過**的同一份 `steam_api64.dll`（只寫檔名載入，Windows 交回同一個模組）。
-- **非同步結果用 `ISteamUtils::IsAPICallCompleted／GetAPICallResult` 輪詢**，不碰 steamworks.js 的 callback 迴圈。
+- **非同步結果用 `ISteamUtils::IsAPICallCompleted／GetAPICallResult` 輪詢**。但 steamworks.js 每秒 30 次的 `runCallbacks`（manual dispatch）會把**所有**完成的 call 結果取走，
+  誰先拿到算誰的（2026-12-14 實機：輪詢慢就拿到 InvalidHandle，讀榜失敗）。所以 `steam.cjs` 在 init 前把原生模組上的 `runCallbacks` 換成可暫停的版本：
+  排行榜有 call 在等時（`holdsCallbacks()`）跳過，由排行榜輪詢自己 `SteamAPI_ManualDispatch_RunFrame` 推進；拿到結果就放行，最多暫停 3 秒。
+  Steam 的其他回呼（Overlay 等）只是晚一點派送，不會遺失。接管失敗（找不到原生模組）時 Steam 照常，只是排行榜讀寫可能偶爾失敗。
 - **介面版本兩種都試**：steamworks.js 帶的 dll 是 UserStats v012／Utils v010／Friends v017；SDK 1.65 是 v013／v011／v018，排行榜函式在這幾版之間沒變。
   結構排列照 SDK 標頭（Windows pack 8），大小在測試裡對真的 dll 核對：Find 16、Downloaded 24、Uploaded 32、Entry 32 bytes。
 - **分數由 Worker 在自動存檔時算**，不在主執行緒解析存檔 JSON；只有寫入成功的進度才上榜。`payload.lb` 是可選欄位，舊版兩端互相忽略，**協議不升版**（見 `docs/WORKER_PROTOCOL.md` 的 persist 列）。
@@ -440,8 +443,12 @@ Steam 用 `electron/steam-config.json` 的 `demoAppId`（Steam 上的 Demo／Pla
    回傳 `{ ok, total, entries:[{ rank, score, steamId, name, me }] }`；網頁版回傳 null（介面要能隱藏）。介面文字照規定先登記 String 表。
    玩家名稱第一次可能是 `[unknown]`（Steam 還在下載非好友的資料），介面重查一次即可。
 
-**實機驗證（待做，需要 Steam 用戶端登入）**：`node tools/steam/leaderboard_probe.cjs`（預設 480／Spacewar 的 "Feet Traveled"，只讀前 5 名與自己附近；
-加 `--upload=<分數>` 才會寫入，會記在你的 Steam 帳號上）。走的是遊戲同一條路（steamworks.js init → koffi → 同一份 dll），只繞過 `LB_` 名稱檢查。
+**實機驗證（2026-12-14 完成讀取；上傳未測）**：`node tools/steam/leaderboard_probe.cjs`（預設 480／Spacewar 的 "Feet Traveled"，只讀前 5 名與自己附近；
+加 `--upload=<分數>` 才會寫入，會記在你的 Steam 帳號上）。走的是遊戲同一條路（`electron/steam.cjs` 接管 runCallbacks → steamworks.js init → koffi → 同一份 dll），只繞過 `LB_` 名稱檢查。
+- 第一次實測讀榜失敗：結果被 steamworks.js 的 runCallbacks 取走（見上方決策），修正後連跑 5 次全部成功（總筆數 1,952,598、前 5 名與玩家名稱正確）。
+- 對照：輪詢放慢到 500ms，有接管 3/3 成功、沒接管 0/3。
+- 桌面版冒煙（背景、`--steam-appid=480`）：IPC 讀 `LB_TOWER_FLOOR` 約 0.2 秒回來，正確回報「找不到排行榜」（Spacewar 沒有這個榜），Overlay 與接管同時開啟。
+- `--upload` 沒跑：會寫進使用者 Steam 帳號在 Spacewar 榜上的紀錄，等需要時再測。
 拿到正式 AppID、後台建好榜之後：`node tools/steam/leaderboard_probe.cjs --appid=<AppID> --board=LB_TOWER_FLOOR`。
 
 已驗證（不需要 Steam）：koffi 在 Electron 44 下，從 `node_modules` 與打包用的 `vendor/koffi` 版面都載得起來，對真的 dll 綁定成功、結構大小相符；

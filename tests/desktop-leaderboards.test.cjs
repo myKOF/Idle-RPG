@@ -179,6 +179,29 @@ test('讀取：預設範圍、aroundUser 相對範圍、上限 100 筆；標出�
   assert.equal(f.calls.download.length, 4);
 });
 
+test('holdsCallbacks：有 call 在等才暫停 steamworks.js 回呼，最多 holdMaxMs；等待期間每次輪詢自己 RunFrame', async () => {
+  let t = 1000;
+  let frames = 0;
+  let release = false;
+  const f = fakeNative();
+  const poll = f.native.poll;
+  const native = Object.assign({}, f.native, {
+    runFrame() { frames++; },
+    poll(id, kind) { return release ? poll(id, kind) : null; }
+  });
+  const lb = Lb.create({ native, pollMs: 1, timeoutMs: 60000, holdMaxMs: 500, now: () => t });
+  assert.equal(lb.holdsCallbacks(), false);   // 沒事時不擋
+  const p = lb.entries('LB_TOWER_FLOOR');
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(lb.holdsCallbacks(), true);
+  assert.ok(frames > 0, '等待中要自己 RunFrame');
+  t += 600;                                   // 等太久：放行 steamworks.js（Overlay 等回呼不能一直卡著）
+  assert.equal(lb.holdsCallbacks(), false);
+  release = true;
+  assert.equal((await p).ok, true);
+  assert.equal(lb.holdsCallbacks(), false);
+});
+
 /* ---------- koffi 綁真的 steam_api64.dll（不需要 Steam 在跑） ---------- */
 
 test('bindNative：koffi 載得起 steamworks.js 帶的 dll，回呼結構大小與 SDK（pack 8）一致', () => {
@@ -224,6 +247,39 @@ test('steam.cjs：init 成功後才建立排行榜；建立失敗只關排行榜
   assert.equal(s3.status().leaderboards.enabled, true);
   assert.deepEqual((await s3.uploadLeaderboardScores({ LB_TOWER_FLOOR: 4 })).uploaded.map((u) => u.score), [4]);
   assert.equal((await s3.leaderboardEntries('LB_TOWER_FLOOR')).ok, true);
+});
+
+test('steam.cjs：init 之前接管 runCallbacks，排行榜有 call 在等時跳過；接管失敗 Steam 照常', () => {
+  /* 模擬 steamworks.js index.js：init 當下才從原生模組取出 runCallbacks */
+  function libOver(binding) {
+    const lib = fakeSteamLib();
+    const init = lib.init;
+    lib.init = function () { lib.loop = binding.runCallbacks; return init.apply(this, arguments); };
+    return lib;
+  }
+  let real = 0;
+  const binding = { runCallbacks() { real++; } };
+  let holding = true;
+  const lib = libOver(binding);
+  const s = Steam.create({
+    cliAppId: 480, loadLib: () => lib, loadBinding: () => binding,
+    createLeaderboards: () => Object.assign(Lb.create({ native: fakeNative().native }), { holdsCallbacks: () => holding })
+  });
+  assert.equal(s.status().callbackGate, true);
+  lib.loop();
+  assert.equal(real, 0, '排行榜在等結果：不能讓 steamworks.js 把結果取走');
+  holding = false;
+  lib.loop();
+  assert.equal(real, 1);
+  const gated = binding.runCallbacks;
+  assert.equal(Steam.gateCallbacks(binding, () => true), true);   // 同一行程重複 create 不會包兩層
+  assert.equal(binding.runCallbacks, gated);
+
+  const logs = [];
+  const s2 = Steam.create({ cliAppId: 480, loadLib: () => fakeSteamLib(), loadBinding: () => { throw new Error('找不到 .node'); }, log: (...a) => logs.push(a.join(' ')) });
+  assert.equal(s2.status().enabled, true);
+  assert.equal(s2.status().callbackGate, false);
+  assert.ok(logs.some((l) => l.includes('runCallbacks')));
 });
 
 /* ---------- js/desktop-leaderboards.js（主執行緒節流） ---------- */
