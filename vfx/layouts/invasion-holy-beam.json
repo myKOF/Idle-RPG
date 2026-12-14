@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-holy-beam",
+  "groups": [
+    {
+      "id": "invasion-holy-beam",
+      "name": "invasion-holy-beam",
+      "layerIds": [
+        "glow",
+        "body"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-holy-beam"
+  ]
+}

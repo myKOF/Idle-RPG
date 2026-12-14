@@ -93,6 +93,37 @@ test('fire wall uses one particle-free preset along the interpolated line', () =
   assert.ok(h.records.every(v => v.stopped));
 });
 
+test('tornado and holy sweep retain player artwork with fewer layers and follow their hit shapes', () => {
+  const playerTornado = preset('field-water-tornado'), playerBeam = preset('beam-light');
+  const tornado = preset('invasion-tornado'), beam = preset('invasion-holy-beam');
+  assert.equal(tornado.layers.length, 1);
+  assert.equal(beam.layers.length, 2);
+  assert.ok([...tornado.layers, ...beam.layers].every(layer => layer.type === 'sprite'));
+  assert.equal(new Set(beam.layers.map(layer => layer.assetId)).size, 1);
+
+  for (const [enemy, player] of [[tornado, playerTornado], [beam, playerBeam]]) {
+    for (const layer of enemy.layers) {
+      const original = player.layers.find(source => source.id === layer.id);
+      assert.equal(layer.assetId, original.assetId);
+      assert.notEqual(layer.tint, original.tint);
+    }
+  }
+
+  const h = harness();
+  const wind = zone(1, 'hazard-06', { follows: true, element: 'wind' });
+  const sweep = zone(2, 'hazard-17', { line: true, width: 15, length: 220, element: 'light' });
+  h.draw([wind, sweep], [{ ...wind, x: 100, y: 60 }, { ...sweep, angle: Math.PI }], 0.5, 1);
+  const [column, flash] = h.records;
+  assert.equal(column.id, tornado.id);
+  assert.deepEqual(column.params.position, { x: 60, y: 25 });
+  assert.equal(flash.id, beam.id);
+  assert.equal(flash.params.rotation, Math.PI / 2);
+  assert.equal(flash.params.scaleX, 110 / 200);
+  assert.ok(h.records.every(record => record.params.tintMix === 0));
+  h.draw([], [], 0, 8);
+  assert.ok(h.records.every(record => record.stopped));
+});
+
 test('ice and lightning fire once when zero-duration hazards disappear from the next sample', () => {
   const h = harness();
   const strike = zone(1, 'hazard-01', { persistent: false, expires: 0.7, element: 'lightning' });

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-holy-beam",
+  "duration": 0.25,
+  "loop": true,
+  "layers": [
+    {
+      "id": "glow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/rotated/trace_06_rotated.png",
+      "zIndex": 0,
+      "position": {
+        "x": -14.9944,
+        "y": 0.0623
+      },
+      "scale": {
+        "x": 0.4839,
+        "y": 0.105
+      },
+      "anchor": {
+        "x": 0,
+        "y": 0.5
+      },
+      "alpha": 0.27,
+      "tint": "#ff803c",
+      "blendMode": "screen",
+      "duration": 0.25,
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.25,
+          1
+        ],
+        [
+          0.7,
+          0.9
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "body",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/rotated/trace_06_rotated.png",
+      "zIndex": 1,
+      "position": {
+        "x": -14.9944,
+        "y": 0.0623
+      },
+      "scale": {
+        "x": 0.4839,
+        "y": 0.0828
+      },
+      "anchor": {
+        "x": 0,
+        "y": 0.5
+      },
+      "alpha": 0.92,
+      "tint": "#ffe2b8",
+      "blendMode": "add",
+      "duration": 0.25,
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.25,
+          1
+        ],
+        [
+          0.7,
+          0.9
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "height": 30,
+      "width": 200
+    },
+    "heightM": 3,
+    "shape": "custom",
+    "widthM": 20
+  }
+}

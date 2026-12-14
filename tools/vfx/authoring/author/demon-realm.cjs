@@ -1,6 +1,8 @@
 'use strict';
 
 const kit = require('../preset-kit.cjs');
+const playerTornado = require('../../../../vfx/presets/field-water-tornado.json');
+const playerBeam = require('../../../../vfx/presets/beam-light.json');
 
 const circle = 'particle-pack/png-black-background/circle_02.png';
 const glow = 'particle-pack/png-black-background/light_03.png';
@@ -11,7 +13,21 @@ const flat = { x: 1, y: 0.5 };
 const authoredCircle = radius => ({ shape: 'circle', authored: { radius } });
 
 function build() {
+  const tornadoColumn = playerTornado.layers.find(layer => layer.id === 'baked-water-column');
+  const beamGlow = playerBeam.layers.find(layer => layer.id === 'glow');
+  const beamBody = playerBeam.layers.find(layer => layer.id === 'body');
   return [
+    {
+      id: 'invasion-tornado', duration: playerTornado.duration, loop: true, sizing: playerTornado.sizing,
+      layers: [{ ...tornadoColumn, tint: '#b7ff74', scale: { x: 0.57, y: 0.48 } }]
+    },
+    {
+      id: 'invasion-holy-beam', duration: playerBeam.duration, loop: true, sizing: playerBeam.sizing,
+      layers: [
+        { ...beamGlow, tint: '#ff803c', alpha: 0.27, scale: { ...beamGlow.scale, y: 0.105 } },
+        { ...beamBody, tint: '#ffe2b8', alpha: 0.92 }
+      ]
+    },
     {
       id: 'invasion-warning', duration: 0.9, loop: true, sizing: authoredCircle(100),
       layers: [

@@ -13,7 +13,7 @@ var DemonRealmVfx = (function () {
     'hazard-03': { impact: 'hit-icearrow-shatter', nominal: 30, drop: 'proj-ice-shard', dropScale: 0.8 },
     'hazard-04': { impact: 'pillar-rock-spike', nominal: 42 },
     'hazard-05': { body: 'ground-mire-magma-10', nominal: 120, ground: true },
-    'hazard-06': { body: 'ground-tornado-wind', nominal: 56 },
+    'hazard-06': { body: 'invasion-tornado', nominal: 56, tintMix: 0 },
     'hazard-07': { body: 'ground-mire-poison', ground: true },
     'hazard-08': { body: 'invasion-rift', ground: true },
     'hazard-09': { impact: 'pillar-light', nominal: 66 },
@@ -24,7 +24,7 @@ var DemonRealmVfx = (function () {
     'hazard-14': { body: 'ground-homing-wind-crescent', nominal: 80 },
     'hazard-15': { body: 'invasion-acid-rain', wide: true },
     'hazard-16': { impact: 'burst-detonate-dark', charge: 'proj-dark-orb' },
-    'hazard-17': { body: 'beam-light', lineWidth: 200, lineHeight: 30, lineInset: 15 },
+    'hazard-17': { body: 'invasion-holy-beam', lineWidth: 200, lineHeight: 30, lineInset: 15, tintMix: 0 },
     'hazard-18': { body: 'invasion-mine', nominal: 48 },
     'hazard-19': { body: 'proj-dark-orb', nominal: 18 },
     // hazard-20 會以實際抽中的災害 ID 建立場域。
@@ -114,10 +114,10 @@ var DemonRealmVfx = (function () {
         var anchor = (profile.lineAnchor || 0) + (profile.lineInset || 0) / profile.lineWidth;
         var inset = zone.length * anchor;
         return params(x + cos * inset, y + sin * inset, zone.length * screenRatio / profile.lineWidth,
-          zone.width * widthRatio / profile.lineHeight, direction, color, 0.24);
+          zone.width * widthRatio / profile.lineHeight, direction, color, profile.tintMix ?? 0.24);
       }
       var scale = profile.wide ? 1 : radius * 2 / (profile.nominal || 200);
-      var body = params(x, y, scale, scale, zone.projectile ? direction : 0, color, 0.52);
+      var body = params(x, y, scale, scale, zone.projectile ? direction : 0, color, profile.tintMix ?? 0.52);
       if (zone.projectile) body.position.y -= Math.min(radius * 0.5, 12);
       return body;
     }
