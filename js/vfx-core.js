@@ -1541,6 +1541,8 @@ var VFXCore = (function () {
       }
       var effect = {
         density: density,
+        tint: Number.isInteger(p.tint) && p.tint >= 0 && p.tint <= 0xffffff ? p.tint : 0xffffff,
+        tintMix: isFiniteNumber(p.tintMix) ? Math.max(0, Math.min(1, p.tintMix)) : 0,
         handle: nextEffectId++,
         presetId: presetId,
         preset: preset,
@@ -1958,6 +1960,7 @@ var VFXCore = (function () {
     /* sprite／procedural 共用收尾；根圖層與子物件使用相同投影。 */
     function finishSpriteNode(effect, layer, t, progress, elapsed) {
       var d = layer.def;
+      if (effect.tintMix > 0) t.tint = lerpColorInt(t.tint, effect.tint, effect.tintMix);
       /* 序列幀：sprite 的年紀就是它自己這一段的經過時間。 */
       t.frame = d.sheet ? sheetFrame(d.sheet, progress, elapsed, 0) : undefined;
       t.anchorX = d.anchor.x;
@@ -2339,6 +2342,7 @@ var VFXCore = (function () {
           t.alpha *= pa.alpha;
           t.tint = mulColorInt(t.tint, pa.tint);
         }
+        if (effect.tintMix > 0) t.tint = lerpColorInt(t.tint, effect.tint, effect.tintMix);
         t.frame = sheet ? sheetFrame(sheet, k, p.life, p.frameOffset) : undefined;
         t.anchorX = d.anchor.x;
         t.anchorY = d.anchor.y;

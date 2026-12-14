@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-mine",
+  "duration": 1.2,
+  "loop": true,
+  "layers": [
+    {
+      "id": "arming-ring",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_02.png",
+      "scale": {
+        "x": 0.0938,
+        "y": 0.0938
+      },
+      "alpha": 0.82,
+      "tint": "#ffffff",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0.55
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.55
+        ]
+      ],
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "crystal-flare",
+      "type": "sprite",
+      "assetId": "particle-pack/png-transparent/spark_01.png",
+      "position": {
+        "x": 0,
+        "y": -10
+      },
+      "scale": {
+        "x": 0.0684,
+        "y": 0.0684
+      },
+      "alpha": 0.85,
+      "tint": "#ffffff",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0.55
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.55
+        ]
+      ]
+    },
+    {
+      "id": "glow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "position": {
+        "x": 0,
+        "y": -6
+      },
+      "scale": {
+        "x": 0.0703,
+        "y": 0.0703
+      },
+      "alpha": 0.7,
+      "tint": "#ffffff",
+      "blendMode": "add"
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 24
+    },
+    "shape": "circle"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-affliction",
+  "duration": 0.42,
+  "loop": false,
+  "layers": [
+    {
+      "id": "rune-flash",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_02.png",
+      "scale": {
+        "x": 0.1055,
+        "y": 0.1055
+      },
+      "alpha": 0.8,
+      "tint": "#fb4892",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.1,
+          1
+        ],
+        [
+          0.45,
+          0.6
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.62
+        ],
+        [
+          1,
+          1.22
+        ]
+      ],
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "shadow-flare",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "position": {
+        "x": 0,
+        "y": -22
+      },
+      "scale": {
+        "x": 0.0977,
+        "y": 0.1504
+      },
+      "alpha": 0.4,
+      "tint": "#da3d91",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.1,
+          1
+        ],
+        [
+          0.45,
+          0.6
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 27
+    },
+    "shape": "circle"
+  }
+}

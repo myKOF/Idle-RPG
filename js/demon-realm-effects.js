@@ -14,6 +14,7 @@ function demonRealmDamagePlayer(run, amount, element, mode) {
     element = demonRealmElement(element);
     var st = getStats();
     var damage = amount;
+    var shielded = 0;
     if (element && element !== 'physical') damage *= elementalResistanceMultiplier(st.resist, element);
     if (mode === 'combat' || mode === 'life') {
         var physical = element === 'physical' || (!element && mode === 'life');
@@ -24,13 +25,19 @@ function demonRealmDamagePlayer(run, amount, element, mode) {
         damage *= globalDamageMultiplier(cfg.globalDmgRed);
         damage *= 1 + ((demonRealmEffect('stats-05') || {}).damageTakenIncreasePct || 0) / 100;
         if (mode === 'combat') {
-            var shielded = Math.min(p.shield || 0, damage);
+            shielded = Math.min(p.shield || 0, damage);
             p.shield = Math.max(0, (p.shield || 0) - shielded);
             damage -= shielded;
         }
     }
     var applied = Math.max(0, Math.min(p.hp - gmHpFloor(p), damage));
     p.hp -= applied;
+    if ((applied > 0 || shielded > 0) && !(run.afflictionFxUntil > run.elapsed) && typeof playCombatVfx === 'function') {
+        // 反傷、持續傷害與疊加的場地減益合用一個短提示，避免同一幀在角色身上疊光。
+        run.afflictionFxUntil = run.elapsed + 0.42;
+        playCombatVfx({ fxKind: 'impact', variant: 'invasion-affliction', targets: ['pv-float'], presetOnly: true, elem: element,
+            dur: 0.42, count: 1, vfx: { hit: 'invasion-affliction' } });
+    }
     return applied;
 }
 

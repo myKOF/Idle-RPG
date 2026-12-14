@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-acid-rain",
+  "duration": 2,
+  "loop": true,
+  "layers": [
+    {
+      "id": "acid-haze",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "position": {
+        "x": 0,
+        "y": -49
+      },
+      "scale": {
+        "x": 0.5664,
+        "y": 0.1953
+      },
+      "alpha": 0.15,
+      "tint": "#8b9b13",
+      "blendMode": "add"
+    },
+    {
+      "id": "acid-drops",
+      "type": "particle",
+      "assetId": "particle-pack/png-transparent/spark_01.png",
+      "position": {
+        "x": 0,
+        "y": -143
+      },
+      "scale": {
+        "x": 0.32,
+        "y": 1.9
+      },
+      "tint": "#c8ff3c",
+      "blendMode": "add",
+      "emission": {
+        "mode": "rate",
+        "rate": 48
+      },
+      "maxParticles": 32,
+      "lifetime": [
+        0.3,
+        0.56
+      ],
+      "spawn": {
+        "height": 64,
+        "shape": "box",
+        "width": 260
+      },
+      "speed": [
+        230,
+        280
+      ],
+      "direction": 1.78,
+      "spread": 0.06,
+      "startScale": [
+        0.0176,
+        0.0352
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.15,
+          1
+        ],
+        [
+          0.7,
+          0.9
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "height": 140,
+      "width": 260
+    },
+    "heightM": 14,
+    "shape": "custom",
+    "widthM": 26
+  }
+}

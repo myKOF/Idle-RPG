@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-rift",
+  "groups": [
+    {
+      "id": "invasion-rift",
+      "name": "invasion-rift",
+      "layerIds": [
+        "shadow",
+        "inflow",
+        "edge",
+        "violet-core"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-rift"
+  ]
+}

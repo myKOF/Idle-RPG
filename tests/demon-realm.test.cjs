@@ -497,6 +497,30 @@ test('GM life floor and full HP lock survive invasion entry and apply to periodi
     assert.equal(c.demonRealmView().result.reason, 'death');
 });
 
+test('invasion damage emits a throttled preset-only cue through the Worker', () => {
+    const { context: c } = game();
+    const run = start(c);
+    const player = c.FIELD.player;
+    const cues = () => c.shimDrainUrgentVisualEvents().filter(event => event.variant === 'invasion-affliction');
+    c.shimDrainEvents();
+    assert.equal(c.demonRealmDamagePlayer(run, 0, 'fire'), 0);
+    assert.equal(cues().length, 0);
+    player.shield = 10;
+    const hp = player.hp;
+    assert.equal(c.demonRealmDamagePlayer(run, 1, 'fire', 'combat'), 0);
+    assert.equal(player.hp, hp);
+    assert.ok(player.shield < 10);
+    assert.ok(c.demonRealmDamagePlayer(run, 1, 'ice') > 0);
+    const [event, duplicate] = cues();
+    assert.equal(duplicate, undefined);
+    assert.equal(event.vfx.hit, 'invasion-affliction');
+    assert.equal(event.presetOnly, true);
+    assert.equal(event.targets[0], 'pv-float');
+    run.elapsed += 0.45;
+    c.demonRealmDamagePlayer(run, 1, 'dark');
+    assert.equal(cues().length, 1);
+});
+
 test('invasion enemies can send equipment to the conveyor before settlement', () => {
     const { context: c } = game();
     c.G.stage.best = 80;
