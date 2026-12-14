@@ -143,7 +143,8 @@ test('凍結的 Worker 指令表有 107 條且分類數量固定', () => {
   // v93：新增 player.adjustAttribute。
   // v94：大量開箱回傳可轉移的獎勵資料。
   // v97：魔軍入侵新增進場與確認結算。
-  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 97);
+  // v98：魔軍入侵關卡強度與完整獎勵投影。
+  assert.equal(protocol.WORKER_PROTOCOL_VERSION, 98);
   assert.equal(protocol.MSG_OUT.VISUAL, 'visual');
   assert.equal(protocol.EVENT_KINDS.VFX, 'vfx');
   assert.equal(protocol.EVENT_KINDS.ACT, 'act');

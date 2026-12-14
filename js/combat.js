@@ -2323,6 +2323,7 @@ function fieldTick(dt) {
     // 確認入侵結算已恢復野外快照，等揭幕後才恢復舊敵行動及出怪。
     if (FIELD._demonRealmExitCd > 0) {
         FIELD._demonRealmExitCd = Math.max(0, FIELD._demonRealmExitCd - dt);
+        if (!FIELD._demonRealmExitCd) UI.dirty.battle = true;
         return;
     }
     var invasion = typeof demonRealmRun === 'function' ? demonRealmRun() : null;
@@ -2704,9 +2705,13 @@ function onFieldKill(m) {
     }
     if (invasion) {
         if (DEMON_REALM_CONFIG.rules.enemyLoot && m._demonStage && !m._demonAltar) {
-            var invasionDrops = rollFieldDrops(m, m._demonStage, demonRealmZone(m._demonStage));
+            var acquired = 0;
+            var invasionDrops = rollFieldDrops(m, m._demonStage, demonRealmZone(m._demonStage), function (drop) {
+                acquired++;
+                demonRealmTrackLoot(invasion, drop);
+            });
+            if (acquired) demonRealmPlayerLoot(acquired);
             if (invasionDrops.length) {
-                demonRealmPlayerLoot(invasionDrops.length);
                 blog(invasionDrops.join('、'), 'good', 'loot');
             }
         }
@@ -2867,7 +2872,7 @@ function onPlayerFieldDeath() {
 }
 
 /* ---- 掉落 ---- */
-function rollFieldDrops(m, stage, zone) {
+function rollFieldDrops(m, stage, zone, onDrop) {
     if (m && m._noDrop) return [];   // 召喚物與分裂體不掉寶（防刷）
     var st = getStats();
     var s = stage == null ? G.stage.current : stage;
@@ -2886,7 +2891,9 @@ function rollFieldDrops(m, stage, zone) {
         var n = rollDropCount(rates[r] * dropMult);
         for (var k = 0; k < n; k++) {
             var it = makeEquipment(s, { rarity: r });
-            pushConveyor(it);
+            var accepted = pushConveyor(it);
+            if (onDrop && accepted) onDrop({ kind: 'equip', name: it.name, rarity: r, level: it.level,
+                slot: it.slot, weaponType: it.weaponType });
             if (window.recordLootEquip) window.recordLootEquip(r, 1, 'field');
             drops.push(STR(519, rarityTag(it)));
         }
@@ -2904,18 +2911,20 @@ function rollFieldDrops(m, stage, zone) {
             var gtype = randomGemTypeForLevel(m.level - (Number(m._powerLevelBonus) || 0));
             if (!gtype) continue;
             addGem(gtype, lv, 1);
+            if (onDrop) onDrop({ kind: 'gem', type: gtype, level: lv });
             if (window.recordLootGem) window.recordLootGem(gtype, lv, 1, 'field');
             drops.push('💎' + gemLabel(gtype, lv));
         }
     }
     // 符文（符文真言的素材）：每個階數的掉落率讀 Zone_Stage_Drops（符文掉落率），擲骰在 js/runeword.js
     if (typeof rwRollFieldRuneDrops === 'function') {
-        rwRollFieldRuneDrops(zoneKey, s, lootBonus, rw, eliteDropMult, drops);
+        rwRollFieldRuneDrops(zoneKey, s, lootBonus, rw, eliteDropMult, drops, onDrop);
     }
     // 太古精華：基礎機率由地圖／關卡掉落表提供，不受掉寶率與場景倍率影響。
     var ancientEssenceRate = Number(zoneDrop.ancientEssenceRate || 0) * eliteDropMult;
     if (ancientEssenceRate > 0 && chance(ancientEssenceRate)) {
         G.player.ancientEssence = (G.player.ancientEssence || 0) + 1;
+        if (onDrop) onDrop({ kind: 'ancientEssence' });
         if (window.recordLootMat) window.recordLootMat('ancientEssence', 1, 'field');
         drops.push('<img src="images/icon_ancient_essence.png" class="res-icon" alt="' + STR(13) + '">' + STR(13));
         UI.dirty.header = true;
@@ -2924,6 +2933,7 @@ function rollFieldDrops(m, stage, zone) {
     var dustRate = Number(zoneDrop.dustRate || 0) * eliteDropMult;
     if (dustRate > 0 && chance(dustRate)) {
         G.player.dust = (G.player.dust || 0) + 1;
+        if (onDrop) onDrop({ kind: 'dust' });
         if (window.recordLootMat) window.recordLootMat('dust', 1, 'field');
         drops.push(STR(521));
         blog(STR(522, fmt(G.player.dust)), 'loot', 'loot');

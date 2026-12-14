@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-warning",
+  "duration": 0.9,
+  "loop": true,
+  "layers": [
+    {
+      "id": "heat",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "scale": {
+        "x": 0.3828,
+        "y": 0.3828
+      },
+      "alpha": 0.15,
+      "tint": "#ff848e",
+      "blendMode": "add",
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "rim",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_02.png",
+      "scale": {
+        "x": 0.3906,
+        "y": 0.3906
+      },
+      "alpha": 0.75,
+      "tint": "#ffa2a9",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0.55
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.55
+        ]
+      ],
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "charge",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_02.png",
+      "scale": {
+        "x": 0.3711,
+        "y": 0.3711
+      },
+      "alpha": 0.36,
+      "tint": "#ffc1b8",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.32
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 100
+    },
+    "shape": "circle"
+  }
+}

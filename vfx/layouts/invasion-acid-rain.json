@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-acid-rain",
+  "groups": [
+    {
+      "id": "invasion-acid-rain",
+      "name": "invasion-acid-rain",
+      "layerIds": [
+        "acid-haze",
+        "acid-drops"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-acid-rain"
+  ]
+}

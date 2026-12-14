@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-affliction",
+  "groups": [
+    {
+      "id": "invasion-affliction",
+      "name": "invasion-affliction",
+      "layerIds": [
+        "rune-flash",
+        "shadow-flare"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-affliction"
+  ]
+}

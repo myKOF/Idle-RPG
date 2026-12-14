@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-warning",
+  "groups": [
+    {
+      "id": "invasion-warning",
+      "name": "invasion-warning",
+      "layerIds": [
+        "heat",
+        "rim",
+        "charge"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-warning"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-tornado",
+  "duration": 4,
+  "loop": true,
+  "layers": [
+    {
+      "id": "baked-water-column",
+      "type": "sprite",
+      "enabled": true,
+      "assetId": "codex-authored/tornado/water-flow.png",
+      "zIndex": 1,
+      "position": {
+        "x": -0.4724,
+        "y": -5.0956
+      },
+      "scale": {
+        "x": 0.57,
+        "y": 0.48
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.6875
+      },
+      "alpha": 0.9,
+      "tint": "#b7ff74",
+      "blendMode": "normal",
+      "duration": 4,
+      "perspective": false,
+      "sheet": {
+        "columns": 10,
+        "count": 80,
+        "fps": 20,
+        "loop": true,
+        "mode": "fps",
+        "rows": 8
+      }
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "height": 115.6,
+      "radius": 28,
+      "width": 56
+    },
+    "heightM": 21,
+    "shape": "custom",
+    "widthM": 10
+  }
+}

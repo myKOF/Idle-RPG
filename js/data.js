@@ -803,8 +803,8 @@ var PRIMARY_STAT_EFFECTS = {
 // 攻擊 = (base + 定值 + flatMult×定值×reincBase^轉生次數 + 主屬性×係數) × (1 + 對應攻擊%)
 // 防禦 = (base + 定值 + flatMult×定值×reincBase^轉生次數 + 主屬性×係數 + 體質×係數) × (1 + 共用對應攻擊%)
 var DERIVED_COEF = {
-  atkBase: 20, atkFlatMult: 1.2, atkReincBase: 2,
-  matkBase: 16, matkFlatMult: 1.2, matkReincBase: 2,
+  atkBase: 20, atkFlatMult: 1.2, atkReincBase: 1.6,
+  matkBase: 16, matkFlatMult: 1.2, matkReincBase: 1.6,
   defBase: 3, defFlatMult: 0.5, defReincBase: 1.5,
   mdefBase: 2, mdefFlatMult: 0.5, mdefReincBase: 1.5,
   /* 以下原本是 computeStats 裡的內嵌字面值，套用參數表時靠「錨定程式碼片段」改寫

@@ -50,6 +50,31 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 
 | preset id | 顯示標籤 | 用在哪裡 |
 | --- | --- | --- |
+| `invasion-warning` | 魔軍入侵·災害預警 | 圓形災害依真實碰撞半徑與元素色投影到地面。 |
+| `invasion-fire-wall` | 魔軍入侵·地獄火牆 | 整段碰撞線共用一道低矮火浪，三張共用貼圖以亮度與形狀曲線做出流動，沒有序列幀及粒子。 |
+| `invasion-rift` | 魔軍入侵·黑暗裂隙 | 在持續吸引的判定圓內播放渦流。 |
+| `invasion-acid-rain` | 魔軍入侵·腐蝕酸雨 | 在全場酸雨生效時播放有限面積的酸雨粒子。 |
+| `invasion-mine` | 魔軍入侵·元素地雷 | 依隨機取得的元素調色，使用實際觸發半徑。 |
+| `invasion-affliction` | 魔軍入侵·玩家受蝕 | 減益造成扣血或吸收護盾時依共用節流間隔在玩家腳下播放。 |
+| `bolt-sky-lightning` | 魔軍入侵·天雷降世 | 落雷在預警結束時落到判定中心。 |
+| `proj-meteor-small` | 魔軍入侵·隕石天災落體 | 隕石沿預警結束前的短段飛向落點。 |
+| `proj-ice-shard` | 魔軍入侵·寒冰箭雨落體 | 各冰箭朝對應的判定落點飛行。 |
+| `hit-icearrow-shatter` | 魔軍入侵·寒冰箭雨爆點 | 冰箭在各落點碎裂。 |
+| `pillar-rock-spike` | 魔軍入侵·大地尖刺 | 地刺從判定中心突出。 |
+| `ground-mire-magma-10` | 魔軍入侵·烈焰噴泉 | 噴發時間跟隨持續場域。 |
+| `invasion-tornado` | 魔軍入侵·毀滅龍捲 | 沿用玩家水龍捲的旋轉柱貼圖，敵方綠色版只有一層。原點和尺寸跟隨追蹤碰撞體。 |
+| `ground-mire-poison` | 魔軍入侵·毒沼與腐敗屍骸 | 劇毒沼澤及腐敗屍骸共用毒沼，半徑取各自的場域。 |
+| `pillar-light` | 魔軍入侵·神罰光柱 | 金紅光柱在預警結束時落下。 |
+| `burst-rock-petrify` | 魔軍入侵·連環地震 | 每波地震各播放一次有限範圍的碎石衝擊。 |
+| `burst-ice-blast` | 魔軍入侵·冰霜新星與寒冰葬禮 | 兩種冰系災害共用結霜爆發。 |
+| `bolt-chain-lightning` | 魔軍入侵·雷電矩陣 | 持續版紫電由各判定線段的起點接到終點。 |
+| `ground-homing-wind-crescent` | 魔軍入侵·風刃亂舞 | 沿用玩家風刃輪廓，播放時用藍綠色並依碰撞體移動。 |
+| `burst-detonate-dark` | 魔軍入侵·虛空爆破 | 暗球倒數完畢，在判定中心爆炸。 |
+| `invasion-holy-beam` | 魔軍入侵·聖光掃射 | 沿用玩家大地守護「生命反射之盾」的光束。暖金敵方配色共用一張貼圖。預警先顯示細光，生效後加亮加寬，沿碰撞線旋轉，超出播放預算時以單線顯示。 |
+| `proj-dark-orb` | 魔軍入侵·暗球／魔彈／亡魂 | 虛空爆破蓄力、追魂魔彈及亡魂詛咒共用暗球。 |
+| `burst-fire-shockwave-small` | 魔軍入侵·隕石／死亡／地雷爆炸 | 依判定半徑及所屬元素調整衝擊波。 |
+| `proj-lightning` | 魔軍入侵·雷魂潰散 | 每個雷魂沿追蹤彈體移動。 |
+| `burst-vacuum-shockwave` | 魔軍入侵·絕命反擊 | 沿反擊彈體的位置及方向播放。 |
 | `level-up` | 升級特效 LEVELUP | `js/battle-renderer.js` 的 LEVELUP 事件，在螢幕 float 層由共用 Core／Pixi backend 播放；程序光圈、聚散粒子、螺旋及 String2314 文字皆由同一 Preset 控制。多級升級每200ms播放一次，待播最多10次、播放期間可補入至上限，沿暫停／清場生命週期。 |
 | `mark-green` | 天穹崩裂風刃落點 | `js/skills2.js` 的暴風屏障skyfallStars巨大風刃；Runtime依落下物件本體尺寸繪製綠色提示圈，起飛顯示、落地回收，與傷害AOE分開。 |
 | `mark-blue` | 天穹崩裂雷殞石落點 | `js/skills2.js` 的暴風屏障skyfallStars雷星；Runtime依雷殞石本體尺寸繪製藍色提示圈，其他角色沿表借用雷球第七階。 |

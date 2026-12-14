@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "invasion-rift",
+  "duration": 2,
+  "loop": true,
+  "layers": [
+    {
+      "id": "shadow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-transparent/circle_05.png",
+      "scale": {
+        "x": 0.3809,
+        "y": 0.3809
+      },
+      "alpha": 0.8,
+      "tint": "#160a25",
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "inflow",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/twirl_03.png",
+      "scale": {
+        "x": 0.4102,
+        "y": 0.4102
+      },
+      "alpha": 0.78,
+      "tint": "#bd48ff",
+      "blendMode": "add",
+      "rotationSpeed": 3.141592653589793,
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "edge",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_02.png",
+      "scale": {
+        "x": 0.375,
+        "y": 0.375
+      },
+      "alpha": 0.5,
+      "tint": "#f36bea",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0.55
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.55
+        ]
+      ],
+      "projection": {
+        "x": 1,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "violet-core",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/light_03.png",
+      "scale": {
+        "x": 0.1758,
+        "y": 0.127
+      },
+      "alpha": 0.36,
+      "tint": "#d334fc",
+      "blendMode": "add",
+      "alphaOverLife": [
+        [
+          0,
+          0.55
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          1,
+          0.55
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 100
+    },
+    "shape": "circle"
+  }
+}

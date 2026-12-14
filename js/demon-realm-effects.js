@@ -14,26 +14,41 @@ function demonRealmDamagePlayer(run, amount, element, mode) {
     element = demonRealmElement(element);
     var st = getStats();
     var damage = amount;
+    var shielded = 0;
     if (element && element !== 'physical') damage *= elementalResistanceMultiplier(st.resist, element);
-    if (mode === 'combat') {
-        var physical = element === 'physical';
+    if (mode === 'combat' || mode === 'life') {
+        var physical = element === 'physical' || (!element && mode === 'life');
         var cfg = playerDefCfg(p);
-        var stage = demonRealmWaveStage(run, Math.max(1, run.wave));
+        var stage = demonRealmCurrentStage(run);
         damage = playerDamageAfterDefense(damage, physical ? cfg.def : cfg.mdef, stage, cfg.level);
         damage *= 1 - (physical ? physicalResistanceReduction(cfg.pRes) : magicResistanceReduction(cfg.mRes));
         damage *= globalDamageMultiplier(cfg.globalDmgRed);
         damage *= 1 + ((demonRealmEffect('stats-05') || {}).damageTakenIncreasePct || 0) / 100;
-        var shielded = Math.min(p.shield || 0, damage);
-        p.shield = Math.max(0, (p.shield || 0) - shielded);
-        damage -= shielded;
+        if (mode === 'combat') {
+            shielded = Math.min(p.shield || 0, damage);
+            p.shield = Math.max(0, (p.shield || 0) - shielded);
+            damage -= shielded;
+        }
     }
     var applied = Math.max(0, Math.min(p.hp - gmHpFloor(p), damage));
     p.hp -= applied;
+    if ((applied > 0 || shielded > 0) && !(run.afflictionFxUntil > run.elapsed) && typeof playCombatVfx === 'function') {
+        // 反傷、持續傷害與疊加的場地減益合用一個短提示，避免同一幀在角色身上疊光。
+        run.afflictionFxUntil = run.elapsed + 0.42;
+        playCombatVfx({ fxKind: 'impact', variant: 'invasion-affliction', targets: ['pv-float'], presetOnly: true, elem: element,
+            dur: 0.42, count: 1, vfx: { hit: 'invasion-affliction' } });
+    }
     return applied;
 }
 
-function demonRealmHurtPct(run, pct, element, mode) {
-    return demonRealmDamagePlayer(run, getStats().hp * pct / 100, element, mode);
+function demonRealmNpcDamage(run, pct) {
+    if (!(pct > 0)) return 0;
+    var stage = demonRealmCurrentStage(run);
+    return monsterStatsFor(stage, false, false).atk * ZONES[demonRealmZone(stage)].atkMult * pct / 100;
+}
+
+function demonRealmHurtByNpc(run, pct, element, mode) {
+    return demonRealmDamagePlayer(run, demonRealmNpcDamage(run, pct), element, mode || 'life');
 }
 
 function demonRealmFieldDamage(run, at) {
@@ -63,7 +78,7 @@ function demonRealmFieldDamage(run, at) {
                 })];
                 break;
         }
-        elements.forEach(function (element) { demonRealmHurtPct(run, pct, element, 'resist'); });
+        elements.forEach(function (element) { demonRealmDamagePlayer(run, st.hp * pct / 100, element); });
     });
 }
 
@@ -138,8 +153,7 @@ function demonRealmHealing(p, amount, st, opts) {
     var id = opts && opts.drain ? 'player-13' : !(opts && opts.noShield) ? 'player-12' : '';
     var cfg = id && demonRealmEffect(id);
     if (cfg) {
-        var pct = cfg.effectiveHealPct || cfg.effectiveLeechPct;
-        demonRealmQueueDot(run, actual * pct / 100, cfg.durationSec, cfg.element);
+        demonRealmQueueDot(run, demonRealmNpcDamage(run, cfg.npcDamagePct), cfg.durationSec, cfg.element);
     }
     return amount;
 }
@@ -155,7 +169,7 @@ function demonRealmShieldAmount(p, amount) {
 function demonRealmShieldGain(p, amount) {
     var run = demonRealmRun();
     var cfg = demonRealmEffect('player-11');
-    if (run && cfg && FIELD.player === p) demonRealmDamagePlayer(run, amount * cfg.shieldGainPct / 100);
+    if (run && cfg && FIELD.player === p && amount > 0) demonRealmHurtByNpc(run, cfg.npcDamagePct);
 }
 
 function demonRealmQueueDot(run, damage, time, element) {
@@ -201,7 +215,7 @@ function demonRealmCreateHazards(run, id, location, attackParams) {
             id: ++run.clockSerial, effect: id, x: point.x, y: point.y, r: radius,
             activate: run.elapsed + delay, expires: end, tick: run.elapsed + delay,
             element: demonRealmElement(cfg.element) || demonRealmPick(ELEMENTS),
-            damagePct: cfg.damageHpPct, interval: cfg.tickSec || DEMON_REALM_CONFIG.rules.fieldDamageIntervalSec,
+            damage: demonRealmNpcDamage(run, cfg.npcDamagePct), interval: cfg.tickSec || DEMON_REALM_CONFIG.rules.fieldDamageIntervalSec,
             moving: follows || projectile || id === 'hazard-13', follows: follows || id === 'hazard-13',
             speed: bfMeterPx(cfg.moveMPerSec || 0), angle: angle, projectile: projectile,
             pull: bfMeterPx(cfg.pullMPerSec || 0), freeze: cfg.freezeSec || 0, persistent: cfg.durationSec > 0,
@@ -252,7 +266,7 @@ function demonRealmHazards(run, dt) {
             player.y -= dy * pull;
         }
         if (hit && run.elapsed >= zone.tick) {
-            demonRealmHurtPct(run, zone.damagePct, zone.element, 'combat');
+            demonRealmDamagePlayer(run, zone.damage, zone.element, 'combat');
             if (zone.freeze) {
                 applyStatus(FIELD.player, 'sgFrozen', { dur: zone.freeze });
                 applyEffect(FIELD.player, 'stun', zone.freeze);
@@ -321,33 +335,32 @@ function demonRealmEnemyHit(run, enemy, out, shieldWasUp) {
     cfg = demonRealmEffect('enemy-11');
     if (cfg) demonRealmStack(run, 'enemy-11', 'def', cfg.defenseReductionPct, cfg.durationSec, cfg.maxStacks);
     cfg = demonRealmEffect('enemy-12');
-    if (cfg) enemy.hp = Math.min(enemy.maxHp, enemy.hp + demonRealmHurtPct(run, cfg.hpPct));
+    if (cfg) enemy.hp = Math.min(enemy.maxHp, enemy.hp + demonRealmHurtByNpc(run, cfg.npcDamagePct));
     cfg = demonRealmEffect('enemy-13');
     if (cfg) p.mp = Math.max(0, p.mp - st.mp * cfg.mpPct / 100);
     ['enemy-14', 'enemy-15', 'enemy-16'].forEach(function (id) {
         var effect = demonRealmEffect(id);
-        if (effect) demonRealmStack(run, id, effect.element || 'all', effect.hpPct || effect.resistanceReductionPctPoints,
+        if (effect) demonRealmStack(run, id, effect.element || 'all', effect.npcDamagePct ?? effect.resistanceReductionPctPoints,
             effect.durationSec, effect.maxStacks);
     });
     cfg = demonRealmEffect('enemy-19');
-    if (cfg && shieldWasUp && !(p.shield > 0)) demonRealmHurtPct(run, cfg.breakHpPct, null, 'combat');
+    if (cfg && shieldWasUp && !(p.shield > 0)) demonRealmHurtByNpc(run, cfg.npcDamagePct, null, 'combat');
     cfg = demonRealmEffect('player-22');
-    if (cfg && out.blocked) demonRealmHurtPct(run, cfg.hpPct, cfg.element);
+    if (cfg && out.blocked) demonRealmHurtByNpc(run, cfg.npcDamagePct, cfg.element);
 }
 
 function demonRealmEnemyHitDamage(enemy, amount, cfg, elementParts, damageBase) {
     var run = demonRealmRun();
     if (!run || !enemy || !(amount > 0) || !enemy._demonWave) return;
     var reflect = demonRealmEffect('enemy-06');
-    if (reflect) demonRealmDamagePlayer(run, amount * reflect.reflectPct / 100, 'physical');
+    if (reflect) demonRealmHurtByNpc(run, reflect.npcDamagePct, 'physical');
     reflect = demonRealmEffect('enemy-07');
     if (reflect && damageBase > 0 && elementParts) {
         Object.keys(elementParts).forEach(function (element) {
-            var elementalDamage = amount * elementParts[element] / damageBase;
-            demonRealmDamagePlayer(run, elementalDamage * reflect.reflectPct / 100, element);
+            demonRealmHurtByNpc(run, reflect.npcDamagePct * elementParts[element] / damageBase, element);
         });
     } else if (reflect && cfg && (cfg.skillElem || cfg.elem)) {
-        demonRealmDamagePlayer(run, amount * reflect.reflectPct / 100, cfg.skillElem || cfg.elem);
+        demonRealmHurtByNpc(run, reflect.npcDamagePct, cfg.skillElem || cfg.elem);
     }
     var retaliation = demonRealmEffect('enemy-20');
     var rt = run.mobStats.get(enemy);
@@ -357,8 +370,7 @@ function demonRealmEnemyHitDamage(enemy, amount, cfg, elementParts, damageBase) 
     }
     var friendly = demonRealmEffect('special-04');
     if (friendly && cfg && cfg.isSkill) {
-        var raw = (Number(cfg.atk) || 0) + (cfg.dmgType === 'both' ? (Number(cfg.matk) || 0) : 0);
-        demonRealmDamagePlayer(run, raw * friendly.rawDamagePct / 100, cfg.skillElem);
+        demonRealmHurtByNpc(run, friendly.npcDamagePct, cfg.skillElem);
     }
 }
 
@@ -434,7 +446,7 @@ function demonRealmEnemyDeath(run, enemy) {
     }
     run.kills = (run.kills || 0) + 1;
     var kill = demonRealmEffect('player-15');
-    if (kill && run.kills % kill.killCount === 0) demonRealmHurtPct(run, kill.hpPct, kill.element);
+    if (kill && run.kills % kill.killCount === 0) demonRealmHurtByNpc(run, kill.npcDamagePct, kill.element);
     var fusion = demonRealmEffect('special-19');
     if (fusion && run.kills % fusion.deathCount === 0) {
         demonRealmAddSpecial(run, enemy.pos ? enemy : null, 'elite_adv', 1, function (fused) {
@@ -592,31 +604,31 @@ function demonRealmOnCast(p, gid, element, mana, ult) {
     element = demonRealmElement(element);
     for (var i = 1; i <= 8; i++) {
         cfg = demonRealmEffect('player-0' + i);
-        if (cfg && demonRealmElement(cfg.element) === element) demonRealmHurtPct(run, cfg.hpPct, element);
+        if (cfg && demonRealmElement(cfg.element) === element) demonRealmHurtByNpc(run, cfg.npcDamagePct, element);
     }
     cfg = demonRealmEffect('player-09');
-    if (cfg) demonRealmStack(run, 'player-09', 'bleed', cfg.hpPct, cfg.durationSec, cfg.maxStacks);
+    if (cfg) demonRealmStack(run, 'player-09', 'bleed', cfg.npcDamagePct, cfg.durationSec, cfg.maxStacks);
     cfg = demonRealmEffect('player-10');
-    if (cfg && mana > 0) demonRealmDamagePlayer(run, mana * cfg.spentManaPct / 100, cfg.element);
+    if (cfg && mana > 0) demonRealmHurtByNpc(run, cfg.npcDamagePct, cfg.element);
     cfg = demonRealmEffect('player-16');
     if (cfg) {
         var recent = (run.counters.casts || []).filter(function (time) { return time > run.elapsed - cfg.windowSec; });
         recent.push(run.elapsed);
         if (recent.length > cfg.castCountThreshold) {
-            demonRealmHurtPct(run, cfg.hpPct, cfg.element);
+            demonRealmHurtByNpc(run, cfg.npcDamagePct, cfg.element);
             recent.length = 0;
         }
         run.counters.casts = recent;
     }
     cfg = demonRealmEffect('player-17');
-    if (cfg && ult) demonRealmHurtPct(run, cfg.hpPct);
+    if (cfg && ult) demonRealmHurtByNpc(run, cfg.npcDamagePct);
     cfg = demonRealmEffect('player-18');
     if (cfg) {
         var chain = run.counters.element || { key: '', count: 0 };
         chain.count = element && chain.key === element ? chain.count + 1 : 1;
         chain.key = element;
         if (element && chain.count >= cfg.castCount) {
-            demonRealmHurtPct(run, cfg.hpPct, element);
+            demonRealmHurtByNpc(run, cfg.npcDamagePct, element);
             chain.count = 0;
         }
         run.counters.element = chain;
@@ -639,7 +651,7 @@ function demonRealmOnCast(p, gid, element, mana, ult) {
     cfg = demonRealmEffect('player-29');
     if (cfg && element) demonRealmStack(run, 'player-29', element, cfg.resistanceReductionPctPoints, cfg.durationSec, cfg.maxStacksPerElement);
     cfg = demonRealmEffect('player-30');
-    if (cfg && p.hp / getStats().hp * 100 < cfg.hpThresholdPct) demonRealmHurtPct(run, cfg.hpPct);
+    if (cfg && p.hp / getStats().hp * 100 < cfg.hpThresholdPct) demonRealmHurtByNpc(run, cfg.npcDamagePct);
 }
 
 function demonRealmPlayerCrit(run) {
@@ -648,7 +660,7 @@ function demonRealmPlayerCrit(run) {
     var hits = (run.counters.crit || []).filter(function (at) { return at > run.elapsed - 1; });
     if (hits.length < cfg.maxPerSec) {
         hits.push(run.elapsed);
-        demonRealmHurtPct(run, cfg.hpPct);
+        demonRealmHurtByNpc(run, cfg.npcDamagePct);
     }
     run.counters.crit = hits;
 }
@@ -675,7 +687,7 @@ function demonRealmControlSlow(player) {
 function demonRealmPlayerSummon(p, count) {
     var run = demonRealmRun();
     var cfg = demonRealmEffect('player-26');
-    if (run && cfg && FIELD.player === p) demonRealmHurtPct(run, cfg.hpPct * count);
+    if (run && cfg && FIELD.player === p) demonRealmHurtByNpc(run, cfg.npcDamagePct * count);
 }
 
 function demonRealmSkillTarget(p, cast, target) {
@@ -690,13 +702,13 @@ function demonRealmSkillTarget(p, cast, target) {
     }
     if (hit.has(target)) return;
     hit.add(target);
-    if (hit.size === cfg.targetCountThreshold + 1) demonRealmHurtPct(run, cfg.hpPct);
+    if (hit.size === cfg.targetCountThreshold + 1) demonRealmHurtByNpc(run, cfg.npcDamagePct);
 }
 
 function demonRealmPlayerLoot(count) {
     var run = demonRealmRun();
     var cfg = demonRealmEffect('player-23');
-    if (run && cfg && count) demonRealmHurtPct(run, cfg.hpPct * count, cfg.element);
+    if (run && cfg && count) demonRealmHurtByNpc(run, cfg.npcDamagePct * count, cfg.element);
 }
 
 function demonRealmTickEffects(run, dt) {
@@ -714,24 +726,24 @@ function demonRealmTickEffects(run, dt) {
         if (interval > 0 && run.distance >= interval) {
             var count = Math.floor(run.distance / interval);
             run.distance -= count * interval;
-            demonRealmHurtPct(run, move.hpPct * count, move.element);
+            demonRealmHurtByNpc(run, move.npcDamagePct * count, move.element);
         }
     }
     run.lastPos = { x: player.x, y: player.y };
     var dots = run.counters.dots;
     if (dots) run.counters.dots = dots.filter(function (dot) {
-        demonRealmDamagePlayer(run, dot.dps * Math.min(dt, dot.remaining), dot.element);
+        demonRealmDamagePlayer(run, dot.dps * Math.min(dt, dot.remaining), dot.element, 'life');
         dot.remaining -= dt;
         return dot.remaining > 0;
     });
     while (run.elapsed + 1e-7 >= run.nextFieldDamage) {
         demonRealmFieldDamage(run, run.nextFieldDamage);
-        demonRealmHurtPct(run, demonRealmStackAmount(run, 'enemy-14', 'poison'), 'poison');
-        demonRealmHurtPct(run, demonRealmStackAmount(run, 'enemy-15', 'physical'), 'physical');
-        demonRealmHurtPct(run, demonRealmStackAmount(run, 'player-09', 'bleed'));
+        demonRealmHurtByNpc(run, demonRealmStackAmount(run, 'enemy-14', 'poison'), 'poison');
+        demonRealmHurtByNpc(run, demonRealmStackAmount(run, 'enemy-15', 'physical'), 'physical');
+        demonRealmHurtByNpc(run, demonRealmStackAmount(run, 'player-09', 'bleed'));
         var area = demonRealmEffect('player-25');
         if (area && typeof SKILL2_RT !== 'undefined' && SKILL2_RT.grounds) {
-            demonRealmHurtPct(run, area.hpPctPerArea * SKILL2_RT.grounds.length);
+            demonRealmHurtByNpc(run, area.npcDamagePct * SKILL2_RT.grounds.length);
         }
         run.nextFieldDamage += rules.fieldDamageIntervalSec;
     }

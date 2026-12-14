@@ -1,4 +1,6 @@
-# Worker 協議 v97
+# Worker 協議 v98
+
+v98（2026-12-14 魔軍入侵關卡與結算）`battle.demonRealm.portals[].stage` 為入口的首波關卡，`active.stage` 為當前波次關卡，`exiting` 表示已確認結果、仍在離場演出。`active.hazards[].damage` 為生成時依該波關卡 NPC 攻擊力計算的原始傷害。`result.masteryXp` 為隨金幣與經驗待領取的技能熟練度經驗，`result.loot[]` 以 `kind`、物品識別欄位及 `count` 記錄已取得的物品。確認結果只發放待領取的收益，掉落物已於戰鬥入帳。舊存檔結果可以缺少新增欄位。
 
 v97（2026-12-13 魔軍入侵）新增 `invasion.start({id:str})` 與 `invasion.confirm({id:str})`。兩者成功回傳 null，失敗回傳錯誤文字。`battle.demonRealm` 投影 `portal`（身分、門色、界域與座標）、`active`（門色、詞綴、波次、剩餘秒數與傷害場域）及 `result`（身分、結束原因、已完成波數、總波數、金幣與經驗）。場域使用戰場世界座標與權威模擬幾何。結果待確認可存檔，戰鬥本身在重新載入時結束。
 

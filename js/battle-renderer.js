@@ -3344,6 +3344,8 @@ var BattleRenderer = (function () {
     sweepOrphanFxNodes();
     /* Preset 端是另一套生命週期（Core 自己管節點），要分別清。 */
     if (S.bossFx) bossFxEach('clear');
+    if (S.demonRealmFx) S.demonRealmFx.clear();
+    if (S.demonRealmGeometry) S.demonRealmGeometry.clear();
     if (S.vfxrt) S.vfxrt.clear();
   }
 
@@ -7873,6 +7875,7 @@ var BattleRenderer = (function () {
     /* Preset 化 VFX：飛行物前進、場域到期、光環跟隨都在這裡推進。
        暫停時 dt 已經是 0，因此不必另外判斷 S.paused。 */
     if (S.bossFx) bossFxEach('update', dt);
+    drawDemonRealm();
     if (S.vfxrt) S.vfxrt.update(dt);
   }
 
@@ -8524,7 +8527,6 @@ var BattleRenderer = (function () {
   function renderPerspectiveScene() {
     syncLegacyAir();
     syncAirPlayer();
-    drawDemonRealm();
     var P = S.persp;
     if (!P || !P.rt || !S.sceneRoot || !S.app) return;
     S.app.renderer.render({ container: S.sceneRoot, target: P.rt, clear: true });
@@ -8535,53 +8537,41 @@ var BattleRenderer = (function () {
     if (visible !== !!S.demonRealmVisible) {
       S.demonRealmVisible = visible;
       if (S.groundTile) S.groundTile.tint = visible ? DEMON_REALM_GROUND_TINT : (S.groundTint || 0xffffff);
+    }
+    var runId = active && !active.entering && !view.result ? active.id : null;
+    if (runId !== S.demonRealmRunId) {
+      S.demonRealmRunId = runId;
       S.demonRealmFrames = [];
+      if (S.demonRealmFx) S.demonRealmFx.clear();
+      if (S.demonRealmGeometry) S.demonRealmGeometry.clear();
     }
-    if (!active || active.entering || view.result) return;
+    if (runId === null) return;
     var frames = S.demonRealmFrames;
-    if (frames.length && frames[frames.length - 1].state.elapsed === active.elapsed) return;
-    frames.push({ at: nowMs(), state: active });
-  }
-  function drawDemonRealm() {
-    var graphics = S.demonRealmGeometry;
-    if (!S.demonRealmVisible) {
-      if (graphics) graphics.clear();
-      return;
-    }
-    if (!S.layers || !S.layers.groundUnder) return;
-    if (!graphics || graphics.destroyed) {
-      graphics = S.demonRealmGeometry = new PIXI.Graphics();
-      S.layers.groundUnder.addChild(graphics);
-    }
-    graphics.clear();
-    var frames = S.demonRealmFrames;
+    var last = frames[frames.length - 1];
+    if (last && last.elapsed === active.elapsed) return;
+    // 即使畫布停繪，也只保留播放頭附近供補間的快照。
     var time = renderClock();
-    while (frames.length > 2 && frames[1].at <= time) frames.shift();
+    while (frames.length > 1 && frames[1].at <= time) frames.shift();
+    var hazards = new Map();
+    active.hazards.forEach(function (zone) { hazards.set(zone.id, zone); });
+    frames.push({ at: nowMs(), elapsed: active.elapsed, hazards: hazards });
+  }
+
+  function drawDemonRealm() {
+    var frames = S.demonRealmFrames;
+    if (!frames || !frames.length || !S.layers || !S.layers.groundUnder || documentHidden()) return;
+    var time = renderClock();
+    while (frames.length > 1 && frames[1].at <= time) frames.shift();
     var previous = frames[0], next = frames[1] || previous;
-    if (!previous || time < previous.at) return;
-    var fraction = next === previous ? 0 : Math.min(1, (time - previous.at) / (next.at - previous.at));
-    var elapsed = previous.state.elapsed + (next.state.elapsed - previous.state.elapsed) * fraction;
-    var colors = { earth: 0xdfb275, fire: 0xff654c, wind: 0x91efb4, ice: 0x8edaff,
-      lightning: 0xc5a7ff, poison: 0xaadc61, dark: 0xb783e6, light: 0xffebbc };
-    previous.state.hazards.forEach(function (from) {
-      var to = next.state.hazards.find(function (zone) { return zone.id === from.id; }) || from;
-      var x = from.x + (to.x - from.x) * fraction;
-      var y = from.y + (to.y - from.y) * fraction;
-      var color = colors[from.element] || 0xff9bbd;
-      var armed = elapsed >= from.activate;
-      if (from.line) {
-        var angle = from.angle + (to.angle - from.angle) * fraction;
-        var dx = Math.cos(angle), dy = Math.sin(angle);
-        var width = from.width / 2;
-        var endX = x + dx * from.length, endY = y + dy * from.length;
-        graphics.poly([x - dy * width, y + dx * width, endX - dy * width, endY + dx * width,
-          endX + dy * width, endY - dx * width, x + dy * width, y - dx * width]);
-      } else {
-        graphics.circle(x, y, from.triggerR || from.r);
-      }
-      graphics.fill({ color: color, alpha: armed ? 0.31 : 0.13 });
-      graphics.stroke({ color: color, alpha: armed ? 0.9 : 0.65, width: 2 });
-    });
+    if (time < previous.at) return;
+    if (!S.demonRealmGeometry || S.demonRealmGeometry.destroyed) {
+      S.demonRealmGeometry = new PIXI.Graphics();
+      S.layers.groundUnder.addChild(S.demonRealmGeometry);
+      S.demonRealmFx = DemonRealmVfx.create(GROUND_Y_SCALE);
+    }
+    var fraction = next === previous ? 0 : (time - previous.at) / (next.at - previous.at);
+    var elapsed = previous.elapsed + (next.elapsed - previous.elapsed) * fraction;
+    S.demonRealmFx.draw(S.demonRealmGeometry, S.vfxrt, previous.hazards, next.hazards, fraction, elapsed, perfMode);
   }
   /* 暗角（見 vignetteTexture）在畫布座標上的不透明度：u、v 是畫布上的比例位置（0～1）。
      與原本那張放射漸層同一條曲線：內半徑 40、外半徑 150（256 格的貼圖），62% 處 0.10、外緣 0.55。 */
@@ -8836,6 +8826,7 @@ var BattleRenderer = (function () {
       actorFrontContainer: S.layers.actorFront,
       projectActorFrontTransform: projectBillboardTransform,
       zoneContainer: S.layers.presetZone,
+      presetIds: typeof DemonRealmVfx !== 'undefined' ? DemonRealmVfx.presetIds : undefined,
       groundScale: GROUND_Y_SCALE,
       ctx: {
         simulationTime: function () { return S.workerGT; },

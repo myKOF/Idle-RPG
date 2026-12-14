@@ -86,6 +86,9 @@ var DemonRealmUI = (function () {
     function updatePortalEntry() {
         el('demon-realm-enter').disabled = busy || !!entryBlock;
         el('demon-realm-preview-cancel').disabled = busy;
+        if (currentPortal) {
+            setTextIfChanged(el('demon-realm-preview-stage'), STR(2687, fmtFull(currentPortal.stage)));
+        }
         var status = el('demon-realm-portal-error');
         var message = busy ? STR(2106) : entryBlock || entryError;
         if (status.textContent !== message) status.textContent = message;
@@ -138,7 +141,6 @@ var DemonRealmUI = (function () {
         if (!portal) return;
         currentPortal = portal;
         entryError = '';
-        el('demon-realm-enter').textContent = STR(2673, DEMON_REALM_CONFIG.difficulties[portal.difficulty].name);
         renderEffects(el('demon-realm-preview-effects'), el('demon-realm-preview-empty'), portal.effects || []);
         updatePortalEntry();
         var preview = el('demon-realm-preview');
@@ -201,7 +203,11 @@ var DemonRealmUI = (function () {
         var nextBlock = data && data.entryBlock || '';
         if (entryBlock !== nextBlock) entryError = '';
         entryBlock = nextBlock;
-        if (currentPortal && (blocked || !ids.has(currentPortal.id))) closePortalPreview(false);
+        if (currentPortal) {
+            var updated = portals.find(function (portal) { return portal.id === currentPortal.id; });
+            if (blocked || !updated) closePortalPreview(false);
+            else currentPortal = updated;
+        }
         portalButtons.forEach(function (button, id) {
             if (ids.has(id)) return;
             button.remove();
@@ -245,6 +251,44 @@ var DemonRealmUI = (function () {
         }).catch(function () {}).finally(function () { firstHintRequest = null; });
     }
 
+    function renderLoot(loot) {
+        var list = el('demon-realm-loot-items');
+        list.replaceChildren();
+        (loot || []).forEach(function (drop) {
+            var name, iconPath, color;
+            switch (drop.kind) {
+                case 'equip':
+                    if (!RARITIES[drop.rarity]) return;
+                    name = STR(523, rarityTag(drop), drop.level);
+                    iconPath = equipIconFile(drop);
+                    color = RARITIES[drop.rarity].color;
+                    break;
+                case 'gem':
+                    if (!GEM_TYPES[drop.type]) return;
+                    name = gemLabel(drop.type, drop.level);
+                    break;
+                case 'rune': name = runeLabel(drop.id); break;
+                case 'ancientEssence': name = STR(13); iconPath = 'icon_ancient_essence.png'; break;
+                case 'dust': name = STR(521); break;
+                default: return;
+            }
+            var row = document.createElement('li');
+            if (iconPath) {
+                var icon = document.createElement('img');
+                icon.alt = '';
+                icon.src = 'images/' + iconPath;
+                row.appendChild(icon);
+            }
+            var label = document.createElement('span');
+            label.textContent = STR(2495, name, fmtFull(drop.count));
+            if (color) label.style.color = color;
+            row.appendChild(label);
+            list.appendChild(row);
+        });
+        list.scrollTop = 0;
+        el('demon-realm-loot').hidden = !list.childElementCount;
+    }
+
     function render(data) {
         var hud = el('demon-realm-hud');
         if (!hud) return;
@@ -258,6 +302,15 @@ var DemonRealmUI = (function () {
         renderFirstPortalHint(mapButton, hasPortal);
         var active = data && data.active;
         var result = data && data.result;
+        document.body.classList.toggle('demon-realm-active', !!(active || result || data && data.exiting));
+        var zoneName = el('demon-realm-zone-name');
+        var stageLabel = el('demon-realm-stage');
+        zoneName.hidden = !active;
+        stageLabel.hidden = !active;
+        if (active) {
+            setTextIfChanged(zoneName, DEMON_REALM_CONFIG.difficulties[active.difficulty].name);
+            setTextIfChanged(stageLabel, STR(2687, fmtFull(active.stage)));
+        }
         var hidden = !active || active.entering || !!result;
         var effectsHud = el('demon-realm-effect-hud');
         var opening = !hidden && effectsHud.hidden;
@@ -284,8 +337,11 @@ var DemonRealmUI = (function () {
         var completion = el('demon-realm-completion');
         completion.max = result.waveCount;
         completion.value = result.waves;
-        el('demon-realm-gold').textContent = STR(2683, fmt(result.gold));
-        el('demon-realm-xp').textContent = STR(2682, fmt(result.xp));
+        el('demon-realm-gold').textContent = STR(2683, fmtFull(result.gold));
+        el('demon-realm-xp').textContent = STR(2682, fmtFull(result.xp));
+        el('demon-realm-mastery-row').hidden = !(result.masteryXp > 0);
+        if (result.masteryXp > 0) el('demon-realm-mastery').textContent = STR(2688, fmtFull(result.masteryXp));
+        renderLoot(result.loot);
         el('demon-realm-result-error').textContent = '';
         if (!dialog.open) dialog.showModal();
     }

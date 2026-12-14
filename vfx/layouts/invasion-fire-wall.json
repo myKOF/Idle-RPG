@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "presetId": "invasion-fire-wall",
+  "groups": [
+    {
+      "id": "invasion-fire-wall",
+      "name": "invasion-fire-wall",
+      "layerIds": [
+        "ember-bed",
+        "flame-front",
+        "hot-edge"
+      ]
+    }
+  ],
+  "order": [
+    "group:invasion-fire-wall"
+  ]
+}

@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = 'ccd5a86d';
+var DEMON_REALM_DATA_VERSION = 'f289bbfa';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -109,7 +109,8 @@ var DEMON_REALM_CONFIG = {
     ],
     "maxActivePortals": 5,
     "minimumWaveIntervalSec": 3,
-    "enemyLoot": true
+    "enemyLoot": true,
+    "portalLifetimeSec": 7200
   },
   "difficulties": {
     "red": {
@@ -491,11 +492,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-01": {
       "id": "hazard-01",
       "name": "天雷降世",
-      "description": "每隔 3～5 秒，朝玩家所在位置劈下一道落雷。",
+      "description": "每隔 3～5 秒，朝玩家所在位置劈下一道落雷。 每次傷害以關卡 NPC 攻擊力 200% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 200,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -515,11 +516,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-02": {
       "id": "hazard-02",
       "name": "隕石天災",
-      "description": "每隔 5～8 秒，在玩家附近隨機落下 3～5 顆火焰隕石。",
+      "description": "每隔 5～8 秒，在玩家附近隨機落下 3～5 顆火焰隕石。 每次傷害以關卡 NPC 攻擊力 200% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 200,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -541,11 +542,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-03": {
       "id": "hazard-03",
       "name": "寒冰箭雨",
-      "description": "每隔 5 秒，朝玩家所在區域降下大量冰箭。",
+      "description": "每隔 5 秒，朝玩家所在區域降下大量冰箭。 每次傷害以關卡 NPC 攻擊力 100% 計算。",
       "params": {
         "repeatSec": 5,
         "radiusM": 1.5,
-        "damageHpPct": 15,
+        "npcDamagePct": 100,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 8,
@@ -563,11 +564,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-04": {
       "id": "hazard-04",
       "name": "大地尖刺",
-      "description": "每隔 4 秒，從玩家腳下冒出地刺，造成地屬性傷害。",
+      "description": "每隔 4 秒，從玩家腳下冒出地刺，造成地屬性傷害。 每次傷害以關卡 NPC 攻擊力 180% 計算。",
       "params": {
         "repeatSec": 4,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 180,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -585,11 +586,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-05": {
       "id": "hazard-05",
       "name": "烈焰噴泉",
-      "description": "場景隨機出現火焰噴發點，持續噴發 5 秒。",
+      "description": "場景隨機出現火焰噴發點，持續噴發 5 秒。 每次傷害以關卡 NPC 攻擊力 100% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 2,
-        "damageHpPct": 15,
+        "npcDamagePct": 100,
         "telegraphSec": 0.7,
         "durationSec": 5,
         "count": 1,
@@ -607,11 +608,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-06": {
       "id": "hazard-06",
       "name": "毀滅龍捲",
-      "description": "每隔 10 秒生成一道追蹤玩家的風龍捲，持續 8 秒。",
+      "description": "每隔 10 秒生成一道追蹤玩家的風龍捲，持續 8 秒。 每次傷害以關卡 NPC 攻擊力 120% 計算。",
       "params": {
         "repeatSec": 10,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 120,
         "telegraphSec": 0.7,
         "durationSec": 8,
         "count": 1,
@@ -629,11 +630,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-07": {
       "id": "hazard-07",
       "name": "劇毒沼澤",
-      "description": "每隔 5 秒在玩家腳下生成一片持續 6 秒的毒沼。",
+      "description": "每隔 5 秒在玩家腳下生成一片持續 6 秒的毒沼。 每次傷害以關卡 NPC 攻擊力 70% 計算。",
       "params": {
         "repeatSec": 5,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 70,
         "telegraphSec": 0.7,
         "durationSec": 6,
         "count": 1,
@@ -651,11 +652,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-08": {
       "id": "hazard-08",
       "name": "黑暗裂隙",
-      "description": "場景隨機生成闇屬性裂隙，吸引附近玩家並造成持續傷害。",
+      "description": "場景隨機生成闇屬性裂隙，吸引附近玩家並造成持續傷害。 每次傷害以關卡 NPC 攻擊力 100% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 100,
         "telegraphSec": 0.7,
         "durationSec": 6,
         "count": 1,
@@ -674,11 +675,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-09": {
       "id": "hazard-09",
       "name": "神罰光柱",
-      "description": "每隔 6 秒從天而降一道神聖光柱，對範圍內玩家造成傷害。",
+      "description": "每隔 6 秒從天而降一道神聖光柱，對範圍內玩家造成傷害。 每次傷害以關卡 NPC 攻擊力 220% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 220,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -696,11 +697,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-10": {
       "id": "hazard-10",
       "name": "連環地震",
-      "description": "每隔 10 秒觸發連續 3 次地震，造成全場地玩家屬性傷害。",
+      "description": "每隔 10 秒觸發連續 3 次地震，造成全場地玩家屬性傷害。 每次傷害以關卡 NPC 攻擊力 140% 計算。",
       "params": {
         "repeatSec": 10,
         "radiusM": 100,
-        "damageHpPct": 15,
+        "npcDamagePct": 140,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 3,
@@ -719,11 +720,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-11": {
       "id": "hazard-11",
       "name": "冰霜新星",
-      "description": "每隔 8 秒在玩家附近生成冰霜爆炸，命中時附帶冰凍效果。",
+      "description": "每隔 8 秒在玩家附近生成冰霜爆炸，命中時附帶冰凍效果。 每次傷害以關卡 NPC 攻擊力 180% 計算。",
       "params": {
         "repeatSec": 8,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 180,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -742,11 +743,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-12": {
       "id": "hazard-12",
       "name": "雷電矩陣",
-      "description": "每隔 10 秒生成多個雷電節點，節點之間形成持續傷害的電網。",
+      "description": "每隔 10 秒生成多個雷電節點，節點之間形成持續傷害的電網。 每次傷害以關卡 NPC 攻擊力 100% 計算。",
       "params": {
         "repeatSec": 10,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 100,
         "telegraphSec": 0.7,
         "durationSec": 5,
         "count": 4,
@@ -765,11 +766,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-13": {
       "id": "hazard-13",
       "name": "地獄火牆",
-      "description": "場景隨機生成橫向或縱向火牆，並逐漸向玩家方向移動。",
+      "description": "場景隨機生成橫向或縱向火牆，並逐漸向玩家方向移動。 每次傷害以關卡 NPC 攻擊力 110% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 110,
         "telegraphSec": 0.7,
         "durationSec": 9,
         "count": 1,
@@ -789,11 +790,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-14": {
       "id": "hazard-14",
       "name": "風刃亂舞",
-      "description": "每隔 3 秒從場景邊緣射出多道風刃，穿越整個戰場。",
+      "description": "每隔 3 秒從場景邊緣射出多道風刃，穿越整個戰場。 每次傷害以關卡 NPC 攻擊力 120% 計算。",
       "params": {
         "repeatSec": 3,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 120,
         "telegraphSec": 0.7,
         "durationSec": 6,
         "count": 5,
@@ -811,11 +812,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-15": {
       "id": "hazard-15",
       "name": "腐蝕酸雨",
-      "description": "每隔 15 秒降下一場持續 5 秒的毒雨，造成毒屬性傷害。",
+      "description": "每隔 15 秒降下一場持續 5 秒的毒雨，造成毒屬性傷害。 每次傷害以關卡 NPC 攻擊力 80% 計算。",
       "params": {
         "repeatSec": 15,
         "radiusM": 100,
-        "damageHpPct": 15,
+        "npcDamagePct": 80,
         "telegraphSec": 0.7,
         "durationSec": 5,
         "count": 1,
@@ -833,11 +834,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-16": {
       "id": "hazard-16",
       "name": "虛空爆破",
-      "description": "玩家附近隨機生成 3 個黑暗能量球，2 秒後產生大範圍爆炸。",
+      "description": "玩家附近隨機生成 3 個黑暗能量球，2 秒後產生大範圍爆炸。 每次傷害以關卡 NPC 攻擊力 200% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 5,
-        "damageHpPct": 15,
+        "npcDamagePct": 200,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 3,
@@ -856,11 +857,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-17": {
       "id": "hazard-17",
       "name": "聖光掃射",
-      "description": "場景生成旋轉式神聖光束，持續掃射戰場 6 秒。",
+      "description": "場景生成旋轉式神聖光束，持續掃射戰場 6 秒。 每次傷害以關卡 NPC 攻擊力 120% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 22,
-        "damageHpPct": 15,
+        "npcDamagePct": 120,
         "telegraphSec": 0.7,
         "durationSec": 6,
         "count": 1,
@@ -880,11 +881,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-18": {
       "id": "hazard-18",
       "name": "元素地雷",
-      "description": "場景持續生成隨機元素地雷，玩家接近時觸發爆炸。",
+      "description": "場景持續生成隨機元素地雷，玩家接近時觸發爆炸。 每次傷害以關卡 NPC 攻擊力 180% 計算。",
       "params": {
         "repeatSec": 6,
         "radiusM": 3,
-        "damageHpPct": 15,
+        "npcDamagePct": 180,
         "telegraphSec": 0.7,
         "durationSec": 14,
         "count": 2,
@@ -902,11 +903,11 @@ var DEMON_REALM_CONFIG = {
     "hazard-19": {
       "id": "hazard-19",
       "name": "追魂魔彈",
-      "description": "每隔 5 秒從場景外生成 5 顆追蹤玩家的闇屬性魔彈。",
+      "description": "每隔 5 秒從場景外生成 5 顆追蹤玩家的闇屬性魔彈。 每次傷害以關卡 NPC 攻擊力 110% 計算。",
       "params": {
         "repeatSec": 5,
         "radiusM": 0.7,
-        "damageHpPct": 15,
+        "npcDamagePct": 110,
         "telegraphSec": 0.7,
         "durationSec": 7,
         "count": 5,
@@ -924,11 +925,10 @@ var DEMON_REALM_CONFIG = {
     "hazard-20": {
       "id": "hazard-20",
       "name": "混沌轟炸",
-      "description": "每隔 5 秒隨機觸發落雷、隕石、冰箭、地刺或神聖光柱其中一種。",
+      "description": "每隔 5 秒隨機觸發落雷、隕石、冰箭、地刺或神聖光柱其中一種。 傷害倍率依抽中的災害。",
       "params": {
         "repeatSec": 5,
         "radiusM": 3,
-        "damageHpPct": 15,
         "telegraphSec": 0.7,
         "durationSec": 0,
         "count": 1,
@@ -952,11 +952,11 @@ var DEMON_REALM_CONFIG = {
     "enemy-01": {
       "id": "enemy-01",
       "name": "死亡爆裂",
-      "description": "敵人死亡時產生爆炸，對附近玩家造成火屬性傷害。",
+      "description": "敵人死亡時產生爆炸，對附近玩家造成火屬性傷害。 每次傷害以關卡 NPC 攻擊力 150% 計算。",
       "params": {
         "element": "fire",
         "radiusM": 4,
-        "damageHpPct": 15,
+        "npcDamagePct": 150,
         "telegraphSec": 0.7
       },
       "weights": [
@@ -968,12 +968,12 @@ var DEMON_REALM_CONFIG = {
     "enemy-02": {
       "id": "enemy-02",
       "name": "腐敗屍骸",
-      "description": "敵人死亡後留下一片持續 5 秒的毒霧。",
+      "description": "敵人死亡後留下一片持續 5 秒的毒霧。 每次傷害以關卡 NPC 攻擊力 45% 計算。",
       "params": {
         "element": "poison",
         "durationSec": 5,
         "radiusM": 4,
-        "damageHpPct": 4
+        "npcDamagePct": 45
       },
       "weights": [
         1,
@@ -984,11 +984,11 @@ var DEMON_REALM_CONFIG = {
     "enemy-03": {
       "id": "enemy-03",
       "name": "寒冰葬禮",
-      "description": "敵人死亡時釋放冰霜新星，造成水屬性傷害及冰凍效果。",
+      "description": "敵人死亡時釋放冰霜新星，造成水屬性傷害及冰凍效果。 每次傷害以關卡 NPC 攻擊力 120% 計算。",
       "params": {
         "element": "water",
         "radiusM": 5,
-        "damageHpPct": 12,
+        "npcDamagePct": 120,
         "freezeSec": 1,
         "telegraphSec": 0.7
       },
@@ -1001,14 +1001,14 @@ var DEMON_REALM_CONFIG = {
     "enemy-04": {
       "id": "enemy-04",
       "name": "雷魂潰散",
-      "description": "敵人死亡時朝玩家釋放 3 道追蹤落雷。",
+      "description": "敵人死亡時朝玩家釋放 3 道追蹤落雷。 每次傷害以關卡 NPC 攻擊力 60% 計算。",
       "params": {
         "element": "lightning",
         "count": 3,
         "durationSec": 4,
         "radiusM": 0.7,
         "moveMPerSec": 10,
-        "damageHpPct": 6
+        "npcDamagePct": 60
       },
       "weights": [
         1,
@@ -1019,13 +1019,13 @@ var DEMON_REALM_CONFIG = {
     "enemy-05": {
       "id": "enemy-05",
       "name": "亡魂詛咒",
-      "description": "敵人死亡後釋放亡魂，追蹤玩家並造成闇屬性傷害。",
+      "description": "敵人死亡後釋放亡魂，追蹤玩家並造成闇屬性傷害。 每次傷害以關卡 NPC 攻擊力 120% 計算。",
       "params": {
         "element": "dark",
         "durationSec": 6,
         "radiusM": 0.8,
         "moveMPerSec": 6,
-        "damageHpPct": 12
+        "npcDamagePct": 120
       },
       "weights": [
         1,
@@ -1036,9 +1036,9 @@ var DEMON_REALM_CONFIG = {
     "enemy-06": {
       "id": "enemy-06",
       "name": "荊棘反震",
-      "description": "敵人受到傷害時，反射實際承受傷害的 5% 給玩家。",
+      "description": "玩家命中敵人時，每次受到關卡 NPC 攻擊力 25% 的物理反震。",
       "params": {
-        "reflectPct": 5
+        "npcDamagePct": 25
       },
       "weights": [
         1,
@@ -1049,9 +1049,9 @@ var DEMON_REALM_CONFIG = {
     "enemy-07": {
       "id": "enemy-07",
       "name": "元素反噬",
-      "description": "敵人受到元素傷害時，反射該次傷害的 5%，並保留原傷害元素。",
+      "description": "玩家造成元素傷害時，受到關卡 NPC 攻擊力 25% 的元素反噬，按原攻擊的元素傷害比例分攤。",
       "params": {
-        "reflectPct": 5
+        "npcDamagePct": 25
       },
       "weights": [
         1,
@@ -1117,9 +1117,9 @@ var DEMON_REALM_CONFIG = {
     "enemy-12": {
       "id": "enemy-12",
       "name": "汲血魔物",
-      "description": "敵人攻擊命中時，額外扣除玩家最大生命值的 5%，並恢復等量生命。",
+      "description": "敵人攻擊命中時，額外造成關卡 NPC 攻擊力 60% 的傷害，並恢復與實扣生命相同的數值。",
       "params": {
-        "hpPct": 5
+        "npcDamagePct": 60
       },
       "weights": [
         1,
@@ -1143,10 +1143,10 @@ var DEMON_REALM_CONFIG = {
     "enemy-14": {
       "id": "enemy-14",
       "name": "劇毒之牙",
-      "description": "敵人攻擊命中時施加中毒，每秒造成最大生命值 2% 的毒傷害，持續 5 秒，最多疊加 5 層。",
+      "description": "敵人攻擊命中時施加中毒，每秒造成關卡 NPC 攻擊力 20% 的毒傷害，持續 5 秒，最多疊加 5 層。",
       "params": {
         "element": "poison",
-        "hpPct": 2,
+        "npcDamagePct": 20,
         "durationSec": 5,
         "maxStacks": 5
       },
@@ -1159,10 +1159,10 @@ var DEMON_REALM_CONFIG = {
     "enemy-15": {
       "id": "enemy-15",
       "name": "撕裂傷口",
-      "description": "敵人攻擊命中時施加流血，每秒造成最大生命值 2% 的物理傷害，持續 5 秒，最多疊加 5 層。",
+      "description": "敵人攻擊命中時施加流血，每秒造成關卡 NPC 攻擊力 20% 的物理傷害，持續 5 秒，最多疊加 5 層。",
       "params": {
         "element": "physical",
-        "hpPct": 2,
+        "npcDamagePct": 20,
         "durationSec": 5,
         "maxStacks": 5
       },
@@ -1221,10 +1221,10 @@ var DEMON_REALM_CONFIG = {
     "enemy-19": {
       "id": "enemy-19",
       "name": "破盾利爪",
-      "description": "敵人對玩家護盾造成 300% 傷害，並在擊破護盾時造成額外傷害。",
+      "description": "敵人對玩家護盾造成 300% 傷害，並在擊破護盾時追加關卡 NPC 攻擊力 120% 的傷害。",
       "params": {
         "shieldDamagePct": 300,
-        "breakHpPct": 10
+        "npcDamagePct": 120
       },
       "weights": [
         1,
@@ -1235,14 +1235,14 @@ var DEMON_REALM_CONFIG = {
     "enemy-20": {
       "id": "enemy-20",
       "name": "絕命反擊",
-      "description": "敵人單次受到超過自身最大生命值 20% 的傷害時，立即朝玩家釋放一道能量衝擊波，每名敵人每 3 秒最多觸發一次。",
+      "description": "敵人單次受到超過自身關卡 NPC 攻擊力 160% 的傷害時，立即朝玩家釋放一道能量衝擊波，每名敵人每 3 秒最多觸發一次。",
       "params": {
         "hitThresholdHpPct": 20,
         "cooldownSec": 3,
         "durationSec": 4,
         "radiusM": 1,
         "moveMPerSec": 11,
-        "damageHpPct": 12
+        "npcDamagePct": 160
       },
       "weights": [
         1,
@@ -1625,10 +1625,10 @@ var DEMON_REALM_CONFIG = {
     "player-01": {
       "id": "player-01",
       "name": "大地反噬",
-      "description": "每次施放地屬性技能時，受到最大生命值 5% 的地屬性傷害。",
+      "description": "每次施放地屬性技能時，受到關卡 NPC 攻擊力 50% 的地屬性傷害。",
       "params": {
         "element": "earth",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1639,10 +1639,10 @@ var DEMON_REALM_CONFIG = {
     "player-02": {
       "id": "player-02",
       "name": "寒冰反噬",
-      "description": "每次施放水屬性技能時，受到最大生命值 5% 的水屬性傷害。",
+      "description": "每次施放水屬性技能時，受到關卡 NPC 攻擊力 50% 的水屬性傷害。",
       "params": {
         "element": "water",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1653,10 +1653,10 @@ var DEMON_REALM_CONFIG = {
     "player-03": {
       "id": "player-03",
       "name": "烈焰反噬",
-      "description": "每次施放火屬性技能時，受到最大生命值 5% 的火屬性傷害。",
+      "description": "每次施放火屬性技能時，受到關卡 NPC 攻擊力 50% 的火屬性傷害。",
       "params": {
         "element": "fire",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1667,10 +1667,10 @@ var DEMON_REALM_CONFIG = {
     "player-04": {
       "id": "player-04",
       "name": "風切反噬",
-      "description": "每次施放風屬性技能時，受到最大生命值 5% 的風屬性傷害。",
+      "description": "每次施放風屬性技能時，受到關卡 NPC 攻擊力 50% 的風屬性傷害。",
       "params": {
         "element": "wind",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1681,10 +1681,10 @@ var DEMON_REALM_CONFIG = {
     "player-05": {
       "id": "player-05",
       "name": "雷電反噬",
-      "description": "每次施放雷屬性技能時，受到最大生命值 5% 的雷屬性傷害。",
+      "description": "每次施放雷屬性技能時，受到關卡 NPC 攻擊力 50% 的雷屬性傷害。",
       "params": {
         "element": "lightning",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1695,10 +1695,10 @@ var DEMON_REALM_CONFIG = {
     "player-06": {
       "id": "player-06",
       "name": "劇毒反噬",
-      "description": "每次施放毒屬性技能時，受到最大生命值 5% 的毒屬性傷害。",
+      "description": "每次施放毒屬性技能時，受到關卡 NPC 攻擊力 50% 的毒屬性傷害。",
       "params": {
         "element": "poison",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1709,10 +1709,10 @@ var DEMON_REALM_CONFIG = {
     "player-07": {
       "id": "player-07",
       "name": "黑暗反噬",
-      "description": "每次施放闇屬性技能時，受到最大生命值 5% 的闇屬性傷害。",
+      "description": "每次施放闇屬性技能時，受到關卡 NPC 攻擊力 50% 的闇屬性傷害。",
       "params": {
         "element": "dark",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1723,10 +1723,10 @@ var DEMON_REALM_CONFIG = {
     "player-08": {
       "id": "player-08",
       "name": "神聖反噬",
-      "description": "每次施放聖屬性技能時，受到最大生命值 5% 的聖屬性傷害。",
+      "description": "每次施放聖屬性技能時，受到關卡 NPC 攻擊力 50% 的聖屬性傷害。",
       "params": {
         "element": "holy",
-        "hpPct": 5
+        "npcDamagePct": 50
       },
       "weights": [
         1,
@@ -1737,9 +1737,9 @@ var DEMON_REALM_CONFIG = {
     "player-09": {
       "id": "player-09",
       "name": "血之代價",
-      "description": "每次施放技能時，獲得一層流血效果，每秒損失最大生命值 1%，持續 5 秒，最多疊加 10 層。",
+      "description": "每次施放技能時，獲得一層流血效果，每秒受到相當於關卡 NPC 攻擊力 10%的傷害，持續 5 秒，最多疊加 10 層。",
       "params": {
-        "hpPct": 1,
+        "npcDamagePct": 10,
         "durationSec": 5,
         "maxStacks": 10
       },
@@ -1752,10 +1752,10 @@ var DEMON_REALM_CONFIG = {
     "player-10": {
       "id": "player-10",
       "name": "魔力灼燒",
-      "description": "每次消耗魔力施放技能時，額外受到本次魔力消耗量 100% 的闇屬性傷害。",
+      "description": "每次消耗魔力施放技能時，額外受到關卡 NPC 攻擊力 35% 的闇屬性傷害。",
       "params": {
         "element": "dark",
-        "spentManaPct": 100
+        "npcDamagePct": 35
       },
       "weights": [
         1,
@@ -1766,9 +1766,9 @@ var DEMON_REALM_CONFIG = {
     "player-11": {
       "id": "player-11",
       "name": "護盾反噬",
-      "description": "每次獲得護盾時，受到該次實際新增護盾值 20% 的傷害，直接扣除生命。",
+      "description": "每次獲得護盾時，受到關卡 NPC 攻擊力 35% 的傷害，減免後直接扣生命。",
       "params": {
-        "shieldGainPct": 20
+        "npcDamagePct": 35
       },
       "weights": [
         1,
@@ -1779,10 +1779,10 @@ var DEMON_REALM_CONFIG = {
     "player-12": {
       "id": "player-12",
       "name": "治療詛咒",
-      "description": "每次獲得主動治療時，在接下來 3 秒內受到該次有效治療量 50% 的闇屬性傷害。",
+      "description": "每次獲得有效的主動治療時，在接下來 3 秒內受到合計關卡 NPC 攻擊力 90% 的闇屬性傷害。",
       "params": {
         "element": "dark",
-        "effectiveHealPct": 50,
+        "npcDamagePct": 90,
         "durationSec": 3
       },
       "weights": [
@@ -1794,9 +1794,9 @@ var DEMON_REALM_CONFIG = {
     "player-13": {
       "id": "player-13",
       "name": "嗜血反噬",
-      "description": "每次吸血時，在接下來 3 秒內受到該次實際吸血量 30% 的流血傷害。",
+      "description": "每次吸血實際補到生命時，在接下來 3 秒內受到合計關卡 NPC 攻擊力 60% 的流血傷害。",
       "params": {
-        "effectiveLeechPct": 30,
+        "npcDamagePct": 60,
         "durationSec": 3
       },
       "weights": [
@@ -1808,9 +1808,9 @@ var DEMON_REALM_CONFIG = {
     "player-14": {
       "id": "player-14",
       "name": "暴擊反噬",
-      "description": "玩家造成暴擊時，受到最大生命值 2% 的傷害，每秒最多觸發 3 次。",
+      "description": "玩家造成暴擊時，受到關卡 NPC 攻擊力 25% 的傷害，每秒最多觸發 3 次。",
       "params": {
-        "hpPct": 2,
+        "npcDamagePct": 25,
         "maxPerSec": 3
       },
       "weights": [
@@ -1822,11 +1822,11 @@ var DEMON_REALM_CONFIG = {
     "player-15": {
       "id": "player-15",
       "name": "殺戮詛咒",
-      "description": "玩家每擊殺 10 名敵人，立即受到最大生命值 15% 的闇屬性傷害。",
+      "description": "玩家每擊殺 10 名敵人，立即受到關卡 NPC 攻擊力 200% 的闇屬性傷害。",
       "params": {
         "element": "dark",
         "killCount": 10,
-        "hpPct": 15
+        "npcDamagePct": 200
       },
       "weights": [
         1,
@@ -1837,12 +1837,12 @@ var DEMON_REALM_CONFIG = {
     "player-16": {
       "id": "player-16",
       "name": "狂攻代價",
-      "description": "玩家在 3 秒內施放超過 5 次技能時，觸發能量過載，受到最大生命值 15% 的雷屬性傷害。",
+      "description": "玩家在 3 秒內施放超過 5 次技能時，觸發能量過載，受到關卡 NPC 攻擊力 160% 的雷屬性傷害。",
       "params": {
         "element": "lightning",
         "castCountThreshold": 5,
         "windowSec": 3,
-        "hpPct": 15
+        "npcDamagePct": 160
       },
       "weights": [
         1,
@@ -1853,9 +1853,9 @@ var DEMON_REALM_CONFIG = {
     "player-17": {
       "id": "player-17",
       "name": "進化禁忌",
-      "description": "每次施放具有終極進化效果的技能時，額外消耗最大生命值的 5%。",
+      "description": "每次施放具有終極進化效果的技能時，額外受到相當於關卡 NPC 攻擊力 60%的傷害。",
       "params": {
-        "hpPct": 5
+        "npcDamagePct": 60
       },
       "weights": [
         1,
@@ -1866,10 +1866,10 @@ var DEMON_REALM_CONFIG = {
     "player-18": {
       "id": "player-18",
       "name": "元素過載",
-      "description": "連續施放 3 次相同元素的技能時，受到最大生命值 20% 的對應元素傷害，隨後重置計數。",
+      "description": "連續施放 3 次相同元素的技能時，受到關卡 NPC 攻擊力 200% 的對應元素傷害，隨後重置計數。",
       "params": {
         "castCount": 3,
-        "hpPct": 20
+        "npcDamagePct": 200
       },
       "weights": [
         1,
@@ -1880,10 +1880,10 @@ var DEMON_REALM_CONFIG = {
     "player-19": {
       "id": "player-19",
       "name": "疾行詛咒",
-      "description": "玩家每累計移動一定距離，受到最大生命值 5% 的風屬性傷害。",
+      "description": "玩家每累計移動一定距離，受到關卡 NPC 攻擊力 60% 的風屬性傷害。",
       "params": {
         "element": "wind",
-        "hpPct": 5,
+        "npcDamagePct": 60,
         "distanceM": 20
       },
       "weights": [
@@ -1923,10 +1923,10 @@ var DEMON_REALM_CONFIG = {
     "player-22": {
       "id": "player-22",
       "name": "格擋反震",
-      "description": "玩家成功格擋敵人攻擊時，額外受到最大生命值 3% 的地屬性傷害。",
+      "description": "玩家成功格擋敵人攻擊時，額外受到關卡 NPC 攻擊力 35% 的地屬性傷害。",
       "params": {
         "element": "earth",
-        "hpPct": 3
+        "npcDamagePct": 35
       },
       "weights": [
         1,
@@ -1937,10 +1937,10 @@ var DEMON_REALM_CONFIG = {
     "player-23": {
       "id": "player-23",
       "name": "貪婪詛咒",
-      "description": "玩家每拾取一件戰利品，受到最大生命值 1% 的闇屬性傷害。",
+      "description": "玩家每拾取一件戰利品，受到關卡 NPC 攻擊力 10% 的闇屬性傷害。",
       "params": {
         "element": "dark",
-        "hpPct": 1
+        "npcDamagePct": 10
       },
       "weights": [
         1,
@@ -1951,10 +1951,10 @@ var DEMON_REALM_CONFIG = {
     "player-24": {
       "id": "player-24",
       "name": "多重禁忌",
-      "description": "單次技能命中超過 10 名不同敵人時，受到最大生命值 10% 的傷害。",
+      "description": "單次技能命中超過 10 名不同敵人時，受到關卡 NPC 攻擊力 110% 的傷害。",
       "params": {
         "targetCountThreshold": 10,
-        "hpPct": 10,
+        "npcDamagePct": 110,
         "eligibleSlots": 6
       },
       "weights": [
@@ -1966,9 +1966,9 @@ var DEMON_REALM_CONFIG = {
     "player-25": {
       "id": "player-25",
       "name": "持續施法詛咒",
-      "description": "每存在一個由玩家維持的持續傷害區域，每秒額外消耗最大生命值 2%。",
+      "description": "每存在一個由玩家維持的持續傷害區域，每秒額外受到相當於關卡 NPC 攻擊力 20%的傷害。",
       "params": {
-        "hpPctPerArea": 2
+        "npcDamagePct": 20
       },
       "weights": [
         1,
@@ -1979,9 +1979,9 @@ var DEMON_REALM_CONFIG = {
     "player-26": {
       "id": "player-26",
       "name": "召喚代價",
-      "description": "每召喚一個單位或戰鬥分身，消耗最大生命值 10%。",
+      "description": "每召喚一個單位或戰鬥分身，受到相當於關卡 NPC 攻擊力 85%的傷害。",
       "params": {
-        "hpPct": 10
+        "npcDamagePct": 85
       },
       "weights": [
         1,
@@ -2036,10 +2036,10 @@ var DEMON_REALM_CONFIG = {
     "player-30": {
       "id": "player-30",
       "name": "絕境禁術",
-      "description": "玩家生命低於 30% 時，每次施放技能額外消耗最大生命值的 3%。",
+      "description": "玩家生命低於 30% 時，每次施放技能額外受到相當於關卡 NPC 攻擊力 40%的傷害。",
       "params": {
         "hpThresholdPct": 30,
-        "hpPct": 3
+        "npcDamagePct": 40
       },
       "weights": [
         1,
@@ -2089,9 +2089,9 @@ var DEMON_REALM_CONFIG = {
     "special-04": {
       "id": "special-04",
       "name": "敵我不分",
-      "description": "玩家自身的技能也會對自己造成原始傷害量 10% 的傷害。",
+      "description": "玩家的技能傷害敵人時，自己每次受到關卡 NPC 攻擊力 35% 的傷害。",
       "params": {
-        "rawDamagePct": 10
+        "npcDamagePct": 35
       },
       "weights": [
         1,

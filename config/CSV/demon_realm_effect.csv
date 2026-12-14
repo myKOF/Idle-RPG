@@ -1,164 +1,165 @@
-﻿識別碼,類別,名稱,說明,紅門權重,紫門權重,黑紫門權重,參數
-waveIntervalSec,rules,,兩波之間的正常出怪間隔（秒）。剩餘敵人低於加速門檻時可以提前出怪。,,,,10
-eliteGroupsPerWave,rules,,每個非首領波生成的精英小隊數。,,,,4
-accelerateBelowEnemyCount,rules,,場上存活敵人少於此數量，且已達最短波間隔時，可以提前生成下一波。,,,,6
-bossWaveInterval,rules,,每隔幾波改為首領波，例如 10 代表第 10、20、30 波。,,,,10
-bossesPerBossWave,rules,,一般首領波生成的野外首領數。魔王盛宴可在最終波額外增加首領。,,,,4
-waveCount,rules,,單次挑戰的總波數。清完最後一波與所有存活敵人後通關。,,,,30
-stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依玩家已解鎖區域的最高進度和門色偏移計算。,,,,1
-enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true
-colorUnlocks,rules,,門色解鎖條件。紅門須通關冰原 150 關，紫門須通關迷霧森林 200 關，黑紫門須通關熔岩山 250 關。每種門色的參數為場景識別碼及須實際通關的關卡。,,,,"{""red"":{""zone"":""Icefield"",""clearedStage"":150},""purple"":{""zone"":""mist_forest"",""clearedStage"":200},""blackPurple"":{""zone"":""lava_mountain"",""clearedStage"":250}}"
-portalCooldownSecRange,rules,,傳送門刷新間隔的整數秒範圍。解鎖後開始倒數，每扇出現後為下一扇另抽一次；達上限時停排，有空位時恢復。,,,,"[8,12]"
-challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,360
-fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1
-spawnRadiusM,rules,,小隊出生中心離玩家的距離（公尺），至少 50 公尺。敵人由外圍跑向玩家。,,,,60
-groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,3
-goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1
-xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1
-portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""human"",77,57],[""human"",48,35],[""human"",23,72],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24],[""god"",91,43],[""god"",66,42],[""god"",13,58]]"
-maxActivePortals,rules,,傳送門同時存在最大數量。達到上限即停止倒數，空出名額後再抽下一次生成秒數。,,,,5
-minimumWaveIntervalSec,rules,,相鄰兩波生成的最短間隔（秒）。即使敵人先被清完，仍須等到此時間才能出下一波。,,,,3
-red,difficulty,地獄兵團入侵,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}"
-purple,difficulty,地獄魔將入侵,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}"
-blackPurple,difficulty,深淵魔王軍入侵,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}"
-field-01,field,大地崩壞,每秒受到最大生命值 20% 的地屬性傷害。,1,1,1,"{""elements"":[""earth""],""hpPct"":20}"
-field-02,field,極寒領域,每秒受到最大生命值 20% 的水屬性傷害。,1,1,1,"{""elements"":[""water""],""hpPct"":20}"
-field-03,field,煉獄焚身,每秒受到最大生命值 20% 的火屬性傷害。,1,1,1,"{""elements"":[""fire""],""hpPct"":20}"
-field-04,field,無盡風蝕,每秒受到最大生命值 20% 的風屬性傷害。,1,1,1,"{""elements"":[""wind""],""hpPct"":20}"
-field-05,field,雷霆禁域,每秒受到最大生命值 20% 的雷屬性傷害。,1,1,1,"{""elements"":[""lightning""],""hpPct"":20}"
-field-06,field,劇毒瘴氣,每秒受到最大生命值 20% 的毒屬性傷害。,1,1,1,"{""elements"":[""poison""],""hpPct"":20}"
-field-07,field,黑暗侵蝕,每秒受到最大生命值 20% 的闇屬性傷害。,1,1,1,"{""elements"":[""dark""],""hpPct"":20}"
-field-08,field,神聖審判,每秒受到最大生命值 20% 的聖屬性傷害。,1,1,1,"{""elements"":[""holy""],""hpPct"":20}"
-field-09,field,冰火煉獄,每秒分別受到最大生命值 15% 的水、火屬性傷害。,1,1,1,"{""elements"":[""water"",""fire""],""hpPct"":15}"
-field-10,field,風雷交加,每秒分別受到最大生命值 15% 的風、雷屬性傷害。,1,1,1,"{""elements"":[""wind"",""lightning""],""hpPct"":15}"
-field-11,field,腐化大地,每秒分別受到最大生命值 15% 的地、毒屬性傷害。,1,1,1,"{""elements"":[""earth"",""poison""],""hpPct"":15}"
-field-12,field,光闇湮滅,每秒分別受到最大生命值 15% 的聖、闇屬性傷害。,1,1,1,"{""elements"":[""holy"",""dark""],""hpPct"":15}"
-field-13,field,八元素混沌,每秒受到八種元素各 5% 最大生命值的傷害。,1,1,1,"{""elements"":[""earth"",""water"",""fire"",""wind"",""lightning"",""poison"",""dark"",""holy""],""hpPct"":5}"
-field-14,field,元素輪迴,每秒受到最大生命值 30% 的元素傷害，每隔 10 秒隨機切換元素。,1,1,1,"{""hpPct"":30,""elementPeriodSec"":10}"
-field-15,field,深淵腐蝕,每秒受到最大生命值 10% 的闇屬性傷害，每經過 10 秒提高 2 個百分點，最高 50%。,1,1,1,"{""elements"":[""dark""],""hpPct"":10,""increasePctPoints"":2,""rampPeriodSec"":10,""capPct"":50}"
-field-16,field,沸血地獄,每秒受到最大生命值 15% 的火屬性傷害，每隔 5 秒提升至 45% 一次。,1,1,1,"{""elements"":[""fire""],""hpPct"":15,""burstPeriodSec"":5,""burstPct"":45}"
-field-17,field,衰亡瘟疫,每秒受到最大生命值 10% 的毒屬性傷害，生命低於 50% 時提高至 25%。,1,1,1,"{""elements"":[""poison""],""hpPct"":10,""lowHpThresholdPct"":50,""lowHpDamagePct"":25}"
-field-18,field,寒冰絕境,每秒受到最大生命值 10% 的水屬性傷害，生命越低，傷害越高，最高 40%。,1,1,1,"{""elements"":[""water""],""hpPct"":10,""capPct"":40}"
-field-19,field,元素共振,每秒受到最大生命值 25% 的元素傷害，傷害屬性為玩家當前抗性最低的元素。,1,1,1,"{""hpPct"":25}"
-field-20,field,混沌天災,每秒受到最大生命值 10% 的火、風、雷、毒屬性傷害，共計 40%。,1,1,1,"{""elements"":[""fire"",""wind"",""lightning"",""poison""],""hpPct"":10}"
-hazard-01,hazard,天雷降世,每隔 3～5 秒，朝玩家所在位置劈下一道落雷。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""lightning"",""repeatSecMin"":3,""repeatSecMax"":5}"
-hazard-02,hazard,隕石天災,每隔 5～8 秒，在玩家附近隨機落下 3～5 顆火焰隕石。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire"",""repeatSecMin"":5,""repeatSecMax"":8,""countMin"":3,""countMax"":5}"
-hazard-03,hazard,寒冰箭雨,每隔 5 秒，朝玩家所在區域降下大量冰箭。,1,1,1,"{""repeatSec"":5,""radiusM"":1.5,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":8,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""water""}"
-hazard-04,hazard,大地尖刺,每隔 4 秒，從玩家腳下冒出地刺，造成地屬性傷害。,1,1,1,"{""repeatSec"":4,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""earth""}"
-hazard-05,hazard,烈焰噴泉,場景隨機出現火焰噴發點，持續噴發 5 秒。,1,1,1,"{""repeatSec"":6,""radiusM"":2,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":5,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire""}"
-hazard-06,hazard,毀滅龍捲,每隔 10 秒生成一道追蹤玩家的風龍捲，持續 8 秒。,1,1,1,"{""repeatSec"":10,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":8,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""wind""}"
-hazard-07,hazard,劇毒沼澤,每隔 5 秒在玩家腳下生成一片持續 6 秒的毒沼。,1,1,1,"{""repeatSec"":5,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""poison""}"
-hazard-08,hazard,黑暗裂隙,場景隨機生成闇屬性裂隙，吸引附近玩家並造成持續傷害。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""dark"",""pullMPerSec"":3}"
-hazard-09,hazard,神罰光柱,每隔 6 秒從天而降一道神聖光柱，對範圍內玩家造成傷害。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""holy""}"
-hazard-10,hazard,連環地震,每隔 10 秒觸發連續 3 次地震，造成全場地玩家屬性傷害。,1,1,1,"{""repeatSec"":10,""radiusM"":100,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":3,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""earth"",""burstIntervalSec"":0.6}"
-hazard-11,hazard,冰霜新星,每隔 8 秒在玩家附近生成冰霜爆炸，命中時附帶冰凍效果。,1,1,1,"{""repeatSec"":8,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""water"",""freezeSec"":1}"
-hazard-12,hazard,雷電矩陣,每隔 10 秒生成多個雷電節點，節點之間形成持續傷害的電網。,1,1,1,"{""repeatSec"":10,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":5,""count"":4,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""lightning"",""lineWidthM"":1}"
-hazard-13,hazard,地獄火牆,場景隨機生成橫向或縱向火牆，並逐漸向玩家方向移動。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":9,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire"",""lineLengthM"":28,""lineWidthM"":1.5}"
-hazard-14,hazard,風刃亂舞,每隔 3 秒從場景邊緣射出多道風刃，穿越整個戰場。,1,1,1,"{""repeatSec"":3,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":6,""count"":5,""spreadM"":5,""tickSec"":1,""moveMPerSec"":10,""element"":""wind""}"
-hazard-15,hazard,腐蝕酸雨,每隔 15 秒降下一場持續 5 秒的毒雨，造成毒屬性傷害。,1,1,1,"{""repeatSec"":15,""radiusM"":100,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":5,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""poison""}"
-hazard-16,hazard,虛空爆破,玩家附近隨機生成 3 個黑暗能量球，2 秒後產生大範圍爆炸。,1,1,1,"{""repeatSec"":6,""radiusM"":5,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":3,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""dark"",""delaySec"":2}"
-hazard-17,hazard,聖光掃射,場景生成旋轉式神聖光束，持續掃射戰場 6 秒。,1,1,1,"{""repeatSec"":6,""radiusM"":22,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""holy"",""lineWidthM"":1.5,""rotationTurns"":1}"
-hazard-18,hazard,元素地雷,場景持續生成隨機元素地雷，玩家接近時觸發爆炸。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":14,""count"":2,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""triggerRadiusM"":2}"
-hazard-19,hazard,追魂魔彈,每隔 5 秒從場景外生成 5 顆追蹤玩家的闇屬性魔彈。,1,1,1,"{""repeatSec"":5,""radiusM"":0.7,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":7,""count"":5,""spreadM"":5,""tickSec"":1,""moveMPerSec"":8,""element"":""dark""}"
-hazard-20,hazard,混沌轟炸,每隔 5 秒隨機觸發落雷、隕石、冰箭、地刺或神聖光柱其中一種。,1,1,1,"{""repeatSec"":5,""radiusM"":3,""damageHpPct"":15,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""choices"":[""hazard-01"",""hazard-02"",""hazard-03"",""hazard-04"",""hazard-09""]}"
-enemy-01,enemy,死亡爆裂,敵人死亡時產生爆炸，對附近玩家造成火屬性傷害。,1,1,1,"{""element"":""fire"",""radiusM"":4,""damageHpPct"":15,""telegraphSec"":0.7}"
-enemy-02,enemy,腐敗屍骸,敵人死亡後留下一片持續 5 秒的毒霧。,1,1,1,"{""element"":""poison"",""durationSec"":5,""radiusM"":4,""damageHpPct"":4}"
-enemy-03,enemy,寒冰葬禮,敵人死亡時釋放冰霜新星，造成水屬性傷害及冰凍效果。,1,1,1,"{""element"":""water"",""radiusM"":5,""damageHpPct"":12,""freezeSec"":1,""telegraphSec"":0.7}"
-enemy-04,enemy,雷魂潰散,敵人死亡時朝玩家釋放 3 道追蹤落雷。,1,1,1,"{""element"":""lightning"",""count"":3,""durationSec"":4,""radiusM"":0.7,""moveMPerSec"":10,""damageHpPct"":6}"
-enemy-05,enemy,亡魂詛咒,敵人死亡後釋放亡魂，追蹤玩家並造成闇屬性傷害。,1,1,1,"{""element"":""dark"",""durationSec"":6,""radiusM"":0.8,""moveMPerSec"":6,""damageHpPct"":12}"
-enemy-06,enemy,荊棘反震,敵人受到傷害時，反射實際承受傷害的 5% 給玩家。,1,1,1,"{""reflectPct"":5}"
-enemy-07,enemy,元素反噬,敵人受到元素傷害時，反射該次傷害的 5%，並保留原傷害元素。,1,1,1,"{""reflectPct"":5}"
-enemy-08,enemy,狂暴軍團,所有敵人的攻擊力提高 100%。,1,1,1,"{""attackIncreasePct"":100}"
-enemy-09,enemy,疾速殺戮,所有敵人的攻擊速度提高 100%。,1,1,1,"{""attackSpeedIncreasePct"":100}"
-enemy-10,enemy,致命獠牙,敵人的暴擊率提高 30 個百分點，暴擊傷害提高 100%。,1,1,1,"{""critChancePctPoints"":30,""critDamageIncreasePct"":100}"
-enemy-11,enemy,破甲重擊,敵人每次攻擊命中，使玩家防禦力降低 5%，持續 5 秒，最多疊加 10 層。,1,1,1,"{""defenseReductionPct"":5,""durationSec"":5,""maxStacks"":10}"
-enemy-12,enemy,汲血魔物,敵人攻擊命中時，額外扣除玩家最大生命值的 5%，並恢復等量生命。,1,1,1,"{""hpPct"":5}"
-enemy-13,enemy,噬魔軍團,敵人攻擊命中時，額外消耗玩家最大魔力值的 5%。,1,1,1,"{""mpPct"":5}"
-enemy-14,enemy,劇毒之牙,敵人攻擊命中時施加中毒，每秒造成最大生命值 2% 的毒傷害，持續 5 秒，最多疊加 5 層。,1,1,1,"{""element"":""poison"",""hpPct"":2,""durationSec"":5,""maxStacks"":5}"
-enemy-15,enemy,撕裂傷口,敵人攻擊命中時施加流血，每秒造成最大生命值 2% 的物理傷害，持續 5 秒，最多疊加 5 層。,1,1,1,"{""element"":""physical"",""hpPct"":2,""durationSec"":5,""maxStacks"":5}"
-enemy-16,enemy,元素破壞者,敵人每次攻擊命中，使玩家全元素抗性降低 2 個百分點，持續 5 秒，最多疊加 10 層。,1,1,1,"{""resistanceReductionPctPoints"":2,""durationSec"":5,""maxStacks"":10}"
-enemy-17,enemy,瀕死狂化,敵人生命低於 30% 時，攻擊力及攻擊速度提高 150%。,1,1,1,"{""hpThresholdPct"":30,""attackIncreasePct"":150,""attackSpeedIncreasePct"":150}"
-enemy-18,enemy,復仇軍團,每當一名敵人死亡，附近敵人攻擊力提高 10%，持續 10 秒，最多疊加 10 層。,1,1,1,"{""attackIncreasePct"":10,""durationSec"":10,""maxStacks"":10,""radiusM"":12}"
-enemy-19,enemy,破盾利爪,敵人對玩家護盾造成 300% 傷害，並在擊破護盾時造成額外傷害。,1,1,1,"{""shieldDamagePct"":300,""breakHpPct"":10}"
-enemy-20,enemy,絕命反擊,敵人單次受到超過自身最大生命值 20% 的傷害時，立即朝玩家釋放一道能量衝擊波，每名敵人每 3 秒最多觸發一次。,1,1,1,"{""hitThresholdHpPct"":20,""cooldownSec"":3,""durationSec"":4,""radiusM"":1,""moveMPerSec"":11,""damageHpPct"":12}"
-stats-01,stats,生命枯萎,玩家最大生命值降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-02,stats,魔力枯竭,玩家最大魔力值降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-03,stats,力量禁錮,玩家造成的所有傷害降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-04,stats,防禦崩解,玩家防禦力降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-05,stats,脆弱詛咒,玩家受到的所有一般戰鬥傷害提高 50%。,1,1,1,"{""damageTakenIncreasePct"":50}"
-stats-06,stats,元素衰弱,玩家所有元素有效抗性降低 30 個百分點。,1,1,1,"{""resistanceReductionPctPoints"":30}"
-stats-07,stats,治療禁制,玩家受到的所有治療及生命自然恢復效果降低 75%。,1,1,1,"{""reductionPct"":75}"
-stats-08,stats,靈魂飢渴,玩家吸血及吸魔效果降低 75%。,1,1,1,"{""reductionPct"":75}"
-stats-09,stats,破碎屏障,玩家獲得的所有護盾值降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-10,stats,遲緩詛咒,玩家攻擊速度及移動速度降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-11,stats,時間禁錮,玩家技能實際冷卻時間延長 100%。,1,1,1,"{""cooldownIncreasePct"":100}"
-stats-12,stats,暴擊封鎖,玩家暴擊率及額外暴擊傷害降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-13,stats,精準喪失,玩家命中率及閃避率降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-14,stats,裝備封印,隨機封印一個已穿戴的裝備部位，使該裝備及其附加效果完全失效。,1,1,1,"{""slotCount"":1}"
-stats-15,stats,寶石黯淡,所有裝備鑲嵌寶石及寶石共鳴效果完全失效。,1,1,1,{}
-stats-16,stats,符文沉寂,所有符文及符文真言效果完全失效。,1,1,1,{}
-stats-17,stats,神鑄剝奪,所有神鑄相關的屬性與特殊效果完全失效。,1,1,1,{}
-stats-18,stats,威能禁制,所有裝備威能效果完全失效。,1,1,1,{}
-stats-19,stats,遺物沉睡,所有神界遺物提供的屬性及特殊效果完全失效。,1,1,1,{}
-stats-20,stats,終極封印,所有技能的終極進化效果失效，僅保留未進化的基礎技能及其正常等級效果。,1,1,1,{}
-stats-21,stats,強化歸零,所有裝備強化等級提供的額外屬性暫時失效。,1,1,1,{}
-stats-22,stats,四維衰退,玩家力量、敏捷、智力及耐力降低 50%。,1,1,1,"{""reductionPct"":50}"
-stats-23,stats,技能退化,所有技能的有效等級降低 50%，最低為 1 級。,1,1,1,"{""reductionPct"":50,""minLevel"":1}"
-stats-24,stats,技能禁制,隨機封印六個技能欄位中的兩個，被封印欄位無法施放技能。,1,1,1,"{""slotCount"":2,""eligibleSlots"":6}"
-stats-25,stats,元素鈍化,玩家所有元素穿透效果降低 75%。,1,1,1,"{""reductionPct"":75}"
-stats-26,stats,不治之傷,玩家無法透過吸血、生命自然恢復或治療效果恢復生命。,1,1,1,{}
-stats-27,stats,無盾領域,玩家無法獲得任何護盾。,1,1,1,{}
-stats-28,stats,禁斷魔力,所有技能的魔力消耗提高 200%。,1,1,1,"{""manaCostIncreasePct"":200}"
-stats-29,stats,轉生剝奪,所有轉生提供的額外戰鬥屬性暫時失效。,1,1,1,{}
-stats-30,stats,神力消散,玩家所有對敵人造成的控制效果持續時間降低 75%。,1,1,1,"{""reductionPct"":75}"
-player-01,player,大地反噬,每次施放地屬性技能時，受到最大生命值 5% 的地屬性傷害。,1,1,1,"{""element"":""earth"",""hpPct"":5}"
-player-02,player,寒冰反噬,每次施放水屬性技能時，受到最大生命值 5% 的水屬性傷害。,1,1,1,"{""element"":""water"",""hpPct"":5}"
-player-03,player,烈焰反噬,每次施放火屬性技能時，受到最大生命值 5% 的火屬性傷害。,1,1,1,"{""element"":""fire"",""hpPct"":5}"
-player-04,player,風切反噬,每次施放風屬性技能時，受到最大生命值 5% 的風屬性傷害。,1,1,1,"{""element"":""wind"",""hpPct"":5}"
-player-05,player,雷電反噬,每次施放雷屬性技能時，受到最大生命值 5% 的雷屬性傷害。,1,1,1,"{""element"":""lightning"",""hpPct"":5}"
-player-06,player,劇毒反噬,每次施放毒屬性技能時，受到最大生命值 5% 的毒屬性傷害。,1,1,1,"{""element"":""poison"",""hpPct"":5}"
-player-07,player,黑暗反噬,每次施放闇屬性技能時，受到最大生命值 5% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""hpPct"":5}"
-player-08,player,神聖反噬,每次施放聖屬性技能時，受到最大生命值 5% 的聖屬性傷害。,1,1,1,"{""element"":""holy"",""hpPct"":5}"
-player-09,player,血之代價,每次施放技能時，獲得一層流血效果，每秒損失最大生命值 1%，持續 5 秒，最多疊加 10 層。,1,1,1,"{""hpPct"":1,""durationSec"":5,""maxStacks"":10}"
-player-10,player,魔力灼燒,每次消耗魔力施放技能時，額外受到本次魔力消耗量 100% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""spentManaPct"":100}"
-player-11,player,護盾反噬,每次獲得護盾時，受到該次實際新增護盾值 20% 的傷害，直接扣除生命。,1,1,1,"{""shieldGainPct"":20}"
-player-12,player,治療詛咒,每次獲得主動治療時，在接下來 3 秒內受到該次有效治療量 50% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""effectiveHealPct"":50,""durationSec"":3}"
-player-13,player,嗜血反噬,每次吸血時，在接下來 3 秒內受到該次實際吸血量 30% 的流血傷害。,1,1,1,"{""effectiveLeechPct"":30,""durationSec"":3}"
-player-14,player,暴擊反噬,玩家造成暴擊時，受到最大生命值 2% 的傷害，每秒最多觸發 3 次。,1,1,1,"{""hpPct"":2,""maxPerSec"":3}"
-player-15,player,殺戮詛咒,玩家每擊殺 10 名敵人，立即受到最大生命值 15% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""killCount"":10,""hpPct"":15}"
-player-16,player,狂攻代價,玩家在 3 秒內施放超過 5 次技能時，觸發能量過載，受到最大生命值 15% 的雷屬性傷害。,1,1,1,"{""element"":""lightning"",""castCountThreshold"":5,""windowSec"":3,""hpPct"":15}"
-player-17,player,進化禁忌,每次施放具有終極進化效果的技能時，額外消耗最大生命值的 5%。,1,1,1,"{""hpPct"":5}"
-player-18,player,元素過載,連續施放 3 次相同元素的技能時，受到最大生命值 20% 的對應元素傷害，隨後重置計數。,1,1,1,"{""castCount"":3,""hpPct"":20}"
-player-19,player,疾行詛咒,玩家每累計移動一定距離，受到最大生命值 5% 的風屬性傷害。,1,1,1,"{""element"":""wind"",""hpPct"":5,""distanceM"":20}"
-player-20,player,控制反噬,玩家成功對敵人施加控制效果時，自身也受到 1 秒的 50% 減速，每 3 秒最多觸發一次。,1,1,1,"{""slowPct"":50,""durationSec"":1,""cooldownSec"":3}"
-player-21,player,閃避代價,玩家每次成功閃避敵人攻擊時，消耗最大魔力值的 10%。,1,1,1,"{""mpPct"":10}"
-player-22,player,格擋反震,玩家成功格擋敵人攻擊時，額外受到最大生命值 3% 的地屬性傷害。,1,1,1,"{""element"":""earth"",""hpPct"":3}"
-player-23,player,貪婪詛咒,玩家每拾取一件戰利品，受到最大生命值 1% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""hpPct"":1}"
-player-24,player,多重禁忌,單次技能命中超過 10 名不同敵人時，受到最大生命值 10% 的傷害。,1,1,1,"{""targetCountThreshold"":10,""hpPct"":10,""eligibleSlots"":6}"
-player-25,player,持續施法詛咒,每存在一個由玩家維持的持續傷害區域，每秒額外消耗最大生命值 2%。,1,1,1,"{""hpPctPerArea"":2}"
-player-26,player,召喚代價,每召喚一個單位或戰鬥分身，消耗最大生命值 10%。,1,1,1,"{""hpPct"":10}"
-player-27,player,靈魂透支,玩家施放技能後，最大生命值降低 2%，持續 10 秒，最多疊加 10 層。,1,1,1,"{""maxHpReductionPct"":2,""durationSec"":10,""maxStacks"":10}"
-player-28,player,技能疲勞,同一技能連續施放 5 次後，下一次該技能的冷卻時間延長 100%，隨後重置計數。,1,1,1,"{""castCount"":5,""cooldownIncreasePct"":100}"
-player-29,player,元素紊亂,每次施放元素技能後，對應元素抗性降低 5 個百分點，持續 5 秒，每種元素最多疊加 5 層。,1,1,1,"{""resistanceReductionPctPoints"":5,""durationSec"":5,""maxStacksPerElement"":5}"
-player-30,player,絕境禁術,玩家生命低於 30% 時，每次施放技能額外消耗最大生命值的 3%。,1,1,1,"{""hpThresholdPct"":30,""hpPct"":3}"
-special-01,special,死亡終局,玩家死亡後無法復活，直接判定祕境挑戰失敗。,1,1,1,{}
-special-02,special,不死軍團,所有敵人首次死亡後，將以 100% 生命值復活一次。,1,1,1,"{""reviveCount"":1,""reviveHpPct"":100}"
-special-03,special,魔王入侵,每隔 10 秒隨機召喚一隻 BOSS 加入戰場。,1,1,1,"{""repeatSec"":10,""bossCount"":1}"
-special-04,special,敵我不分,玩家自身的技能也會對自己造成原始傷害量 10% 的傷害。,1,1,1,"{""rawDamagePct"":10}"
-special-05,special,無限分裂,普通敵人死亡後分裂成兩隻小型敵人，分裂產生的敵人不會再次分裂。,1,1,1,"{""splitCount"":2,""maxSplitDepth"":1,""childHpMultiplier"":0.5,""childDamageMultiplier"":0.5}"
-special-06,special,菁英世界,每群菁英額外出現 2 隻菁英怪物。,1,1,1,"{""extraElites"":2}"
-special-07,special,魔王盛宴,祕境最終 BOSS 數量由一隻增加為三隻。,1,1,1,"{""extraBosses"":2}"
-special-08,special,無盡援軍,每隔 10 秒在玩家周圍額外召喚 10 名敵人。,1,1,1,"{""repeatSec"":10,""count"":10}"
-special-09,special,絕對庇護,場上存在指定菁英守護者時，其餘敵人處於無敵狀態，必須優先擊殺守護者。,1,1,1,"{""guardiansPerWave"":1}"
-special-10,special,共生契約,場上隨機兩名敵人建立生命連結，雙方受到的傷害平均分攤。,1,1,1,"{""linkCount"":2}"
-special-11,special,雙生魔王,兩隻 BOSS 必須在 10 秒內先後擊殺，否則先死亡的 BOSS 將滿血復活。,1,1,1,"{""pairCount"":2,""windowSec"":10,""reviveHpPct"":100}"
-special-12,special,元素輪轉,所有敵人每隔 10 秒隨機獲得一種元素的高額抗性，並降低另一種元素抗性。,1,1,1,"{""repeatSec"":10,""highResistancePctPoints"":100,""lowResistancePctPoints"":30}"
-special-13,special,不朽循環,敵人每隔 15 秒獲得持續 3 秒的無敵狀態。,1,1,1,"{""repeatSec"":15,""durationSec"":3}"
-special-14,special,時間末日,必須在指定時間內完成祕境，超時直接判定失敗。,1,1,1,"{""limitSec"":180}"
-special-15,special,永夜降臨,每隔 20 秒進入持續 5 秒的永夜狀態，玩家無法鎖定敵人，但已施放的持續技能仍然有效。,1,1,1,"{""repeatSec"":20,""durationSec"":5}"
-special-16,special,神恩剝奪,每隔 10 秒清除玩家身上所有可驅散的增益效果。,1,1,1,"{""repeatSec"":10}"
-special-17,special,混沌變異,每隔 15 秒，場上隨機一隻普通敵人進化為菁英，或一隻菁英進化為 BOSS。,1,1,1,"{""repeatSec"":15,""count"":1}"
-special-18,special,靈魂祭壇,戰場定期生成祭壇，持續恢復附近敵人的生命值，玩家必須摧毀祭壇才能阻止恢復。,1,1,1,"{""repeatSec"":15,""radiusM"":8,""healHpPctPerSec"":8,""altarHpMultiplier"":1}"
-special-19,special,血肉融合,場上每累計死亡 20 名敵人，就會生成一隻具有強大戰力的融合魔物。,1,1,1,"{""deathCount"":20,""hpMultiplier"":4,""damageMultiplier"":2}"
-special-20,special,混沌意志,每隔 30 秒額外隨機獲得一條混沌詞綴，持續至本次祕境結束，最多額外增加 5 條。,1,1,1,"{""repeatSec"":30,""maxExtraEffects"":5}"
-enemyLoot,rules,,是否允許入侵敵人掉落常規戰利品。挑戰的金幣與經驗仍依已完成波數結算。,,,,true
+﻿識別碼,類別,名稱,說明,紅門權重,紫門權重,黑紫門權重,參數,詳細說明
+waveIntervalSec,rules,,兩波之間的正常出怪間隔（秒）。剩餘敵人低於加速門檻時可以提前出怪。,,,,10,入場演出結束後生成首波。之後從上一波生成起算，每隔 {waveIntervalSec} 秒生成下一波，符合加速條件時可提前。
+eliteGroupsPerWave,rules,,每個非首領波生成的精英小隊數。,,,,4,每個普通波生成 {eliteGroupsPerWave} 群菁英小隊。每群原有人數依關卡與場景擲定。菁英世界可為各群追加菁英。
+accelerateBelowEnemyCount,rules,,場上存活敵人少於此數量，且已達最短波間隔時，可以提前生成下一波。,,,,6,存活敵人嚴格少於 {accelerateBelowEnemyCount} 名，且已達最短出怪間隔時，提前生成下一波。
+bossWaveInterval,rules,,每隔幾波改為首領波，例如 10 代表第 10、20、30 波。,,,,10,每隔 {bossWaveInterval} 波生成一次首領波，以野外首領取代當波的菁英小隊。
+bossesPerBossWave,rules,,一般首領波生成的野外首領數。魔王盛宴可在最終波額外增加首領。,,,,4,每個首領波生成 {bossesPerBossWave} 隻野外首領。魔王盛宴可為最後一波追加首領。
+waveCount,rules,,單次挑戰的總波數。清完最後一波與所有存活敵人後通關。,,,,30,挑戰共有 {waveCount} 波。生成最後一波、所有波次均已清算且場上無存活敵人時通關。
+stageIncrementPerWave,rules,,每前進一波增加的敵方關卡數。首波依玩家已解鎖區域的最高進度和門色偏移計算。,,,,1,每前進一波，敵方關卡提高 {stageIncrementPerWave} 關。首波依已解鎖場景的最高進度加上門色偏移量，最低為第 1 關。入口顯示首波強度，戰鬥資訊區顯示當前波次強度。
+enabled,rules,,是否啟用魔軍入侵傳送門及進入挑戰。,,,,true,{enabled} 是魔軍入侵總開關。值為 true 時依各門色的解鎖條件刷新傳送門並開放挑戰。
+colorUnlocks,rules,,門色解鎖條件。紅門須通關冰原 150 關，紫門須通關迷霧森林 200 關，黑紫門須通關熔岩山 250 關。每種門色的參數為場景識別碼及須實際通關的關卡。,,,,"{""red"":{""zone"":""Icefield"",""clearedStage"":150},""purple"":{""zone"":""mist_forest"",""clearedStage"":200},""blackPurple"":{""zone"":""lava_mountain"",""clearedStage"":250}}",須解鎖場景並通關指定關卡。紅門 {red.zone} 第 {red.clearedStage} 關，紫門 {purple.zone} 第 {purple.clearedStage} 關，黑紫門 {blackPurple.zone} 第 {blackPurple.clearedStage} 關。
+portalCooldownSecRange,rules,,傳送門刷新間隔的整數秒範圍。解鎖後開始倒數，每扇出現後為下一扇另抽一次；達上限時停排，有空位時恢復。,,,,"[8,12]",解鎖後開始倒數。每扇門生成時，從 {portalCooldownSecRange[0]} 到 {portalCooldownSecRange[1]} 秒均勻抽一個整數，作為下一扇的等待時間。達到並存上限時停排，空出名額後重新抽取。
+challengeLimitSec,rules,,從進入挑戰起算的基本限時（秒）。限時類詞綴可縮短此時間。,,,,360,入場演出結束後開始計時，基本限時為 {challengeLimitSec} 秒。時間末日可縮短期限。倒數歸零前未清完所有波次即超時。
+fieldDamageIntervalSec,rules,,持續場地傷害兩次結算之間的間隔（秒）。,,,,1,入場演出結束後，每隔 {fieldDamageIntervalSec} 秒結算場地傷害及共用此間隔的流血、中毒等持續詞綴。場地型以玩家最大生命為基準，其他傷害以該波普通 NPC 攻擊力為基準，含場景倍率與魔物威能的等級修正。已生成的災害及治療、吸血反噬保留觸發時的原始傷害。
+spawnRadiusM,rules,,小隊出生中心離玩家的距離（公尺），至少 50 公尺。敵人由外圍跑向玩家。,,,,60,各小隊的出生中心距玩家 {spawnRadiusM} 公尺，同隊成員再沿橫向排開。配置允許的最小距離為 50 公尺。
+groupSpreadM,rules,,同一小隊成員之間的橫向間隔（公尺）。,,,,3,同一小隊沿隊伍方向的橫向排列，相鄰成員間隔 {groupSpreadM} 公尺。
+goldPerWaveMultiplier,rules,,清完一波後，該波敵人基礎金幣合計的結算倍率。,,,,1,清完一波時，將該波敵人的基礎金幣合計乘以 {goldPerWaveMultiplier}，記入結算。
+xpPerWaveMultiplier,rules,,清完一波後，該波敵人基礎經驗值合計的結算倍率。,,,,1,清完一波時，將該波敵人的基礎經驗合計乘以 {xpPerWaveMultiplier}，記入結算。技能熟練度經驗依結算經驗與共用熟練度倍率計算。
+portalLocations,rules,,傳送門的陸地候選位置。每筆依序為世界（human 或 god）、水平百分比、垂直百分比。神界候選點位於浮島。,,,,"[[""human"",28,35],[""human"",31,62],[""human"",62,75],[""human"",78,27],[""human"",77,57],[""human"",48,35],[""human"",23,72],[""god"",34,38],[""god"",41,56],[""god"",30,68],[""god"",83,24],[""god"",91,43],[""god"",66,42],[""god"",13,58]]",{portalLocations} 是傳送門陸地候選點清單。每筆依序為所在界（human 或 god）、水平百分比、垂直百分比。只從玩家所在界尚未被佔用的候選點抽選。
+maxActivePortals,rules,,傳送門同時存在最大數量。達到上限即停止倒數，空出名額後再抽下一次生成秒數。,,,,5,人界與神界共用 {maxActivePortals} 扇門的並存上限。滿額停排，通關或到期空出名額後重新排程。戰敗或超時保留原門。
+minimumWaveIntervalSec,rules,,相鄰兩波生成的最短間隔（秒）。即使敵人先被清完，仍須等到此時間才能出下一波。,,,,3,距上波生成至少 {minimumWaveIntervalSec} 秒，才可按存活敵人數加速生成下一波。立即清完也須等滿此間隔。
+red,difficulty,地獄兵團入侵,紅門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-20,""effectCountMin"":0,""effectCountMax"":1,""weight"":60,""countWeights"":[1,1],""color"":""#cd3436""}",出現權重 {weight}。首波關卡偏移 {stageOffset}（最低第 1 關）。各類抽 {effectCountMin} 至 {effectCountMax} 條詞綴，{countWeights} 為最少到最多條的抽選權重。入口色碼 {color}。
+purple,difficulty,地獄魔將入侵,紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":-8,""effectCountMin"":1,""effectCountMax"":2,""weight"":30,""countWeights"":[1,1],""color"":""#9349ea""}",出現權重 {weight}。首波關卡偏移 {stageOffset}（最低第 1 關）。各類抽 {effectCountMin} 至 {effectCountMax} 條詞綴，{countWeights} 為最少到最多條的抽選權重。入口色碼 {color}。
+blackPurple,difficulty,深淵魔王軍入侵,黑紫門的出現權重、首波關卡偏移、每類詞綴數量範圍、各數量的抽選權重與入口色碼。,,,,"{""stageOffset"":1,""effectCountMin"":1,""effectCountMax"":3,""weight"":10,""countWeights"":[1,1,1],""color"":""#422054""}",出現權重 {weight}。首波關卡偏移 {stageOffset}（最低第 1 關）。各類抽 {effectCountMin} 至 {effectCountMax} 條詞綴，{countWeights} 為最少到最多條的抽選權重。入口色碼 {color}。
+field-01,field,大地崩壞,每秒受到最大生命值 20% 的地屬性傷害。,1,1,1,"{""elements"":[""earth""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-02,field,極寒領域,每秒受到最大生命值 20% 的水屬性傷害。,1,1,1,"{""elements"":[""water""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-03,field,煉獄焚身,每秒受到最大生命值 20% 的火屬性傷害。,1,1,1,"{""elements"":[""fire""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-04,field,無盡風蝕,每秒受到最大生命值 20% 的風屬性傷害。,1,1,1,"{""elements"":[""wind""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-05,field,雷霆禁域,每秒受到最大生命值 20% 的雷屬性傷害。,1,1,1,"{""elements"":[""lightning""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-06,field,劇毒瘴氣,每秒受到最大生命值 20% 的毒屬性傷害。,1,1,1,"{""elements"":[""poison""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-07,field,黑暗侵蝕,每秒受到最大生命值 20% 的闇屬性傷害。,1,1,1,"{""elements"":[""dark""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-08,field,神聖審判,每秒受到最大生命值 20% 的聖屬性傷害。,1,1,1,"{""elements"":[""holy""],""hpPct"":20}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-09,field,冰火煉獄,每秒分別受到最大生命值 15% 的水、火屬性傷害。,1,1,1,"{""elements"":[""water"",""fire""],""hpPct"":15}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-10,field,風雷交加,每秒分別受到最大生命值 15% 的風、雷屬性傷害。,1,1,1,"{""elements"":[""wind"",""lightning""],""hpPct"":15}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-11,field,腐化大地,每秒分別受到最大生命值 15% 的地、毒屬性傷害。,1,1,1,"{""elements"":[""earth"",""poison""],""hpPct"":15}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-12,field,光闇湮滅,每秒分別受到最大生命值 15% 的聖、闇屬性傷害。,1,1,1,"{""elements"":[""holy"",""dark""],""hpPct"":15}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-13,field,八元素混沌,每秒受到八種元素各 5% 最大生命值的傷害。,1,1,1,"{""elements"":[""earth"",""water"",""fire"",""wind"",""lightning"",""poison"",""dark"",""holy""],""hpPct"":5}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+field-14,field,元素輪迴,每秒受到最大生命值 30% 的元素傷害，每隔 10 秒隨機切換元素。,1,1,1,"{""hpPct"":30,""elementPeriodSec"":10}",每 {fieldDamageIntervalSec} 秒結算一次。每次造成玩家最大生命 {hpPct}% 的單一元素傷害。每隔 {elementPeriodSec} 秒從上次元素以外的元素中重新抽選。各段分別套用元素抗性後直接扣除生命。
+field-15,field,深淵腐蝕,每秒受到最大生命值 10% 的闇屬性傷害，每經過 10 秒提高 2 個百分點，最高 50%。,1,1,1,"{""elements"":[""dark""],""hpPct"":10,""increasePctPoints"":2,""rampPeriodSec"":10,""capPct"":50}",每 {fieldDamageIntervalSec} 秒結算一次。每次造成玩家最大生命 {hpPct}% 的 {elements} 傷害。每隔 {rampPeriodSec} 秒增加 {increasePctPoints} 個百分點，最高 {capPct}%。各段分別套用元素抗性後直接扣除生命。
+field-16,field,沸血地獄,每秒受到最大生命值 15% 的火屬性傷害，每隔 5 秒提升至 45% 一次。,1,1,1,"{""elements"":[""fire""],""hpPct"":15,""burstPeriodSec"":5,""burstPct"":45}",每 {fieldDamageIntervalSec} 秒結算一次。平時每次造成玩家最大生命 {hpPct}% 的 {elements} 傷害。每逢 {burstPeriodSec} 秒的整數倍結算，該次比例改為 {burstPct}%。各段分別套用元素抗性後直接扣除生命。
+field-17,field,衰亡瘟疫,每秒受到最大生命值 10% 的毒屬性傷害，生命低於 50% 時提高至 25%。,1,1,1,"{""elements"":[""poison""],""hpPct"":10,""lowHpThresholdPct"":50,""lowHpDamagePct"":25}",每 {fieldDamageIntervalSec} 秒結算一次。平時每次造成玩家最大生命 {hpPct}% 的 {elements} 傷害。目前生命嚴格低於最大生命的 {lowHpThresholdPct}% 時，該次比例改為 {lowHpDamagePct}%。各段分別套用元素抗性後直接扣除生命。
+field-18,field,寒冰絕境,每秒受到最大生命值 10% 的水屬性傷害，生命越低，傷害越高，最高 40%。,1,1,1,"{""elements"":[""water""],""hpPct"":10,""capPct"":40}",每 {fieldDamageIntervalSec} 秒結算一次。滿血時每次造成玩家最大生命 {hpPct}% 的 {elements} 傷害。傷害比例從 {hpPct}% 隨已損生命比例線性提高，最高 {capPct}%。各段分別套用元素抗性後直接扣除生命。
+field-19,field,元素共振,每秒受到最大生命值 25% 的元素傷害，傷害屬性為玩家當前抗性最低的元素。,1,1,1,"{""hpPct"":25}",每 {fieldDamageIntervalSec} 秒結算一次。每次以玩家當下有效抗性最低的元素，造成最大生命 {hpPct}% 的傷害。各段分別套用元素抗性後直接扣除生命。
+field-20,field,混沌天災,每秒受到最大生命值 10% 的火、風、雷、毒屬性傷害，共計 40%。,1,1,1,"{""elements"":[""fire"",""wind"",""lightning"",""poison""],""hpPct"":10}",每 {fieldDamageIntervalSec} 秒結算一次。按 {elements} 分別造成傷害，每種元素的原始值皆為玩家最大生命的 {hpPct}%。各段分別套用元素抗性後直接扣除生命。
+hazard-01,hazard,天雷降世,每隔 3～5 秒，朝玩家所在位置劈下一道落雷。 每次傷害以關卡 NPC 攻擊力 200% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":200,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""lightning"",""repeatSecMin"":3,""repeatSecMax"":5}",每輪從 {repeatSecMin} 至 {repeatSecMax} 秒重新抽取間隔，優先於固定間隔 {repeatSec} 秒。每輪生成 {count} 道落雷。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-02,hazard,隕石天災,每隔 5～8 秒，在玩家附近隨機落下 3～5 顆火焰隕石。 每次傷害以關卡 NPC 攻擊力 200% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":200,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire"",""repeatSecMin"":5,""repeatSecMax"":8,""countMin"":3,""countMax"":5}",每輪從 {repeatSecMin} 至 {repeatSecMax} 秒重新抽取間隔，優先於固定間隔 {repeatSec} 秒。每輪抽取 {countMin} 至 {countMax} 顆隕石，優先於固定數量 {count}。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-03,hazard,寒冰箭雨,每隔 5 秒，朝玩家所在區域降下大量冰箭。 每次傷害以關卡 NPC 攻擊力 100% 計算。,1,1,1,"{""repeatSec"":5,""radiusM"":1.5,""npcDamagePct"":100,""telegraphSec"":0.7,""durationSec"":0,""count"":8,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""water""}",每 {repeatSec} 秒生成 {count} 支冰箭。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-04,hazard,大地尖刺,每隔 4 秒，從玩家腳下冒出地刺，造成地屬性傷害。 每次傷害以關卡 NPC 攻擊力 180% 計算。,1,1,1,"{""repeatSec"":4,""radiusM"":3,""npcDamagePct"":180,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""earth""}",每 {repeatSec} 秒生成 {count} 根地刺。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-05,hazard,烈焰噴泉,場景隨機出現火焰噴發點，持續噴發 5 秒。 每次傷害以關卡 NPC 攻擊力 100% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":2,""npcDamagePct"":100,""telegraphSec"":0.7,""durationSec"":5,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire""}",每 {repeatSec} 秒生成 {count} 處噴泉。以觸發時的玩家位置為中心，散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-06,hazard,毀滅龍捲,每隔 10 秒生成一道追蹤玩家的風龍捲，持續 8 秒。 每次傷害以關卡 NPC 攻擊力 120% 計算。,1,1,1,"{""repeatSec"":10,""radiusM"":3,""npcDamagePct"":120,""telegraphSec"":0.7,""durationSec"":8,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""wind""}",每 {repeatSec} 秒生成 {count} 道龍捲風。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。移速為每秒 {moveMPerSec} 公尺。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-07,hazard,劇毒沼澤,每隔 5 秒在玩家腳下生成一片持續 6 秒的毒沼。 每次傷害以關卡 NPC 攻擊力 70% 計算。,1,1,1,"{""repeatSec"":5,""radiusM"":3,""npcDamagePct"":70,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""poison""}",每 {repeatSec} 秒生成 {count} 處毒沼。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-08,hazard,黑暗裂隙,場景隨機生成闇屬性裂隙，吸引附近玩家並造成持續傷害。 每次傷害以關卡 NPC 攻擊力 100% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":100,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""dark"",""pullMPerSec"":3}",每 {repeatSec} 秒生成 {count} 道裂隙。以觸發時的玩家位置為中心，散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。範圍內以每秒 {pullMPerSec} 公尺將玩家拉向裂隙中心。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-09,hazard,神罰光柱,每隔 6 秒從天而降一道神聖光柱，對範圍內玩家造成傷害。 每次傷害以關卡 NPC 攻擊力 220% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":220,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""holy""}",每 {repeatSec} 秒生成 {count} 道光柱。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-10,hazard,連環地震,每隔 10 秒觸發連續 3 次地震，造成全場地玩家屬性傷害。 每次傷害以關卡 NPC 攻擊力 140% 計算。,1,1,1,"{""repeatSec"":10,""radiusM"":100,""npcDamagePct"":140,""telegraphSec"":0.7,""durationSec"":0,""count"":3,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""earth"",""burstIntervalSec"":0.6}",每 {repeatSec} 秒生成 {count} 次地震。每次震動均以觸發時的玩家位置為中心，依 {burstIntervalSec} 秒的間距生效。{spreadM} 為共用散布欄，本列不用。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-11,hazard,冰霜新星,每隔 8 秒在玩家附近生成冰霜爆炸，命中時附帶冰凍效果。 每次傷害以關卡 NPC 攻擊力 180% 計算。,1,1,1,"{""repeatSec"":8,""radiusM"":3,""npcDamagePct"":180,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""water"",""freezeSec"":1}",每 {repeatSec} 秒生成 {count} 次新星。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。命中時另附加 {freezeSec} 秒冰凍及暈眩。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-12,hazard,雷電矩陣,每隔 10 秒生成多個雷電節點，節點之間形成持續傷害的電網。 每次傷害以關卡 NPC 攻擊力 100% 計算。,1,1,1,"{""repeatSec"":10,""radiusM"":3,""npcDamagePct"":100,""telegraphSec"":0.7,""durationSec"":5,""count"":4,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""lightning"",""lineWidthM"":1}",每 {repeatSec} 秒生成 {count} 個雷電節點。以觸發時的玩家位置為中心，散布於 {spreadM} 公尺內。節點相連成電網，線段兩側各可命中至離線 {lineWidthM} 公尺，圓形半徑 {radiusM} 不用於判定。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-13,hazard,地獄火牆,場景隨機生成橫向或縱向火牆，並逐漸向玩家方向移動。 每次傷害以關卡 NPC 攻擊力 110% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":110,""telegraphSec"":0.7,""durationSec"":9,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""fire"",""lineLengthM"":28,""lineWidthM"":1.5}",每 {repeatSec} 秒生成 {count} 道火牆。從玩家外圍生成，再朝觸發時的玩家位置移動。多道火牆另外散布於 {spreadM} 公尺內。每道火牆長 {lineLengthM} 公尺（未設長度時取 {radiusM}），線段兩側各可命中至離線 {lineWidthM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。移速為每秒 {moveMPerSec} 公尺。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-14,hazard,風刃亂舞,每隔 3 秒從場景邊緣射出多道風刃，穿越整個戰場。 每次傷害以關卡 NPC 攻擊力 120% 計算。,1,1,1,"{""repeatSec"":3,""radiusM"":3,""npcDamagePct"":120,""telegraphSec"":0.7,""durationSec"":6,""count"":5,""spreadM"":5,""tickSec"":1,""moveMPerSec"":10,""element"":""wind""}",每 {repeatSec} 秒生成 {count} 道風刃。由玩家外圍多個方向飛向觸發時的位置。{spreadM} 決定起點沿飛行方向水平分量的額外偏移（取散布值的一半）。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。最長生效 {durationSec} 秒，命中即消失。共用的 {tickSec} 秒間隔只適用於可重複命中的災害。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。移速為每秒 {moveMPerSec} 公尺。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-15,hazard,腐蝕酸雨,每隔 15 秒降下一場持續 5 秒的毒雨，造成毒屬性傷害。 每次傷害以關卡 NPC 攻擊力 80% 計算。,1,1,1,"{""repeatSec"":15,""radiusM"":100,""npcDamagePct"":80,""telegraphSec"":0.7,""durationSec"":5,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""poison""}",每 {repeatSec} 秒生成 {count} 處酸雨。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-16,hazard,虛空爆破,玩家附近隨機生成 3 個黑暗能量球，2 秒後產生大範圍爆炸。 每次傷害以關卡 NPC 攻擊力 200% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":5,""npcDamagePct"":200,""telegraphSec"":0.7,""durationSec"":0,""count"":3,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""dark"",""delaySec"":2}",每 {repeatSec} 秒生成 {count} 顆暗球。以觸發時的玩家位置為中心，散布於 {spreadM} 公尺內。命中半徑 {radiusM} 公尺。生成後等待 {delaySec} 秒引爆，覆蓋共用預警 {telegraphSec} 秒。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-17,hazard,聖光掃射,場景生成旋轉式神聖光束，持續掃射戰場 6 秒。 每次傷害以關卡 NPC 攻擊力 120% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":22,""npcDamagePct"":120,""telegraphSec"":0.7,""durationSec"":6,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""element"":""holy"",""lineWidthM"":1.5,""rotationTurns"":1}",每 {repeatSec} 秒生成 {count} 道旋轉光束。單一效果以觸發時的玩家位置為中心，多個效果散布於 {spreadM} 公尺內。光束長度取 {radiusM} 公尺，兩側各可命中至離線 {lineWidthM} 公尺，生效期間共旋轉 {rotationTurns} 圈。預警 {telegraphSec} 秒後生效。生效後持續 {durationSec} 秒，每 {tickSec} 秒至多命中一次。持續為 0 時只結算一次。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-18,hazard,元素地雷,場景持續生成隨機元素地雷，玩家接近時觸發爆炸。 每次傷害以關卡 NPC 攻擊力 180% 計算。,1,1,1,"{""repeatSec"":6,""radiusM"":3,""npcDamagePct"":180,""telegraphSec"":0.7,""durationSec"":14,""count"":2,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""triggerRadiusM"":2}",每 {repeatSec} 秒生成 {count} 枚地雷。以觸發時的玩家位置為中心，散布於 {spreadM} 公尺內。距地雷 {triggerRadiusM} 公尺內即引爆，未設觸發半徑時才用 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。最長生效 {durationSec} 秒，命中即消失。共用的 {tickSec} 秒間隔只適用於可重複命中的災害。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的隨機元素傷害。此效果的位置固定，共用的 {moveMPerSec} 公尺／秒僅適用於移動型災害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-19,hazard,追魂魔彈,每隔 5 秒從場景外生成 5 顆追蹤玩家的闇屬性魔彈。 每次傷害以關卡 NPC 攻擊力 110% 計算。,1,1,1,"{""repeatSec"":5,""radiusM"":0.7,""npcDamagePct"":110,""telegraphSec"":0.7,""durationSec"":7,""count"":5,""spreadM"":5,""tickSec"":1,""moveMPerSec"":8,""element"":""dark""}",每 {repeatSec} 秒生成 {count} 顆魔彈。從玩家外圍生成，隨後追蹤玩家。{spreadM} 為共用散布欄，本列不用。命中半徑 {radiusM} 公尺。預警 {telegraphSec} 秒後生效。最長生效 {durationSec} 秒，命中即消失。共用的 {tickSec} 秒間隔只適用於可重複命中的災害。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。移速為每秒 {moveMPerSec} 公尺。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+hazard-20,hazard,混沌轟炸,每隔 5 秒隨機觸發落雷、隕石、冰箭、地刺或神聖光柱其中一種。 傷害倍率依抽中的災害。,1,1,1,"{""repeatSec"":5,""radiusM"":3,""telegraphSec"":0.7,""durationSec"":0,""count"":1,""spreadM"":5,""tickSec"":1,""moveMPerSec"":5,""choices"":[""hazard-01"",""hazard-02"",""hazard-03"",""hazard-04"",""hazard-09""]}",每 {repeatSec} 秒觸發。從 {choices} 隨機選一種災害。{radiusM}（半徑）、{telegraphSec}（預警）、{durationSec}（持續）、{count}（數量）、{spreadM}（散布）、{tickSec}（命中間隔）與 {moveMPerSec}（移速）是本列共用欄位，實際生成、判定與傷害均取被選中的災害。
+enemy-01,enemy,死亡爆裂,敵人死亡時產生爆炸，對附近玩家造成火屬性傷害。 每次傷害以關卡 NPC 攻擊力 150% 計算。,1,1,1,"{""element"":""fire"",""radiusM"":4,""npcDamagePct"":150,""telegraphSec"":0.7}",敵人死亡時原地預警 {telegraphSec} 秒，隨後爆炸一次，命中半徑 {radiusM} 公尺。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-02,enemy,腐敗屍骸,敵人死亡後留下一片持續 5 秒的毒霧。 每次傷害以關卡 NPC 攻擊力 45% 計算。,1,1,1,"{""element"":""poison"",""durationSec"":5,""radiusM"":4,""npcDamagePct"":45}",敵人死亡時原地生成半徑 {radiusM} 公尺的毒霧，立即生效並持續 {durationSec} 秒。每次命中造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害，重複命中沿用場地結算間隔 {fieldDamageIntervalSec} 秒。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-03,enemy,寒冰葬禮,敵人死亡時釋放冰霜新星，造成水屬性傷害及冰凍效果。 每次傷害以關卡 NPC 攻擊力 120% 計算。,1,1,1,"{""element"":""water"",""radiusM"":5,""npcDamagePct"":120,""freezeSec"":1,""telegraphSec"":0.7}",敵人死亡時原地預警 {telegraphSec} 秒，之後在半徑 {radiusM} 公尺內造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害，並冰凍及暈眩 {freezeSec} 秒。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-04,enemy,雷魂潰散,敵人死亡時朝玩家釋放 3 道追蹤落雷。 每次傷害以關卡 NPC 攻擊力 60% 計算。,1,1,1,"{""element"":""lightning"",""count"":3,""durationSec"":4,""radiusM"":0.7,""moveMPerSec"":10,""npcDamagePct"":60}",敵人死亡時從原地釋放 {count} 道追蹤落雷，每道最多存在 {durationSec} 秒，以每秒 {moveMPerSec} 公尺追蹤玩家。接觸半徑 {radiusM} 公尺時命中並消失，造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-05,enemy,亡魂詛咒,敵人死亡後釋放亡魂，追蹤玩家並造成闇屬性傷害。 每次傷害以關卡 NPC 攻擊力 120% 計算。,1,1,1,"{""element"":""dark"",""durationSec"":6,""radiusM"":0.8,""moveMPerSec"":6,""npcDamagePct"":120}",敵人死亡時從原地釋放亡魂，最多存在 {durationSec} 秒，以每秒 {moveMPerSec} 公尺追蹤玩家。接觸半徑 {radiusM} 公尺時命中並消失，造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-06,enemy,荊棘反震,玩家命中敵人時，每次受到關卡 NPC 攻擊力 25% 的物理反震。,1,1,1,"{""npcDamagePct"":25}",玩家對入侵敵人造成實際傷害時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的物理反震。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+enemy-07,enemy,元素反噬,玩家造成元素傷害時，受到關卡 NPC 攻擊力 25% 的元素反噬，按原攻擊的元素傷害比例分攤。,1,1,1,"{""npcDamagePct"":25}",玩家對入侵敵人造成元素傷害時，以關卡 NPC 攻擊力 {npcDamagePct}% 為基準，按各元素在原攻擊中的傷害比例分攤反噬。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+enemy-08,enemy,狂暴軍團,所有敵人的攻擊力提高 100%。,1,1,1,"{""attackIncreasePct"":100}",入侵敵人的攻擊力提高 {attackIncreasePct}%，既有的元素攻擊也乘上相同倍率。
+enemy-09,enemy,疾速殺戮,所有敵人的攻擊速度提高 100%。,1,1,1,"{""attackSpeedIncreasePct"":100}",入侵敵人的攻擊速度在原值上提高 {attackSpeedIncreasePct}%。
+enemy-10,enemy,致命獠牙,敵人的暴擊率提高 30 個百分點，暴擊傷害提高 100%。,1,1,1,"{""critChancePctPoints"":30,""critDamageIncreasePct"":100}",入侵敵人的暴擊率增加 {critChancePctPoints} 個百分點，暴擊傷害倍率在原值上提高 {critDamageIncreasePct}%。
+enemy-11,enemy,破甲重擊,敵人每次攻擊命中，使玩家防禦力降低 5%，持續 5 秒，最多疊加 10 層。,1,1,1,"{""defenseReductionPct"":5,""durationSec"":5,""maxStacks"":10}",入侵敵人每次有效命中玩家，施加一層破甲。每層使物防與魔防各降低 {defenseReductionPct}%，持續 {durationSec} 秒，最多 {maxStacks} 層。滿層時取代最早的一層。
+enemy-12,enemy,汲血魔物,敵人攻擊命中時，額外造成關卡 NPC 攻擊力 60% 的傷害，並恢復與實扣生命相同的數值。,1,1,1,"{""npcDamagePct"":60}",入侵敵人每次有效命中玩家，另造成關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。敵人恢復與實際扣除生命相同的數值，至多回滿。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+enemy-13,enemy,噬魔軍團,敵人攻擊命中時，額外消耗玩家最大魔力值的 5%。,1,1,1,"{""mpPct"":5}",入侵敵人每次有效命中玩家，扣除玩家最大魔力的 {mpPct}%，最低扣至 0。
+enemy-14,enemy,劇毒之牙,敵人攻擊命中時施加中毒，每秒造成關卡 NPC 攻擊力 20% 的毒傷害，持續 5 秒，最多疊加 5 層。,1,1,1,"{""element"":""poison"",""npcDamagePct"":20,""durationSec"":5,""maxStacks"":5}",入侵敵人每次有效命中玩家，附加一層中毒。每層每 {fieldDamageIntervalSec} 秒造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害，持續 {durationSec} 秒，最多 {maxStacks} 層。滿層時取代最早的一層。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+enemy-15,enemy,撕裂傷口,敵人攻擊命中時施加流血，每秒造成關卡 NPC 攻擊力 20% 的物理傷害，持續 5 秒，最多疊加 5 層。,1,1,1,"{""element"":""physical"",""npcDamagePct"":20,""durationSec"":5,""maxStacks"":5}",入侵敵人每次有效命中玩家，附加一層流血。每層每 {fieldDamageIntervalSec} 秒造成關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害，持續 {durationSec} 秒，最多 {maxStacks} 層。滿層時取代最早的一層。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+enemy-16,enemy,元素破壞者,敵人每次攻擊命中，使玩家全元素抗性降低 2 個百分點，持續 5 秒，最多疊加 10 層。,1,1,1,"{""resistanceReductionPctPoints"":2,""durationSec"":5,""maxStacks"":10}",入侵敵人每次有效命中玩家，使各元素抗性降低 {resistanceReductionPctPoints} 個百分點。每層持續 {durationSec} 秒，最多 {maxStacks} 層。滿層時取代最早的一層。
+enemy-17,enemy,瀕死狂化,敵人生命低於 30% 時，攻擊力及攻擊速度提高 150%。,1,1,1,"{""hpThresholdPct"":30,""attackIncreasePct"":150,""attackSpeedIncreasePct"":150}",當敵人生命嚴格低於最大生命的 {hpThresholdPct}% 時，攻擊力提高 {attackIncreasePct}%，攻擊速度提高 {attackSpeedIncreasePct}%。生命回到門檻時解除。
+enemy-18,enemy,復仇軍團,每當一名敵人死亡，附近敵人攻擊力提高 10%，持續 10 秒，最多疊加 10 層。,1,1,1,"{""attackIncreasePct"":10,""durationSec"":10,""maxStacks"":10,""radiusM"":12}",敵人死亡時，死亡位置半徑 {radiusM} 公尺內的每名存活敵人各獲得一層復仇。每層增加 {attackIncreasePct}% 攻擊力，持續 {durationSec} 秒，各自到期，每名敵人最多 {maxStacks} 層。
+enemy-19,enemy,破盾利爪,敵人對玩家護盾造成 300% 傷害，並在擊破護盾時追加關卡 NPC 攻擊力 120% 的傷害。,1,1,1,"{""shieldDamagePct"":300,""npcDamagePct"":120}",入侵敵人的攻擊以原傷害的 {shieldDamagePct}% 扣除玩家護盾，未吸收部分按原傷害比例繼續結算。擊破護盾時附加關卡 NPC 攻擊力 {npcDamagePct}% 的原始魔法傷害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+enemy-20,enemy,絕命反擊,敵人單次受到超過自身關卡 NPC 攻擊力 160% 的傷害時，立即朝玩家釋放一道能量衝擊波，每名敵人每 3 秒最多觸發一次。,1,1,1,"{""hitThresholdHpPct"":20,""cooldownSec"":3,""durationSec"":4,""radiusM"":1,""moveMPerSec"":11,""npcDamagePct"":160}",敵人單次受傷超過自身最大生命的 {hitThresholdHpPct}% 時，發射一道隨機元素衝擊波，每名敵人各有 {cooldownSec} 秒冷卻。衝擊波以每秒 {moveMPerSec} 公尺追蹤，最多存在 {durationSec} 秒，接觸半徑 {radiusM} 公尺即命中並消失，造成關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。命中套用元素抗性、魔防、魔法抗性與全局減傷，剩餘傷害由護盾優先吸收。
+stats-01,stats,生命枯萎,玩家最大生命值降低 50%。,1,1,1,"{""reductionPct"":50}",挑戰中玩家最大生命降低 {reductionPct}%。目前生命超過新上限時降至上限，依最大生命計算的詞綴也採用新上限。
+stats-02,stats,魔力枯竭,玩家最大魔力值降低 50%。,1,1,1,"{""reductionPct"":50}",挑戰中玩家最大魔力降低 {reductionPct}%。目前魔力超過新上限時降至上限，依最大魔力計算的詞綴也採用新上限。
+stats-03,stats,力量禁錮,玩家造成的所有傷害降低 50%。,1,1,1,"{""reductionPct"":50}",玩家對入侵敵人造成的傷害降低 {reductionPct}%，包含一般命中與按既定數值結算的傷害。
+stats-04,stats,防禦崩解,玩家防禦力降低 50%。,1,1,1,"{""reductionPct"":50}",挑戰中玩家物理防禦和魔法防禦各降低 {reductionPct}%，傷害依降低後的防禦結算。
+stats-05,stats,脆弱詛咒,玩家受到的所有一般戰鬥傷害提高 50%。,1,1,1,"{""damageTakenIncreasePct"":50}",玩家承受的一般戰鬥傷害與按戰鬥流程結算的入侵減益傷害提高 {damageTakenIncreasePct}%。場地詞綴的週期扣血仍依對應元素抗性結算。
+stats-06,stats,元素衰弱,玩家所有元素有效抗性降低 30 個百分點。,1,1,1,"{""resistanceReductionPctPoints"":30}",玩家每種元素的有效抗性各降低 {resistanceReductionPctPoints} 個百分點。
+stats-07,stats,治療禁制,玩家受到的所有治療及生命自然恢復效果降低 75%。,1,1,1,"{""reductionPct"":75}",玩家受到的治療及自然生命恢復降低 {reductionPct}%，實際回復仍受缺少的生命量限制。
+stats-08,stats,靈魂飢渴,玩家吸血及吸魔效果降低 75%。,1,1,1,"{""reductionPct"":75}",玩家的吸血、吸魔回復量各降低 {reductionPct}%。
+stats-09,stats,破碎屏障,玩家獲得的所有護盾值降低 50%。,1,1,1,"{""reductionPct"":50}",每次取得新護盾或增加既有護盾時，新增量降低 {reductionPct}%。
+stats-10,stats,遲緩詛咒,玩家攻擊速度及移動速度降低 50%。,1,1,1,"{""reductionPct"":50}",玩家的攻擊速度與移動速度各降低 {reductionPct}%。
+stats-11,stats,時間禁錮,玩家技能實際冷卻時間延長 100%。,1,1,1,"{""cooldownIncreasePct"":100}",技能冷卻時間比原時間延長 {cooldownIncreasePct}%。
+stats-12,stats,暴擊封鎖,玩家暴擊率及額外暴擊傷害降低 50%。,1,1,1,"{""reductionPct"":50}",暴擊率降低 {reductionPct}%，暴擊傷害超過基礎暴傷的部分也降低 {reductionPct}%，基礎暴傷照常計算。
+stats-13,stats,精準喪失,玩家命中率及閃避率降低 50%。,1,1,1,"{""reductionPct"":50}",玩家的命中率與閃避率各降低 {reductionPct}%。
+stats-14,stats,裝備封印,隨機封印一個已穿戴的裝備部位，使該裝備及其附加效果完全失效。,1,1,1,"{""slotCount"":1}",從已穿戴裝備部位隨機封印至多 {slotCount} 個不同部位。挑戰中被封印的整件裝備均排除於屬性與效果計算。
+stats-15,stats,寶石黯淡,所有裝備鑲嵌寶石及寶石共鳴效果完全失效。,1,1,1,{},挑戰中孔內已鑲嵌的寶石與相鄰孔位的寶石共鳴均暫停提供能力。
+stats-16,stats,符文沉寂,所有符文及符文真言效果完全失效。,1,1,1,{},挑戰中裝備上的符文和符文真言暫停提供屬性或戰鬥效果。
+stats-17,stats,神鑄剝奪,所有神鑄相關的屬性與特殊效果完全失效。,1,1,1,{},挑戰中的屬性聚合會移除裝備的神鑄刻印資料，停用由該刻印提供的詞條、孔位倍率或特效。裝備本體及其他來源仍照常計算。
+stats-18,stats,威能禁制,所有裝備威能效果完全失效。,1,1,1,{},挑戰中停止套用威能提供的屬性，按排除威能後的數值結算。
+stats-19,stats,遺物沉睡,所有神界遺物提供的屬性及特殊效果完全失效。,1,1,1,{},挑戰中停用從神界遺物讀取的屬性增益，也會略過「晨鐘」的回歸期間掉寶與經驗增益。
+stats-20,stats,終極封印,所有技能的終極進化效果失效，僅保留未進化的基礎技能及其正常等級效果。,1,1,1,{},挑戰中技能的終極進化暫停生效，技能仍可依有效等級施放基礎效果。
+stats-21,stats,強化歸零,所有裝備強化等級提供的額外屬性暫時失效。,1,1,1,{},挑戰中裝備強化給詞條的倍率以 1 倍計算。詞條的基礎值照常納入屬性。
+stats-22,stats,四維衰退,玩家力量、敏捷、智力及耐力降低 50%。,1,1,1,"{""reductionPct"":50}",玩家的力量、敏捷、智力與體質各降低 {reductionPct}%，再用調整後的四維計算派生屬性。
+stats-23,stats,技能退化,所有技能的有效等級降低 50%，最低為 1 級。,1,1,1,"{""reductionPct"":50,""minLevel"":1}",已學會的技能各階等級降低 {reductionPct}% 後向下取整，最低 {minLevel} 級。未取得的階級維持 0 級。
+stats-24,stats,技能禁制,隨機封印六個技能欄位中的兩個，被封印欄位無法施放技能。,1,1,1,"{""slotCount"":2,""eligibleSlots"":6}",從前 {eligibleSlots} 個技能欄位隨機封印至多 {slotCount} 個不同位置，挑戰中無法施放其裝載的技能。
+stats-25,stats,元素鈍化,玩家所有元素穿透效果降低 75%。,1,1,1,"{""reductionPct"":75}",玩家以單一或混合元素技能攻擊時，該次傷害計算使用的穿透值降低 {reductionPct}%。
+stats-26,stats,不治之傷,玩家無法透過吸血、生命自然恢復或治療效果恢復生命。,1,1,1,{},挑戰中停止吸血、生命自然恢復和其他治療的生命回復，這些途徑的有效回復量為 0。
+stats-27,stats,無盾領域,玩家無法獲得任何護盾。,1,1,1,{},挑戰中護盾新增量為 0，且會定期將已有護盾值與護盾上限清至 0。
+stats-28,stats,禁斷魔力,所有技能的魔力消耗提高 200%。,1,1,1,"{""manaCostIncreasePct"":200}",挑戰中技能消耗的魔力提高 {manaCostIncreasePct}%，以調整後的耗魔判斷能否施放並扣除魔力。
+stats-29,stats,轉生剝奪,所有轉生提供的額外戰鬥屬性暫時失效。,1,1,1,{},挑戰中生命、法力和四維的轉生倍率以 1 倍處理，攻防定值的轉生指數以 0 轉代入。
+stats-30,stats,神力消散,玩家所有對敵人造成的控制效果持續時間降低 75%。,1,1,1,"{""reductionPct"":75}",玩家對入侵敵人施加的控制效果，實際持續時間縮短 {reductionPct}%。
+player-01,player,大地反噬,每次施放地屬性技能時，受到關卡 NPC 攻擊力 50% 的地屬性傷害。,1,1,1,"{""element"":""earth"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-02,player,寒冰反噬,每次施放水屬性技能時，受到關卡 NPC 攻擊力 50% 的水屬性傷害。,1,1,1,"{""element"":""water"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-03,player,烈焰反噬,每次施放火屬性技能時，受到關卡 NPC 攻擊力 50% 的火屬性傷害。,1,1,1,"{""element"":""fire"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-04,player,風切反噬,每次施放風屬性技能時，受到關卡 NPC 攻擊力 50% 的風屬性傷害。,1,1,1,"{""element"":""wind"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-05,player,雷電反噬,每次施放雷屬性技能時，受到關卡 NPC 攻擊力 50% 的雷屬性傷害。,1,1,1,"{""element"":""lightning"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-06,player,劇毒反噬,每次施放毒屬性技能時，受到關卡 NPC 攻擊力 50% 的毒屬性傷害。,1,1,1,"{""element"":""poison"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-07,player,黑暗反噬,每次施放闇屬性技能時，受到關卡 NPC 攻擊力 50% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-08,player,神聖反噬,每次施放聖屬性技能時，受到關卡 NPC 攻擊力 50% 的聖屬性傷害。,1,1,1,"{""element"":""holy"",""npcDamagePct"":50}",每次施放 {element} 技能時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的同元素傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-09,player,血之代價,每次施放技能時，獲得一層流血效果，每秒受到相當於關卡 NPC 攻擊力 10%的傷害，持續 5 秒，最多疊加 10 層。,1,1,1,"{""npcDamagePct"":10,""durationSec"":5,""maxStacks"":10}",每次施放技能附加一層流血，每層每 {fieldDamageIntervalSec} 秒造成關卡 NPC 攻擊力 {npcDamagePct}% 的傷害，持續 {durationSec} 秒，最多 {maxStacks} 層。滿層時取代最早的一層。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-10,player,魔力灼燒,每次消耗魔力施放技能時，額外受到關卡 NPC 攻擊力 35% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""npcDamagePct"":35}",每次施放消耗魔力的技能，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。魔力消耗僅作為觸發條件。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-11,player,護盾反噬,每次獲得護盾時，受到關卡 NPC 攻擊力 35% 的傷害，減免後直接扣生命。,1,1,1,"{""npcDamagePct"":35}",每次護盾實際增加時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-12,player,治療詛咒,每次獲得有效的主動治療時，在接下來 3 秒內受到合計關卡 NPC 攻擊力 90% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""npcDamagePct"":90,""durationSec"":3}",主動治療實際補到生命時，以觸發當下的關卡 NPC 攻擊力 {npcDamagePct}% 為總量，在接下來 {durationSec} 秒平均承受 {element} 傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-13,player,嗜血反噬,每次吸血實際補到生命時，在接下來 3 秒內受到合計關卡 NPC 攻擊力 60% 的流血傷害。,1,1,1,"{""npcDamagePct"":60,""durationSec"":3}",吸血實際補到生命時，以觸發當下的關卡 NPC 攻擊力 {npcDamagePct}% 為總量，在接下來 {durationSec} 秒平均承受流血傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-14,player,暴擊反噬,玩家造成暴擊時，受到關卡 NPC 攻擊力 25% 的傷害，每秒最多觸發 3 次。,1,1,1,"{""npcDamagePct"":25,""maxPerSec"":3}",對入侵敵人造成暴擊時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害，每個連續一秒區間最多觸發 {maxPerSec} 次。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-15,player,殺戮詛咒,玩家每擊殺 10 名敵人，立即受到關卡 NPC 攻擊力 200% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""killCount"":10,""npcDamagePct"":200}",每累計擊殺 {killCount} 名入侵敵人，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-16,player,狂攻代價,玩家在 3 秒內施放超過 5 次技能時，觸發能量過載，受到關卡 NPC 攻擊力 160% 的雷屬性傷害。,1,1,1,"{""element"":""lightning"",""castCountThreshold"":5,""windowSec"":3,""npcDamagePct"":160}",在連續 {windowSec} 秒內施放技能超過 {castCountThreshold} 次時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害，隨即重置施法計數。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-17,player,進化禁忌,每次施放具有終極進化效果的技能時，額外受到相當於關卡 NPC 攻擊力 60%的傷害。,1,1,1,"{""npcDamagePct"":60}",每次施放帶有終極進化的技能，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-18,player,元素過載,連續施放 3 次相同元素的技能時，受到關卡 NPC 攻擊力 200% 的對應元素傷害，隨後重置計數。,1,1,1,"{""castCount"":3,""npcDamagePct"":200}",連續施放同一元素技能達 {castCount} 次時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的對應元素傷害，隨即重置計數。改用其他元素時另起計數。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-19,player,疾行詛咒,玩家每累計移動一定距離，受到關卡 NPC 攻擊力 60% 的風屬性傷害。,1,1,1,"{""element"":""wind"",""npcDamagePct"":60,""distanceM"":20}",每累計移動 {distanceM} 公尺，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。一次可累計觸發多次，剩餘距離保留。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-20,player,控制反噬,玩家成功對敵人施加控制效果時，自身也受到 1 秒的 50% 減速，每 3 秒最多觸發一次。,1,1,1,"{""slowPct"":50,""durationSec"":1,""cooldownSec"":3}",成功控制入侵敵人時，玩家的移動與行動速度降低 {slowPct}%，持續 {durationSec} 秒。每次觸發後冷卻 {cooldownSec} 秒。
+player-21,player,閃避代價,玩家每次成功閃避敵人攻擊時，消耗最大魔力值的 10%。,1,1,1,"{""mpPct"":10}",閃避入侵敵人的攻擊時，扣除最大魔力的 {mpPct}%，最低扣至 0。
+player-22,player,格擋反震,玩家成功格擋敵人攻擊時，額外受到關卡 NPC 攻擊力 35% 的地屬性傷害。,1,1,1,"{""element"":""earth"",""npcDamagePct"":35}",格擋入侵敵人的攻擊時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-23,player,貪婪詛咒,玩家每拾取一件戰利品，受到關卡 NPC 攻擊力 10% 的闇屬性傷害。,1,1,1,"{""element"":""dark"",""npcDamagePct"":10}",每實際取得一件入侵戰利品，受到關卡 NPC 攻擊力 {npcDamagePct}% 的 {element} 傷害。同次掉落的多件物品按件數合計。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-24,player,多重禁忌,單次技能命中超過 10 名不同敵人時，受到關卡 NPC 攻擊力 110% 的傷害。,1,1,1,"{""targetCountThreshold"":10,""npcDamagePct"":110,""eligibleSlots"":6}",同次技能命中的不同入侵敵人數超過 {targetCountThreshold} 時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害，每次施法只觸發一次。{eligibleSlots} 是預留的技能欄位數，現行判定只依命中敵人數。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-25,player,持續施法詛咒,每存在一個由玩家維持的持續傷害區域，每秒額外受到相當於關卡 NPC 攻擊力 20%的傷害。,1,1,1,"{""npcDamagePct"":20}",每 {fieldDamageIntervalSec} 秒依仍存在的持續傷害區域結算，每個區域造成關卡 NPC 攻擊力 {npcDamagePct}% 的傷害，數量可合計。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-26,player,召喚代價,每召喚一個單位或戰鬥分身，受到相當於關卡 NPC 攻擊力 85%的傷害。,1,1,1,"{""npcDamagePct"":85}",每召喚一名單位或戰鬥分身，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。同時召喚多名按數量合計。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+player-27,player,靈魂透支,玩家施放技能後，最大生命值降低 2%，持續 10 秒，最多疊加 10 層。,1,1,1,"{""maxHpReductionPct"":2,""durationSec"":10,""maxStacks"":10}",每次施法附加一層最大生命降低 {maxHpReductionPct}% 的效果。每層持續 {durationSec} 秒並各自到期，最多 {maxStacks} 層。生命超過新上限時降至新上限。
+player-28,player,技能疲勞,同一技能連續施放 5 次後，下一次該技能的冷卻時間延長 100%，隨後重置計數。,1,1,1,"{""castCount"":5,""cooldownIncreasePct"":100}",連續施放同一技能 {castCount} 次後，下次再施放同技能且已觸發冷卻時，該次冷卻延長 {cooldownIncreasePct}%，並重置計數。換技能時重新累積。
+player-29,player,元素紊亂,每次施放元素技能後，對應元素抗性降低 5 個百分點，持續 5 秒，每種元素最多疊加 5 層。,1,1,1,"{""resistanceReductionPctPoints"":5,""durationSec"":5,""maxStacksPerElement"":5}",每施放一次元素技能，該元素的有效抗性降低 {resistanceReductionPctPoints} 個百分點。每層持續 {durationSec} 秒，每種元素各最多 {maxStacksPerElement} 層。
+player-30,player,絕境禁術,玩家生命低於 30% 時，每次施放技能額外受到相當於關卡 NPC 攻擊力 40%的傷害。,1,1,1,"{""hpThresholdPct"":30,""npcDamagePct"":40}",施法後目前生命嚴格低於最大生命的 {hpThresholdPct}% 時，受到關卡 NPC 攻擊力 {npcDamagePct}% 的傷害。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+special-01,special,死亡終局,玩家死亡後無法復活，直接判定祕境挑戰失敗。,1,1,1,{},在本次入侵中，玩家一旦進入死亡判定，立即以戰敗結束挑戰，會跳過其後的復活處理。致死前的保命效果仍可在死亡判定前生效。
+special-02,special,不死軍團,所有敵人首次死亡後，將以 100% 生命值復活一次。,1,1,1,"{""reviveCount"":1,""reviveHpPct"":100}",每名入侵敵人死亡後可復活 {reviveCount} 次，復活時回到自身最大生命的 {reviveHpPct}%。靈魂祭壇不參與。
+special-03,special,魔王入侵,每隔 10 秒隨機召喚一隻 BOSS 加入戰場。,1,1,1,"{""repeatSec"":10,""bossCount"":1}",每隔 {repeatSec} 秒在戰場外圍追加 {bossCount} 隻首領，使用當波敵方關卡的數值與對應場景的首領類型。
+special-04,special,敵我不分,玩家的技能傷害敵人時，自己每次受到關卡 NPC 攻擊力 35% 的傷害。,1,1,1,"{""npcDamagePct"":35}",玩家以技能傷害入侵敵人時，依該技能元素受到關卡 NPC 攻擊力 {npcDamagePct}% 的反噬。套用對應抗性、防禦與全局減傷後，直接扣除生命。
+special-05,special,無限分裂,普通敵人死亡後分裂成兩隻小型敵人，分裂產生的敵人不會再次分裂。,1,1,1,"{""splitCount"":2,""maxSplitDepth"":1,""childHpMultiplier"":0.5,""childDamageMultiplier"":0.5}",有戰場座標的普通敵人死亡時分裂為 {splitCount} 隻，最多分裂至 {maxSplitDepth} 代。分裂體的最大生命與攻擊力為當波普通敵人的 {childHpMultiplier} 倍及 {childDamageMultiplier} 倍。
+special-06,special,菁英世界,每群菁英額外出現 2 隻菁英怪物。,1,1,1,"{""extraElites"":2}",每個非首領波的每支小隊，在原有成員外增加 {extraElites} 隻菁英，使用當波敵方數值。
+special-07,special,魔王盛宴,祕境最終 BOSS 數量由一隻增加為三隻。,1,1,1,"{""extraBosses"":2}",最後一波在原設定的首領數上追加 {extraBosses} 隻首領。
+special-08,special,無盡援軍,每隔 10 秒在玩家周圍額外召喚 10 名敵人。,1,1,1,"{""repeatSec"":10,""count"":10}",每隔 {repeatSec} 秒在玩家周圍的戰場外圍追加 {count} 名普通敵人，使用當波敵方數值。
+special-09,special,絕對庇護,場上存在指定菁英守護者時，其餘敵人處於無敵狀態，必須優先擊殺守護者。,1,1,1,"{""guardiansPerWave"":1}",每波最多指定 {guardiansPerWave} 名菁英或首領為守護者。場上仍有守護者時，其他入侵敵人免疫傷害，靈魂祭壇除外。
+special-10,special,共生契約,場上隨機兩名敵人建立生命連結，雙方受到的傷害平均分攤。,1,1,1,"{""linkCount"":2}",從存活敵人隨機選至多 {linkCount} 名建立連結。連結成員受到傷害時，由存活成員平均分攤，連結失效後重新選擇。靈魂祭壇不參與。
+special-11,special,雙生魔王,兩隻 BOSS 必須在 10 秒內先後擊殺，否則先死亡的 BOSS 將滿血復活。,1,1,1,"{""pairCount"":2,""windowSec"":10,""reviveHpPct"":100}",每 {pairCount} 隻首領編為一組。從同組第一隻倒下起，要在 {windowSec} 秒內擊殺整組，否則已倒下者復活並恢復到自身最大生命的 {reviveHpPct}%。
+special-12,special,元素輪轉,所有敵人每隔 10 秒隨機獲得一種元素的高額抗性，並降低另一種元素抗性。,1,1,1,"{""repeatSec"":10,""highResistancePctPoints"":100,""lowResistancePctPoints"":30}",每隔 {repeatSec} 秒挑選兩種不同元素。所有入侵敵人其中一種元素抗性提高 {highResistancePctPoints} 個百分點，另一種降低 {lowResistancePctPoints} 個百分點，每輪以原有抗性重新計算。
+special-13,special,不朽循環,敵人每隔 15 秒獲得持續 3 秒的無敵狀態。,1,1,1,"{""repeatSec"":15,""durationSec"":3}",每隔 {repeatSec} 秒開始一段持續 {durationSec} 秒的無敵時間，期間入侵敵人免疫傷害。
+special-14,special,時間末日,必須在指定時間內完成祕境，超時直接判定失敗。,1,1,1,"{""limitSec"":180}",入場時以 {limitSec} 秒為限時上限。途中抽中時，以原先到期時間與抽中後 {limitSec} 秒兩者中較早者為期限。
+special-15,special,永夜降臨,每隔 20 秒進入持續 5 秒的永夜狀態，玩家無法鎖定敵人，但已施放的持續技能仍然有效。,1,1,1,"{""repeatSec"":20,""durationSec"":5}",每隔 {repeatSec} 秒開始一段持續 {durationSec} 秒的永夜，清除玩家鎖定並暫停自動追敵、普攻和新自動施法。已施放的持續技能照常結算。
+special-16,special,神恩剝奪,每隔 10 秒清除玩家身上所有可驅散的增益效果。,1,1,1,"{""repeatSec"":10}",每隔 {repeatSec} 秒移除玩家身上可辨識為增益的狀態與效果。
+special-17,special,混沌變異,每隔 15 秒，場上隨機一隻普通敵人進化為菁英，或一隻菁英進化為 BOSS。,1,1,1,"{""repeatSec"":15,""count"":1}",每隔 {repeatSec} 秒，從存活中的普通敵人及菁英隨機選一名晉升一階，新數值取其原始波次。{count} 是預留的每輪變異名額，現行每輪固定選一名。
+special-18,special,靈魂祭壇,戰場定期生成祭壇，持續恢復附近敵人的生命值，玩家必須摧毀祭壇才能阻止恢復。,1,1,1,"{""repeatSec"":15,""radiusM"":8,""healHpPctPerSec"":8,""altarHpMultiplier"":1}",每隔 {repeatSec} 秒在外圍召喚祭壇。其最大生命以當波抽到的普通敵人生命乘 {altarHpMultiplier} 倍，攻擊力為 0。每秒替半徑 {radiusM} 公尺內的其他敵人恢復各自最大生命的 {healHpPctPerSec}%，摧毀後停止治療。
+special-19,special,血肉融合,場上每累計死亡 20 名敵人，就會生成一隻具有強大戰力的融合魔物。,1,1,1,"{""deathCount"":20,""hpMultiplier"":4,""damageMultiplier"":2}",每累計死亡 {deathCount} 名敵人，追加一隻以當波關卡生成的高階菁英。其最大生命與攻擊力再乘 {hpMultiplier} 倍及 {damageMultiplier} 倍。
+special-20,special,混沌意志,每隔 30 秒額外隨機獲得一條混沌詞綴，持續至本次祕境結束，最多額外增加 5 條。,1,1,1,"{""repeatSec"":30,""maxExtraEffects"":5}",每隔 {repeatSec} 秒從尚未啟用的詞綴中新增一條，最多新增 {maxExtraEffects} 條，均持續至本次挑戰結束。
+enemyLoot,rules,,是否允許入侵敵人掉落常規戰利品。挑戰的金幣與經驗仍依已完成波數結算。 已取得的物品會在挑戰結束後一併顯示。,,,,true,{enemyLoot} 控制入侵敵人是否掉落一般戰利品。值為 true 時，實際取得的物品會列入結果，包含未清完的波次。金幣、經驗與技能熟練度另按已清波數結算。
+portalLifetimeSec,rules,,魔軍入侵傳送門自生成起的存在時間（秒）。,,,,7200,每扇門自生成起存在 {portalLifetimeSec} 秒。戰敗與超時保留原門色、詞綴與到期時間。通關或到期後入口消失，已進場的挑戰可以繼續結算。

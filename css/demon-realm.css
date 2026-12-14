@@ -404,6 +404,29 @@ body:not(.battle-canvas-mode) #demon-realm-hud {
   background: linear-gradient(135deg, #b2dae7, #47688c);
 }
 #demon-realm-xp { color: #c3d8e5; }
+#demon-realm-mastery-row { grid-column: 1 / -1; color: #c9bee8; }
+#demon-realm-mastery-row[hidden], #demon-realm-zone-name[hidden], #demon-realm-loot[hidden] { display: none; }
+#demon-realm-preview-stage { color: var(--bs-gold); font-weight: 700; text-align: center; margin: 0 0 8px; }
+.demon-realm-active :is(#st-prev, #st-next, #st-max, #st-auto, #stage-best, #zone-bar-tools, #battle-frenzy, #btn-reincarnate) { display: none !important; }
+.demon-realm-active #zone-bar:has(#demon-realm-zone-name:not([hidden])) #current-zone-name { display: none; }
+.stage-navigation:has(#demon-realm-stage:not([hidden])) #stage-label { display: none; }
+.demon-realm-stage-label { color: var(--bs-gold); font-weight: 700; white-space: nowrap; }
+#demon-realm-loot { margin-bottom: 16px; text-align: start; }
+#demon-realm-loot-title { margin-bottom: 6px; color: var(--bs-gold); font-size: 14px; }
+#demon-realm-loot-items {
+  display: grid;
+  max-height: min(240px, 27dvh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--bs-seam);
+  background: var(--bs-recess);
+  scrollbar-gutter: stable;
+}
+#demon-realm-loot-items li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; overflow-wrap: anywhere; }
+#demon-realm-loot-items li + li { border-top: 1px solid var(--dialog-line); }
+#demon-realm-loot-items img { flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
 #demon-realm-result-error { color: #f49b91; margin: 8px 0; }
 #demon-realm-result-error:empty { display: none; }
 #demon-realm-confirm { min-width: 126px; min-height: 38px; }

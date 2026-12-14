@@ -920,7 +920,8 @@ var VFXRuntime = (function () {
         var groundFoot = (spec.variant === 'pillar' &&
           (presetId === 'pillar-light' || presetId === 'pillar-earth')) ||
           spec.variant === 'thunder-strike' || spec.variant === 'thunder-impact' ||
-          spec.variant === 'heaven-tribulation-strike' || spec.variant === 'heaven-tribulation-impact';
+          spec.variant === 'heaven-tribulation-strike' || spec.variant === 'heaven-tribulation-impact' ||
+          spec.variant === 'invasion-affliction';
         if (delaySec > 0) {
           pending.push({ at: clock + delaySec, rt: rt, presetId: presetId, targetId: ids[i], scale: scale,
             authoredSize: authoredSize, groundFoot: groundFoot, chainTargets: chainTargets, hitClass: !!hitClass,
@@ -2489,8 +2490,8 @@ var VFXRuntime = (function () {
        座標是畫面座標，同 ctx.posOf；一般特效層與實體同在一個深度排序容器，
        params.depthY（畫面座標的腳底 Y）決定它在角色前（大於）或後（小於）——不給就依特效原點的 Y，原點在身體上方時會被角色蓋住。
        回 null＝播不出來（沒有 Preset 或超出 budget）；move 回 false＝已被 Core 收掉。 */
-    function playFree(presetId, params) {
-      var ref = play(rtFx, presetId, params || {}, 1);
+    function playFree(presetId, params, layer) {
+      var ref = play(layer === 'zone' ? rtZone : rtFx, presetId, params || {}, 1);
       if (!ref) return null;
       return {
         move: function (p) { return moveRef(ref, p, 1); },
@@ -2598,7 +2599,7 @@ var VFXRuntime = (function () {
      的 ?v= 管到的程式。改了資料卻沒換這個版號，測試者的瀏覽器會繼續吃快取裡的
      舊 preset——回報的現象會與 repo 裡的內容完全對不起來，而且查不出原因。
      ⚠️ 動到 vfx/presets 或 shipped-assets.json 時，這一行要一起改。 */
-  var DATA_VERSION = '20261129-tornado-upright-v1';
+  var DATA_VERSION = '20261214-invasion-vfx-v3';
 
   function loadPresets(ids, base) {
     var prefix = (base || 'vfx/presets') + '/';
@@ -2672,7 +2673,7 @@ var VFXRuntime = (function () {
           ctx: opts.ctx,
           groundScale: opts.groundScale
         });
-        var ids = collectPresetIds();
+        var ids = Array.from(new Set(collectPresetIds().concat(opts.presetIds || [])));
         return loadPresets(ids, opts.presetBase).then(function (presets) {
           // 資料一次抵達時分批註冊，讓背包和戰場在批次之間繼續產生畫格。
           return registerStartupPresets(adapter, presets);

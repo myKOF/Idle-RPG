@@ -57,6 +57,8 @@ test('the native configuration has all 140 effects and weighted draws are unique
     const config = compile(csv);
     const { context: c } = game();
     assert.equal(Object.keys(config.effects).length, 140);
+    assert.equal(Object.values(config.effects).filter(effect => effect.params.npcDamagePct > 0).length, 57);
+    assert.ok(config.categories.field.every(id => config.effects[id].params.hpPct > 0));
     for (const [difficulty, limits] of Object.entries(config.difficulties)) {
         for (const roll of [0, 0.999]) {
             const effects = c.demonRealmRollEffects(difficulty, () => roll);
@@ -86,7 +88,7 @@ test('the Worker locks portal effects when it spawns and keeps the same effects 
 
     c.demonRealmRollEffects = () => assert.fail('entering must use the advertised effects');
     const run = start(c);
-    assert.equal(c.demonRealmView().portals.length, 0);
+    assert.equal(c.demonRealmView().portals[0].id, preview.id);
     assert.deepEqual(Object.keys(run.effects), effects);
     assert.deepEqual(Array.from(c.buildPanel('battle', {}).demonRealm.active.effects), effects);
     for (const id of effects) assert.ok(c.demonRealmEffect(id));
@@ -101,8 +103,11 @@ test('loading a portal from an older save fills in its effects once and preserve
     const portal = save.demonRealm.portal = save.demonRealm.portals[0];
     delete save.demonRealm.portals;
     delete portal.effects;
+    delete portal.expiresAt;
     c.boot({ maxRunId: 1, save, safeMode: true });
+    c.demonRealmPortalTick();
     const preview = c.demonRealmView().portals[0];
+    assert.equal(c.G.demonRealm.portals[0].expiresAt, c.Date.now() + 7200000);
     assert.equal(preview.id, portal.id);
     assert.equal(preview.difficulty, 'red');
     assert.deepEqual(Array.from(preview.effects), []);
@@ -110,6 +115,55 @@ test('loading a portal from an older save fills in its effects once and preserve
     c.Math.random = () => 0.999;
     assert.deepEqual(Array.from(c.demonRealmView().portals[0].effects), []);
     assert.deepEqual(Object.keys(start(c).effects), []);
+});
+
+test('a failed invasion keeps its portal and expiry and gives every attempt a separate settlement', () => {
+    const { context: c, advance } = game();
+    const portal = readyPortal(c);
+    portal.effects = ['hazard-01'];
+    const original = JSON.stringify(portal);
+    assert.equal(portal.expiresAt - c.Date.now(), 7200000);
+    const first = start(c);
+    c.demonRealmFinish(first, 'death');
+    assert.notEqual(c.demonRealmStart(portal.id), null, 'settlement must be confirmed before retrying');
+    assert.equal(c.demonRealmConfirm(first.id), null);
+    c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC);
+    advance(60000);
+    const save = JSON.parse(JSON.stringify(c.G));
+    c.boot({ maxRunId: 1, save, safeMode: true });
+    assert.equal(JSON.stringify(c.G.demonRealm.portals[0]), original);
+    const retry = start(c);
+    assert.equal(retry.portalId, first.portalId);
+    assert.notEqual(retry.id, first.id);
+    assert.deepEqual(Object.keys(retry.effects), ['hazard-01']);
+    c.demonRealmFinish(retry, 'timeout');
+    assert.notEqual(c.demonRealmConfirm(first.id), null);
+    assert.equal(c.demonRealmView().result.id, retry.id);
+    assert.equal(c.demonRealmConfirm(retry.id), null);
+    assert.equal(JSON.stringify(c.G.demonRealm.portals[0]), original);
+});
+
+test('expiry survives reload, rejects a stale entry click, and allows an active attempt to finish', () => {
+    const { context: c, advance } = game();
+    const portal = readyPortal(c);
+    const save = JSON.parse(JSON.stringify(c.G));
+    advance(7200000 - 1);
+    c.boot({ maxRunId: 1, save, safeMode: true });
+    assert.equal(c.demonRealmView().portals[0].id, portal.id);
+    assert.equal(c.G.demonRealm.portals[0].expiresAt, portal.expiresAt);
+    const run = start(c);
+    advance(1);
+    c.demonRealmPortalTick();
+    assert.equal(c.demonRealmView().portals.some(door => door.id === portal.id), false);
+    assert.equal(c.demonRealmRun(), run);
+    c.demonRealmFinish(run, 'timeout');
+    assert.equal(c.demonRealmConfirm(run.id), null);
+    c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC);
+    assert.notEqual(c.demonRealmStart(portal.id), null);
+
+    c.boot({ maxRunId: 1, save, safeMode: true });
+    assert.equal(c.demonRealmView().portals.some(door => door.id === portal.id), false);
+    assert.notEqual(c.demonRealmStart(portal.id), null, 'even a click before the cleanup tick is rejected');
 });
 
 test('retired water and void portal positions move to a land slot without rerolling the portal', () => {
@@ -225,7 +279,7 @@ test('actual Icefield clear schedules a persistent random countdown and the firs
     assert.equal(gm('invasion finish timeout').ok, true);
     assert.equal(gm('invasion confirm').ok, true);
     assert.equal(c.G.demonRealm.nextPortalAt, c.Date.now() + c.DEMON_REALM_CONFIG.rules.portalCooldownSecRange[1] * 1000);
-    assert.equal(c.demonRealmView().portals.length, 0);
+    assert.equal(c.demonRealmView().portals.length, 1);
     c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC);
     assert.equal(gm('stage_jump Icefield 149').ok, true);
     assert.equal(c.G.demonRealm.nextPortalAt, 0);
@@ -233,7 +287,7 @@ test('actual Icefield clear schedules a persistent random countdown and the firs
 });
 
 test('portal countdown fills five distinct land slots, stops at capacity, and refills during combat pause', () => {
-    const { context: c, advance } = game(0, false);
+    const { context: c, advance } = game(0.99, false);
     const gm = line => c.runCommand('gm.exec', { line }, true).result;
     const rules = c.DEMON_REALM_CONFIG.rules;
     const portals = () => c.demonRealmView().portals;
@@ -257,13 +311,20 @@ test('portal countdown fills five distinct land slots, stops at capacity, and re
     assert.deepEqual(Array.from(portals(), door => door.id), ids);
     assert.equal(gm('invasion spawn red human none').ok, false);
     assert.equal(c.runCommand('invasion.start', { id: ids[1] }, false).result, null);
-    assert.deepEqual(Array.from(portals(), door => door.id), ids.filter(id => id !== ids[1]));
-    const refillAt = c.G.demonRealm.nextPortalAt;
-    assert.ok(refillAt > c.Date.now());
+    assert.deepEqual(Array.from(portals(), door => door.id), ids);
     assert.equal(gm('invasion finish timeout').ok, true);
     assert.equal(gm('invasion confirm').ok, true);
-    assert.equal(c.G.demonRealm.nextPortalAt, refillAt);
+    assert.equal(c.G.demonRealm.nextPortalAt, 0);
+    const expiresAt = c.G.demonRealm.portals[0].expiresAt;
+    advance(expiresAt - c.Date.now() - 1);
+    assert.equal(portals().length, 5);
+    c.Math.random = () => 0;
     c.isCombatPaused = () => true;
+    advance(1);
+    c.runSimStep(0.05);
+    assert.deepEqual(Array.from(portals(), door => door.id), ids.slice(1));
+    const refillAt = c.G.demonRealm.nextPortalAt;
+    assert.ok(refillAt > c.Date.now());
     advance(refillAt - c.Date.now());
     c.runSimStep(0.05);
     assert.equal(portals().length, 5);
@@ -294,7 +355,7 @@ test('portal color rolls and GM use require each zone clear and relock after jum
     assert.ok(c.G.demonRealm.nextPortalAt > c.Date.now());
 });
 
-test('the portal advertises the revival wait and only consumes the entry after the player stands up', () => {
+test('the portal advertises the revival wait and only starts an attempt after the player stands up', () => {
     const { context: c } = game();
     const portal = readyPortal(c);
     c.FIELD.player.hp = 0;
@@ -327,9 +388,9 @@ test('the portal advertises the revival wait and only consumes the entry after t
     c.FIELD.riseCd = 0;
     assert.equal(projected(), null);
     assert.equal(entry(), null);
-    assert.equal(c.G.demonRealm.portals.length, 0);
+    assert.equal(c.G.demonRealm.portals[0], portal);
     const run = c.demonRealmRun();
-    assert.equal(run.id, portal.id);
+    assert.equal(run.portalId, portal.id);
     assert.notEqual(entry(), null);
     assert.equal(c.demonRealmRun(), run);
 });
@@ -424,7 +485,7 @@ test('invasion shares tower timing before the first wave and before field combat
     const run = c.demonRealmRun();
     const active = () => c.buildPanel('battle', {}).demonRealm.active;
     c.fieldTick(c.TOWER_INTRO_SEC - 0.25);
-    assert.equal(active().id, portal.id);
+    assert.equal(active().id, run.id);
     assert.equal(active().entering, true);
     assert.equal(active().wave, 0);
     assert.equal(active().timeLeft, run.deadline);
@@ -437,8 +498,8 @@ test('invasion shares tower timing before the first wave and before field combat
     assert.equal(active().wave, 1);
     assert.equal(run.elapsed, 0.05);
     c.demonRealmFinish(run, 'timeout');
-    assert.equal(active().id, portal.id, 'the result keeps the invasion scene until confirmed');
-    assert.equal(cmd('confirm'), null);
+    assert.equal(active().id, run.id, 'the result keeps the invasion scene until confirmed');
+    assert.equal(cmd('confirm', { id: run.id }), null);
     assert.equal(c.FIELD, field);
     assert.equal(c.bfPlayerPos().x, 22);
     assert.equal(active(), null);
@@ -495,6 +556,30 @@ test('GM life floor and full HP lock survive invasion entry and apply to periodi
     assert.equal(c.demonRealmView().result.reason, 'death');
 });
 
+test('invasion damage emits a throttled preset-only cue through the Worker', () => {
+    const { context: c } = game();
+    const run = start(c);
+    const player = c.FIELD.player;
+    const cues = () => c.shimDrainUrgentVisualEvents().filter(event => event.variant === 'invasion-affliction');
+    c.shimDrainEvents();
+    assert.equal(c.demonRealmDamagePlayer(run, 0, 'fire'), 0);
+    assert.equal(cues().length, 0);
+    player.shield = 10;
+    const hp = player.hp;
+    assert.equal(c.demonRealmDamagePlayer(run, 1, 'fire', 'combat'), 0);
+    assert.equal(player.hp, hp);
+    assert.ok(player.shield < 10);
+    assert.ok(c.demonRealmDamagePlayer(run, 1, 'ice') > 0);
+    const [event, duplicate] = cues();
+    assert.equal(duplicate, undefined);
+    assert.equal(event.vfx.hit, 'invasion-affliction');
+    assert.equal(event.presetOnly, true);
+    assert.equal(event.targets[0], 'pv-float');
+    run.elapsed += 0.45;
+    c.demonRealmDamagePlayer(run, 1, 'dark');
+    assert.equal(cues().length, 1);
+});
+
 test('invasion enemies can send equipment to the conveyor before settlement', () => {
     const { context: c } = game();
     c.G.stage.best = 80;
@@ -507,6 +592,66 @@ test('invasion enemies can send equipment to the conveyor before settlement', ()
     c.onFieldKill(enemy);
     assert.ok(deposited.length > 0);
     assert.equal(c.demonRealmView().result, null);
+});
+
+test('the portal projects the actual first stage and invasion strength advances with its own waves', () => {
+    const { context: c } = game();
+    c.G.zoneProgress.Icefield.best = 150;
+    readyPortal(c);
+    const preview = c.demonRealmView().portals[0];
+    assert.equal(preview.stage, 130);
+    const run = start(c);
+    assert.equal(c.demonRealmView().active.stage, preview.stage);
+    c.demonRealmUntilNextWave(run, 0.1);
+    assert.equal(c.demonRealmView().active.stage, preview.stage);
+    c.FIELD.monsters.forEach(enemy => { enemy.hp = 0; });
+    c.demonRealmUntilNextWave(run, c.DEMON_REALM_CONFIG.rules.minimumWaveIntervalSec);
+    assert.equal(c.demonRealmView().active.stage, preview.stage + 1);
+    assert.equal(c.G.stage.current, 1);
+    c.demonRealmFinish(run, 'timeout');
+    c.demonRealmConfirm(run.id);
+    assert.equal(c.demonRealmView().exiting, true);
+    c.fieldTick(c.TOWER_EXIT_SPAWN_HOLD_SEC);
+    assert.equal(c.demonRealmView().exiting, false);
+});
+
+test('settlement keeps acquired drops from an unfinished wave and awards mastery only once after reload', () => {
+    const { context: c } = game();
+    const run = start(c);
+    c.demonRealmUntilNextWave(run, 0.1);
+    c.FIELD.monsters.forEach(enemy => { enemy.hp = 0; });
+    c.demonRealmUntilNextWave(run, c.DEMON_REALM_CONFIG.rules.minimumWaveIntervalSec);
+    c.fieldDropRatesFor = () => [1];
+    c.fieldEnemyDropMult = () => 1;
+    c.fieldMaterialConfigFor = () => ({ gemRates: [1], runeRates: [1], ancientEssenceRate: 100, dustRate: 100 });
+    c.makeEquipment = () => ({ name: 'Recorded item', rarity: 0, level: 100, slot: 'weapon' });
+    const deposited = [];
+    c.pushConveyor = item => { deposited.push(item); return deposited.length === 1; };
+    const oldMastery = JSON.stringify(c.G.player.skillMastery);
+    const [first, second] = c.liveFieldEnemies();
+    for (const enemy of [first, second]) { enemy.hp = 0; c.onFieldKill(enemy); }
+    c.demonRealmFinish(run, 'timeout');
+    const result = c.G.demonRealm.result;
+    assert.equal(result.waves, 1);
+    assert.equal(deposited.length, 2);
+    assert.equal(result.masteryXp, Math.round(result.xp * c.SKILL_MASTERY_XP_RATE / 100));
+    assert.equal(JSON.stringify(c.G.player.skillMastery), oldMastery);
+    assert.deepEqual(Object.fromEntries(Array.from(result.loot, drop => [drop.kind, drop.count])),
+        { equip: 1, gem: 2, rune: 2, ancientEssence: 2, dust: 2 });
+    const saved = JSON.parse(JSON.stringify(c.G));
+    c.boot({ maxRunId: 1, save: saved, safeMode: true });
+    assert.equal(JSON.stringify(c.demonRealmView().result), JSON.stringify(result));
+    const banked = JSON.stringify({ gems: c.G.player.gems, runes: c.G.player.runes, dust: c.G.player.dust,
+        essence: c.G.player.ancientEssence });
+    const gold = c.G.player.gold;
+    c.demonRealmConfirm(result.id);
+    assert.equal(c.G.player.gold, gold + result.gold);
+    assert.notEqual(JSON.stringify(c.G.player.skillMastery), oldMastery);
+    const mastery = JSON.stringify(c.G.player.skillMastery);
+    c.demonRealmConfirm(result.id);
+    assert.equal(JSON.stringify(c.G.player.skillMastery), mastery);
+    assert.equal(JSON.stringify({ gems: c.G.player.gems, runes: c.G.player.runes, dust: c.G.player.dust,
+        essence: c.G.player.ancientEssence }), banked);
 });
 
 test('Earthguard revival during invasion emits its beam, fills HP and resumes the same encounter', () => {
@@ -582,6 +727,7 @@ test('the authoritative Worker spawns four directions, does not advance field pr
     c.demonRealmUntilNextWave(run, 0.1);
     const result = c.demonRealmView().result;
     assert.equal(result.reason, 'win');
+    assert.equal(c.demonRealmView().portals.some(door => door.id === run.portalId), false);
     assert.equal(result.waves, 30);
     assert.ok(result.gold > 0 && result.xp > 0);
     c.runCommand('invasion.confirm', { id: result.id }, false);
@@ -606,10 +752,44 @@ test('elemental field damage ignores armor and shield and the same hazard geomet
     c.demonRealmCreateHazards(run, 'hazard-01');
     const [hazard] = c.demonRealmView().active.hazards;
     assert.equal(hazard.r, c.bfMeterPx(c.DEMON_REALM_CONFIG.effects['hazard-01'].params.radiusM));
+    const npcAtk = stage => c.monsterStatsFor(stage, false, false).atk * c.ZONES[c.demonRealmZone(stage)].atkMult;
+    assert.equal(hazard.damage, npcAtk(run.baseStage) * 2);
+    run.wave = 2;
+    c.demonRealmCreateHazards(run, 'hazard-01', { x: hazard.x + hazard.r * 2, y: hazard.y });
+    assert.equal(run.zones[1].damage, npcAtk(run.baseStage + 1) * 2);
+    assert.ok(run.zones[1].damage > hazard.damage);
+    assert.equal(hazard.damage, npcAtk(run.baseStage) * 2, 'a pending strike retains its telegraphed wave strength');
     run.elapsed = hazard.activate;
     const shield = p.shield;
+    const cfg = c.playerDefCfg(p);
+    const afterResist = hazard.damage * c.elementalResistanceMultiplier(c.getStats().resist, 'lightning');
+    const damage = c.playerDamageAfterDefense(afterResist, cfg.mdef) *
+        (1 - c.magicResistanceReduction(cfg.mRes)) * c.globalDamageMultiplier(cfg.globalDmgRed);
     c.demonRealmHazards(run, 0.1);
-    assert.ok(p.shield < shield);
+    assert.ok(Math.abs(p.shield - Math.max(0, shield - damage)) < 1e-6);
+    assert.equal(run.zones.length, 0, 'a single strike outside its radius does not hit');
+});
+
+test('non-field curse damage scales with the wave and bypasses shield without using the size of the trigger', () => {
+    const { context: c } = game();
+    c.G.stage.best = 100;
+    const run = start(c);
+    run.effects['player-10'] = true;
+    const p = c.FIELD.player;
+    p.shield = 100;
+    p.hp = 1000000;
+    const hit = mana => {
+        const before = p.hp;
+        c.demonRealmOnCast(p, 'thrust', 'physical', mana, false);
+        return before - p.hp;
+    };
+    assert.equal(hit(0), 0);
+    const first = hit(1);
+    assert.ok(first > 0);
+    assert.equal(hit(500), first);
+    assert.equal(p.shield, 100);
+    run.wave = 5;
+    assert.ok(hit(1) > first);
 });
 
 test('early waves wait for the configured minimum and stay on the normal schedule at six enemies', () => {

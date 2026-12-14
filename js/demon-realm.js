@@ -110,6 +110,18 @@ function demonRealmNextPortalAt(state) {
     return state.portals.length < DEMON_REALM_CONFIG.rules.maxActivePortals ? Date.now() + demonRealmCooldownMs() : 0;
 }
 
+function demonRealmPortalExpired(portal, now) {
+    return Number.isFinite(portal.expiresAt) && portal.expiresAt <= now;
+}
+
+function demonRealmExpirePortals(state, now) {
+    var active = state.portals.filter(function (portal) { return !demonRealmPortalExpired(portal, now); });
+    if (active.length === state.portals.length) return false;
+    state.portals = active;
+    if (!state.nextPortalAt) state.nextPortalAt = demonRealmNextPortalAt(state);
+    return true;
+}
+
 function demonRealmSavePortals() {
     UI.dirty.header = UI.dirty.battle = true;
     if (typeof saveGame === 'function') saveGame();
@@ -123,6 +135,7 @@ function demonRealmSpawnPortal(state, point, color, effects) {
     }
     state.serial = (Number(state.serial) || 0) + 1;
     var portal = { id: String(state.serial), difficulty: color, realm: point[0], x: point[1], y: point[2],
+        expiresAt: Date.now() + DEMON_REALM_CONFIG.rules.portalLifetimeSec * 1000,
         effects: effects || demonRealmRollEffects(color, Math.random) };
     state.portals.push(portal);
     state.nextPortalAt = demonRealmNextPortalAt(state);
@@ -147,13 +160,20 @@ function demonRealmPortalTick() {
     }
     var limit = DEMON_REALM_CONFIG.rules.maxActivePortals;
     var available = Object.keys(DEMON_REALM_CONFIG.difficulties).filter(demonRealmDifficultyUnlocked);
+    var now = Date.now();
+    var expired = demonRealmExpirePortals(state, now);
     var kept = state.portals.filter(function (portal) { return available.includes(portal.difficulty); });
     if (kept.length > limit) kept.length = limit;
     var changed = kept.length !== state.portals.length;
     if (changed) state.portals = kept;
+    changed = changed || expired;
     var points;
     for (var i = 0; i < state.portals.length; i++) {
         var portal = state.portals[i];
+        if (!Number.isFinite(portal.expiresAt)) {
+            portal.expiresAt = now + DEMON_REALM_CONFIG.rules.portalLifetimeSec * 1000;
+            changed = true;
+        }
         if (portal.realm === realm) continue;
         if (!points) points = demonRealmPortalPoints(realm, state.portals);
         var point = points.splice(Math.floor(Math.random() * points.length), 1)[0];
@@ -199,6 +219,10 @@ function demonRealmBaseline() {
     return highest;
 }
 
+function demonRealmEntryStage(difficulty, baseline) {
+    return Math.max(1, baseline + difficulty.stageOffset);
+}
+
 function demonRealmEntryBlock() {
     if (demonRealmActive() || G.tower.active || (typeof TOWER !== 'undefined' && TOWER.auto) || FIELD._gmArena || FIELD._testMap) {
         return STR(2680);
@@ -216,9 +240,9 @@ function demonRealmEntryBlock() {
 
 function demonRealmStart(id) {
     var state = demonRealmState();
-    var index = state.portals.findIndex(function (portal) { return portal.id === id; });
-    var portal = state.portals[index];
-    if (!portal || portal.realm !== demonRealmCurrentRealm() || !demonRealmDifficultyUnlocked(portal.difficulty)) return STR(2680);
+    var portal = state.portals.find(function (door) { return door.id === id; });
+    if (!portal || demonRealmPortalExpired(portal, Date.now()) || portal.realm !== demonRealmCurrentRealm() ||
+        !demonRealmDifficultyUnlocked(portal.difficulty)) return STR(2680);
     var blocked = demonRealmEntryBlock();
     if (blocked) return blocked;
     var rules = DEMON_REALM_CONFIG.rules;
@@ -229,17 +253,16 @@ function demonRealmStart(id) {
         if (Object.hasOwn(DEMON_REALM_CONFIG.effects, effectId)) effects[effectId] = true;
     });
     var originalPos = bfPlayerPos();
-    var stage = Math.max(1, demonRealmBaseline() + difficulty.stageOffset);
+    var stage = demonRealmEntryStage(difficulty, demonRealmBaseline());
     var limit = effects['special-14'] ? Math.min(rules.challengeLimitSec, DEMON_REALM_CONFIG.effects['special-14'].params.limitSec) : rules.challengeLimitSec;
+    state.serial = (Number(state.serial) || 0) + 1;
     var run = {
-        owner: G, id: portal.id, difficulty: portal.difficulty, effects: effects, baseStage: stage,
+        owner: G, id: 'run-' + state.serial, portalId: portal.id, difficulty: portal.difficulty, effects: effects, baseStage: stage,
         field: FIELD, x: originalPos.x, y: originalPos.y, introCd: TOWER_INTRO_SEC, elapsed: 0, deadline: limit,
         wave: 0, nextWaveAt: 0, waveRewards: [], cleared: 0, gold: 0, xp: 0, clocks: {}, zones: [],
-        nextFieldDamage: rules.fieldDamageIntervalSec, counters: {}, stopped: false
+        nextFieldDamage: rules.fieldDamageIntervalSec, counters: {}, loot: new Map(), stopped: false
     };
     DEMON_REALM_RUN = run;
-    state.portals.splice(index, 1);
-    if (!state.nextPortalAt) state.nextPortalAt = demonRealmNextPortalAt(state);
     bfResetPlayer();
     FIELD = { player: null, monster: null, monsters: [], reviveCd: 0, dieCd: 0, riseCd: 0,
         dpsWindow: [], playerPos: bfPlayerPos(), _demonRealm: true };
@@ -263,6 +286,17 @@ function demonRealmZone(stage) {
 
 function demonRealmWaveStage(run, wave) {
     return run.baseStage + (wave - 1) * DEMON_REALM_CONFIG.rules.stageIncrementPerWave;
+}
+
+function demonRealmCurrentStage(run) {
+    return demonRealmWaveStage(run, Math.max(1, run.wave));
+}
+
+function demonRealmTrackLoot(run, drop) {
+    var key = JSON.stringify(drop);
+    var item = run.loot.get(key);
+    if (item) item.count++;
+    else run.loot.set(key, Object.assign({ count: 1 }, drop));
 }
 
 function demonRealmNewEnemy(stage, zone, rank, group, count) {
@@ -412,12 +446,20 @@ function demonRealmFinish(run, reason) {
         FIELD.player.hp = 0;
         resetSkillRT();
     }
-    demonRealmState().result = {
+    var xp = Math.round(run.xp);
+    var state = demonRealmState();
+    if (reason === 'win') {
+        state.portals = state.portals.filter(function (portal) { return portal.id !== run.portalId; });
+        if (!state.nextPortalAt) state.nextPortalAt = demonRealmNextPortalAt(state);
+    }
+    state.result = {
         id: run.id, reason: reason, waves: run.cleared, waveCount: DEMON_REALM_CONFIG.rules.waveCount,
-        gold: Math.round(run.gold), xp: Math.round(run.xp)
+        gold: Math.round(run.gold), xp: xp, masteryXp: enemySkillMasteryXp(xp),
+        loot: Array.from(run.loot.values())
     };
     if (typeof saveGame === 'function') saveGame();
     UI.dirty.battle = true;
+    UI.dirty.header = true;
 }
 
 function demonRealmRestoreField(run) {
@@ -455,6 +497,7 @@ function demonRealmConfirm(id) {
         if (typeof achAddGold === 'function') achAddGold(result.gold);
     }
     if (result.xp > 0) gainXp(result.xp);
+    if (result.masteryXp > 0) gainSkillMasteryXp(result.masteryXp);
     if (typeof saveGame === 'function') saveGame();
     UI.dirty.battle = true;
     UI.dirty.header = true;
@@ -466,10 +509,20 @@ function demonRealmView() {
     var state = demonRealmState();
     var run = demonRealmRun();
     var realm = demonRealmCurrentRealm();
-    var portals = state.portals.filter(function (portal) { return portal.realm === realm && demonRealmDifficultyUnlocked(portal.difficulty); });
+    var now = Date.now();
+    var portals = state.portals.filter(function (portal) {
+        return portal.realm === realm && !demonRealmPortalExpired(portal, now) && demonRealmDifficultyUnlocked(portal.difficulty);
+    });
+    var baseline = portals.length ? demonRealmBaseline() : 0;
     return {
-        portals: portals, entryBlock: portals.length ? demonRealmEntryBlock() : null, result: state.result || null,
+        portals: portals.map(function (portal) {
+            return { id: portal.id, difficulty: portal.difficulty, realm: portal.realm, x: portal.x, y: portal.y, effects: portal.effects,
+                stage: demonRealmEntryStage(DEMON_REALM_CONFIG.difficulties[portal.difficulty], baseline) };
+        }),
+        entryBlock: portals.length ? demonRealmEntryBlock() : null, result: state.result || null,
+        exiting: FIELD._demonRealmExitCd > 0,
         active: run ? { id: run.id, entering: run.introCd > 0, difficulty: run.difficulty, effects: Object.keys(run.effects), wave: run.wave,
+            stage: demonRealmCurrentStage(run),
             waveCount: DEMON_REALM_CONFIG.rules.waveCount, timeLeft: Math.max(0, run.deadline - run.elapsed),
             elapsed: run.elapsed, hazards: run.zones } : null
     };

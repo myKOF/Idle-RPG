@@ -989,7 +989,7 @@ function rwTryRevive(pEnt) {
 /* 野外掉落：由 rollFieldDrops 呼叫，掉到的符文描述字串推進 drops。
    該地圖／關卡區間每個階數的掉落率直接讀 Zone_Stage_Drops 的「符文掉落率（階R1至R33）」，各階獨立擲骰（>100% 必掉＋餘數機率），
    再乘掉寶加成、地圖獎勵倍率、敵種倍率與符文尋寶加成。回傳掉了幾顆。 */
-function rwRollFieldRuneDrops(zone, stage, lootBonus, rewardMult, eliteMult, drops) {
+function rwRollFieldRuneDrops(zone, stage, lootBonus, rewardMult, eliteMult, drops, onDrop) {
   var rates = (fieldMaterialConfigFor(zone, stage).runeRates) || [];
   var mult = (1 + (lootBonus || 0) / 100) * (rewardMult || 1) * (eliteMult || 1) * (1 + rwRuneFindPct() / 100);
   var total = 0;
@@ -997,6 +997,7 @@ function rwRollFieldRuneDrops(zone, stage, lootBonus, rewardMult, eliteMult, dro
     if (!rates[t]) continue;
     for (var n = rollDropCount(rates[t] * mult); n > 0; n--) {
       addRune(RUNES[t].id, 1);
+      if (onDrop) onDrop({ kind: 'rune', id: RUNES[t].id });
       if (drops) drops.push('🔷' + runeLabel(RUNES[t].id));
       total++;
     }
