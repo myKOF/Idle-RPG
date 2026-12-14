@@ -2,7 +2,7 @@
 /* 自動產生，請勿手改。來源：config/Excel/String.xlsx（Excel 是唯一來源）。
    重新產生：node tools/string-table/apply_strings.cjs（套用參數.bat 會自動執行）。
    每列＝[繁體中文, 簡體中文, 英文]；後面的空欄已省略。讀取請用 js/strings.js 的 STR()。 */
-var STRING_DATA_VERSION = 'b68634c4';
+var STRING_DATA_VERSION = 'c8c0144c';
 var STRING_DATA = {
   "1": ["冰霜"],
   "2": ["毒霧"],
@@ -2659,7 +2659,7 @@ var STRING_DATA = {
   "2670": ["{0}階以上符文無法合成，只能由怪物掉落"],
   "2671": ["最高掉落 {0}階【{1}】符文"],
   "2672": ["魔軍入侵"],
-  "2673": ["進入{0}"],
+  "2673": ["進入"],
   "2674": ["第 {0}／{1} 波　剩餘 {2}"],
   "2675": ["魔軍入侵結算"],
   "2676": ["已完成 {0}／{1} 波"],

@@ -1516,6 +1516,7 @@
     if (G.tower.active) return { ok: false, message: '請先結束目前的挑戰並確認結算。' };
     if (realm !== 'current' && realm !== currentRealm) return { ok: false, message: '請先前往指定的世界，傳送門只能在人目前所在的界刷新。' };
     var state = demonRealmState();
+    if (demonRealmExpirePortals(state, Date.now())) demonRealmSavePortals();
     if (state.portals.length >= config.rules.maxActivePortals) {
       return { ok: false, message: '傳送門已達同時存在上限（' + config.rules.maxActivePortals + ' 扇）。' };
     }

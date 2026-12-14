@@ -95,6 +95,9 @@ function compile(csv) {
     throw new Error('demon_realm_effect: invalid portal settings');
   }
   const { maxActivePortals, portalLocations } = data.rules;
+  if (!Number.isSafeInteger(data.rules.portalLifetimeSec) || data.rules.portalLifetimeSec <= 0) {
+    throw new Error('demon_realm_effect: invalid portalLifetimeSec');
+  }
   if (new Set(portalLocations.map(point => point.join(','))).size !== portalLocations.length ||
     !Number.isSafeInteger(maxActivePortals) || maxActivePortals < 1 || ['human', 'god'].some(realm =>
       portalLocations.filter(point => point[0] === realm).length < maxActivePortals)) {

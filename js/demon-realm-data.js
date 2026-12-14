@@ -1,6 +1,6 @@
 'use strict';
 /* Generated from config/Excel/demon_realm_effect.xlsx. */
-var DEMON_REALM_DATA_VERSION = 'd5175728';
+var DEMON_REALM_DATA_VERSION = 'f289bbfa';
 var DEMON_REALM_CONFIG = {
   "rules": {
     "waveIntervalSec": 10,
@@ -109,7 +109,8 @@ var DEMON_REALM_CONFIG = {
     ],
     "maxActivePortals": 5,
     "minimumWaveIntervalSec": 3,
-    "enemyLoot": true
+    "enemyLoot": true,
+    "portalLifetimeSec": 7200
   },
   "difficulties": {
     "red": {

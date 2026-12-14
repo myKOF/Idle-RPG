@@ -141,7 +141,6 @@ var DemonRealmUI = (function () {
         if (!portal) return;
         currentPortal = portal;
         entryError = '';
-        el('demon-realm-enter').textContent = STR(2673, DEMON_REALM_CONFIG.difficulties[portal.difficulty].name);
         renderEffects(el('demon-realm-preview-effects'), el('demon-realm-preview-empty'), portal.effects || []);
         updatePortalEntry();
         var preview = el('demon-realm-preview');
