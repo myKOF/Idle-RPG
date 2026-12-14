@@ -94,8 +94,11 @@ var QuestGuide = (function () {
 
   function updateProgress(view) {
     if (!trackedTask || !view || typeof view.taskIdx !== 'number') return;
-    if (view.taskIdx === -1 || view.taskIdx > trackedTask.index ||
-        (view.taskIdx === trackedTask.index && view.taskProg >= trackedTask.count)) clearHighlight();
+    var complete = view.taskIdx === -1 || view.taskIdx > trackedTask.index ||
+      (view.taskIdx === trackedTask.index && view.taskProg >= trackedTask.count);
+    // 手動重開已完成的任務時，首次進度只記錄開啟當下的狀態。
+    if (complete && trackedTask.complete === false) clearHighlight();
+    else trackedTask.complete = complete;
   }
 
   function placeNote(tip, target) {
@@ -160,7 +163,7 @@ var QuestGuide = (function () {
   function highlight(scope, selector, def, taskIndex) {
     if (!scope || !selector) return;
     clearHighlight();
-    trackedTask = { index: taskIndex, count: def.count };
+    trackedTask = { index: taskIndex, count: def.count, complete: null };
     var scrolled = false;
     var targetInView = true;
     var tip = def.guideNote && $id('quest-action-guide');
@@ -220,11 +223,11 @@ var QuestGuide = (function () {
     showFloatingText(trigger, STR(2566), '#ffcc68', point);
   }
 
-  function follow(def, trigger, event, taskIndex, claimed) {
+  function follow(def, trigger, event, taskIndex) {
     if (def.type === 'stageClear') {
       if (!isOperable($id('btn-world-map'))) { showLocked(trigger, event); return; }
       closeQuestModal();
-      if (WorldMapUI.openForQuest(def.param) && !claimed) {
+      if (WorldMapUI.openForQuest(def.param)) {
         var map = $id('world-map-modal');
         highlight(map, function () {
           var selected = map.querySelector('[data-world-zone][aria-pressed="true"]');
@@ -254,7 +257,7 @@ var QuestGuide = (function () {
     if (def.type === 'composeCount') setGemTool('compose');
     tabButton.focus({ preventScroll: true });
     var scope = $id('tab-' + destination.tab);
-    if (!claimed) highlight(scope, def.type === 'skillEquipCount' && scope ? skillEquipTarget(scope) : destination.target, def, taskIndex);
+    highlight(scope, def.type === 'skillEquipCount' && scope ? skillEquipTarget(scope) : destination.target, def, taskIndex);
   }
 
   return { start: start, dismissIntro: dismissIntro, follow: follow, refresh: refresh, updateProgress: updateProgress };

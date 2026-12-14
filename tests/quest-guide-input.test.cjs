@@ -76,8 +76,9 @@ function setup(skillSetup) {
   vm.runInNewContext(script, context);
   return {
     input, tip, canvas, queries,
-    open(def = { type: 'upgradeCount', count: 3 }, index = 2, claimed = false) {
-      context.QuestGuide.follow(def, null, null, index, claimed);
+    open(def = { type: 'upgradeCount', count: 3 }, index = 2, view = { taskIdx: index, taskProg: 0 }) {
+      context.QuestGuide.follow(def, null, null, index);
+      context.QuestGuide.updateProgress(view);
     },
     move(left, top, width = 60, height = 30) {
       target.rect = { left, top, width, height, right: left + width, bottom: top + height };
@@ -261,8 +262,28 @@ test('只依引導中的任務進度收起，達標時無須先領獎', () => {
     page.progress({ taskIdx, taskProg: 0 });
     assert.equal(page.target.glowing, false);
   }
-  page.open({ type: 'upgradeCount' }, 2, true);
-  assert.equal(page.target.glowing, false);
+});
+
+test('從總覽重開已達標或已領獎的任務時，仍會顯示高亮與說明', () => {
+  for (const view of [
+    { taskIdx: 2, taskProg: 3, taskReady: true },
+    { taskIdx: 3, taskProg: 0 },
+    { taskIdx: -1, taskProg: 0 }
+  ]) {
+    const page = setup();
+    page.move(300, 180);
+    page.open({ type: 'upgradeCount', count: 3, guideNote: 'Guide' }, 2, view);
+    page.progress(view);
+    assert.equal(page.target.glowing, true);
+    assert.equal(page.tip.hidden, false);
+    page.showTab(false);
+    page.showTab(true);
+    assert.equal(page.target.glowing, true);
+    assert.equal(page.tip.hidden, false);
+    page.send('click', { composedPath: () => [page.target] });
+    assert.equal(page.target.glowing, false);
+    assert.equal(page.tip.hidden, true);
+  }
 });
 
 test('重新登入後清除本次引導，玩家可再次手動開啟', () => {

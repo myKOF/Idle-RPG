@@ -14502,7 +14502,7 @@ function initUI() {
       var taskIndex = Number(row.dataset.questIndex);
       var task = TASKS[taskIndex];
       if (task) {
-        QuestGuide.follow(task, row.querySelector('.quest-row-open'), e, taskIndex, row.classList.contains('claimed'));
+        QuestGuide.follow(task, row.querySelector('.quest-row-open'), e, taskIndex);
         QuestGuide.updateProgress(viewState());
       }
     });
