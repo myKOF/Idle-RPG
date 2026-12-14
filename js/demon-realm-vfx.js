@@ -24,7 +24,7 @@ var DemonRealmVfx = (function () {
     'hazard-14': { body: 'ground-homing-wind-crescent', nominal: 80 },
     'hazard-15': { body: 'invasion-acid-rain', wide: true },
     'hazard-16': { impact: 'burst-detonate-dark', charge: 'proj-dark-orb' },
-    'hazard-17': { body: 'invasion-holy-beam', lineWidth: 200, lineHeight: 30, lineInset: 15, tintMix: 0 },
+    'hazard-17': { body: 'invasion-holy-beam', lineWidth: 200, lineHeight: 30, lineInset: 15, tintMix: 0, beamWarning: true },
     'hazard-18': { body: 'invasion-mine', nominal: 48 },
     'hazard-19': { body: 'proj-dark-orb', nominal: 18 },
     // hazard-20 會以實際抽中的災害 ID 建立場域。
@@ -167,6 +167,18 @@ var DemonRealmVfx = (function () {
         if (zone.follows && zone.projectile) {
           if (dx || dy) state.heading = Math.atan2(dy, dx);
           angle = state.heading;
+        }
+
+        if (profile.beamWarning) {
+          var beam = bodyTransform(zone, profile, x, y, angle, radius, color);
+          beam.opacity = armed ? 1 : 0.34;
+          if (!armed) beam.scaleY *= 0.4;
+          state.body = maintain(state.body, profile.body, beam, elapsed);
+          if (!state.body || !state.body.handle) {
+            graphics.moveTo(x, y).lineTo(x + Math.cos(angle) * zone.length, y + Math.sin(angle) * zone.length)
+              .stroke({ color: color, alpha: armed ? 0.9 : 0.55, width: armed ? 5 : 2, cap: 'round' });
+          }
+          return;
         }
 
         if (armed) {

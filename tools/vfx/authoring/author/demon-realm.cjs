@@ -22,10 +22,11 @@ function build() {
       layers: [{ ...tornadoColumn, tint: '#b7ff74', scale: { x: 0.57, y: 0.48 } }]
     },
     {
-      id: 'invasion-holy-beam', duration: playerBeam.duration, loop: true, sizing: playerBeam.sizing,
+      id: 'invasion-holy-beam', duration: 0.8, loop: true, sizing: playerBeam.sizing,
       layers: [
-        { ...beamGlow, tint: '#ff803c', alpha: 0.27, scale: { ...beamGlow.scale, y: 0.105 } },
-        { ...beamBody, tint: '#ffe2b8', alpha: 0.92 }
+        { ...beamGlow, tint: '#ffac50', alpha: 0.83, duration: 0.8, scale: { ...beamGlow.scale, y: 0.34 },
+          alphaOverLife: [[0, 0.82], [0.5, 1], [1, 0.82]] },
+        { ...beamBody, tint: '#fff2cf', alpha: 1, duration: 0.8, scale: { ...beamBody.scale, y: 0.255 } }
       ]
     },
     {

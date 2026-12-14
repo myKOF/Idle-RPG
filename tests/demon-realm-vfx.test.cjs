@@ -21,9 +21,10 @@ function zone(id, effect, props) {
 
 function harness() {
   const controller = create(0.5);
-  let polygons = [], circles = [], records = [];
+  let polygons = [], circles = [], lines = [], records = [];
   const graphics = {
-    clear() { polygons = []; circles = []; }, poly(points) { polygons.push(points); },
+    clear() { polygons = []; circles = []; lines = []; }, poly(points) { polygons.push(points); },
+    moveTo(x, y) { lines.push([x, y]); return this; }, lineTo(x, y) { lines.at(-1).push(x, y); return this; },
     circle(x, y, r) { circles.push([x, y, r]); }, fill() {}, stroke() {}
   };
   const runtime = {
@@ -39,7 +40,7 @@ function harness() {
   };
   return {
     records,
-    footprints: () => ({ polygons, circles }),
+    footprints: () => ({ polygons, circles, lines }),
     draw(from, to, fraction, time, low = false, rt = runtime) {
       controller.draw(graphics, rt, map(from), map(to), fraction, time, low);
     },
@@ -122,6 +123,23 @@ test('tornado and holy sweep retain player artwork with fewer layers and follow 
   assert.ok(h.records.every(record => record.params.tintMix === 0));
   h.draw([], [], 0, 8);
   assert.ok(h.records.every(record => record.stopped));
+});
+
+test('holy sweep reuses its narrow warning as the bright attack and never draws a box', () => {
+  const h = harness();
+  const sweep = zone(1, 'hazard-17', { line: true, width: 15, length: 220, element: 'light' });
+  h.draw([sweep], [sweep], 0, 0.4);
+  assert.deepEqual(h.footprints(), { polygons: [], circles: [], lines: [] });
+  assert.equal(h.records.length, 1);
+  const [record] = h.records;
+  assert.equal(record.first.opacity, 0.34);
+  h.draw([sweep], [sweep], 0, 0.75);
+  assert.equal(h.records.length, 1);
+  assert.equal(record.params.opacity, 1);
+  assert.ok(record.params.scaleY > record.first.scaleY);
+  assert.deepEqual(h.footprints(), { polygons: [], circles: [], lines: [] });
+  h.draw([sweep], [sweep], 0, 0.8, false, null);
+  assert.deepEqual(h.footprints(), { polygons: [], circles: [], lines: [[20, 40, 240, 40]] });
 });
 
 test('ice and lightning fire once when zero-duration hazards disappear from the next sample', () => {

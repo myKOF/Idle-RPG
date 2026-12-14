@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "invasion-holy-beam",
-  "duration": 0.25,
+  "duration": 0.8,
   "loop": true,
   "layers": [
     {
@@ -15,32 +15,28 @@
       },
       "scale": {
         "x": 0.4839,
-        "y": 0.105
+        "y": 0.34
       },
       "anchor": {
         "x": 0,
         "y": 0.5
       },
-      "alpha": 0.27,
-      "tint": "#ff803c",
+      "alpha": 0.83,
+      "tint": "#ffac50",
       "blendMode": "screen",
-      "duration": 0.25,
+      "duration": 0.8,
       "alphaOverLife": [
         [
           0,
-          0
+          0.82
         ],
         [
-          0.25,
+          0.5,
           1
         ],
         [
-          0.7,
-          0.9
-        ],
-        [
           1,
-          0
+          0.82
         ]
       ]
     },
@@ -55,16 +51,16 @@
       },
       "scale": {
         "x": 0.4839,
-        "y": 0.0828
+        "y": 0.255
       },
       "anchor": {
         "x": 0,
         "y": 0.5
       },
-      "alpha": 0.92,
-      "tint": "#ffe2b8",
+      "alpha": 1,
+      "tint": "#fff2cf",
       "blendMode": "add",
-      "duration": 0.25,
+      "duration": 0.8,
       "alphaOverLife": [
         [
           0,
