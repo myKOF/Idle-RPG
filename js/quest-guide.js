@@ -4,8 +4,7 @@ if (typeof STR !== 'function') { var STR = function (id) { return '[#' + id + ']
 var QuestGuide = (function () {
   var introStorageKey = null, introObserver = null;
   var highlightObserver = null, highlighted = null;
-  var clearNote = null;
-  var highlightInputEvents = ['pointerdown', 'click', 'keydown', 'wheel'];
+  var trackedTask = null, refreshHighlight = null, clearNote = null;
   var destinations = {
     attributePoints: { tab: 'char', target: '#attribute-points' },
     equipSlots: { tab: 'equip' },
@@ -29,6 +28,7 @@ var QuestGuide = (function () {
   };
 
   function start(save, runId) {
+    clearHighlight();
     var key = 'ir_quest_guide_pending_run:' + ((save ? save.runId : runId) || 1);
     var show = !save;
     try {
@@ -80,20 +80,27 @@ var QuestGuide = (function () {
     if (clearNote) clearNote();
     clearNote = null;
     if (highlighted) highlighted.classList.remove('quest-guide-highlight');
-    highlightInputEvents.forEach(function (type) {
-      window.removeEventListener(type, dismissHighlightOnInput, true);
-    });
-    highlightObserver = highlighted = null;
+    window.removeEventListener('click', dismissOnTargetClick, true);
+    highlightObserver = highlighted = trackedTask = refreshHighlight = null;
   }
 
-  function dismissHighlightOnInput(event) {
-    // 長按 Enter 開啟任務時，重複的 keydown 仍屬於同一次操作。
-    if (event.isTrusted && !event.repeat) clearHighlight();
+  function dismissOnTargetClick(event) {
+    if (event.isTrusted && highlighted && event.composedPath().includes(highlighted)) clearHighlight();
   }
 
-  function placeNote(tip) {
+  function refresh() {
+    if (refreshHighlight) refreshHighlight();
+  }
+
+  function updateProgress(view) {
+    if (!trackedTask || !view || typeof view.taskIdx !== 'number') return;
+    if (view.taskIdx === -1 || view.taskIdx > trackedTask.index ||
+        (view.taskIdx === trackedTask.index && view.taskProg >= trackedTask.count)) clearHighlight();
+  }
+
+  function placeNote(tip, target) {
     var canvas = window.UiCanvas;
-    var rect = highlighted && canvas.rect(highlighted);
+    var rect = target && canvas.rect(target);
     tip.hidden = !rect || !rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 ||
       rect.left >= canvas.width || rect.top >= canvas.height;
     if (tip.hidden) return;
@@ -150,18 +157,28 @@ var QuestGuide = (function () {
     };
   }
 
-  function highlight(scope, selector, note) {
+  function highlight(scope, selector, def, taskIndex) {
     if (!scope || !selector) return;
+    clearHighlight();
+    trackedTask = { index: taskIndex, count: def.count };
     var scrolled = false;
-    var tip = note && $id('quest-action-guide');
+    var targetInView = true;
+    var tip = def.guideNote && $id('quest-action-guide');
     if (tip && !tip.firstElementChild) tip = null;
-    function reposition() { if (tip) placeNote(tip); }
+    var visibilityObserver = tip && new IntersectionObserver(function (entries) {
+      var entry = entries[entries.length - 1];
+      if (refreshHighlight !== update || entry.target !== highlighted) return;
+      targetInView = entry.isIntersecting;
+      reposition();
+    });
+    function reposition() { if (tip) placeNote(tip, targetInView ? highlighted : null); }
     if (tip) {
       // Task 表的換行與文字原樣呈現。
-      tip.firstElementChild.textContent = note;
+      tip.firstElementChild.textContent = def.guideNote;
       window.addEventListener('resize', reposition, { capture: true, passive: true });
       window.addEventListener('scroll', reposition, { capture: true, passive: true });
       clearNote = function () {
+        visibilityObserver.disconnect();
         window.removeEventListener('resize', reposition, true);
         window.removeEventListener('scroll', reposition, true);
         tip.hidden = true;
@@ -169,30 +186,32 @@ var QuestGuide = (function () {
       };
     }
     function update() {
-      if (scope.hidden) { clearHighlight(); return; }
-      var query = typeof selector === 'function' ? selector() : selector;
-      var target = query && Array.from(scope.querySelectorAll(query)).find(isOperable);
+      var covered = scope.hidden || (typeof UI !== 'undefined' && UI.questPanelOpen);
+      var query = !covered && (typeof selector === 'function' ? selector() : selector);
+      var target = query ? Array.from(scope.querySelectorAll(query)).find(isOperable) : null;
       if (target === highlighted) { reposition(); return; }
       if (highlighted) highlighted.classList.remove('quest-guide-highlight');
+      if (visibilityObserver) visibilityObserver.disconnect();
       highlighted = target;
+      targetInView = true;
       if (target) {
         target.classList.add('quest-guide-highlight');
         if (!scrolled) {
           scrolled = true;
           target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
+        if (visibilityObserver) visibilityObserver.observe(target);
       }
       reposition();
     }
+    refreshHighlight = update;
     highlightObserver = new MutationObserver(update);
     highlightObserver.observe(scope, {
       subtree: true, childList: true, attributes: true,
-      attributeFilter: ['disabled', 'aria-disabled', 'hidden']
+      attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'aria-pressed']
     });
     // 任務列的 click 已通過捕獲階段，接下來才開始接收玩家輸入。
-    highlightInputEvents.forEach(function (type) {
-      window.addEventListener(type, dismissHighlightOnInput, { capture: true, passive: true });
-    });
+    window.addEventListener('click', dismissOnTargetClick, { capture: true, passive: true });
     update();
   }
 
@@ -201,12 +220,17 @@ var QuestGuide = (function () {
     showFloatingText(trigger, STR(2566), '#ffcc68', point);
   }
 
-  function follow(def, trigger, event) {
-    clearHighlight();
+  function follow(def, trigger, event, taskIndex, claimed) {
     if (def.type === 'stageClear') {
       if (!isOperable($id('btn-world-map'))) { showLocked(trigger, event); return; }
       closeQuestModal();
-      if (WorldMapUI.openForQuest(def.param)) highlight($id('world-map-modal'), '#world-map-go', def.guideNote);
+      if (WorldMapUI.openForQuest(def.param) && !claimed) {
+        var map = $id('world-map-modal');
+        highlight(map, function () {
+          var selected = map.querySelector('[data-world-zone][aria-pressed="true"]');
+          return selected && selected.getAttribute('data-world-zone') === def.param ? '#world-map-go' : null;
+        }, def, taskIndex);
+      }
       return;
     }
     var destination = destinations[def.type];
@@ -230,8 +254,8 @@ var QuestGuide = (function () {
     if (def.type === 'composeCount') setGemTool('compose');
     tabButton.focus({ preventScroll: true });
     var scope = $id('tab-' + destination.tab);
-    highlight(scope, def.type === 'skillEquipCount' && scope ? skillEquipTarget(scope) : destination.target, def.guideNote);
+    if (!claimed) highlight(scope, def.type === 'skillEquipCount' && scope ? skillEquipTarget(scope) : destination.target, def, taskIndex);
   }
 
-  return { start: start, dismissIntro: dismissIntro, follow: follow, clearHighlight: clearHighlight };
+  return { start: start, dismissIntro: dismissIntro, follow: follow, refresh: refresh, updateProgress: updateProgress };
 })();

@@ -2958,7 +2958,6 @@ function markTabDirty(name) {
 
 function switchTab(name) {
   if (name !== 'char') stopAttributeHold();
-  if (typeof QuestGuide !== 'undefined') QuestGuide.clearHighlight();
   if (name !== 'forge') closeForgeStonePicker();
   if (name !== 'forge') closeForgeEnchantMenu();
   if (name === 'settings' && typeof GameMenu !== 'undefined') { GameMenu.openSettings(); return; }
@@ -2988,6 +2987,7 @@ function switchTab(name) {
   var nextTabSection = document.getElementById('tab-' + name);
   if (activeTabSection && activeTabSection !== nextTabSection) activeTabSection.classList.remove('active');
   if (nextTabSection) nextTabSection.classList.add('active');
+  if (typeof QuestGuide !== 'undefined') QuestGuide.refresh();
   scheduleVisibleUiPanelRefresh(false);
   if (name !== 'settings') UI.saveNoticeId = null;
   // 熔爐改版公告：玩家切到熔爐分頁後停止頁籤閃爍
@@ -14498,8 +14498,13 @@ function initUI() {
       var claimBtn = e.target.closest('[data-quest-claim]');
       if (claimBtn) { questClaim(claimBtn); return; }
       var row = e.target.closest('[data-quest-index]');
-      var task = row && TASKS[Number(row.dataset.questIndex)];
-      if (task) QuestGuide.follow(task, row.querySelector('.quest-row-open'), e);
+      if (!row) return;
+      var taskIndex = Number(row.dataset.questIndex);
+      var task = TASKS[taskIndex];
+      if (task) {
+        QuestGuide.follow(task, row.querySelector('.quest-row-open'), e, taskIndex, row.classList.contains('claimed'));
+        QuestGuide.updateProgress(viewState());
+      }
     });
     var questClose = $id('quest-modal-close');
     if (questClose) questClose.addEventListener('click', closeQuestModal);
@@ -14873,6 +14878,7 @@ function renderQuestBar() {
   var sig = view.taskIdx + '|' + view.taskProg + '|' + (view.taskReady ? 1 : 0);
   if (UI.questBarSignature === sig) return;
   UI.questBarSignature = sig;
+  QuestGuide.updateProgress(view);
 
   bar.style.display = 'flex';
   var def = view.taskIdx >= 0 ? TASKS[view.taskIdx] : null;
@@ -15046,8 +15052,8 @@ function questClaim(sourceEl) {
 function openQuestModal() {
   var modal = $id('quest-modal');
   if (!modal) return;
-  QuestGuide.clearHighlight();
   UI.questPanelOpen = true;
+  QuestGuide.refresh();
   UI.questFocusPending = true;
   refreshUiPanelSubscriptions();
   requestPanelData('task', true);
@@ -15071,6 +15077,7 @@ function closeQuestModal() {
   if (questPanelTimer) { clearInterval(questPanelTimer); questPanelTimer = null; }
   if (UI.questPanelOpen) {
     UI.questPanelOpen = false;
+    QuestGuide.refresh();
     UI.questFocusPending = false;
     refreshUiPanelSubscriptions();
     var bar = $id('quest-bar');
