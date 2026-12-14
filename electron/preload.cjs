@@ -52,6 +52,22 @@ electron.contextBridge.exposeInMainWorld('ApexHost', {
     status: function () { return ipc.invoke('steam:status'); },
     activateAchievements: function (names) {
       return ipc.invoke('steam:activate-achievements', Array.isArray(names) ? names.map(String) : []);
+    },
+    /* 排行榜（docs/steam 4.9）：scores 是 { LB_xxx: 分數 }；query 是 { request:'global'|'aroundUser'|'friends', start, end } */
+    uploadLeaderboardScores: function (scores) {
+      var clean = {};
+      if (scores && typeof scores === 'object') {
+        Object.keys(scores).forEach(function (k) { clean[String(k)] = Number(scores[k]) || 0; });
+      }
+      return ipc.invoke('steam:leaderboard-upload', clean);
+    },
+    leaderboardEntries: function (name, query) {
+      var q = query && typeof query === 'object' ? query : {};
+      return ipc.invoke('steam:leaderboard-entries', String(name), {
+        request: String(q.request || 'global'),
+        start: Number.isInteger(q.start) ? q.start : undefined,
+        end: Number.isInteger(q.end) ? q.end : undefined
+      });
     }
   },
   /* 真人遊玩記錄（js/play-log.js）：只有內測模式的主行程會回 enabled:true，

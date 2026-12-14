@@ -26,7 +26,7 @@ importScripts(
   '../save-schema.js?v=20261211-task-attribute-points-v1', '../player.js?v=20261213-demon-realm-v1', '../system-unlocks.js?v=20261214-invasion-transition-v1', '../special_rules.js?v=20261030-unlock-progress',
   '../combat.js?v=20261214-invasion-transition-v1', '../elite.js?v=20261211-combat-peak-v1', '../elite_boss.js?v=20261210-tower-multi-boss-v1', '../elite_boss_recipes.js?v=20261210-thunder-crater-spike-v1', '../legendary.js?v=20261214-invasion-transition-v1', '../tower.js?v=20261210-tower-multi-boss-v1',
   '../factory.js?v=20261211-legendary-mythic-v1', '../newforge.js?v=20261212-forge-quality-history-v1', '../forge.js?v=20261212-forge-quality-history-v1', '../save.js?v=20261211-legendary-mythic-v1',
-  '../tasks.js?v=20261211-task-attribute-points-v1', '../achievements.js?v=20261120-integrated-v1'
+  '../tasks.js?v=20261211-task-attribute-points-v1', '../achievements.js?v=20261120-integrated-v1', '../leaderboards.js?v=1.0.0'
 );
 /* GM 指令執行層。面板留在主執行緒（js/gm.js），執行層必須在狀態所在的這一側。
    它自己會擋非本機 hostname；Worker 的 location 是本檔的 URL，判定結果與主執行緒一致。 */
@@ -1126,7 +1126,11 @@ function requestPersist(kind, opts) {
     // meta 用模擬層既有的 saveRecMeta 產生（只讀 G、不碰儲存），主執行緒不必再自行推算
     var meta = opts.meta || saveRecMeta('auto', 'auto_current', AUTO_FOLDER_FILE_V2);
     _pendingPersist[token] = { kind: kind, savedAt: G.savedAt, prevSavedAt: prevSavedAt, rollback: state === G };
-    post(MSG_OUT.PERSIST, { token: token, kind: kind, payload: { json: json, meta: meta } });
+    var payload = { json: json, meta: meta };
+    /* Steam 排行榜分數（js/leaderboards.js）：只對「目前這局」算，重開新局存的 fresh 狀態不算。
+       主執行緒在寫入成功後才轉給桌面外殼（js/desktop-leaderboards.js），網頁版直接忽略。 */
+    if (state === G && typeof leaderboardScores === 'function') payload.lb = leaderboardScores(G);
+    post(MSG_OUT.PERSIST, { token: token, kind: kind, payload: payload });
     return opts.returnToken ? token : meta;
   } catch (e) {
     reportError('requestPersist', e);

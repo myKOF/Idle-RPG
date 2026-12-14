@@ -17,10 +17,15 @@
 
    ---- 成就 ----
    遊戲成就編號 → Steam API 名稱一律是 ACH_ + 三位數編號（ACH_001…），見 apiNameFor。
-   Steamworks 後台建立成就時照這個名稱填（清單由 tools/desktop/steam_achievements.cjs 產生）。 */
+   Steamworks 後台建立成就時照這個名稱填（清單由 tools/desktop/steam_achievements.cjs 產生）。
+
+   ---- 排行榜 ----
+   steamworks.js 沒有排行榜 API，改由 electron/steam-leaderboards.cjs 用 koffi 直接呼叫同一份 steam_api64.dll。
+   只在 init 成功後建立；koffi 載不起來只會讓排行榜關閉，成就與 Overlay 不受影響。 */
 
 var fs = require('fs');
 var path = require('path');
+var SteamLeaderboards = require('./steam-leaderboards.cjs');
 
 var ACH_NAME_RE = /^ACH_\d{3,4}$/;
 
@@ -39,6 +44,49 @@ function loadSteamworks() {
     if (e && e.code !== 'MODULE_NOT_FOUND') throw e;
     return require('./vendor/steamworks.js');
   }
+}
+
+/* koffi 同 steamworks.js：開發讀 node_modules，打包版讀 electron/vendor/koffi/（build_desktop.cjs 放的）。
+   dll 只寫檔名：交回行程裡 steamworks.js 已載入、已 init 的那一份（見 steam-leaderboards.cjs 開頭）。 */
+function loadKoffi() {
+  try {
+    return require('koffi');
+  } catch (e) {
+    if (e && e.code !== 'MODULE_NOT_FOUND') throw e;
+    return require('./vendor/koffi');
+  }
+}
+/* steamworks.js 的原生模組（index.js 沒有匯出它）。只用來接管 runCallbacks，見 gateCallbacks */
+function loadBinding() {
+  var index;
+  try {
+    index = require.resolve('steamworks.js');
+  } catch (e) {
+    index = require.resolve('./vendor/steamworks.js');
+  }
+  return require(path.join(path.dirname(index), 'dist', 'win64', 'steamworksjs.win32-x64-msvc.node'));
+}
+
+/* steamworks.js 的 init() 是在呼叫當下才從原生模組取出 runCallbacks 交給 setInterval（每秒 30 次），
+   所以在 init 之前把原生模組上的 runCallbacks 換成「holds() 為真時跳過」的版本。
+   為什麼要跳過：runCallbacks 會把所有完成的 API call 結果取走，排行榜就拿不到（見 steam-leaderboards.cjs 檔頭）。 */
+function gateCallbacks(binding, holds) {
+  var orig = binding && binding.runCallbacks;
+  if (typeof orig !== 'function') return false;
+  if (orig.apexGated) return true;   // 同一行程只包一次
+  var gated = function () {
+    var hold = false;
+    try { hold = !!holds(); } catch (e) {}
+    if (hold) return undefined;
+    return orig.apply(this, arguments);
+  };
+  gated.apexGated = true;
+  binding.runCallbacks = gated;
+  return binding.runCallbacks === gated;
+}
+
+function defaultLeaderboards(log) {
+  return SteamLeaderboards.create({ native: SteamLeaderboards.bindNative(loadKoffi(), 'steam_api64.dll'), log: log });
 }
 
 function readConfig(dir) {
@@ -66,9 +114,10 @@ function resolveAppId(opts) {
 /* 建立 Steam 狀態物件。loadLib 可注入（測試用假的 steamworks.js） */
 function create(opts) {
   var log = opts.log || function () {};
-  var state = { enabled: false, appId: 0, source: 'none', reason: null, overlay: false, restart: false };
+  var state = { enabled: false, appId: 0, source: 'none', reason: null, overlay: false, restart: false, callbackGate: false };
   var client = null;
   var lib = null;
+  var leaderboards = SteamLeaderboards.create({ reason: '未連線 Steam' });
 
   var pick = resolveAppId(opts);
   state.appId = pick.appId;
@@ -99,6 +148,17 @@ function create(opts) {
     }
   }
 
+  /* 一定要在 init 之前（理由見 gateCallbacks）。接管失敗不影響 Steam，只是排行榜讀寫可能偶爾拿不到結果 */
+  var loadBindingFn = opts.loadBinding || (opts.loadLib ? null : loadBinding);
+  if (loadBindingFn) {
+    try {
+      state.callbackGate = gateCallbacks(loadBindingFn(), function () { return leaderboards.holdsCallbacks(); });
+    } catch (e) {
+      log('[steam] 無法接管 runCallbacks：', e && e.message);
+    }
+    if (!state.callbackGate) log('[steam] 未接管 runCallbacks：排行榜讀寫可能偶爾失敗');
+  }
+
   try {
     client = lib.init(pick.appId);
     state.enabled = true;
@@ -107,6 +167,13 @@ function create(opts) {
     state.reason = 'Steam 未連線：' + (e && e.message);
     log('[steam]', state.reason);
     return api();
+  }
+
+  try {
+    leaderboards = (opts.createLeaderboards || defaultLeaderboards)(log);
+  } catch (e) {
+    leaderboards = SteamLeaderboards.create({ reason: '排行榜載入失敗：' + (e && e.message) });
+    log('[steam] 排行榜關閉（成就照常）：', e && e.message);
   }
 
   /* Overlay（Shift+Tab）：會加上 in-process-gpu 與 disable-direct-composition，並每幀強制重繪。
@@ -125,8 +192,14 @@ function create(opts) {
   function api() {
     return {
       status: function () {
-        return { enabled: state.enabled, appId: state.appId, source: state.source, reason: state.reason, overlay: state.overlay };
+        return {
+          enabled: state.enabled, appId: state.appId, source: state.source, reason: state.reason, overlay: state.overlay,
+          callbackGate: state.callbackGate, leaderboards: leaderboards.status()
+        };
       },
+      /* 排行榜：{ LB_xxx: 分數 } → 以 KeepBest 上傳；讀取見 steam-leaderboards.cjs entries() */
+      uploadLeaderboardScores: function (scores) { return leaderboards.upload(scores); },
+      leaderboardEntries: function (name, query) { return leaderboards.entries(name, query); },
       shouldQuitForRestart: function () { return state.restart; },
       /* 成就：只接受 ACH_### 形式的名稱；已達成的不重送；整批送完只 store 一次 */
       activateAchievements: function (names) {
@@ -156,4 +229,6 @@ function create(opts) {
   }
 }
 
-module.exports = { create: create, readConfig: readConfig, resolveAppId: resolveAppId, apiNameFor: apiNameFor };
+module.exports = {
+  create: create, readConfig: readConfig, resolveAppId: resolveAppId, apiNameFor: apiNameFor, gateCallbacks: gateCallbacks
+};
