@@ -1,3 +1,24 @@
+## BOSS15-SKULL-KNIGHT-20261215 — 骸骨騎士（巨劍＋盾）接入封魔塔第 15 隻（第 1 套材質）
+
+- Owner：Claude；Done，單人處理。使用者提供已綁骨架的 BOSS15.glb 與參考圖，要求：拿掉原武器、改成參考圖的巨劍（自己做模型）；檢查並修正手腳、腳與披風、盾牌與腳的沾黏；盾牌與巨劍在任何動作中都不可變形；做跑步、攻擊×3、死亡，每做好一段先給 GIF 預覽。
+- 模型：素材庫 claude-authored/boss15-skull-knight-20261215/。
+  - sword.py 依參考圖建巨劍：金骷髏柄頭、纏繩握把、紅角護手、血槽符文、刃上缺口。
+  - build_rig.py 刪除法杖與浮在右肩旁的法杖頭殘片，盾牌獨立並 100% 綁在左手，在部位不相容處切開沾黏的共用頂點／邊，並加上權重的部位限制、小殼整塊跟隨、接縫雙頂點權重平均。
+  - 骨架 47 根：身體 22、披風裙片鏈 24、Weapon 1。
+- 動作：build_anim.py＋anim_lib.py。
+  - 右手握劍用兩骨 IK；揮砍時用槓桿模型，手腕保持接近伸直；手肘角以黃金分割法連續求解，不會單格跳動。
+  - 盾手用 FK 並自動補償，盾牌保持直立。
+  - 披風依蒙皮後的實際網格點保持在地面之上，身體傾倒時隨重力垂下。
+  - 死亡時劍脫手，以剛體落地；雙臂的跪地與倒地姿勢由 DieSearch 搜尋（不穿地、不穿身體、盾牌拄地或平放）。
+  - 最低點：Walk −0.9 公分、攻擊 ≤ −2.8 公分、死亡 −3.2 公分（膝蓋與腳尖）。頭像 portrait.py 1080 透明半身。
+- Excel：以原生 Excel COM（tools/boss8/update_npc.ps1）改 NPC.xlsx 第 496 列 19 格，兩次正常重開，數字格式與圖形不變。--sync 只保留 NPC.csv；--apply NPC --write 只改 BOSS_LIST 該列。
+  - 名稱「骸骨騎士」、⚔️、dark、物理近戰、攻擊距離 5、攻速 3→1、專屬野蠻衝鋒＋褻瀆領域、隨機 4~6，由 Claude 暫定；樓層倍率不動。
+  - 第 33 列仍暫用亡靈霜龍。NPC_MODEL_LOOK 加 boss15「骸骨騎士」。
+- 測試：npc3d-config、tower-boss3d、boss4-character-asset 補第 15 隻（boss4 的外觀對照表同時補上漏掉的 boss14）。這三個檔案原本就有其他 BOSS 名稱／攻速的過期斷言會失敗，所以先用略過那些斷言的副本確認新斷言全過。
+- 快取：index.html 的 data.js／bridge.js ?v=、WORKER_ASSET_VERSION、sim.worker 的 data.js ?v= 改為 20261215-boss15-v1。
+- 驗證：npm.cmd run build 854 檔通過；String 檢查寫死 0 條；tools/boss15/export.cjs --check 118 檔一致。
+- 實機：tools/boss15/verify-runtime.cjs（一次性無畫面瀏覽器、靜音、不讀玩家存檔）。180 個姿勢無空白／裁切，步幅 1.8 米／秒；第 15 層塔戰 Walk／Attack1／2／3 都播出；死亡播完約 3.0 秒後淡出；頭像正常；Console 錯誤 0（素材庫 qa/runtime）。
+
 ## SYNC-DEVELOP-20261214-723EA818 ? ??????????????
 
 - Codex ????????????? HEAD ? `40fbdd02`?MERGE_HEAD ? `723ea818`?????? `11a3a6aa`???????????????? GM ?????? Worker ????????????????????? Windows ?????????????????

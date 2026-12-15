@@ -104,6 +104,14 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
       assert.deepEqual(reaper.model3d.clips,f11.model3d.clips);
     }
   }
+  for(const f of [15,65,115]){
+    const knight=context.makeBoss(f);
+    assert.equal(knight.npcId,'tower_boss_15');
+    assert.equal(knight.name,f+' 骸骨騎士');
+    assert.equal(knight.model3d.file,'images/models/npc3d/boss15.glb');
+    assert.deepEqual(knight.model3d.clips,f11.model3d.clips);
+  }
+  assert.equal(context.makeBoss(33).model3d,null,'floor 33 (second skin slot of the 15th boss) keeps its 2D look');
   for(const [floor,name,suffix] of [[13,'骸骨巫妖',''],[31,'霜骨巫妖','_lv2'],[49,'血咒巫妖','_lv3']]){
     for(const f of [floor,floor+50,floor+100]){
       const lich=context.makeBoss(f);
