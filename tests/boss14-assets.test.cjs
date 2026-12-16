@@ -10,7 +10,7 @@ const config = require('../tools/config_tables.cjs');
 const root = path.resolve(__dirname, '..');
 const read = (file, encoding) => fs.readFileSync(path.join(root, file), encoding);
 
-for (const [slot, suffix] of [[14, ''], [32, '_lv2'], [50, '_lv3']]) {
+for (const [slot, suffix] of [[14, ''], [31, '_lv2'], [48, '_lv3']]) {
   test('BOSS14 slot ' + slot + ' resolves from Excel into all three tower tiers', () => {
     const id = 'tower_boss_' + slot;
     const portrait = 'sprites/boss/boss14_abyss_lord' + suffix + '.png';

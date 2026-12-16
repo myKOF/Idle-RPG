@@ -1,5 +1,5 @@
 'use strict';
-/* 骸骨巫妖 BOSS13：三套材質（第 13、31、49 列）。第 2、3 套是把 BOSS13_2／_3.glb 的三張貼圖套回首套已綁好的成品：
+/* 骸骨巫妖 BOSS13：三套材質（第 13、30、47 列，2026-12-16 依 17 隻 × 3 套重排）。第 2、3 套是把 BOSS13_2／_3.glb 的三張貼圖套回首套已綁好的成品：
    第 2 套 UV 與首套相同，除貼圖外逐位元相同；第 3 套 UV 排法不同，換成它的 UV（新接縫處複製頂點），
    骨架、權重、掛點與五段動作仍逐位元相同（見 docs/assets/BOSS13_SOURCE.md）。 */
 const test = require('node:test');
@@ -33,8 +33,8 @@ test('BOSS13 materials 1-3 map to all nine floors with the same caster settings 
   }
   for (const [tier, firstFloor, name, multipliers] of [
     [1, 13, '骸骨巫妖', [1.24, 1.24, 1.24, 1.12, 1.12]],
-    [2, 31, '霜骨巫妖', [1.6, 1.6, 1.6, 1.3, 1.3]],
-    [3, 49, '血咒巫妖', [1.96, 1.96, 1.96, 1.48, 1.48]]
+    [2, 30, '霜骨巫妖', [1.58, 1.58, 1.58, 1.29, 1.29]],
+    [3, 47, '血咒巫妖', [1.92, 1.92, 1.92, 1.46, 1.46]]
   ]) {
     const id = `tower_boss_${firstFloor}`;
     const suffix = tier === 1 ? '' : `_lv${tier}`;
