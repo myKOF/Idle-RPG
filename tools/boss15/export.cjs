@@ -14,7 +14,11 @@ if (!['--check', '--apply'].includes(mode)) throw new Error('Use --check or --ap
 const library = path.join(libraryRoot, 'claude-authored/boss15-skull-knight-20261215');
 const targets = {
   'exports/boss15.glb': 'images/models/npc3d/boss15.glb',
-  'exports/boss15_skull_knight.png': 'images/sprites/boss/boss15_skull_knight.png'
+  'exports/boss15_skull_knight.png': 'images/sprites/boss/boss15_skull_knight.png',
+  'exports/boss15_lv2.glb': 'images/models/npc3d/boss15_lv2.glb',
+  'exports/boss15_skull_knight_lv2.png': 'images/sprites/boss/boss15_skull_knight_lv2.png',
+  'exports/boss15_lv3.glb': 'images/models/npc3d/boss15_lv3.glb',
+  'exports/boss15_skull_knight_lv3.png': 'images/sprites/boss/boss15_skull_knight_lv3.png'
 };
 const sha = (bytes, file) => crypto.createHash('sha256').update(/\.(py|cjs|json|md)$/.test(file)
   ? bytes.toString('utf8').replace(/\r\n/g, '\n') : bytes).digest('hex');

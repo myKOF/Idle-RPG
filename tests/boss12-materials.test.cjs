@@ -32,8 +32,8 @@ test('BOSS12 materials 1-3 map to all nine floors and keep their floor multiplie
   }
   for (const [tier, firstFloor, name, multipliers] of [
     [1, 12, '冥府死神', [1.22, 1.22, 1.22, 1.11, 1.11]],
-    [2, 30, '腐朽死神', [1.58, 1.58, 1.58, 1.29, 1.29]],
-    [3, 48, '血袍死神', [1.94, 1.94, 1.94, 1.47, 1.47]]
+    [2, 29, '腐朽死神', [1.56, 1.56, 1.56, 1.28, 1.28]],
+    [3, 46, '血袍死神', [1.9, 1.9, 1.9, 1.45, 1.45]]
   ]) {
     const id = `tower_boss_${firstFloor}`;
     const suffix = tier === 1 ? '' : `_lv${tier}`;

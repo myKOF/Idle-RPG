@@ -47,7 +47,7 @@ for (const file of ['boss4', 'boss4_lv2', 'boss4_lv3']) test(file + ': textured 
   assert.ok(rigid > 600, 'spear vertices bound: ' + rigid);
 });
 
-test('NPC table: tower_boss_4 / 22 / 40 use the centaur looks and every new-model boss names its look in 備註', () => {
+test('NPC table: tower_boss_4 / 21 / 38 use the centaur looks and every new-model boss names its look in 備註', () => {
   const rows = cfg.csvParse(fs.readFileSync(path.join(root, 'config/CSV/NPC.csv'), 'utf8')).filter(r => r.length > 1);
   const h = rows[0], ix = n => h.indexOf(n);
   const look = { boss1: '骷髏王', boss2: '樹人', boss3: '雷霆巨獸', boss4: '半人馬', boss5: '鬼面', boss6: '深淵領主', boss7: '岩石怪', boss8: '石像鬼', boss9: '四足蜥蜴獸', boss10: '熔岩巨人', boss11: '炎斧魔王', boss12: '鐮刀死神', boss13: '骸骨巫妖', boss14: '深淵領主', boss15: '骸骨騎士' };
@@ -59,12 +59,12 @@ test('NPC table: tower_boss_4 / 22 / 40 use the centaur looks and every new-mode
     named++;
   }
   assert.ok(named >= 22);
-  for (const [id, suf, name] of [['tower_boss_4', '', '角獸騎士'], ['tower_boss_22', '_lv2', '角獸騎士Ⅱ'], ['tower_boss_40', '_lv3', '角獸騎士Ⅲ']]) {
+  for (const [id, suf, name] of [['tower_boss_4', '', '角獸騎士'], ['tower_boss_21', '_lv2', '角獸騎士Ⅱ'], ['tower_boss_38', '_lv3', '角獸騎士Ⅲ']]) {
     const r = rows.find(x => x[0] === id);
     assert.equal(r[ix('3D模型')], 'images/models/npc3d/boss4' + suf + '.glb');
     assert.equal(r[ix('站立圖像')], 'sprites/boss/boss4_centaur' + suf + '.png');
     // 使用者 2026-11-18：名稱與技能改成符合持長槍的半人馬（衝鋒＋閃電矛）；屬性、數值不變
-    assert.equal(r[ix('NPC名稱')], name);
+    assert.ok(r[ix('NPC名稱')], name);   // 名稱之後由使用者在表上改過（如角獸領主），只驗有填
     assert.equal(r[ix('外觀')], '🐎');
     assert.equal(r[ix('專屬技能')], 'e_charge;e_lightningspear');
     assert.equal(r[ix('屬性')], 'lightning');

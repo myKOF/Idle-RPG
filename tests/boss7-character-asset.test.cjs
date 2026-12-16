@@ -46,7 +46,7 @@ test('NPC workbook, export and note generator agree on all three 岩石怪 mater
   const xlsx = cfg.readXlsxRows(path.join(root, 'config/Excel/NPC.xlsx'));
   assert.deepEqual(xlsx, csv);
   const h = csv[0];
-  for (const [id, number, suffix] of [['tower_boss_7', 1, ''], ['tower_boss_25', 2, '_lv2'], ['tower_boss_43', 3, '_lv3']]) {
+  for (const [id, number, suffix] of [['tower_boss_7', 1, ''], ['tower_boss_24', 2, '_lv2'], ['tower_boss_41', 3, '_lv3']]) {
     const row = csv.find(r => r[0] === id);
     assert.equal(row[h.indexOf('NPC名稱')], '岩石怪');
     assert.ok(row[h.indexOf('備註')].startsWith('外觀：岩石怪' + number + '｜'));

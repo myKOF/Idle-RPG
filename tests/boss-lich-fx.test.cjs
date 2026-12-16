@@ -50,7 +50,7 @@ const pt = (p) => ({ x: p.x, y: p.y });
 
 test('every boss-lich preset id in VFX_COMBAT_DEFAULTS exists as a preset file and is registered as hardcoded', () => {
   const { variants, ...base } = IDS;
-  assert.deepEqual(Object.keys(variants), ['tower_boss_31', 'tower_boss_49']);
+  assert.deepEqual(Object.keys(variants), ['tower_boss_30', 'tower_boss_47']);
   for (const v of Object.values(variants)) assert.deepEqual(Object.keys(v), Object.keys(base), 'each texture set replaces every role');
   const ids = Object.values(base).concat(...Object.values(variants).map(v => Object.values(v)));
   assert.equal(new Set(ids).size, 21);
@@ -73,7 +73,7 @@ test('the orb glows at Fx_Orb in front of the body, follows it, and stops on dea
   assert.equal(f.fx.attack({ sourceId: 'x' }), false);
 });
 
-for (const [npcId, label] of [['tower_boss_31', 'second (frost)'], ['tower_boss_49', 'third (blood)']]) test('the ' + label + ' texture set plays its own presets for every role; floor 13 keeps the purple ones', () => {
+for (const [npcId, label] of [['tower_boss_30', 'second (frost)'], ['tower_boss_47', 'third (blood)']]) test('the ' + label + ' texture set plays its own presets for every role; floor 13 keeps the purple ones', () => {
   const f = fixture(); f.lich.data.npcId = npcId;
   const v = IDS.variants[npcId];
   f.run(0.1);

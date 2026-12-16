@@ -1,4 +1,4 @@
-/* 第13隻封魔塔BOSS「骸骨巫妖」的法術特效（tower_boss_13 紫色、tower_boss_31 冰青色、tower_boss_49 血紅色）。
+/* 第13隻封魔塔BOSS「骸骨巫妖」的法術特效（tower_boss_13 紫色、tower_boss_30 冰青色、tower_boss_47 血紅色）。
    模型與動作見 docs/assets/BOSS13_SOURCE.md；Preset 由 tools/vfx/authoring/author/boss-lich.cjs 製作，
    id 在 js/data.js 的 VFX_COMBAT_DEFAULTS.bossLich，並登記於 docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md。
 
@@ -12,9 +12,9 @@
    座標一律是畫面座標（與 VFX Runtime 的 ctx.posOf／footOf 相同）。 */
 (function (global) {
   'use strict';
-  /* 巫妖的貼圖版本：第 13、31、49 層（及每 50 層重複；18 隻 BOSS × 3 套材質，第 n 套在第 (n−1)×18＋13 列）。
+  /* 巫妖的貼圖版本：第 13、30、47 層（及每 50 層重複；17 隻 BOSS × 3 套材質，第 n 套在第 (n−1)×17＋13 列）。
      第 1 套紫袍用紫色法術，第 2 套白袍青綠用冰青色、第 3 套血紅長袍用血紅色法術（presets.variants[npcId]）。 */
-  var NPC_IDS = { tower_boss_13: 1, tower_boss_31: 1, tower_boss_49: 1 };
+  var NPC_IDS = { tower_boss_13: 1, tower_boss_30: 1, tower_boss_47: 1 };
   var PX_PER_MODEL_M = 80;          // Preset 的製作基準：每個模型公尺約 80 畫面像素（第 13 層實戰縮放下子彈約 1.3 倍）
   var ACT_WAIT_MS = 1800;           // 敵人出手事件（立即）與動作播放（延後＋站定）之間最多等多久
   var BOLT_SPEED = 420, BIG_SPEED = 300;   // 畫面像素／秒

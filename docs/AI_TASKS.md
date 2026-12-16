@@ -1,3 +1,31 @@
+## TOWER-BOSS-17X3-20261216 — 封魔塔改為 17 隻 × 3 套材質排法，接入冥骸騎士
+
+- Owner：Claude；Done。使用者更正：BOSS 共 17 隻 × 3 套（51 套），只有第 17 隻的第 3 套用不到；照此重排，難度不變。
+- NPC 表 `tower_boss_1～50`：第 s 套第 k 隻在第 (s−1)×17＋k 列。
+  - 倍率（生命／攻擊／防禦／命中／閃避）與識別碼、類型、圖像備註、縮放比、移速、視野、權重、隨機技能數留在原列；其餘跟著 BOSS 移動（同 2026-12-10 的做法）。
+  - 第 16、17 隻仍暫用 2D 聖焰審判官、風暴泰坦；混沌之影移出塔。
+  - 51～150 層照舊沿用 1～50 列（樓層輪替程式沒改）。
+- 骸骨騎士第 3 套「冥骸騎士」（黑金甲、紫披風，`boss15_lv3.glb`）接入第 49 列；第 2 套聖骸騎士移到第 32 列。
+- 鬼面藍／紫特效改綁第 22／39 列，巫妖冰青／血紅特效改綁第 30／47 列；快取與 Worker 版本 `20261216-tower17x3-v1`。
+- 位置相關測試、verify 工具的樓層、TOWER_BOSS_MODEL_NAMING.md、BOSS15_SOURCE.md、VFX_PRESET_USAGE_OUTSIDE_TABLES.md 同步。
+- 驗證：`verify-runtime.cjs 49`／`32` 實機通過（四段動作、死亡消失、無錯誤）。
+
+## BOSS15-SKULL-KNIGHT-LV2-20261216 — 骸骨騎士第 2 套材質接入封魔塔第 33 列
+
+- Owner：Claude；Done。使用者提供 BOSS15_2.glb（第 2 套貼圖），要求綁上同樣的骨骼、套上五個動作、劍也要改，然後接入遊戲。
+- 模型：
+  - BOSS15_2 和首套的三角面與 UV 完全相同，頂點只差整體旋轉＋縮放（仿射殘差 0），所以不重新綁定。
+  - 素材庫 tools/skin_swap.cjs（沿用 boss13，改成只換有法線貼圖的身體材質，加上 --sword）把三張貼圖換進首套成品，產生 boss15_lv2.glb。除了貼圖，與首套逐位元相同。
+  - sword.py 加上 --palette lv2，用同樣的雜訊產生藍鋼劍身、亮金、酒紅、深藍握把、象牙骷髏的貼圖。lv1 調色盤輸出與成品內嵌貼圖逐像素相同。
+  - 頭像 boss15_skull_knight_lv2.png；五段半速 GIF 在素材庫 qa/boss15_lv2/。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 514 列 19 格。
+  - tower_boss_33 由暫用的亡靈霜龍改為「聖骸騎士」（名稱由 Claude 暫定），設定同第 1 套；樓層倍率不動。
+  - --sync 只保留 NPC.csv；--apply NPC --write 只改 BOSS_LIST 該列。
+- 測試：npc3d-config、tower-boss3d 擴為兩套。這兩個檔案與 boss4-character-asset 原本就有過期斷言；比對 HEAD 版本的失敗清單，新版只剩那些原有的失敗，第 33 列相關的斷言都通過。
+- 工具：export.cjs 加第 2 套兩個檔案；verify-runtime.cjs 支援第 33 層（輸出 qa/runtime_lv2）。
+- 快取：data.js／bridge.js／npc3d.js ?v=、WORKER_ASSET_VERSION、sim.worker 的 data.js ?v= 改為 20261216-boss15-lv2-v1。
+- 驗證：verify-runtime 33：180 個姿勢通過，Walk／Attack1／2／3 都播出，死亡約 2.8 秒後淡出，Console 錯誤 0。
+
 ## BOSS15-SKULL-KNIGHT-POLISH-20261215 — 骸骨騎士動作修正（頭部朝向、攻擊幅度、死亡披風）
 
 - Owner：Claude；Done。使用者回饋：跑步頭歪、要正視前方；攻擊1前劈、攻擊2橫砍幅度加大並更流暢；攻擊3跳砍身體再壓低；死亡時人先跪下、披風才往後擺，造成穿模。

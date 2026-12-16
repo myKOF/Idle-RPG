@@ -43,8 +43,24 @@ Claude 在 Blender 5.2 以腳本完成以下工作，沒有使用第三方素材
 | 材質 | NPC 表列與識別碼 | 名稱 | 封魔塔樓層 | 模型 | 頭像 |
 | --- | --- | --- | --- | --- | --- |
 | 第 1 套 | 第 496 列 `tower_boss_15` | 骸骨騎士 | 15／65／115 | `images/models/npc3d/boss15.glb` | `sprites/boss/boss15_skull_knight.png` |
+| 第 2 套（藍鋼金甲、酒紅披風） | 第 513 列 `tower_boss_32` | 聖骸騎士 | 32／82／132 | `images/models/npc3d/boss15_lv2.glb` | `sprites/boss/boss15_skull_knight_lv2.png` |
+| 第 3 套（黑金甲、紫披風） | 第 530 列 `tower_boss_49` | 冥骸騎士 | 49／99／149 | `images/models/npc3d/boss15_lv3.glb` | `sprites/boss/boss15_skull_knight_lv3.png` |
 
-第 33 列（第 2 套的位置）仍暫用亡靈霜龍。依排法，第 15 隻沒有第 3 套。頭像是 1080 透明底的半身像，略偏右前方，持劍那側。
+2026-12-16 依 17 隻 × 3 套重排，第 2 套從第 33 列移到第 32 列，倍率留在原列（見 `TOWER_BOSS_MODEL_NAMING.md`）。
+
+第 2 套：
+
+- 使用者 2026-12-16 提供 `BOSS15_2.glb`（沒有骨架）。它和首套的三角面與 UV 完全相同，頂點只差一個整體的旋轉與縮放，所以不重新綁定。
+- 素材庫的 `tools/skin_swap.cjs`（沿用骸骨巫妖的工具）依材質用途（底色、金屬粗糙、法線）把三張貼圖換進首套成品。除了貼圖，網格、權重、骨架、掛點與五段動畫都和首套逐位元相同；首套動作若再修改，重跑這支工具即可同步。
+- 巨劍改配色：`tools/sword.py --palette lv2` 用同樣的雜訊產生新貼圖：藍鋼劍身、亮金護手、酒紅血槽與角、深藍握把、象牙色骷髏。顏色取自第 2 套的底色貼圖。
+- 設定和第 1 套相同（黑暗屬性近戰、攻擊距離 5、每秒 1 次、野蠻衝鋒＋褻瀆領域），名稱由 Claude 暫定；樓層倍率用所在列的值。外觀備註「外觀：骸骨騎士2」。
+
+第 3 套：
+
+- 使用者 2026-12-16 提供 `BOSS15_3.glb`，做法與第 2 套相同（`skin_swap.cjs`，不重新綁定）。
+- 巨劍用 `tools/sword.py --palette lv3`：黑鋼劍身、深金護手、紫色血槽與角、黑色握把、舊骨色骷髏。
+- 設定和第 1 套相同，名稱「冥骸騎士」由 Claude 暫定；外觀備註「外觀：骸骨騎士3」。
+- 頭像是 1080 透明底的半身像，略偏右前方，持劍那側。
 
 ## 素材庫與匯出
 
@@ -61,3 +77,5 @@ Claude 在 Blender 5.2 以腳本完成以下工作，沒有使用第三方素材
 | 匯出到遊戲 | `node tools/boss15/export.cjs --apply` |
 | 檢查素材庫與遊戲一致 | `node tools/boss15/export.cjs --check` |
 | 實機驗證（逐動作取樣＋第 15 層塔戰） | `node tools/boss15/verify-runtime.cjs 15` |
+| 第 2 套實機驗證（第 32 層塔戰） | `node tools/boss15/verify-runtime.cjs 32` |
+| 第 3 套實機驗證（第 49 層塔戰） | `node tools/boss15/verify-runtime.cjs 49` |

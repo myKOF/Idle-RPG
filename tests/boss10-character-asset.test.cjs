@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const cfg = require('../tools/config_tables.cjs');
 
-for (const [baseFloor, material, suffix] of [[10,1,''],[28,2,'_lv2'],[46,3,'_lv3']]) test('BOSS10 material '+material+' carries the five supplied motions and its tower appearance', () => {
+for (const [baseFloor, material, suffix] of [[10,1,''],[27,2,'_lv2'],[44,3,'_lv3']]) test('BOSS10 material '+material+' carries the five supplied motions and its tower appearance', () => {
   const modelPath = 'images/models/npc3d/boss10'+suffix+'.glb';
   const model = fs.readFileSync(require.resolve('../'+modelPath));
   assert.equal(model.readUInt32LE(0), 0x46546c67);
@@ -35,7 +35,7 @@ for (const [baseFloor, material, suffix] of [[10,1,''],[28,2,'_lv2'],[46,3,'_lv3
   assert.deepEqual(rows, csv);
   const id = 'tower_boss_'+baseFloor;
   const row = rows.find(entry => entry[0] === id);
-  /* 名稱與戰鬥數值由使用者在 NPC 表調整（如第 28 層改名「冰雪巨人」、第 10 層攻速 3→1.2），只驗與表一致 */
+  /* 名稱與戰鬥數值由使用者在 NPC 表調整（如第 27 層改名「冰雪巨人」、第 10 層攻速 3→1.2），只驗與表一致 */
   const h = rows[0], name = row[h.indexOf('NPC名稱')];
   assert.ok(name);
   assert.ok(row[rows[0].indexOf('備註')].startsWith('外觀：熔岩巨人'+material+'｜'));
@@ -49,7 +49,7 @@ for (const [baseFloor, material, suffix] of [[10,1,''],[28,2,'_lv2'],[46,3,'_lv3
   assert.equal(boss.img, 'sprites/boss/boss10_lava'+suffix+'.png');
   assert.deepEqual(Object.values(boss.model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
   /* 其他樓層陸續接入自己的模型；只驗 boss10 模型不會出現在別的樓層 */
-  bosses.forEach((b, i) => { if (![10, 28, 46].includes(i + 1)) assert.ok(!String(b.model3d?.file || '').includes('/boss10'), b.id); });
+  bosses.forEach((b, i) => { if (![10, 27, 44].includes(i + 1)) assert.ok(!String(b.model3d?.file || '').includes('/boss10'), b.id); });
 
   const formula = fs.readFileSync(require.resolve('../js/formula.js'), 'utf8');
   const lookupSource = formula.match(/^function towerBossDefFor\(floor\) \{[\s\S]*?^\}/m)?.[0];
