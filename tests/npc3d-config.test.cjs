@@ -119,14 +119,14 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss13' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (k === 14 && skin === 1) {
-      /* 骸骨騎士（巨劍＋盾，近戰）：第 15 列第 1 套材質；名稱、屬性、技能與攻速由 Claude 暫定 */
-      assert.equal(result[i].name, '骸骨騎士');
+    } else if (k === 14 && skin <= 2) {
+      /* 骸骨騎士（巨劍＋盾，近戰）：第 15、33 列第 1、2 套材質（第 15 隻沒有第 3 套）；名稱、屬性、技能與攻速由 Claude 暫定 */
+      assert.equal(result[i].name, skin === 1 ? '骸骨騎士' : '聖骸騎士');
       assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', null, 5, 1]);
       assert.deepEqual(result[i].skills.ex, ['e_charge', 'e_darkzone']);
-      assert.equal(result[i].img, 'sprites/boss/boss15_skull_knight.png');
+      assert.equal(result[i].img, 'sprites/boss/boss15_skull_knight' + skinSuffix + '.png');
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
-      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss15.glb');
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss15' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));
