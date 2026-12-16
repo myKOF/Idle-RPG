@@ -1,3 +1,13 @@
+## BOSS15-SKULL-KNIGHT-LV3-20261216 — 骸骨騎士第 3 套材質（只進素材庫）
+
+- Owner：Claude；Done。使用者提供 BOSS15_3.glb（第 3 套貼圖，黑金甲、紫披風），要求比照第 2 套辦理。
+- 素材庫：
+  - 網格與 UV 和首套相同，用 skin_swap.cjs 套回首套成品，巨劍改用 sword.py --palette lv3（黑鋼、深金、紫）。
+  - 產出 boss15_lv3.glb、頭像、五段半速 GIF（qa/boss15_lv3），已提交並推送。
+- 遊戲端不接入：依 18 隻 × 3 套排法，第 15 隻的第 3 套在第 51 列，塔只有 50 列。
+  - 使用者確認：難度與外觀分開；51～150 層沿用 1～50 層的外觀；第 3 套用不到沒問題。
+  - TOWER_BOSS_MODEL_NAMING.md 與 BOSS15_SOURCE.md 已註明。
+
 ## BOSS15-SKULL-KNIGHT-LV2-20261216 — 骸骨騎士第 2 套材質接入封魔塔第 33 列
 
 - Owner：Claude；Done。使用者提供 BOSS15_2.glb（第 2 套貼圖），要求綁上同樣的骨骼、套上五個動作、劍也要改，然後接入遊戲。
