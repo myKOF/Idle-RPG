@@ -54,10 +54,10 @@ const at = (a) => ({ x: ROOT.x + a.x, y: ROOT.y + a.y });
 test('every boss16 preset id in VFX_COMBAT_DEFAULTS.bossWraith exists and is registered as hardcoded', () => {
   const { variants, ...base } = IDS;
   assert.deepEqual(Object.keys(base), ['ghostfire', 'charge', 'muzzle', 'bolt', 'boltHit', 'orbBig', 'orbBigHit', 'pillar']);
-  assert.deepEqual(Object.keys(variants), ['tower_boss_33']);
-  assert.deepEqual(Object.keys(variants.tower_boss_33), Object.keys(base), 'the cyan set replaces every role');
-  const ids = Object.values(base).concat(Object.values(variants.tower_boss_33));
-  assert.equal(new Set(ids).size, 16);
+  assert.deepEqual(Object.keys(variants), ['tower_boss_33', 'tower_boss_50']);
+  for (const v of Object.values(variants)) assert.deepEqual(Object.keys(v), Object.keys(base), 'each color set replaces every role');
+  const ids = Object.values(base).concat(...Object.values(variants).map(v => Object.values(v)));
+  assert.equal(new Set(ids).size, 24);
   const doc = fs.readFileSync(path.join(root, 'docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md'), 'utf8');
   for (const id of ids) {
     assert.ok(fs.existsSync(path.join(root, 'vfx/presets', id + '.json')), id);
@@ -65,8 +65,8 @@ test('every boss16 preset id in VFX_COMBAT_DEFAULTS.bossWraith exists and is reg
   }
 });
 
-test('the module handles floors 16 and 33 and is wired into the shared boss FX hooks', () => {
-  assert.deepEqual(Object.keys(BossWraithFx.NPC_IDS), ['tower_boss_16', 'tower_boss_33']);
+test('the module handles floors 16, 33 and 50 and is wired into the shared boss FX hooks', () => {
+  assert.deepEqual(Object.keys(BossWraithFx.NPC_IDS), ['tower_boss_16', 'tower_boss_33', 'tower_boss_50']);
   const src = fs.readFileSync(path.join(root, 'js/battle-renderer.js'), 'utf8');
   assert.match(src, /S\.wraith = bossFxReady && typeof BossWraithFx !== 'undefined' \? BossWraithFx\.create\(bossFxOpts\(VFX_COMBAT_DEFAULTS\.bossWraith\)\) : null;/);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -86,9 +86,9 @@ test('both hands burn with ghostfire in front of the body, follow the hands, and
   assert.equal(f.fx.attack({ sourceId: 'x' }), false);
 });
 
-test('the second texture set (floor 33) plays the cyan presets for every role; floor 16 keeps the purple ones', () => {
-  const f = fixture(); f.boss.data.npcId = 'tower_boss_33';
-  const v = IDS.variants.tower_boss_33;
+for (const [npcId, label] of [['tower_boss_33', 'second (cyan)'], ['tower_boss_50', 'third (orange-red)']]) test('the ' + label + ' texture set plays its own presets for every role; floor 16 keeps the purple ones', () => {
+  const f = fixture(); f.boss.data.npcId = npcId;
+  const v = IDS.variants[npcId];
   f.run(0.1);
   assert.equal(of(f, v.ghostfire).length, 2); assert.equal(of(f, IDS.ghostfire).length, 0);
   for (const key of ['attack1', 'attack2', 'attack3']) {

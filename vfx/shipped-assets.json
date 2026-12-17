@@ -4,7 +4,7 @@
   "note": "由 tools/vfx/export-assets.cjs 產生。relativePath 同時是匯出目錄內的路徑與素材庫內的來源路徑（鏡像匯出），因此它本身就是來源證明。",
   "libraryId": "effects-materials",
   "baseUrl": "images/vfx/assets",
-  "assetCount": 204,
+  "assetCount": 205,
   "assets": [
     {
       "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-cyan_256x256.png",
@@ -12,6 +12,13 @@
       "package": "claude-authored",
       "contentHash": "sha256:57acbfaa1ae2688397d8bc20345e57d86f72d99b0d7a8117883b2ddb9d11ea55",
       "fileSize": 419808
+    },
+    {
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "relativePath": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "package": "claude-authored",
+      "contentHash": "sha256:05a5afe1aa027ffcf63a47209a7be74bed3d0d31df6936d6adac78d808f1ce0e",
+      "fileSize": 393031
     },
     {
       "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png",

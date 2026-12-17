@@ -6,7 +6,7 @@
     "name": "asset-scanner",
     "version": "1.0.0"
   },
-  "assetCount": 2478,
+  "assetCount": 2479,
   "assets": [
     {
       "assetId": "antigravity-authored/ice/ice-arrow-spike.png",
@@ -452,6 +452,52 @@
         },
         "saturation": {
           "mean": 0.7241,
+          "max": 1
+        },
+        "contentBounds": {
+          "x": 75,
+          "y": 4,
+          "width": 1133,
+          "height": 477
+        },
+        "trimmed": false,
+        "edgeContinuity": {
+          "u": 1,
+          "v": 1
+        },
+        "backgroundVariant": "transparent"
+      }
+    },
+    {
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "package": "claude-authored",
+      "relativePath": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "format": "png",
+      "fileSize": 393031,
+      "contentHash": "sha256:05a5afe1aa027ffcf63a47209a7be74bed3d0d31df6936d6adac78d808f1ce0e",
+      "facts": {
+        "dimensions": {
+          "width": 1280,
+          "height": 512
+        },
+        "colorModel": "rgba",
+        "bitDepth": 8,
+        "hasAlphaChannel": true,
+        "pixelsAnalyzed": true,
+        "alpha": {
+          "mean": 0.0757,
+          "visibleRatio": 0.3218,
+          "borderMean": 0
+        },
+        "luminance": {
+          "mean": 0.176,
+          "max": 0.962,
+          "borderMean": 0,
+          "borderNearBlackRatio": 1,
+          "borderNearWhiteRatio": 0
+        },
+        "saturation": {
+          "mean": 0.7738,
           "max": 1
         },
         "contentBounds": {

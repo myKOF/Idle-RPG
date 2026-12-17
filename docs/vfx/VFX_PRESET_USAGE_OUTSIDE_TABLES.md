@@ -161,6 +161,14 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 | `boss16-orb-big-cyan` | 蒼焰女妖青色大鬼火球 | 蒼焰女妖（tower_boss_33）攻擊2／攻擊3 的大鬼火球，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
 | `boss16-orb-big-hit-cyan` | 蒼焰女妖青色大鬼火球命中 | 蒼焰女妖（tower_boss_33）大鬼火球命中，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
 | `boss16-pillar-cyan` | 蒼焰女妖青色火柱 | 蒼焰女妖（tower_boss_33）攻擊3 砸地後的火柱，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-ghostfire-ember` | 赤焰女妖手上橘紅火焰 | 第50層赤焰女妖（tower_boss_50，冥火女妖第 3 套材質）兩手常駐的橘紅色火焰；規則同紫色版，圖集為 `ghostfire-ember_256x256.png`。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-charge-ember` | 赤焰女妖橘紅蓄力 | 赤焰女妖（tower_boss_50）施法蓄力，橘紅色；規則同紫色版。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-muzzle-ember` | 赤焰女妖橘紅出手閃光 | 赤焰女妖（tower_boss_50）出手格閃光，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-bolt-ember` | 赤焰女妖橘紅火彈 | 赤焰女妖（tower_boss_50）攻擊1 的遠程火彈，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-bolt-hit-ember` | 赤焰女妖橘紅火彈命中 | 赤焰女妖（tower_boss_50）火彈命中，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-orb-big-ember` | 赤焰女妖橘紅大火球 | 赤焰女妖（tower_boss_50）攻擊2／攻擊3 的大火球，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-orb-big-hit-ember` | 赤焰女妖橘紅大火球命中 | 赤焰女妖（tower_boss_50）大火球命中，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
+| `boss16-pillar-ember` | 赤焰女妖橘紅火柱 | 赤焰女妖（tower_boss_50）攻擊3 砸地後的火柱，橘紅色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_50` 取用。 |
 | `en-poison-cross` | 毒素加持 | 配置表指定；`js/vfx-runtime.js` 將 flow 圖層拆成同份 Preset 的四臂，各含三段無縫材質，依權威事件逐步顯露／投影與回收 |
 | `ground-firewall` | 火牆 | `js/vfx-runtime.js` 寫死的火牆三柱播放處理（火龍捲第 7 階在 2026-09-12 由無限火牆改成無限火龍後，技能表已經沒有任何一列填它） |
 | `bolt-chain-travel-bluewhite` | 連鎖閃電彈射 | Skills2 第 1 階攻擊特效指定；`js/vfx-runtime.js` 另有此 Preset 的圖集寬度及移動端點追蹤處理 |

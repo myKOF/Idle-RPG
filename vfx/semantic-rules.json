@@ -2103,11 +2103,12 @@
    "select": {
     "package": "claude-authored",
     "format": "png",
-    "pathPattern": "^claude-authored/boss16-void-empress-20261217/vfx/ghostfire-(photo|cyan)_"
+    "pathPattern": "^claude-authored/boss16-void-empress-20261217/vfx/ghostfire-(photo|cyan|ember)_"
    },
    "evidence": [
     "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png",
-    "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-cyan_256x256.png"
+    "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-cyan_256x256.png",
+    "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png"
    ],
    "propagation": "evidence",
    "semantics": {
@@ -2123,7 +2124,7 @@
      "wispy"
     ]
    },
-   "observation": "寫實小火焰照片 10 種形狀（5x2，每格 256x256，取自 CC0 的 new_materials/fire/fire_31~40 並轉色）：白熱心、紫色（photo）或青色（cyan，第 2 套蒼焰女妖）火舌，根部對齊格子底部往上 12%。顏色已預先上色，element 由人工看圖判定，依專案慣例標 needsReview 待確認",
+   "observation": "寫實小火焰照片 10 種形狀（5x2，每格 256x256，取自 CC0 的 new_materials/fire/fire_31~40 並轉色）：白熱心、紫色（photo）、青色（cyan，第 2 套蒼焰女妖）或橘紅色（ember，第 3 套赤焰女妖）火舌，根部對齊格子底部往上 12%。顏色已預先上色，element 由人工看圖判定，依專案慣例標 needsReview 待確認",
    "needsReview": true
   },
   {

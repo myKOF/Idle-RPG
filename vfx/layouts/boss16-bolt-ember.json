@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-bolt-ember",
+  "groups": [
+    {
+      "id": "boss16-bolt-ember",
+      "name": "boss16-bolt-ember",
+      "layerIds": [
+        "glow",
+        "core",
+        "flames",
+        "embers"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-bolt-ember"
+  ]
+}

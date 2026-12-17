@@ -1445,10 +1445,12 @@ var VFX_COMBAT_DEFAULTS = {
   bossWraith: {
     ghostfire: 'boss16-ghostfire', charge: 'boss16-charge', muzzle: 'boss16-muzzle', bolt: 'boss16-bolt', boltHit: 'boss16-bolt-hit',
     orbBig: 'boss16-orb-big', orbBigHit: 'boss16-orb-big-hit', pillar: 'boss16-pillar',
-    /* 第 2 套蒼焰女妖（第33層）：雙手鬼火與所有子彈換成青色版本，形狀與時序相同 */
+    /* 第 2 套蒼焰女妖（第33層）／第 3 套赤焰女妖（第50層）：雙手鬼火與所有子彈換成青色／橘紅色版本，形狀與時序相同 */
     variants: {
       tower_boss_33: { ghostfire: 'boss16-ghostfire-cyan', charge: 'boss16-charge-cyan', muzzle: 'boss16-muzzle-cyan', bolt: 'boss16-bolt-cyan',
-        boltHit: 'boss16-bolt-hit-cyan', orbBig: 'boss16-orb-big-cyan', orbBigHit: 'boss16-orb-big-hit-cyan', pillar: 'boss16-pillar-cyan' }
+        boltHit: 'boss16-bolt-hit-cyan', orbBig: 'boss16-orb-big-cyan', orbBigHit: 'boss16-orb-big-hit-cyan', pillar: 'boss16-pillar-cyan' },
+      tower_boss_50: { ghostfire: 'boss16-ghostfire-ember', charge: 'boss16-charge-ember', muzzle: 'boss16-muzzle-ember', bolt: 'boss16-bolt-ember',
+        boltHit: 'boss16-bolt-hit-ember', orbBig: 'boss16-orb-big-ember', orbBigHit: 'boss16-orb-big-hit-ember', pillar: 'boss16-pillar-ember' }
     }
   },
   /* 小隕石：由 Runtime 依 variant 取用，不佔表上的欄位。 */
@@ -2027,7 +2029,7 @@ var BOSS_LIST = [
   { name: '血咒巫妖', emoji: '💀', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss13_lich_lv3.png', id: 'tower_boss_47', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 30, hpMult: 1.92, atkMult: 1.92, defMult: 1.92, hitMult: 1.46, dodgeMult: 1.46, model3d: { file: 'images/models/npc3d/boss13_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkorbs', 'e_curse'], rnd: [4, 6] } },
   { name: '深淵領主', emoji: '😈', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss14_abyss_lord_lv3.png', id: 'tower_boss_48', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.94, atkMult: 1.94, defMult: 1.94, hitMult: 1.47, dodgeMult: 1.47, model3d: { file: 'images/models/npc3d/boss14_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkzone', 'e_darkorbs'], rnd: [4, 6] } },
   { name: '冥骸騎士', emoji: '⚔️', elem: null, attr: 'dark', img: 'sprites/boss/boss15_skull_knight_lv3.png', id: 'tower_boss_49', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.96, atkMult: 1.96, defMult: 1.96, hitMult: 1.48, dodgeMult: 1.48, model3d: { file: 'images/models/npc3d/boss15_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_charge', 'e_darkzone'], rnd: [4, 6] } },
-  { name: '聖焰審判官', emoji: '😇', elem: 'light', attr: 'light', img: 'sprites/boss/boss_light.png', id: 'tower_boss_50', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.98, atkMult: 1.98, defMult: 1.98, hitMult: 1.49, dodgeMult: 1.49, skills: { ex: ['e_fireball', 'e_heal'], rnd: [4, 6] } }
+  { name: '赤焰女妖', emoji: '👻', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss16_wraith_lv3.png', id: 'tower_boss_50', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 32, hpMult: 1.98, atkMult: 1.98, defMult: 1.98, hitMult: 1.49, dodgeMult: 1.49, model3d: { file: 'images/models/npc3d/boss16_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_fireball', 'e_manadrain'], rnd: [4, 6] } }
 ];
 /* ---- 高塔 BOSS 各塔獨立參數 ----
    試煉之塔(1~50)／地獄之塔(51~100)／煉獄之塔(101~150) 三套獨立設定，

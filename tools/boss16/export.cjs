@@ -1,6 +1,6 @@
 'use strict';
 /* 冥火女妖 BOSS16：從素材庫 → 遊戲。
-   node tools/boss16/export.cjs --apply   匯出模型與頭像到遊戲（第 2 套 _lv2 為貼圖套回首套成品）
+   node tools/boss16/export.cjs --apply   匯出模型與頭像到遊戲（第 2、3 套 _lv2／_lv3 為貼圖套回首套成品）
    node tools/boss16/export.cjs --check   驗證素材庫檔案與 manifest、遊戲檔與素材庫一致（預設） */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,7 +12,7 @@ const libraryRoot = resolveLibraryRoot().root;
 const mode = process.argv[2] || '--check';
 if (!['--check', '--apply'].includes(mode)) throw new Error('Use --check or --apply');
 const packages = {
-  'claude-authored/boss16-void-empress-20261217': ['', '_lv2']
+  'claude-authored/boss16-void-empress-20261217': ['', '_lv2', '_lv3']
 };
 const sha = (bytes, file) => crypto.createHash('sha256').update(/\.(py|cjs|json|md)$/.test(file)
   ? bytes.toString('utf8').replace(/\r\n/g, '\n') : bytes).digest('hex');

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-ghostfire-ember",
+  "groups": [
+    {
+      "id": "boss16-ghostfire-ember",
+      "name": "boss16-ghostfire-ember",
+      "layerIds": [
+        "glow",
+        "outer",
+        "fire",
+        "root",
+        "sparks"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-ghostfire-ember"
+  ]
+}

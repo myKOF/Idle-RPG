@@ -1,7 +1,8 @@
 'use strict';
 /* boss16.cjs — 第16隻封魔塔BOSS（冥火女妖，鬼火法師）的全部特效。
    模型與動作見 docs/assets/BOSS16_SOURCE.md；播放邏輯在 js/boss-wraith-fx.js。
-   兩套顏色：紫色（第 1 套，id 如下）與青色（第 2 套蒼焰女妖，id 加 -cyan，形狀與時序完全相同、只換圖集與色票）。
+   三套顏色：紫色（第 1 套，id 如下）、青色（第 2 套蒼焰女妖，id 加 -cyan）、橘紅色（第 3 套赤焰女妖，id 加 -ember）；
+   形狀與時序完全相同、只換圖集與色票。
 
      boss16-ghostfire     雙手常駐鬼火（循環；掛在 Fx_FireL／Fx_FireR，原點＝火焰根部＝掌心上緣）
      boss16-charge        施法蓄力：手上的火變大、周圍的火星與火苗被吸進手裡（循環，跟著手走）
@@ -15,7 +16,7 @@
    座標：+X 向右、+Y 向下。尺寸基準：每個模型公尺約 80 畫面像素（與 js/boss-wraith-fx.js 的 PX_PER_MODEL_M 相同）。
    火焰全部用同一張寫實火焰圖集：素材庫 claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png，
    取自 CC0 的 new_materials/fire/fire_31~40（10 種小火焰形狀），依亮度重新上成紫色，產生器 tools/ghostfire_photo_sheet.py；
-   青色版是同一支產生器加 --palette cyan 的 ghostfire-cyan_256x256.png。
+   青色／橘紅色版是同一支產生器加 --palette cyan／ember 的 ghostfire-cyan／ember_256x256.png。
    每顆粒子隨機拿一種形狀（sheet randomStart、fps 0.01＝不換格），重疊、往上竄、淡出，就是會翻騰的火。
    圖集每格火焰根部對齊格子底部往上 12%：anchor y = 0.88 讓火從原點長出來；飛行的火球用 0.6（火的中段在原點）。
 
@@ -32,7 +33,10 @@ const PALETTES = {
     fade: [[0, '#ffffff'], [0.45, '#e8b8ff'], [1, '#9a4dff']] },
   '-cyan': { fire: PKG + 'ghostfire-cyan_256x256.png',
     P: { glow: '#1f8fb8', spark: '#c8f6ff', outer: '#38c8f0', flash: '#9ae8ff', deep: '#1fa6d6', hot: '#dcfcff' },
-    fade: [[0, '#ffffff'], [0.45, '#b8f2ff'], [1, '#2fb6e6']] }
+    fade: [[0, '#ffffff'], [0.45, '#b8f2ff'], [1, '#2fb6e6']] },
+  '-ember': { fire: PKG + 'ghostfire-ember_256x256.png',
+    P: { glow: '#c83a10', spark: '#ffd2a0', outer: '#ff6a28', flash: '#ffaa70', deep: '#e04a14', hot: '#ffe6c8' },
+    fade: [[0, '#ffffff'], [0.45, '#ffc690'], [1, '#ff5a1e']] }
 };
 let FIRE, P, FADE;   // build() 依色票設定
 const SHAPES = { columns: 5, rows: 2, count: 10, mode: 'fps', fps: 0.01, loop: true, randomStart: true };   // fps 0.01：每顆粒子一生只用自己那一格（Core 要求 fps 為正數）

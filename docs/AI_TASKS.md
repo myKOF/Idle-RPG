@@ -1,3 +1,12 @@
+## BOSS16-WRAITH-LV3-20261218 — 冥火女妖第 3 套「赤焰女妖」接入封魔塔第 50 列（橘紅色火焰）
+
+- Owner：Claude；Done。使用者提供 BOSS16_3.glb（第 3 套材質），要求比照第 2 套辦理、火焰改橘紅色。
+- 模型：與首套原檔頂點、UV、三角面、骨架、權重完全相同，skin_swap.cjs → boss16_lv3.glb；頭像 boss16_wraith_lv3.png。
+- 特效：圖集產生器加 --palette ember（已入 asset-index，語意規則擴到 ember）；boss16.cjs 第三組色票，新增 boss16-*-ember 8 個（紫、青輸出不變）；登記於 VFX_PRESET_USAGE_OUTSIDE_TABLES.md；variants.tower_boss_50 整組換橘紅色。
+- Excel：原生 Excel COM 改 NPC.xlsx 第 531 列 17 格（圖形數 7 不變），--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。tower_boss_50 聖焰審判官 → 「赤焰女妖」（名稱 Claude 暫定），其餘同第 1 套，樓層倍率不動。聖焰審判官已不在塔裡。
+- 工具：export.cjs 加第 3 套；verify-runtime.cjs 支援第 50 層（qa/runtime_lv3）。測試擴為三套。
+- 快取：data.js／npc3d.js／boss-wraith-fx.js／bridge.js ?v=、WORKER_ASSET_VERSION、sim.worker 的 data.js ?v= 改為 20261218-boss16-lv3-v1。
+
 ## BOSS16-WRAITH-LV2-20261218 — 冥火女妖第 2 套「蒼焰女妖」接入封魔塔第 33 列（青色鬼火）
 
 - Owner：Claude；Done。使用者提供 BOSS16_2.glb（第 2 套材質），要求套用第 1 套的修改與動作、雙手火焰改成青色、接入遊戲。

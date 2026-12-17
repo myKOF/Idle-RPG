@@ -1,4 +1,4 @@
-/* 第16隻封魔塔BOSS「冥火女妖」的鬼火法術特效（tower_boss_16 紫色；第 2 套蒼焰女妖 tower_boss_33 青色）。
+/* 第16隻封魔塔BOSS「冥火女妖」的鬼火法術特效（tower_boss_16 紫色；第 2 套蒼焰女妖 tower_boss_33 青色；第 3 套赤焰女妖 tower_boss_50 橘紅色）。
    模型與動作見 docs/assets/BOSS16_SOURCE.md；Preset 由 tools/vfx/authoring/author/boss16.cjs 製作，
    id 在 js/data.js 的 VFX_COMBAT_DEFAULTS.bossWraith，並登記於 docs/vfx/VFX_PRESET_USAGE_OUTSIDE_TABLES.md。
 
@@ -12,9 +12,9 @@
    座標一律是畫面座標（與 VFX Runtime 的 ctx.posOf／footOf 相同）。 */
 (function (global) {
   'use strict';
-  /* 貼圖版本：第 1 套在第 16 列、第 2 套在第 33 列（每 50 層重複；17 隻 BOSS × 3 套，第 n 套在第 (n−1)×17＋16 列）。
-     第 1 套用紫色鬼火，第 2 套用青色（presets.variants[npcId] 整組覆蓋，形狀與時序相同）。第 3 套接上時在這裡加列。 */
-  var NPC_IDS = { tower_boss_16: 1, tower_boss_33: 1 };
+  /* 貼圖版本：第 1／2／3 套在第 16／33／50 列（每 50 層重複；17 隻 BOSS × 3 套，第 n 套在第 (n−1)×17＋16 列）。
+     第 1 套用紫色鬼火，第 2 套用青色、第 3 套用橘紅色（presets.variants[npcId] 整組覆蓋，形狀與時序相同）。 */
+  var NPC_IDS = { tower_boss_16: 1, tower_boss_33: 1, tower_boss_50: 1 };
   var PX_PER_MODEL_M = 80;          // Preset 的製作基準：每個模型公尺約 80 畫面像素
   var ACT_WAIT_MS = 1800;           // 敵人出手事件（立即）與動作播放（延後＋站定）之間最多等多久
   /* 動作剪輯內的關鍵時間（秒，原速），來自 BOSS16 素材包 exports/params.json（30 fps 的格數 ÷ 30）：
