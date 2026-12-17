@@ -8851,7 +8851,7 @@ var BattleRenderer = (function () {
     }).then(function (rt) {
       S.vfxrt = rt || null;
       S.vfxLoading = false;
-      /* 封魔塔BOSS 的專屬戰鬥特效：第5隻鬼面（js/boss-oni-fx.js）、第13隻巫妖（js/boss-lich-fx.js）；Preset 載入後才接上 */
+      /* 封魔塔BOSS 的專屬戰鬥特效：第5隻鬼面（js/boss-oni-fx.js）、第13隻巫妖（js/boss-lich-fx.js）、第16隻冥火女妖（js/boss-wraith-fx.js）；Preset 載入後才接上 */
       var bossFxOpts = function (presets) {
         return { vfx: rt, presets: presets, entities: function () { return S.entities; }, screenPosOf: screenPosOf, footOf: screenFootOf,
           hitReact: function (id) { hitReact(id, null, false); } };
@@ -8859,7 +8859,8 @@ var BattleRenderer = (function () {
       var bossFxReady = rt && typeof VFX_COMBAT_DEFAULTS !== 'undefined' && rt.playFree;
       S.oni = bossFxReady && typeof BossOniFx !== 'undefined' ? BossOniFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossOni)) : null;
       S.lich = bossFxReady && typeof BossLichFx !== 'undefined' ? BossLichFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossLich)) : null;
-      S.bossFx = [S.oni, S.lich].filter(Boolean);
+      S.wraith = bossFxReady && typeof BossWraithFx !== 'undefined' ? BossWraithFx.create(bossFxOpts(VFX_COMBAT_DEFAULTS.bossWraith)) : null;
+      S.bossFx = [S.oni, S.lich, S.wraith].filter(Boolean);
       flushPendingVfx();
       if (!rt) { scheduleVfxBootRetry(STR(450)); return; }   // VFXRuntime.boot 把所有失敗都吞成 null
       S.vfxBootTry = 0;
@@ -9136,6 +9137,8 @@ var BattleRenderer = (function () {
       oniAnchors: S.oni ? S.oni.anchors() : null,
       lich: S.lich ? S.lich._state() : null,
       lichAnchors: S.lich ? S.lich.anchors() : null,
+      wraith: S.wraith ? S.wraith._state() : null,
+      wraithAnchors: S.wraith ? S.wraith.anchors() : null,
       paused: S.paused, zone: S.zoneKey,
       persp: S.persp ? S.persp.layout.topScale : 1,     // 輕微透視的上緣縮放（1 ＝ 沒開）
       /* 地形裝飾：區塊數、地面裝飾／擺件／粒子數（擺件掛在 entity 層，nodes.entity 會含這些） */
@@ -9210,6 +9213,7 @@ var BattleRenderer = (function () {
     _app: function () { return S.app; },
     _oni: function () { return S.oni; },
     _lich: function () { return S.lich; },
+    _wraith: function () { return S.wraith; },
     _vfxrt: function () { return S.vfxrt; },
     /* 地形裝飾（量測／除錯用）：setVisible(false) 可在同一場戰鬥裡做開關對照 */
     _decor: function () { return S.decor; },

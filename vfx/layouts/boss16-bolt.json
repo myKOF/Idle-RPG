@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-bolt",
+  "groups": [
+    {
+      "id": "boss16-bolt",
+      "name": "boss16-bolt",
+      "layerIds": [
+        "glow",
+        "core",
+        "flames",
+        "embers"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-bolt"
+  ]
+}

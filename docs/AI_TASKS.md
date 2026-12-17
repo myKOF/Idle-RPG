@@ -1,3 +1,35 @@
+## BOSS16-WRAITH-20261218 — 冥火女妖（第 16 隻第 1 套）接入封魔塔＋遠程鬼火子彈
+
+- Owner：Claude；Done。
+- 使用者需求：
+  - 提供 BOSS16.glb（已綁骨架），要求做移動（鬼魂般空中飄行）、三段魔法攻擊、死亡。
+  - 清掉手腕到腳的飄帶，手上鬼火網格換成寫實的動態粒子。
+  - 接入遊戲，三招攻擊的特效做成遠程飛行子彈攻擊玩家。
+- 模型與動作：素材庫 `claude-authored/boss16-void-empress-20261217/`。
+  - 兩手加 Fx_FireL／Fx_FireR 掛點。
+  - 五段動作 Walk 1.33／Attack1 1.20／Attack2 1.33／Attack3 1.60／Die 2.40 秒。
+  - 匯出 `boss16.glb`（17.2MB）與頭像 `boss16_wraith.png`（1080 透明底，兩手鬼火以 Pixi 疊上）。
+- 特效：
+  - `tools/vfx/authoring/author/boss16.cjs` 產生 8 個 `boss16-*` Preset。
+  - 鬼火圖集由素材庫 `new_materials/fire` 的 CC0 火焰照片重新上色，已加入 asset-index 與語意規則 `claude/boss16-ghostfire-photo`。
+  - `export-assets.cjs` 匯出到 `images/vfx/assets/`。
+- `js/boss-wraith-fx.js`（與巫妖同一套）：
+  - 攔下第 16 列的敵方出手，依實際播放的施法動作在出手格從手上發射子彈。
+  - Attack1 從右手發鬼火彈打胸口；Attack2 從兩手中間發大鬼火球打胸口；Attack3 發大鬼火球砸到腳下並噴火柱。
+  - 兩手常駐鬼火，死亡收掉。
+  - `VFX_COMBAT_DEFAULTS.bossWraith`；battle-renderer 加進 `S.bossFx`；8 個 Preset 登記在 VFX_PRESET_USAGE_OUTSIDE_TABLES.md。
+- Excel：以原生 Excel COM 改 NPC.xlsx 第 497 列 17 格（數字寫數字，兩次重開逐格比對、圖形數 7 不變、來源 hash 期間未變才覆蓋）。
+  - `--sync` 只保留 NPC.csv；`--apply NPC --write` 只改 BOSS_LIST 該列。
+  - tower_boss_16：聖焰審判官 → 「冥火女妖」，dark、專屬烈焰火球＋魔力吸取（使用者選定），攻速 3→1，攻擊距離 32、樓層倍率不動。
+  - NPC_MODEL_LOOK 加 boss16「冥火女妖」。第 33、50 列仍是聖焰審判官。
+- 工具：`tools/boss16/export.cjs`（--apply／--check）、`tools/boss16/verify-runtime.cjs 16`。
+- 測試：新增 boss-wraith-fx；npc3d-config、tower-boss3d、boss4／boss8-character-asset、boss-oni-fx 隨之更新。
+- 快取：data.js／npc3d.js／battle-renderer.js／bridge.js ?v=、WORKER_ASSET_VERSION、sim.worker 的 data.js ?v= 改為 20261218-boss16-wraith-v1。
+- 驗證：verify-runtime 16 實機通過。
+  - 180 個姿勢通過，Walk／Attack1／2／3 都播出。
+  - 兩手鬼火同時出現，鬼火子彈在飛。
+  - 死亡約 2.5 秒後消失，Console 錯誤 0。
+
 ## TOWER-BOSS-17X3-20261216 — 封魔塔改為 17 隻 × 3 套材質排法，接入冥骸騎士
 
 - Owner：Claude；Done。使用者更正：BOSS 共 17 隻 × 3 套（51 套），只有第 17 隻的第 3 套用不到；照此重排，難度不變。

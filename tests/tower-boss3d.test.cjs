@@ -39,7 +39,7 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
   assert.equal(third.name,'3 '+bosses[2].name,'名稱讀表（使用者會在 NPC 表改名）');
   assert.equal(third.maxHp,stats.hp);assert.equal(third.aspd,bosses[2].atkSpeed);
   /* 17 隻 BOSS × 3 套材質（2026-12-16）：第 s 套的第 k 隻在第 (s−1)×17＋k 列（第 3 套排到第 16 隻，共 50 列），
-     51／101 層起沿用 1～50 列的外觀；第 1～15 隻有 3D 模型（boss{k}.glb／_lv2／_lv3），第 16、17 隻仍是 2D 暫用 */
+     51／101 層起沿用 1～50 列的外觀；第 1～15 隻有 3D 模型（boss{k}.glb／_lv2／_lv3）；第 16 隻只有第 1 套（boss16.glb，2026-12-18），第 2、3 套與第 17 隻仍是 2D 暫用 */
   const clips={idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'};
   for(let s=1;s<=3;s++)for(let k=1;k<=17;k++){
     const row=(s-1)*17+k;
@@ -48,12 +48,12 @@ test('first tower boss becomes Skeleton King without changing stats; floor 11 is
       const b=context.makeBoss(f);
       assert.equal(b.npcId,'tower_boss_'+row,'floor '+f);
       assert.equal(b.aspd,bosses[row-1].atkSpeed,'stats follow the table row');
-      if(k>15){assert.equal(b.model3d,null,'boss '+k+' is still a 2D placeholder (floor '+f+')');continue;}
+      if(k>16||(k===16&&s>1)){assert.equal(b.model3d,null,'boss '+k+' set '+s+' is still a 2D placeholder (floor '+f+')');continue;}
       assert.equal(b.model3d.file,'images/models/npc3d/boss'+k+(s===1?'':'_lv'+s)+'.glb','floor '+f);
       assert.deepEqual(b.model3d.clips,clips,'floor '+f);
     }
   }
-  for(const [floor,name] of [[12,'冥府死神'],[29,'腐朽死神'],[46,'血袍死神'],[13,'骸骨巫妖'],[30,'霜骨巫妖'],[47,'血咒巫妖'],[15,'骸骨騎士'],[32,'聖骸騎士'],[49,'冥骸騎士']]){
+  for(const [floor,name] of [[12,'冥府死神'],[29,'腐朽死神'],[46,'血袍死神'],[13,'骸骨巫妖'],[30,'霜骨巫妖'],[47,'血咒巫妖'],[15,'骸骨騎士'],[32,'聖骸騎士'],[49,'冥骸騎士'],[16,'冥火女妖']]){
     for(const f of [floor,floor+50,floor+100]) assert.equal(context.makeBoss(f).name,f+' '+name);
   }
   assert.equal(context.makeBoss(51).npcId,'tower_boss_1','51 層起從第 1 關那列重新輪');

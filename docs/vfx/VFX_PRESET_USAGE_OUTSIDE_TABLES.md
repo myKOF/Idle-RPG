@@ -145,6 +145,14 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 | `boss-lich-bolt-hit-blood` | 巫妖血紅子彈命中 | 血咒巫妖（tower_boss_47）法術子彈命中爆點，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_47` 取用。 |
 | `boss-lich-orb-big-blood` | 巫妖血紅大法球 | 血咒巫妖（tower_boss_47）攻擊3 的大法球，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_47` 取用。 |
 | `boss-lich-orb-big-hit-blood` | 巫妖血紅大法球命中 | 血咒巫妖（tower_boss_47）大法球命中爆點，血紅色。 `js/boss-lich-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossLich.variants.tower_boss_47` 取用。 |
+| `boss16-ghostfire` | 冥火女妖手上鬼火 | 第16隻封魔塔BOSS 冥火女妖（tower_boss_16）兩手掌上常駐的紫色鬼火（寫實火焰序列，世界座標粒子，飄移時拖尾）；`js/boss-wraith-fx.js` 每幀對準 Fx_FireL／Fx_FireR 掛點，死亡時收掉。 |
+| `boss16-charge` | 冥火女妖施法蓄力 | 冥火女妖三個施法動作的蓄力（火星與火苗往手心吸、手上火焰燒旺）：攻擊1 右手，攻擊2／攻擊3 雙手，從蓄力格持續到出手格。 |
+| `boss16-muzzle` | 冥火女妖出手閃光 | 冥火女妖出手格的紫色閃光與火焰爆開，攻擊1 在右手，攻擊2／攻擊3 在兩手中間。 |
+| `boss16-bolt` | 冥火女妖鬼火彈 | 冥火女妖攻擊1（右手推掌）的遠程鬼火彈，拖著火尾飛向玩家胸口；`js/boss-wraith-fx.js` 逐幀追向目標。 |
+| `boss16-bolt-hit` | 冥火女妖鬼火彈命中 | 鬼火彈抵達目標時炸開的紫火。 |
+| `boss16-orb-big` | 冥火女妖大鬼火球 | 冥火女妖攻擊2（雙手推出，飛向胸口）與攻擊3（雙手高舉砸下，飛向腳下）的大鬼火球，較慢、周圍有火星環繞。 |
+| `boss16-orb-big-hit` | 冥火女妖大鬼火球命中 | 大鬼火球抵達目標時的爆炸，比鬼火彈大。 |
+| `boss16-pillar` | 冥火女妖鬼火火柱 | 冥火女妖攻擊3 的大鬼火球砸在玩家腳下後噴出的紫色火柱（與 `boss16-orb-big-hit` 同時播放）。 |
 | `en-poison-cross` | 毒素加持 | 配置表指定；`js/vfx-runtime.js` 將 flow 圖層拆成同份 Preset 的四臂，各含三段無縫材質，依權威事件逐步顯露／投影與回收 |
 | `ground-firewall` | 火牆 | `js/vfx-runtime.js` 寫死的火牆三柱播放處理（火龍捲第 7 階在 2026-09-12 由無限火牆改成無限火龍後，技能表已經沒有任何一列填它） |
 | `bolt-chain-travel-bluewhite` | 連鎖閃電彈射 | Skills2 第 1 階攻擊特效指定；`js/vfx-runtime.js` 另有此 Preset 的圖集寬度及移動端點追蹤處理 |

@@ -1441,6 +1441,11 @@ var VFX_COMBAT_DEFAULTS = {
         boltHit: 'boss-lich-bolt-hit-blood', orbBig: 'boss-lich-orb-big-blood', orbBigHit: 'boss-lich-orb-big-hit-blood' }
     }
   },
+  /* 第16隻封魔塔BOSS「冥火女妖」（js/boss-wraith-fx.js）：常駐兩手鬼火、施法蓄力、出手閃光、鬼火彈／大鬼火球與命中、攻擊3 砸地的火柱。 */
+  bossWraith: {
+    ghostfire: 'boss16-ghostfire', charge: 'boss16-charge', muzzle: 'boss16-muzzle', bolt: 'boss16-bolt', boltHit: 'boss16-bolt-hit',
+    orbBig: 'boss16-orb-big', orbBigHit: 'boss16-orb-big-hit', pillar: 'boss16-pillar'
+  },
   /* 小隕石：由 Runtime 依 variant 取用，不佔表上的欄位。 */
   meteorSmall: { projectile: 'proj-meteor-small', hit: 'hit-fire-explosion' }
 };
@@ -1983,7 +1988,7 @@ var BOSS_LIST = [
   { name: '骸骨巫妖', emoji: '💀', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss13_lich.png', id: 'tower_boss_13', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 30, hpMult: 1.24, atkMult: 1.24, defMult: 1.24, hitMult: 1.12, dodgeMult: 1.12, model3d: { file: 'images/models/npc3d/boss13.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkorbs', 'e_curse'], rnd: [4, 6] } },
   { name: '深淵領主', emoji: '😈', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss14_abyss_lord.png', id: 'tower_boss_14', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.26, atkMult: 1.26, defMult: 1.26, hitMult: 1.13, dodgeMult: 1.13, model3d: { file: 'images/models/npc3d/boss14.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkzone', 'e_darkorbs'], rnd: [4, 6] } },
   { name: '骸骨騎士', emoji: '⚔️', elem: null, attr: 'dark', img: 'sprites/boss/boss15_skull_knight.png', id: 'tower_boss_15', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.28, atkMult: 1.28, defMult: 1.28, hitMult: 1.14, dodgeMult: 1.14, model3d: { file: 'images/models/npc3d/boss15.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_charge', 'e_darkzone'], rnd: [4, 6] } },
-  { name: '聖焰審判官', emoji: '😇', elem: 'light', attr: 'light', img: 'sprites/boss/boss_light.png', id: 'tower_boss_16', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.3, atkMult: 1.3, defMult: 1.3, hitMult: 1.15, dodgeMult: 1.15, skills: { ex: ['e_fireball', 'e_heal'], rnd: [4, 6] } },
+  { name: '冥火女妖', emoji: '👻', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss16_wraith.png', id: 'tower_boss_16', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 32, hpMult: 1.3, atkMult: 1.3, defMult: 1.3, hitMult: 1.15, dodgeMult: 1.15, model3d: { file: 'images/models/npc3d/boss16.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_fireball', 'e_manadrain'], rnd: [4, 6] } },
   { name: '風暴泰坦', emoji: '🌩️', elem: 'lightning', attr: 'lightning', img: 'sprites/boss/boss_storm.png', id: 'tower_boss_17', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.32, atkMult: 1.32, defMult: 1.32, hitMult: 1.16, dodgeMult: 1.16, skills: { ex: ['e_tornado', 'e_lightningspear'], rnd: [4, 6] } },
   { name: '骷髏領主', emoji: '💀', elem: 'fire', attr: 'fire', img: 'sprites/boss/boss_skeleton_king_lv2.png', id: 'tower_boss_18', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.34, atkMult: 1.34, defMult: 1.34, hitMult: 1.17, dodgeMult: 1.17, model3d: { file: 'images/models/npc3d/boss1_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_meteor', 'e_moltenblast'], rnd: [4, 6] } },
   { name: '樹妖王', emoji: '🌳', elem: 'ice', attr: 'ice', img: 'sprites/boss/boss_treant_lv2.png', id: 'tower_boss_19', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, model3d: { file: 'images/models/npc3d/boss2_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, hpMult: 1.36, atkMult: 1.36, defMult: 1.36, hitMult: 1.18, dodgeMult: 1.18, skills: { ex: ['e_blizzard', 'e_frostnova'], rnd: [4, 6] } },
