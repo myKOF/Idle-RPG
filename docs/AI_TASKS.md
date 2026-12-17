@@ -1,3 +1,14 @@
+## BOSS16-WRAITH-LV2-20261218 — 冥火女妖第 2 套「蒼焰女妖」接入封魔塔第 33 列（青色鬼火）
+
+- Owner：Claude；Done。使用者提供 BOSS16_2.glb（第 2 套材質），要求套用第 1 套的修改與動作、雙手火焰改成青色、接入遊戲。
+- 模型：BOSS16_2 與首套原檔頂點、UV、三角面、骨架、權重完全相同，以素材包 skin_swap.cjs 把三張貼圖套回首套成品 → boss16_lv2.glb（除貼圖外逐位元相同）；頭像 boss16_wraith_lv2.png。
+- 特效：ghostfire_photo_sheet.py 加 --palette cyan 產生青色圖集（已入 asset-index，語意規則 claude/boss16-ghostfire-photo 擴到 cyan）；boss16.cjs 以兩組色票產生，紫色 8 個輸出不變，新增 boss16-*-cyan 8 個；登記於 VFX_PRESET_USAGE_OUTSIDE_TABLES.md。
+- `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 整組換成青色；`js/boss-wraith-fx.js` NPC_IDS 加 tower_boss_33。
+- Excel：原生 Excel COM 改 NPC.xlsx 第 514 列 17 格（圖形數 7 不變），--sync 只保留 NPC.csv，--apply NPC --write 只改 BOSS_LIST 該列。tower_boss_33 聖焰審判官 → 「蒼焰女妖」（名稱 Claude 暫定），其餘同第 1 套，樓層倍率不動。第 50 列仍是聖焰審判官。
+- 工具：export.cjs 加第 2 套；verify-runtime.cjs 支援第 33 層（qa/runtime_lv2）。測試：boss-wraith-fx 加青色變體，npc3d-config、tower-boss3d、boss8-character-asset 擴為兩套。
+- 快取：data.js／npc3d.js／boss-wraith-fx.js／bridge.js ?v=、WORKER_ASSET_VERSION、sim.worker 的 data.js ?v= 改為 20261218-boss16-lv2-v1。
+- 驗證：verify-runtime 33 實機通過（180 個姿勢、四段動作、兩手青色鬼火、子彈在飛、死亡約 2.6 秒後消失、Console 錯誤 0）。
+
 ## BOSS16-WRAITH-20261218 — 冥火女妖（第 16 隻第 1 套）接入封魔塔＋遠程鬼火子彈
 
 - Owner：Claude；Done。

@@ -1,6 +1,7 @@
 'use strict';
-/* boss16.cjs — 第16隻封魔塔BOSS（蒼虛女皇，鬼火法師）的全部特效。
-   模型與動作見 docs/assets/BOSS16_SOURCE.md；播放邏輯在 js/boss16-fx.js。
+/* boss16.cjs — 第16隻封魔塔BOSS（冥火女妖，鬼火法師）的全部特效。
+   模型與動作見 docs/assets/BOSS16_SOURCE.md；播放邏輯在 js/boss-wraith-fx.js。
+   兩套顏色：紫色（第 1 套，id 如下）與青色（第 2 套蒼焰女妖，id 加 -cyan，形狀與時序完全相同、只換圖集與色票）。
 
      boss16-ghostfire     雙手常駐鬼火（循環；掛在 Fx_FireL／Fx_FireR，原點＝火焰根部＝掌心上緣）
      boss16-charge        施法蓄力：手上的火變大、周圍的火星與火苗被吸進手裡（循環，跟著手走）
@@ -11,9 +12,10 @@
      boss16-orb-big-hit   大鬼火球命中
      boss16-pillar        攻擊3 落地後從目標腳下噴出的鬼火柱（一次；原點＝地面）
 
-   座標：+X 向右、+Y 向下。尺寸基準：每個模型公尺約 80 畫面像素（與 js/boss16-fx.js 的 PX_PER_MODEL_M 相同）。
+   座標：+X 向右、+Y 向下。尺寸基準：每個模型公尺約 80 畫面像素（與 js/boss-wraith-fx.js 的 PX_PER_MODEL_M 相同）。
    火焰全部用同一張寫實火焰圖集：素材庫 claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png，
-   取自 CC0 的 new_materials/fire/fire_31~40（10 種小火焰形狀），依亮度重新上成紫色，產生器 tools/ghostfire_photo_sheet.py。
+   取自 CC0 的 new_materials/fire/fire_31~40（10 種小火焰形狀），依亮度重新上成紫色，產生器 tools/ghostfire_photo_sheet.py；
+   青色版是同一支產生器加 --palette cyan 的 ghostfire-cyan_256x256.png。
    每顆粒子隨機拿一種形狀（sheet randomStart、fps 0.01＝不換格），重疊、往上竄、淡出，就是會翻騰的火。
    圖集每格火焰根部對齊格子底部往上 12%：anchor y = 0.88 讓火從原點長出來；飛行的火球用 0.6（火的中段在原點）。
 
@@ -23,19 +25,28 @@
 const kit = require('../preset-kit.cjs');
 const { A, C, sprite, particle } = kit;
 
-const FIRE = 'claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png';
+const PKG = 'claude-authored/boss16-void-empress-20261217/vfx/';
+const PALETTES = {
+  '': { fire: PKG + 'ghostfire-photo_256x256.png',
+    P: { glow: '#7a2cd6', spark: '#f0c8ff', outer: '#a35cff', flash: '#d6a4ff', deep: '#8a3cff', hot: '#f4dcff' },
+    fade: [[0, '#ffffff'], [0.45, '#e8b8ff'], [1, '#9a4dff']] },
+  '-cyan': { fire: PKG + 'ghostfire-cyan_256x256.png',
+    P: { glow: '#1f8fb8', spark: '#c8f6ff', outer: '#38c8f0', flash: '#9ae8ff', deep: '#1fa6d6', hot: '#dcfcff' },
+    fade: [[0, '#ffffff'], [0.45, '#b8f2ff'], [1, '#2fb6e6']] }
+};
+let FIRE, P, FADE;   // build() 依色票設定
 const SHAPES = { columns: 5, rows: 2, count: 10, mode: 'fps', fps: 0.01, loop: true, randomStart: true };   // fps 0.01：每顆粒子一生只用自己那一格（Core 要求 fps 為正數）
 const ROOT = { x: 0.5, y: 0.88 };   // 火從原點往上長
 const MID = { x: 0.5, y: 0.6 };     // 火焰中段在原點（飛行中的火球、爆開的火團）
 const cell = h => +(h / 256).toFixed(4);          // 想要的格子邊長（像素）→ scale
-const P = { glow: '#7a2cd6', spark: '#f0c8ff', outer: '#a35cff', flash: '#d6a4ff', deep: '#8a3cff', hot: '#f4dcff' };
-/* 加法混合下，半透明的白色就是灰色：外焰整層染紫，主火焰淡出時也從白漸變成紫，才不會出現灰霧。 */
-const FADE = [[0, '#ffffff'], [0.45, '#e8b8ff'], [1, '#9a4dff']];
+/* 加法混合下，半透明的白色就是灰色：外焰整層染色（P.outer），主火焰淡出時也從白漸變成主色（FADE），才不會出現灰霧。 */
 const local = l => { l.worldSpace = false; return l; };   // 跟著特效走（吸進手裡的火星），不留在原地
 
+function build(sfx) {
+FIRE = PALETTES[sfx].fire; P = PALETTES[sfx].P; FADE = PALETTES[sfx].fade;
 /* ---------- 雙手常駐鬼火 ---------- */
 kit.write({
-  id: 'boss16-ghostfire', duration: 1.6, loop: true,
+  id: 'boss16-ghostfire' + sfx, duration: 1.6, loop: true,
   sizing: { authored: { radius: 24 }, shape: 'circle' },
   layers: [
     // 火光照在手上：很淡，不是光球
@@ -62,7 +73,7 @@ kit.write({
 
 /* ---------- 施法蓄力：火變大，周圍的火星、火苗被吸進手裡 ---------- */
 kit.write({
-  id: 'boss16-charge', duration: 0.6, loop: true,
+  id: 'boss16-charge' + sfx, duration: 0.6, loop: true,
   sizing: { authored: { radius: 46 }, shape: 'circle' },
   layers: [
     sprite({ id: 'glow', asset: A.dot, z: 0, y: -6, size: 76, alpha: 0.3, tint: P.deep, blend: 'add', duration: 0.6,
@@ -81,7 +92,7 @@ kit.write({
 
 /* ---------- 出手閃光 ---------- */
 kit.write({
-  id: 'boss16-muzzle', duration: 0.45,
+  id: 'boss16-muzzle' + sfx, duration: 0.45,
   sizing: { authored: { radius: 40 }, shape: 'circle' },
   layers: [
     sprite({ id: 'flash', asset: A.dot, z: 2, size: 80, alpha: 0.5, tint: P.flash, blend: 'add', duration: 0.3,
@@ -115,8 +126,8 @@ function projectile(id, k, o) {
   };
 }
 /* 火焰發射率要夠高，飛行時一片接一片才是連續的火尾（太低會變成一顆顆斷開的小火） */
-kit.write(projectile('boss16-bolt', 1.4, { rate: 90, embers: 30 }));
-kit.write(projectile('boss16-orb-big', 2.2, { rate: 110, embers: 40, extra: [
+kit.write(projectile('boss16-bolt' + sfx, 1.4, { rate: 90, embers: 30 }));
+kit.write(projectile('boss16-orb-big' + sfx, 2.2, { rate: 110, embers: 40, extra: [
   // 繞著大火球轉的火星
   local(particle({ id: 'orbit', asset: A.dot, z: 5, rate: 22, lifetime: [0.4, 0.6], spawnRadius: 42, speed: [0, 0], orbitRps: 1.6, radialSpeed: -20,
     startPx: [2.5, 4], tint: P.spark, blend: 'add', alpha: 0.9, alphaOverLife: [[0, 0], [0.3, 1], [1, 0]] }))
@@ -147,12 +158,12 @@ function impact(id, k, dur) {
     ]
   };
 }
-kit.write(impact('boss16-bolt-hit', 1, 0.75));
-kit.write(impact('boss16-orb-big-hit', 1.5, 0.9));
+kit.write(impact('boss16-bolt-hit' + sfx, 1, 0.75));
+kit.write(impact('boss16-orb-big-hit' + sfx, 1.5, 0.9));
 
 /* ---------- 攻擊3 落地：目標腳下噴出鬼火柱（原點＝地面） ---------- */
 kit.write({
-  id: 'boss16-pillar', duration: 1.1,
+  id: 'boss16-pillar' + sfx, duration: 1.1,
   sizing: { authored: { radius: 40 }, shape: 'circle' },
   layers: [
     // 地面的紫光（壓扁的圓）
@@ -174,6 +185,10 @@ kit.write({
       alphaOverLife: [[0, 1], [1, 0]], scaleOverLife: [[0, 1], [1, 0.4]] })
   ]
 });
+}
 
-['boss16-ghostfire', 'boss16-charge', 'boss16-muzzle', 'boss16-bolt', 'boss16-bolt-hit', 'boss16-orb-big', 'boss16-orb-big-hit', 'boss16-pillar']
-  .forEach(id => console.log(JSON.stringify(kit.probe(id))));
+Object.keys(PALETTES).forEach(sfx => {
+  build(sfx);
+  ['boss16-ghostfire', 'boss16-charge', 'boss16-muzzle', 'boss16-bolt', 'boss16-bolt-hit', 'boss16-orb-big', 'boss16-orb-big-hit', 'boss16-pillar']
+    .forEach(id => console.log(JSON.stringify(kit.probe(id + sfx))));
+});

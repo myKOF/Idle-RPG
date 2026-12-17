@@ -85,7 +85,7 @@ for(const [baseFloor,,suffix] of materials) test('gargoyle '+baseFloor+' repeats
     assert.deepEqual(boss.model3d.clips,{idle:'Walk',walk:'Walk',attack1:'Attack1',attack2:'Attack2',attack3:'Attack3',die:'Die'});
     assert.equal(boss.maxHp,100);
   }
-  for(const i of [32,49]) {assert.equal(bosses[i].model3d,undefined);assert.equal(bosses[i].name,'聖焰審判官');}   // 第 16 列已換成冥火女妖（2026-12-18）
+  for(const i of [49]) {assert.equal(bosses[i].model3d,undefined);assert.equal(bosses[i].name,'聖焰審判官');}   // 第 16、33 列已換成冥火女妖／蒼焰女妖（2026-12-18）
   const png=fs.readFileSync(path.join(root,'images/sprites/boss/boss8_gargoyle'+suffix+'.png'));
   assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1080);assert.equal(png[25],6);
 });

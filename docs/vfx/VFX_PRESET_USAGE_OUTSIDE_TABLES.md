@@ -153,6 +153,14 @@ grep 找得到「哪裡寫死了這個 id」，寫不出「是誰在用」：下
 | `boss16-orb-big` | 冥火女妖大鬼火球 | 冥火女妖攻擊2（雙手推出，飛向胸口）與攻擊3（雙手高舉砸下，飛向腳下）的大鬼火球，較慢、周圍有火星環繞。 |
 | `boss16-orb-big-hit` | 冥火女妖大鬼火球命中 | 大鬼火球抵達目標時的爆炸，比鬼火彈大。 |
 | `boss16-pillar` | 冥火女妖鬼火火柱 | 冥火女妖攻擊3 的大鬼火球砸在玩家腳下後噴出的紫色火柱（與 `boss16-orb-big-hit` 同時播放）。 |
+| `boss16-ghostfire-cyan` | 蒼焰女妖手上青色鬼火 | 第33層蒼焰女妖（tower_boss_33，冥火女妖第 2 套材質）兩手常駐的青色鬼火；規則同紫色版，圖集為 `ghostfire-cyan_256x256.png`。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-charge-cyan` | 蒼焰女妖青色蓄力 | 蒼焰女妖（tower_boss_33）施法蓄力，青色；規則同紫色版。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-muzzle-cyan` | 蒼焰女妖青色出手閃光 | 蒼焰女妖（tower_boss_33）出手格閃光，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-bolt-cyan` | 蒼焰女妖青色鬼火彈 | 蒼焰女妖（tower_boss_33）攻擊1 的遠程鬼火彈，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-bolt-hit-cyan` | 蒼焰女妖青色鬼火彈命中 | 蒼焰女妖（tower_boss_33）鬼火彈命中，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-orb-big-cyan` | 蒼焰女妖青色大鬼火球 | 蒼焰女妖（tower_boss_33）攻擊2／攻擊3 的大鬼火球，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-orb-big-hit-cyan` | 蒼焰女妖青色大鬼火球命中 | 蒼焰女妖（tower_boss_33）大鬼火球命中，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
+| `boss16-pillar-cyan` | 蒼焰女妖青色火柱 | 蒼焰女妖（tower_boss_33）攻擊3 砸地後的火柱，青色。 `js/boss-wraith-fx.js` 依 `VFX_COMBAT_DEFAULTS.bossWraith.variants.tower_boss_33` 取用。 |
 | `en-poison-cross` | 毒素加持 | 配置表指定；`js/vfx-runtime.js` 將 flow 圖層拆成同份 Preset 的四臂，各含三段無縫材質，依權威事件逐步顯露／投影與回收 |
 | `ground-firewall` | 火牆 | `js/vfx-runtime.js` 寫死的火牆三柱播放處理（火龍捲第 7 階在 2026-09-12 由無限火牆改成無限火龍後，技能表已經沒有任何一列填它） |
 | `bolt-chain-travel-bluewhite` | 連鎖閃電彈射 | Skills2 第 1 階攻擊特效指定；`js/vfx-runtime.js` 另有此 Preset 的圖集寬度及移動端點追蹤處理 |

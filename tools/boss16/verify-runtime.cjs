@@ -1,15 +1,15 @@
 'use strict';
 // 冥火女妖 BOSS16：正式頁面與共用 Hero3D／Npc3D 逐動作取樣，再以 Worker 實際挑戰第 16 層，
 // 並確認專屬鬼火（js/boss-wraith-fx.js：兩手常駐鬼火、三招普攻的鬼火子彈）在實戰中確實出現、發射、命中。
-// node tools/boss16/verify-runtime.cjs [16] [輸出資料夾]
-// 預設輸出到素材庫 boss16-void-empress-20261217/qa/runtime。
+// node tools/boss16/verify-runtime.cjs [16|33] [輸出資料夾]
+// 預設輸出到素材庫 boss16-void-empress-20261217/qa/runtime（第 33 層第 2 套蒼焰女妖為 qa/runtime_lv2）。
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {launchHeadless}=require('../lib/headless-browser.cjs');
 const {resolveLibraryRoot}=require('../vfx/vfx-library-root.cjs');
 const root=path.resolve(__dirname,'../..');
 const floor=Number(process.argv[2]||16);
-const packagePath={16:'claude-authored/boss16-void-empress-20261217/qa/runtime'}[floor];
-assert.ok(packagePath,'Use floor 16');
+const packagePath={16:'claude-authored/boss16-void-empress-20261217/qa/runtime',33:'claude-authored/boss16-void-empress-20261217/qa/runtime_lv2'}[floor];
+assert.ok(packagePath,'Use floor 16 or 33');
 const out=process.argv[3]?path.resolve(process.argv[3]):path.join(resolveLibraryRoot({libraryId:'effects-materials'}).root,packagePath);
 const mime={'.html':'text/html','.js':'text/javascript','.cjs':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.css':'text/css','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(e?'missing':b);});});

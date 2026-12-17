@@ -128,14 +128,14 @@ test('NPC 3D metadata round-trips all tower rows and preserves their gameplay da
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
       assert.equal(result[i].model3d.file, 'images/models/npc3d/boss15' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
-    } else if (k === 15 && skin === 1) {
-      /* 冥火女妖（鬼火女法師，2026-12-18）：目前只有第 1 套（第 16 列）；遠程魔法，屬性與技能由使用者選定，攻速 3→1 與其他 3D BOSS 同一套 */
-      assert.equal(result[i].name, '冥火女妖');
+    } else if (k === 15 && skin <= 2) {
+      /* 冥火女妖（鬼火女法師，2026-12-18）：第 1 套（第 16 列）與第 2 套蒼焰女妖（第 33 列）；遠程魔法，屬性與技能由使用者選定，攻速 3→1 與其他 3D BOSS 同一套 */
+      assert.equal(result[i].name, ['冥火女妖', '蒼焰女妖'][skin - 1]);
       assert.deepEqual([result[i].attr, result[i].elem, result[i].atkRange, result[i].atkSpeed], ['dark', 'dark', 32, 1]);
       assert.deepEqual(result[i].skills.ex, ['e_fireball', 'e_manadrain']);
-      assert.equal(result[i].img, 'sprites/boss/boss16_wraith.png');
+      assert.equal(result[i].img, 'sprites/boss/boss16_wraith' + skinSuffix + '.png');
       assert.ok(fs.existsSync(path.join(root, 'images', result[i].img)));
-      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss16.glb');
+      assert.equal(result[i].model3d.file, 'images/models/npc3d/boss16' + skinSuffix + '.glb');
       assert.deepEqual(Object.values(result[i].model3d.clips), ['Walk', 'Walk', 'Attack1', 'Attack2', 'Attack3', 'Die']);
     } else assert.equal(result[i].model3d, undefined, 'other bosses retain their existing appearance');
     assert.equal(result[i].id, 'tower_boss_' + (i + 1));

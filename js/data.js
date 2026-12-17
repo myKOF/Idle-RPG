@@ -1444,7 +1444,12 @@ var VFX_COMBAT_DEFAULTS = {
   /* 第16隻封魔塔BOSS「冥火女妖」（js/boss-wraith-fx.js）：常駐兩手鬼火、施法蓄力、出手閃光、鬼火彈／大鬼火球與命中、攻擊3 砸地的火柱。 */
   bossWraith: {
     ghostfire: 'boss16-ghostfire', charge: 'boss16-charge', muzzle: 'boss16-muzzle', bolt: 'boss16-bolt', boltHit: 'boss16-bolt-hit',
-    orbBig: 'boss16-orb-big', orbBigHit: 'boss16-orb-big-hit', pillar: 'boss16-pillar'
+    orbBig: 'boss16-orb-big', orbBigHit: 'boss16-orb-big-hit', pillar: 'boss16-pillar',
+    /* 第 2 套蒼焰女妖（第33層）：雙手鬼火與所有子彈換成青色版本，形狀與時序相同 */
+    variants: {
+      tower_boss_33: { ghostfire: 'boss16-ghostfire-cyan', charge: 'boss16-charge-cyan', muzzle: 'boss16-muzzle-cyan', bolt: 'boss16-bolt-cyan',
+        boltHit: 'boss16-bolt-hit-cyan', orbBig: 'boss16-orb-big-cyan', orbBigHit: 'boss16-orb-big-hit-cyan', pillar: 'boss16-pillar-cyan' }
+    }
   },
   /* 小隕石：由 Runtime 依 variant 取用，不佔表上的欄位。 */
   meteorSmall: { projectile: 'proj-meteor-small', hit: 'hit-fire-explosion' }
@@ -2005,7 +2010,7 @@ var BOSS_LIST = [
   { name: '霜骨巫妖', emoji: '💀', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss13_lich_lv2.png', id: 'tower_boss_30', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 30, hpMult: 1.58, atkMult: 1.58, defMult: 1.58, hitMult: 1.29, dodgeMult: 1.29, model3d: { file: 'images/models/npc3d/boss13_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkorbs', 'e_curse'], rnd: [4, 6] } },
   { name: '深淵領主', emoji: '😈', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss14_abyss_lord_lv2.png', id: 'tower_boss_31', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.6, atkMult: 1.6, defMult: 1.6, hitMult: 1.3, dodgeMult: 1.3, model3d: { file: 'images/models/npc3d/boss14_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_darkzone', 'e_darkorbs'], rnd: [4, 6] } },
   { name: '聖骸騎士', emoji: '⚔️', elem: null, attr: 'dark', img: 'sprites/boss/boss15_skull_knight_lv2.png', id: 'tower_boss_32', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 5, hpMult: 1.62, atkMult: 1.62, defMult: 1.62, hitMult: 1.31, dodgeMult: 1.31, model3d: { file: 'images/models/npc3d/boss15_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_charge', 'e_darkzone'], rnd: [4, 6] } },
-  { name: '聖焰審判官', emoji: '😇', elem: 'light', attr: 'light', img: 'sprites/boss/boss_light.png', id: 'tower_boss_33', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.64, atkMult: 1.64, defMult: 1.64, hitMult: 1.32, dodgeMult: 1.32, skills: { ex: ['e_fireball', 'e_heal'], rnd: [4, 6] } },
+  { name: '蒼焰女妖', emoji: '👻', elem: 'dark', attr: 'dark', img: 'sprites/boss/boss16_wraith_lv2.png', id: 'tower_boss_33', sightRange: 50, runSpeed: 21, atkSpeed: 1, atkRange: 32, hpMult: 1.64, atkMult: 1.64, defMult: 1.64, hitMult: 1.32, dodgeMult: 1.32, model3d: { file: 'images/models/npc3d/boss16_lv2.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_fireball', 'e_manadrain'], rnd: [4, 6] } },
   { name: '風暴泰坦', emoji: '🌩️', elem: 'lightning', attr: 'lightning', img: 'sprites/boss/boss_storm.png', id: 'tower_boss_34', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.66, atkMult: 1.66, defMult: 1.66, hitMult: 1.33, dodgeMult: 1.33, skills: { ex: ['e_tornado', 'e_lightningspear'], rnd: [4, 6] } },
   { name: '骷髏王', emoji: '💀', elem: 'fire', attr: 'fire', img: 'sprites/boss/boss_skeleton_king_lv3.png', id: 'tower_boss_35', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.68, atkMult: 1.68, defMult: 1.68, hitMult: 1.34, dodgeMult: 1.34, model3d: { file: 'images/models/npc3d/boss1_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_meteor', 'e_moltenblast'], rnd: [4, 6] } },
   { name: '樹人Ⅲ', emoji: '🌳', elem: 'ice', attr: 'ice', img: 'sprites/boss/boss_treant_lv3.png', id: 'tower_boss_36', sightRange: 50, runSpeed: 21, atkSpeed: 3, atkRange: 32, hpMult: 1.7, atkMult: 1.7, defMult: 1.7, hitMult: 1.35, dodgeMult: 1.35, model3d: { file: 'images/models/npc3d/boss2_lv3.glb', clips: { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' } }, skills: { ex: ['e_blizzard', 'e_frostnova'], rnd: [4, 6] } },
