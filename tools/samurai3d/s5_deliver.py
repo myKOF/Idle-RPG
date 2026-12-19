@@ -199,11 +199,14 @@ def wire():
     set_action('')
     flat = bpy.data.materials.new('WireBase')
     flat.use_nodes = True
-    flat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.72, 0.72, 0.74, 1)
-    flat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.6
+    flat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.30, 0.31, 0.33, 1)
+    flat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.8
     line = bpy.data.materials.new('WireLine')
     line.use_nodes = True
-    line.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.02, 0.05, 0.12, 1)
+    lb = line.node_tree.nodes['Principled BSDF']
+    lb.inputs['Base Color'].default_value = (0, 0, 0, 1)
+    lb.inputs['Emission Color'].default_value = (0.55, 0.85, 1.0, 1)
+    lb.inputs['Emission Strength'].default_value = 1.2
     saved = {}
     copies = []
     for o in MESHES:
@@ -216,10 +219,10 @@ def wire():
         c.data.materials.append(line)
         sc.collection.objects.link(c)
         w = c.modifiers.new('Wire', 'WIREFRAME')
-        w.thickness = 0.0011
+        w.thickness = 0.0016
         w.use_even_offset = False
         w.use_relative_offset = False
-        w.offset = 1.0
+        w.offset = 0.6
         copies.append(c)
     for name, az, z, s in (('front', 0, 1.0, 2.3), ('back', 180, 1.0, 2.3), ('side', 90, 1.0, 2.3),
                            ('head', 20, 1.45, 0.9)):
@@ -246,6 +249,7 @@ def turntable(frames=150):
     pivot = bpy.data.objects.new('StudioTurn', None)
     sc.collection.objects.link(pivot)
     camera(0, 6, 1.0, lens=50, dist=5.2)
+    bpy.context.view_layer.update()  # 新建物件的 matrix_world 要更新後才是真值
     cam = sc.camera
     cam_world = cam.matrix_world.copy()
     cam.parent = pivot
@@ -268,13 +272,10 @@ def turntable(frames=150):
                 k.interpolation = 'LINEAR'
     sc.frame_start, sc.frame_end = 1, frames
     sc.render.fps = 30
-    if hasattr(sc.render.image_settings, 'media_type'):
-        sc.render.image_settings.media_type = 'VIDEO'
-    sc.render.image_settings.file_format = 'FFMPEG'
-    sc.render.ffmpeg.format = 'MPEG4'
-    sc.render.ffmpeg.codec = 'H264'
-    sc.render.ffmpeg.constant_rate_factor = 'HIGH'
-    sc.render.filepath = str(OUT / 'video' / (NAME + '_turntable_360.mp4'))
+    # 先輸出 PNG 序列（Blender 直接寫 MP4 在背景模式下整片黑），再由 encode_turntable.py 用 ffmpeg 合成
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_mode = 'RGB'
+    sc.render.filepath = str(OUT / 'video' / 'frames' / 'turn_####')
     bpy.ops.render.render(animation=True)
     print('RENDERED turntable')
 
