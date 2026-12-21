@@ -20119,3 +20119,10 @@ Worker 存活且頁面正常完成載入。
 - Owner：Codex；使用者明確授權本次 develop 合併整合，原始 HEAD `218c57c3c4d65a64ce7292c201dac478f98a6b35`，MERGE_HEAD `a53d24a2275d784b6d35ac8249007c303c7578cd`。僅處理原始衝突 `index.html`、`js/bridge.js`，保留雙方功能及控制器已完成的檔尾空白修正；未修改 Excel。
 - 合併決策：Worker／入口快取同時包含 Steam leaderboards 與 invasion portal／stage rewards，Bridge 與 main.js 使用新的共同版號 `20261214-merge-steam-invasion-v1`；incoming 的 protocol、Worker、Demon Realm、Preset、CSV／JS 生成物與測試內容保留。
 - 驗證：衝突標記檢查通過；`git diff HEAD --check` 通過；`node --test --test-concurrency=4 --test-reporter=tap tests/demon-realm.test.cjs tests/demon-realm-vfx.test.cjs tests/quest-guide-input.test.cjs tests/worker-protocol.test.cjs tests/vfx-editor-cache-versions.test.cjs tests/string-table.test.cjs` 為 71/71；`npm.cmd run build` 為 854 個檔案全數通過。未執行 add、commit、push 或修改 Git metadata。
+
+## MONSTER-DECIMATE-20261221 — 使用者提供的 Meshy Monster 模型減面
+
+- Codex 單人處理。以使用者提供的 Meshy_AI_Monster_20261205_texture.glb 為來源，依 8.7.1 在 Blender 減面，另存低於 100,000,000 位元組的 GLB，原檔保留。交由使用者檢視。
+- 範圍限桌面衍生檔、素材庫的本機製作包與來源紀錄、本段。驗收模型回讀、三角面數、UV、貼圖與檔案大小。未指定遊戲用途，維持遊戲程式、設定與封魔塔資源原狀。
+- 完成。Blender 5.2.3 分區鎖定接縫減面，4,150,726 → 1,909,326 個三角面，159,189,248 → 96,429,428 位元組。原檔不變，桌面另存 Meshy_AI_Monster_20261205_texture_decimated.glb。GLB 與內嵌貼圖的 Blend 重開、網格驗證及前後正面渲染比對通過，兩版開口邊皆 0，232,179 個 UV 接縫位置一致。匯出共用取樣器的提示已核對，三張貼圖內容、用途、取樣參數一致。
+- 本機素材庫 `917202ff` 的 `codex-authored/meshy-monster-20261205-decimation` 保存原檔、可編輯檔、成品、製作及驗證工具，雜湊與 LFS 指標一致。遊戲庫僅文檔，與 ai/claude 頁首冥火女妖紀錄分段，文末追加三方試合乾淨。未接入遊戲、合併或推送。
