@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-bolt-hit",
+  "groups": [
+    {
+      "id": "boss16-bolt-hit",
+      "name": "boss16-bolt-hit",
+      "layerIds": [
+        "flash",
+        "ring",
+        "burst",
+        "linger",
+        "sparks"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-bolt-hit"
+  ]
+}

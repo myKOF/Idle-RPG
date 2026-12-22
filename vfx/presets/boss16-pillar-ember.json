@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "id": "boss16-pillar-ember",
+  "duration": 1.1,
+  "loop": false,
+  "layers": [
+    {
+      "id": "ground",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 0,
+      "scale": {
+        "x": 0.293,
+        "y": 0.293
+      },
+      "alpha": 0.5,
+      "tint": "#e04a14",
+      "blendMode": "add",
+      "duration": 1,
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.1,
+          1
+        ],
+        [
+          0.6,
+          0.7
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "ring",
+      "type": "sprite",
+      "assetId": "particle-pack/png-black-background/circle_01.png",
+      "zIndex": 1,
+      "scale": {
+        "x": 0.1172,
+        "y": 0.1172
+      },
+      "alpha": 0.6,
+      "tint": "#ff6a28",
+      "blendMode": "add",
+      "duration": 0.5,
+      "alphaOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.6
+        ],
+        [
+          1,
+          2.6
+        ]
+      ]
+    },
+    {
+      "id": "column",
+      "type": "particle",
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "zIndex": 2,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.88
+      },
+      "alpha": 0.36,
+      "tint": "#ffffff",
+      "blendMode": "add",
+      "duration": 0.6,
+      "emission": {
+        "mode": "rate",
+        "rate": 60
+      },
+      "lifetime": [
+        0.4,
+        0.6
+      ],
+      "spawn": {
+        "height": 6,
+        "shape": "box",
+        "width": 46
+      },
+      "speed": [
+        240,
+        360
+      ],
+      "direction": -90,
+      "spread": 6,
+      "startScale": [
+        0.3125,
+        0.4063
+      ],
+      "rotationStart": [
+        -0.1,
+        0.1
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.12,
+          1
+        ],
+        [
+          0.6,
+          0.55
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tintOverLife": [
+        [
+          0,
+          "#ffffff"
+        ],
+        [
+          0.45,
+          "#ffc690"
+        ],
+        [
+          1,
+          "#ff5a1e"
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.6
+        ],
+        [
+          0.25,
+          1
+        ],
+        [
+          1,
+          0.45
+        ]
+      ],
+      "sheet": {
+        "columns": 5,
+        "count": 10,
+        "fps": 0.01,
+        "loop": true,
+        "mode": "fps",
+        "randomStart": true,
+        "rows": 2
+      }
+    },
+    {
+      "id": "base",
+      "type": "particle",
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "zIndex": 3,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.88
+      },
+      "alpha": 0.4,
+      "tint": "#ff6a28",
+      "blendMode": "add",
+      "duration": 0.7,
+      "emission": {
+        "mode": "rate",
+        "rate": 20
+      },
+      "lifetime": [
+        0.3,
+        0.5
+      ],
+      "spawn": {
+        "height": 4,
+        "shape": "box",
+        "width": 60
+      },
+      "speed": [
+        20,
+        50
+      ],
+      "direction": -90,
+      "spread": 30,
+      "startScale": [
+        0.1719,
+        0.2266
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          0.8
+        ],
+        [
+          1,
+          0.4
+        ]
+      ],
+      "sheet": {
+        "columns": 5,
+        "count": 10,
+        "fps": 0.01,
+        "loop": true,
+        "mode": "fps",
+        "randomStart": true,
+        "rows": 2
+      }
+    },
+    {
+      "id": "sparks",
+      "type": "particle",
+      "assetId": "particle-pack/png-black-background/circle_05.png",
+      "zIndex": 4,
+      "alpha": 1,
+      "tint": "#ffd2a0",
+      "blendMode": "add",
+      "duration": 0.55,
+      "emission": {
+        "mode": "rate",
+        "rate": 40
+      },
+      "lifetime": [
+        0.5,
+        0.9
+      ],
+      "spawn": {
+        "height": 4,
+        "shape": "box",
+        "width": 40
+      },
+      "speed": [
+        220,
+        400
+      ],
+      "direction": -90,
+      "spread": 24,
+      "drag": 1.2,
+      "startScale": [
+        0.0039,
+        0.0078
+      ],
+      "alphaOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "scaleOverLife": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0.4
+        ]
+      ]
+    }
+  ],
+  "sizing": {
+    "authored": {
+      "radius": 40
+    },
+    "shape": "circle"
+  }
+}

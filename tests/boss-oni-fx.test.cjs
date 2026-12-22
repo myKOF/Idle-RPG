@@ -155,7 +155,7 @@ test('the renderer routes enemy attacks of the oni to the module and keeps the s
   assert.match(src, /isEnemyAttack && S\.bossFx && bossFxClaims\(spec\)/);
   assert.match(src, /bossFxEach\('onActPlayed', e, e\.towerActionSeconds\)/);
   assert.match(src, /bossFxEach\('onDeath', ent\)/);
-  assert.match(src, /S\.bossFx = \[S\.oni, S\.lich\]\.filter\(Boolean\)/);
+  assert.match(src, /S\.bossFx = \[S\.oni, S\.lich, S\.wraith\]\.filter\(Boolean\)/);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const at = (f) => html.indexOf('src="js/' + f + '?v=');
   assert.ok(at('boss-oni-fx.js') > 0 && at('boss-oni-fx.js') < at('battle-renderer.js'));

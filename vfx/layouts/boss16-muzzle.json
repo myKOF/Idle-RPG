@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-muzzle",
+  "groups": [
+    {
+      "id": "boss16-muzzle",
+      "name": "boss16-muzzle",
+      "layerIds": [
+        "flash",
+        "ring",
+        "burst",
+        "sparks"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-muzzle"
+  ]
+}

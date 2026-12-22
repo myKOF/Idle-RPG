@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "presetId": "boss16-charge",
+  "groups": [
+    {
+      "id": "boss16-charge",
+      "name": "boss16-charge",
+      "layerIds": [
+        "glow",
+        "suckSparks",
+        "suckFlames",
+        "flare"
+      ]
+    }
+  ],
+  "order": [
+    "group:boss16-charge"
+  ]
+}

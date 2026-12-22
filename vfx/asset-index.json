@@ -6,7 +6,7 @@
     "name": "asset-scanner",
     "version": "1.0.0"
   },
-  "assetCount": 2476,
+  "assetCount": 2479,
   "assets": [
     {
       "assetId": "antigravity-authored/ice/ice-arrow-spike.png",
@@ -418,6 +418,144 @@
         "edgeContinuity": {
           "u": 0.9983,
           "v": 0.9985
+        },
+        "backgroundVariant": "transparent"
+      }
+    },
+    {
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-cyan_256x256.png",
+      "package": "claude-authored",
+      "relativePath": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-cyan_256x256.png",
+      "format": "png",
+      "fileSize": 419808,
+      "contentHash": "sha256:57acbfaa1ae2688397d8bc20345e57d86f72d99b0d7a8117883b2ddb9d11ea55",
+      "facts": {
+        "dimensions": {
+          "width": 1280,
+          "height": 512
+        },
+        "colorModel": "rgba",
+        "bitDepth": 8,
+        "hasAlphaChannel": true,
+        "pixelsAnalyzed": true,
+        "alpha": {
+          "mean": 0.0757,
+          "visibleRatio": 0.3218,
+          "borderMean": 0
+        },
+        "luminance": {
+          "mean": 0.2635,
+          "max": 0.9875,
+          "borderMean": 0,
+          "borderNearBlackRatio": 1,
+          "borderNearWhiteRatio": 0
+        },
+        "saturation": {
+          "mean": 0.7241,
+          "max": 1
+        },
+        "contentBounds": {
+          "x": 75,
+          "y": 4,
+          "width": 1133,
+          "height": 477
+        },
+        "trimmed": false,
+        "edgeContinuity": {
+          "u": 1,
+          "v": 1
+        },
+        "backgroundVariant": "transparent"
+      }
+    },
+    {
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "package": "claude-authored",
+      "relativePath": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-ember_256x256.png",
+      "format": "png",
+      "fileSize": 393031,
+      "contentHash": "sha256:05a5afe1aa027ffcf63a47209a7be74bed3d0d31df6936d6adac78d808f1ce0e",
+      "facts": {
+        "dimensions": {
+          "width": 1280,
+          "height": 512
+        },
+        "colorModel": "rgba",
+        "bitDepth": 8,
+        "hasAlphaChannel": true,
+        "pixelsAnalyzed": true,
+        "alpha": {
+          "mean": 0.0757,
+          "visibleRatio": 0.3218,
+          "borderMean": 0
+        },
+        "luminance": {
+          "mean": 0.176,
+          "max": 0.962,
+          "borderMean": 0,
+          "borderNearBlackRatio": 1,
+          "borderNearWhiteRatio": 0
+        },
+        "saturation": {
+          "mean": 0.7738,
+          "max": 1
+        },
+        "contentBounds": {
+          "x": 75,
+          "y": 4,
+          "width": 1133,
+          "height": 477
+        },
+        "trimmed": false,
+        "edgeContinuity": {
+          "u": 1,
+          "v": 1
+        },
+        "backgroundVariant": "transparent"
+      }
+    },
+    {
+      "assetId": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png",
+      "package": "claude-authored",
+      "relativePath": "claude-authored/boss16-void-empress-20261217/vfx/ghostfire-photo_256x256.png",
+      "format": "png",
+      "fileSize": 425616,
+      "contentHash": "sha256:d5e4390797442e744d22de17251d50d9f78b8891aae007f2b7e6d379575838ae",
+      "facts": {
+        "dimensions": {
+          "width": 1280,
+          "height": 512
+        },
+        "colorModel": "rgba",
+        "bitDepth": 8,
+        "hasAlphaChannel": true,
+        "pixelsAnalyzed": true,
+        "alpha": {
+          "mean": 0.0757,
+          "visibleRatio": 0.3218,
+          "borderMean": 0
+        },
+        "luminance": {
+          "mean": 0.1694,
+          "max": 0.9467,
+          "borderMean": 0,
+          "borderNearBlackRatio": 1,
+          "borderNearWhiteRatio": 0
+        },
+        "saturation": {
+          "mean": 0.7635,
+          "max": 1
+        },
+        "contentBounds": {
+          "x": 75,
+          "y": 4,
+          "width": 1133,
+          "height": 477
+        },
+        "trimmed": false,
+        "edgeContinuity": {
+          "u": 1,
+          "v": 1
         },
         "backgroundVariant": "transparent"
       }
