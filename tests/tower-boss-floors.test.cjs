@@ -58,9 +58,25 @@ test('TBF-1 NPC 表有 50 個獨立 tower_boss，Excel、CSV 與執行資料依�
 test('TBF-2 樓層對應：第 n 關用 tower_boss_n，51／101 層回到第 1 關那列', () => {
   const c = formulaContext();
   assert.equal(c.BOSS_LIST.length, 50);
-  [[1, 1], [11, 11], [50, 50], [51, 1], [100, 50], [101, 1], [150, 50]].forEach(([floor, row]) => {
-    assert.equal(c.towerBossDefFor(floor).id, 'tower_boss_' + row, 'floor ' + floor);
-  });
+  const excel = cfg.readXlsxRows(path.join(root, 'config/Excel/NPC.xlsx'));
+  const generated = sc.extract(source).filter(r => r[col('類型')] === 'tower_boss');
+  for (let slot = 1; slot <= 50; slot++) {
+    const id = 'tower_boss_' + slot;
+    const row = excel.find(r => r[0] === id);
+    const floors = [slot, slot + 50, slot + 100];
+    const note = '主首領第 ' + floors.join('、') + ' 層共用頭像、3D 模型及動作';
+    assert.equal(row[excel[0].indexOf('圖像備註')], note, id);
+    assert.equal(generated[slot - 1][col('圖像備註')], note, id);
+    for (const [tier, floor] of floors.entries()) {
+      const boss = c.towerBossDefFor(floor);
+      assert.equal(boss.id, id, 'floor ' + floor);
+      assert.equal(boss.name, row[excel[0].indexOf('NPC名稱')]);
+      assert.equal(boss.img, row[excel[0].indexOf('站立圖像')]);
+      assert.equal(boss.model3d.file, row[excel[0].indexOf('3D模型')]);
+      assert.deepEqual(Object.values(boss.model3d.clips), row.slice(excel[0].indexOf('3D站立動作'), excel[0].indexOf('3D死亡動作') + 1));
+      assert.equal(c.towerBossCfg(floor).bossCount, tier + 1);
+    }
+  }
 });
 
 test('TBF-3 每關倍率乘在樓層公式上，只影響那一關；元素附傷跟著攻擊走、防禦同時作用於物防與魔防', () => {

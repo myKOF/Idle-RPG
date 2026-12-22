@@ -22,7 +22,10 @@ test('每層保留 NPC 表首領，同塔抽樣排除同名、模型變種及備
       const bosses = ctx.makeTowerBosses(floor);
       assert.equal(bosses.length, count, '第 ' + floor + ' 層');
       const main = bosses[0];
-      assert.equal(main.npcId, ctx.towerBossDefFor(floor).id);
+      const original = ctx.towerBossDefFor((floor - 1) % 50 + 1);
+      assert.equal(main.npcId, original.id);
+      assert.equal(main.img, original.img);
+      assert.equal(main.model3d, original.model3d);
       assert.equal(new Set(bosses.map(boss => boss.floatSel)).size, count);
       const names = new Set();
       const images = new Set();

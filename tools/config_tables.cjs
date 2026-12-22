@@ -455,7 +455,11 @@ function npcSkillNote(type, sk, catalog) {
 }
 /* 封魔塔 BOSS 的外觀名稱（使用者 2026-11-18）：改成新版 3D 模型（images/models/npc3d/bossN[_lvM].glb）的列，
    備註最前面寫「外觀：名稱＋第幾套材質｜」，例如 骷髏王1、樹人3；同一模型的 _lv2／_lv3 是第 2／3 套材質。 */
-const NPC_MODEL_LOOK = { boss1: '骷髏王', boss2: '樹人', boss3: '雷霆巨獸', boss4: '半人馬', boss5: '鬼面', boss6: '深淵領主', boss7: '岩石怪', boss8: '石像鬼', boss9: '四足蜥蜴獸', boss10: '熔岩巨人', boss11: '炎斧魔王', boss12: '鐮刀死神', boss13: '骸骨巫妖', boss14: '深淵領主', boss15: '骸骨騎士', boss16: '冥火女妖' };
+const NPC_MODEL_LOOK = { boss1: '骷髏王', boss2: '樹人', boss3: '雷霆巨獸', boss4: '半人馬', boss5: '鬼面', boss6: '深淵領主', boss7: '岩石怪', boss8: '石像鬼', boss9: '四足蜥蜴獸', boss10: '熔岩巨人', boss11: '炎斧魔王', boss12: '鐮刀死神', boss13: '骸骨巫妖', boss14: '深淵領主', boss15: '骸骨騎士', boss16: '冥火女妖', boss17: '鏈球魔王' };
+function npcTowerImageNote(b, slot, period) {
+  const floors = [slot, slot + period, slot + 2 * period].join('、');
+  return '主首領第 ' + floors + ' 層共用' + (b.model3d ? '頭像、3D 模型及動作' : '頭像');
+}
 function npcLookNote(b) {
   const m = /npc3d\/(boss\d+)(?:_lv(\d+))?\.glb$/.exec((b && b.model3d && b.model3d.file) || '');
   return m && NPC_MODEL_LOOK[m[1]] ? '外觀：' + NPC_MODEL_LOOK[m[1]] + (m[2] || '1') + '｜' : '';
@@ -546,7 +550,7 @@ SCHEMAS.NPC = {
     bosses.forEach((b, index) => {
       const sk = (b.skills) || null;
       rows.push([b.id || ('tower_boss_' + (index + 1)), b.name, NPC_TOWER_ZONE, 'tower_boss', b.attr || b.elem || '', b.emoji || '',
-        b.img || '', b.img || '', b.img || '', b.img || '', '舊版靜態圖（' + (b.img || '無') + '），尚無序列幀：缺移動／攻擊／死亡動畫', numStr(b.scale > 0 ? b.scale : 1),
+        b.img || '', b.img || '', b.img || '', b.img || '', npcTowerImageNote(b, index + 1, bosses.length), numStr(b.scale > 0 ? b.scale : 1),
         numStr(b.runSpeed == null ? '' : b.runSpeed), numStr(b.atkSpeed == null ? '' : b.atkSpeed),
         numStr(b.atkRange == null ? '' : b.atkRange), numStr(b.sightRange == null ? 50 : b.sightRange), b.elem ? '1' : '0', ''].concat(
         NPC_STAT_MULT_COLUMNS.map(([, key]) => numStr(b[key] == null ? 1 : b[key])), npcSkillCells(sk), [npcLookNote(b) + npcSkillNote('tower_boss', sk, catalog)], npcModelCells(b)));

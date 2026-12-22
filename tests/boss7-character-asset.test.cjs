@@ -48,14 +48,14 @@ test('NPC workbook, export and note generator agree on all three 岩石怪 mater
   const h = csv[0];
   for (const [id, number, suffix] of [['tower_boss_7', 1, ''], ['tower_boss_24', 2, '_lv2'], ['tower_boss_41', 3, '_lv3']]) {
     const row = csv.find(r => r[0] === id);
-    assert.equal(row[h.indexOf('NPC名稱')], '岩石怪');
+    assert.equal(row[h.indexOf('NPC名稱')], ['岩怪', '巨岩怪', '岩石怪'][number - 1]);
     assert.ok(row[h.indexOf('備註')].startsWith('外觀：岩石怪' + number + '｜'));
     const generated = cfg.SCHEMAS.NPC.extract(source).find(r => r[0] === id);
     assert.equal(generated[h.indexOf('備註')], row[h.indexOf('備註')]);
     assert.equal(row[h.indexOf('3D模型')], 'images/models/npc3d/boss7' + suffix + '.glb');
     for (const key of ['站立圖像', '移動圖像', '攻擊圖像', '死亡圖像']) assert.equal(row[h.indexOf(key)], 'sprites/boss/boss7_rock' + suffix + '.png');
     const boss = bosses.find(b => b.id === id);
-    assert.equal(boss.atkSpeed, 3);
+    assert.equal(boss.atkSpeed, number === 1 ? 2 : 3);
     assert.equal(boss.atkRange, 32);
     assert.equal(boss.runSpeed, 21);
     assert.equal(boss.attr, 'ice');
@@ -69,11 +69,11 @@ test('the three BOSS7 materials repeat on their own independent tower rows', () 
     towerBossDefFor: f => bosses[(f - 1) % bosses.length],
     npcCombatProfile: b => ({ aspd: b.atkSpeed, runSpeed: b.runSpeed, atkRange: b.atkRange, sightRange: b.sightRange }), ELEMENTS: ['ice'] };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'js/tower.js'), 'utf8'), context);
-  for (const [baseFloor, suffix] of [[7, ''], [25, '_lv2'], [43, '_lv3']]) {
+  for (const [baseFloor, suffix, name] of [[7, '', '岩怪'], [24, '_lv2', '巨岩怪'], [41, '_lv3', '岩石怪']]) {
     for (const floor of [baseFloor, baseFloor + 50, baseFloor + 100]) {
       const boss = context.makeBoss(floor);
       assert.equal(boss.npcId, 'tower_boss_' + baseFloor);
-      assert.equal(boss.name, floor + ' 岩石怪');
+      assert.equal(boss.name, floor + ' ' + name);
       assert.equal(boss.model3d.file, 'images/models/npc3d/boss7' + suffix + '.glb');
       assert.deepEqual(boss.model3d.clips, { idle: 'Walk', walk: 'Walk', attack1: 'Attack1', attack2: 'Attack2', attack3: 'Attack3', die: 'Die' });
       assert.equal(boss.maxHp, 100);
@@ -83,7 +83,7 @@ test('the three BOSS7 materials repeat on their own independent tower rows', () 
     assert.equal(png.readUInt32BE(20), 1080);
     assert.equal(png[25], 6, 'RGBA portrait');
   }
-  for (const index of [36, 46]) assert.equal(bosses[index].model3d, undefined, bosses[index].id);
+  for (const [index, model] of [[36, 3], [46, 13]]) assert.equal(bosses[index].model3d.file, 'images/models/npc3d/boss' + model + '_lv3.glb');
 });
 
 test('the three materials have different base-color textures and identical animation samples', () => {
